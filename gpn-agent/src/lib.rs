@@ -45,6 +45,7 @@ pub mod ollama;
 pub mod onboard;
 pub mod pricing;
 pub mod profitability;
+pub mod provider_health;
 pub mod provider_heartbeat;
 pub mod provider_policy;
 pub mod provider_watchdog;

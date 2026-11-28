@@ -531,7 +531,12 @@ const JANITOR_ADOPT_WINDOW: u64 = 32;
 ///
 /// Both use the shared nonce stream (`*_fast`) so they can't desync request-path
 /// txs. Tracking is seeded from recent chain job ids so restarts don't leak slots.
-fn spawn_janitor(client: Arc<ChainClient>, rt: Arc<tokio::runtime::Runtime>) {
+fn spawn_janitor(
+    client: Arc<ChainClient>,
+    rt: Arc<tokio::runtime::Runtime>,
+    health: gpn_agent::provider_health::SharedLedger,
+    assign_store: String,
+) {
     // Re-adopt non-terminal jobs from the last AP epoch so the on-chain expiry can
     // still reclaim them after a restart (the in-memory list is empty then).
     // An unreadable counter seeds NOTHING: seeding `0..0` (or `0..32`) would claim a
@@ -603,6 +608,14 @@ fn spawn_janitor(client: Arc<ChainClient>, rt: Arc<tokio::runtime::Runtime>) {
                 continue;
             };
             if is_terminal_state(&state) {
+                // Row 309: a job that died on the provider's watch is a
+                // terminal failure for that provider. The provider's own
+                // `POST /result/{id}` error is the usual witness; this arm
+                // catches a provider that died without sending one. Both paths
+                // share one dedupe set, so a single failed job counts once.
+                if state == "Failed" {
+                    attribute_provider_failure(&health, &assign_store, id);
+                }
                 continue; // slot already freed
             }
             // Primary: permissionless on-chain expiry for ANY non-terminal job
@@ -1072,6 +1085,13 @@ struct Provider {
     /// <unresolved>` for a box whose channel was up. Probed before use, so a
     /// stale or unreachable value is skipped, never trusted.
     channel_url: Option<String>,
+    /// Row 309: the routing standing recorded by the outcome ledger
+    /// (`gpn_agent::provider_health`) — `healthy`, `probation` (routed only as
+    /// the last-resort probe) or `ejected` (not routed, reason published).
+    /// A provider whose `/status` is fine but whose jobs keep dying is exactly
+    /// the 2026-11-28 box-2 case; "healthy" here means "finishes work", not
+    /// "answers a heartbeat".
+    standing: gpn_agent::provider_health::Detail,
 }
 
 fn opt(args: &[String], flag: &str) -> Option<String> {
@@ -1327,6 +1347,8 @@ fn provider_from_caps(addr: &str, v: &Value, status_url: String, latency_ms: u64
             .map(String::from),
         // Item 272: only a real boolean is a claim; absent stays unknown.
         warming: v.get("warming").and_then(|x| x.as_bool()),
+        // Row 309: filled from the outcome ledger by `apply_health` each poll.
+        standing: Default::default(),
     }
 }
 
@@ -1626,6 +1648,8 @@ fn apply_push_heartbeats(
                     // Nor a warm-up claim (item 272): that rides the poll
                     // snapshot, and unknown must stay unknown.
                     warming: None,
+                    // Row 309: stamped from the outcome ledger each poll.
+                    standing: Default::default(),
                 });
             }
         }
@@ -1827,6 +1851,8 @@ fn unreachable_placeholder(status_url: String) -> Provider {
         channel_url: None,
         // Nor a warm-up claim (item 272).
         warming: None,
+        // Row 309: an endpoint with no identity has no recorded outcomes.
+        standing: Default::default(),
     }
 }
 
@@ -1889,7 +1915,18 @@ fn provider_json(p: &Provider) -> serde_json::Value {
         "hash": p.gpu_info_hash,
         "verified": p.gpu_verified
     },
-    "source": p.source
+    "source": p.source,
+    // Row 309: a provider whose JOBS keep failing is not "healthy" just
+    // because its /status answers. `standing` is the routing truth
+    // (`healthy` | `probation` | `ejected`); `ejected` is kept as a plain
+    // boolean so existing consumers need no new parser, and the reason is
+    // published where an operator can act on it.
+    "standing": p.standing.standing.as_str(),
+    "ejected": p.standing.standing == gpn_agent::provider_health::Standing::Ejected,
+    "ejection_reason": if p.standing.reason.is_empty() { serde_json::Value::Null } else { json!(p.standing.reason) },
+    "consecutive_failures": p.standing.consecutive_failures,
+    "failures_in_window": p.standing.failures_in_window,
+    "attempts_in_window": p.standing.attempts_in_window
     })
 }
 
@@ -2026,6 +2063,7 @@ fn refresh(
     rt: Arc<tokio::runtime::Runtime>,
     poll_caps: Arc<Mutex<PollCaps>>,
     push_registry: Arc<Mutex<PushRegistry>>,
+    health: gpn_agent::provider_health::SharedLedger,
 ) {
     let reg = registry.clone();
     let urls = urls.clone();
@@ -2128,6 +2166,11 @@ fn refresh(
         //     with what the chain knows — `verified` only when the challenge
         //     this account attested was node-verified against the live one.
         apply_gpu_fingerprints(&mut out, &rt, &client);
+
+        // 4f. Row 309: stamp each row with the standing the outcome ledger has
+        //     recorded, and count a successful `/status` as a heartbeat (which
+        //     lifts an ejection to `probation` — never straight to healthy).
+        apply_health(&mut out, &health, now_secs());
 
         *reg.lock().unwrap() = out;
         std::thread::sleep(Duration::from_secs(5));
@@ -2577,6 +2620,11 @@ fn route_candidates(
     // (it is a real chain fact and useful in the dashboard), just not routed on.
     let base_ok = |p: &Provider| {
         p.last_seen.is_some()
+            // Row 309: a provider the outcome ledger ejected is not a candidate
+            // at any price. `probation` IS routable — it is the probe lease that
+            // can prove the box works again — but it is ordered last below, so
+            // it only gets work when nothing healthy is left.
+            && p.standing.standing != gpn_agent::provider_health::Standing::Ejected
             && deliverable(p)
             && has_cap(p)
             && task_ok(p, kind, &needs.model)
@@ -2639,7 +2687,15 @@ fn route_candidates(
         let pull = kind.gates_on_model() && !ready;
         suited.push((unverified, (*p).clone(), pull));
     }
-    suited.sort_by_key(|(unverified, _, _)| *unverified);
+    // Row 309: verified before unverified (#97), and inside each tier healthy
+    // before probation — a recovering provider must never outrank a box that is
+    // known to finish work. FCFS still decides within a tier.
+    suited.sort_by_key(|(unverified, p, _)| {
+        (
+            *unverified,
+            p.standing.standing == gpn_agent::provider_health::Standing::Probation,
+        )
+    });
     suited
         .into_iter()
         .map(|(unverified, provider, needs_pull)| RouteCandidate {
@@ -2813,7 +2869,17 @@ fn fcfs_order(candidates: Vec<RouteCandidate>) -> Vec<RouteCandidate> {
         // eligible provider" rather than refusing the job.
         Err(_) => candidates,
     };
-    dedupe_candidates(ordered)
+    // Row 309: FCFS decides *within* a standing tier, never across one. A
+    // recovering (probation) box waiting longer than a healthy box must still be
+    // behind it — otherwise the queue would hand the very next job back to the
+    // provider that just failed three in a row. Stable partition keeps each
+    // tier's FCFS order.
+    use gpn_agent::provider_health::Standing;
+    let recovering = |c: &RouteCandidate| c.provider.standing.standing == Standing::Probation;
+    let mut tiered: Vec<RouteCandidate> =
+        ordered.iter().filter(|c| !recovering(c)).cloned().collect();
+    tiered.extend(ordered.into_iter().filter(recovering));
+    dedupe_candidates(tiered)
 }
 
 /// Log (once per box+floor) that a provider was admitted to / withheld from a
@@ -3548,6 +3614,94 @@ fn now_secs() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+/// Row 309: stamp every registry row with its recorded routing standing.
+///
+/// A row that answered this poll is a heartbeat for the ledger — the only thing
+/// that may lift an ejection, and only to `probation`. The distinction matters:
+/// box 2 on 2026-11-28 answered `/status` `healthy: true` while every job it
+/// accepted died in `llama-server`, so "alive" and "works" are separate facts
+/// and only the second one returns a provider to `healthy`.
+fn apply_health(out: &mut [Provider], health: &gpn_agent::provider_health::SharedLedger, now: u64) {
+    let mut ledger = health.lock().unwrap();
+    for p in out.iter_mut() {
+        if p.address.is_empty() {
+            continue;
+        }
+        if p.reachable && p.last_seen.is_some() {
+            ledger.record_heartbeat(&p.address, now);
+        }
+        p.standing = ledger.detail(&p.address);
+    }
+}
+
+/// Job ids already counted against a provider, so the two observers of the same
+/// failure (the provider's own `POST /result/{id}` error and the janitor seeing
+/// the job reach `Failed`) count it **once**.
+fn attributed_failures() -> &'static Mutex<std::collections::HashSet<u64>> {
+    static S: OnceLock<Mutex<std::collections::HashSet<u64>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(std::collections::HashSet::new()))
+}
+
+/// Who did the AP lease `job_id` to? `None` when the AP has no record — an
+/// orphan adopted from the chain is not evidence against any box.
+fn leased_provider(assign_store: &str, job_id: u64) -> Option<String> {
+    lease_providers(assign_store).get(&job_id).cloned()
+}
+
+/// Row 309: record one terminal failure against the provider the AP handed the
+/// job to, and announce an ejection **once**, naming the provider.
+fn attribute_provider_failure(
+    health: &gpn_agent::provider_health::SharedLedger,
+    assign_store: &str,
+    job_id: u64,
+) -> Option<String> {
+    {
+        let mut seen = attributed_failures().lock().unwrap();
+        if seen.len() > 8192 {
+            seen.clear(); // bounded memory; a lost dedupe only risks one recount
+        }
+        if !seen.insert(job_id) {
+            return None;
+        }
+    }
+    let addr = leased_provider(assign_store, job_id)?;
+    let ejected = {
+        let mut ledger = health.lock().unwrap();
+        ledger.record_failure(&addr, now_secs())
+    };
+    if let Some(reason) = &ejected {
+        eprintln!(
+            "[health] provider {} EJECTED from routing: {} — jobs will not be leased to it \
+             until it answers a heartbeat and completes a probe job",
+            gpn_agent::provider_heartbeat::abbreviated(&addr),
+            reason
+        );
+    }
+    ejected
+}
+
+/// Row 309: record a job this provider finished. This is the proof that returns
+/// a `probation` provider to `healthy`.
+fn attribute_provider_success(
+    health: &gpn_agent::provider_health::SharedLedger,
+    assign_store: &str,
+    job_id: u64,
+) {
+    let Some(addr) = leased_provider(assign_store, job_id) else {
+        return;
+    };
+    let mut ledger = health.lock().unwrap();
+    let was = ledger.detail(&addr).standing;
+    ledger.record_success(&addr, now_secs());
+    if was != gpn_agent::provider_health::Standing::Healthy {
+        eprintln!(
+            "[health] provider {} returned to routing after a successful job (was {})",
+            gpn_agent::provider_heartbeat::abbreviated(&addr),
+            was.as_str()
+        );
+    }
 }
 
 /// Build the dial target for a `network.json` `bootstrap_seeds` entry.
@@ -5623,7 +5777,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         rt.block_on(ChainClient::new(&endpoint))?
             .with_signer(&signer_uri),
     );
-    spawn_janitor(client.clone(), rt.clone());
+    // Row 309: the outcome ledger behind "route away from a provider that keeps
+    // failing" — loaded from disk so a restart does not resurrect a box that was
+    // ejected seconds earlier.
+    let health = gpn_agent::provider_health::shared_from_env();
+    spawn_janitor(
+        client.clone(),
+        rt.clone(),
+        health.clone(),
+        assign_store.clone(),
+    );
     // Image records expire (24 h by default); sweep at boot and hourly. A box
     // that restarts rarely would otherwise accumulate PNGs forever.
     {
@@ -5814,6 +5977,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         rt.clone(),
         poll_caps.clone(),
         push_registry.clone(),
+        health.clone(),
     );
     println!("  on-chain discovery: ENABLED (ComputeMarketplace::ProviderEndpoints)");
 
@@ -5943,6 +6107,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let reject_log = reject_log.clone();
         let reject_store = reject_store.clone();
         let assign_store = assign_store.clone();
+        let health = health.clone();
         let callback_url = callback_url.clone();
         let hdr = hdr.clone();
         let ap_token = ap_token.clone();
@@ -9492,6 +9657,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     }
                     let status = v.get("status").and_then(|x| x.as_str()).unwrap_or("done");
+                    // Row 309: the provider's own report is the first witness of
+                    // its health. An error result is a terminal failure for the
+                    // box that held the lease; a delivered result is the proof
+                    // that returns a `probation` provider to `healthy`.
+                    if status == "error" {
+                        attribute_provider_failure(&health, &assign_store, idn);
+                    } else {
+                        attribute_provider_success(&health, &assign_store, idn);
+                    }
                     let store = gpn_agent::llm::LlmStore::new();
                     // Item #53: the provider's real token counts, carried into the AP's
                     // own record so a REMOTE provider's usage is as truthful as a
@@ -10578,7 +10752,202 @@ mod tests {
             gpu_verified: false,
             channel_url: None,
             warming: None,
+            // Row 309: routing tests opt into a standing explicitly; the
+            // default is the ordinary "no recorded outcomes" row.
+            standing: Default::default(),
         }
+    }
+
+    /// Row 309: an ejected provider is not a candidate at all, and a recovering
+    /// (probation) provider — which has only answered a heartbeat, never a job —
+    /// is ordered BEHIND a box known to finish work, yet still routable when it
+    /// is the only one left (that lease is the probe).
+    ///
+    /// The fault injection here is at the ledger boundary on purpose: a provider
+    /// whose `/status` is perfectly healthy but whose jobs all report `error` is
+    /// exactly box 2 on 2026-11-28, and the routing decision consumes nothing
+    /// else.
+    #[test]
+    fn row_309_ejected_providers_are_not_routed_and_probation_is_last() {
+        use gpn_agent::provider_health::{Ledger, Policy, Standing};
+
+        let mut ledger = Ledger::new(Policy::default());
+        // 5Eject: three terminal failures (the box that keeps dying).
+        for t in [1_000, 1_001, 1_002] {
+            ledger.record_failure("5Eject", t);
+        }
+        // 5Prob: ejected, then its heartbeat came back — but no job has succeeded.
+        for t in [1_000, 1_001, 1_002] {
+            ledger.record_failure("5Prob", t);
+        }
+        ledger.record_heartbeat("5Prob", 1_100);
+
+        let mut healthy = prov("5Healthy", "http://127.0.0.1:8093/status", 1, "llama3.2:1b");
+        let mut probation = prov("5Prob", "http://127.0.0.1:8094/status", 2, "llama3.2:1b");
+        let mut ejected = prov("5Eject", "http://127.0.0.1:8095/status", 3, "llama3.2:1b");
+        healthy.standing = ledger.detail("5Healthy");
+        probation.standing = ledger.detail("5Prob");
+        ejected.standing = ledger.detail("5Eject");
+        assert_eq!(probation.standing.standing, Standing::Probation);
+        assert_eq!(ejected.standing.standing, Standing::Ejected);
+
+        // Probation is listed first on purpose: ordering must not be the registry's.
+        let reg = vec![probation.clone(), ejected.clone(), healthy.clone()];
+        let got = route_candidates(&reg, JobKind::Text, &RouteNeeds::default());
+        let addrs: Vec<&str> = got.iter().map(|c| c.provider.address.as_str()).collect();
+        assert_eq!(
+            addrs,
+            vec!["5Healthy", "5Prob"],
+            "ejected excluded, probation last"
+        );
+
+        // A probation provider alone still gets work: that lease IS the probe.
+        let only = route_candidates(&[probation], JobKind::Text, &RouteNeeds::default());
+        assert_eq!(only.len(), 1);
+        // An ejected provider alone gets nothing.
+        assert!(route_candidates(&[ejected], JobKind::Text, &RouteNeeds::default()).is_empty());
+    }
+
+    /// Row 309, end to end inside the AP: a provider that keeps reporting
+    /// `error` for its leased jobs is expelled from normal routing by the SAME
+    /// functions the running access point calls (attribution → ledger →
+    /// `apply_health` → `route_candidates`), and it comes back only after a
+    /// heartbeat *and* a successful job.
+    ///
+    /// Note what "stops receiving leases" means here, because the honest answer
+    /// is narrower than "excluded forever": a box whose `/status` still answers
+    /// is moved to `probation` by its next heartbeat (that is the spec — a
+    /// heartbeat plus a probe job is the road back). It is then ordered behind
+    /// every healthy box and gets **no lease at all while any healthy candidate
+    /// exists**; it can only ever receive the probe. That is the guarantee this
+    /// test pins, and it is the one that fixes the 2026-11-28 failure: box 2 was
+    /// preferred over healthy boxes because nothing recorded its job outcomes.
+    #[test]
+    fn row_309_a_provider_whose_jobs_all_fail_stops_receiving_leases() {
+        use gpn_agent::provider_health::{Policy, SharedLedger, Standing};
+
+        let dir = std::env::temp_dir().join(format!("gpn-row309-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = dir.join("assignments.json");
+        // Three leases the AP handed to the same box, exactly as `write_assignment`
+        // records them (job id → provider + model + callback metadata).
+        let mut recs = serde_json::Map::new();
+        for id in 1..=3 {
+            recs.insert(
+                id.to_string(),
+                json!({"provider": "5Flaky", "model": "llama3.2:1b", "pull": true,
+                       "callback": "http://127.0.0.1:8092/result", "callback_token": "t"}),
+            );
+        }
+        std::fs::write(
+            &store,
+            serde_json::to_string(&serde_json::Value::Object(recs)).unwrap(),
+        )
+        .unwrap();
+        let store_s = store.to_string_lossy().to_string();
+
+        let health: SharedLedger = std::sync::Arc::new(Mutex::new(
+            gpn_agent::provider_health::Ledger::new(Policy::default()),
+        ));
+        let mut flaky = prov("5Flaky", "http://127.0.0.1:8093/status", 1, "llama3.2:1b");
+        let mut good = prov("5Good", "http://127.0.0.1:8094/status", 2, "llama3.2:1b");
+        let needs = RouteNeeds::default();
+
+        // Two failures: still routed (the box gets the benefit of the doubt).
+        attribute_provider_failure(&health, &store_s, 1);
+        attribute_provider_failure(&health, &store_s, 2);
+        apply_health(std::slice::from_mut(&mut flaky), &health, now_secs());
+        assert_eq!(flaky.standing.standing, Standing::Healthy);
+        assert_eq!(
+            route_candidates(std::slice::from_ref(&flaky), JobKind::Text, &needs).len(),
+            1
+        );
+
+        // Third: the ejection fires, with a reason that names the evidence.
+        let reason = attribute_provider_failure(&health, &store_s, 3);
+        assert!(
+            reason.as_deref().unwrap_or("").contains("3 consecutive"),
+            "{reason:?}"
+        );
+        apply_health(std::slice::from_mut(&mut flaky), &health, now_secs());
+
+        // A healthy competitor now wins every route; the flaky box is gone from
+        // the candidate list as long as that competitor exists.
+        apply_health(std::slice::from_mut(&mut good), &health, now_secs());
+        let both = vec![flaky.clone(), good.clone()];
+        let got = route_candidates(&both, JobKind::Text, &needs);
+        assert_eq!(got[0].provider.address, "5Good", "healthy box first");
+        assert_eq!(
+            got.last().unwrap().provider.address,
+            "5Flaky",
+            "probation last"
+        );
+        // The real decision (`pick`) must land on the healthy box, not the box
+        // that just failed three jobs.
+        for _ in 0..3 {
+            let (chosen, _) = pick(&both, 0, 0, 0, 0.0, "llama3.2:1b", 0, &RttOverrides::new())
+                .expect("a candidate exists");
+            assert_eq!(chosen.address, "5Good");
+        }
+        assert!(
+            flaky.standing.standing != Standing::Healthy,
+            "the flapping box is never 'healthy' again until a job succeeds"
+        );
+
+        // The same job seen twice is one failure, not two.
+        let before = flaky.standing.consecutive_failures;
+        assert!(attribute_provider_failure(&health, &store_s, 3).is_none());
+        apply_health(std::slice::from_mut(&mut flaky), &health, now_secs());
+        assert_eq!(flaky.standing.consecutive_failures, before);
+
+        // Alone (or with only other exhausted boxes) it may serve exactly one
+        // probe — that lease is how a provider proves itself again.
+        assert_eq!(
+            route_candidates(std::slice::from_ref(&flaky), JobKind::Text, &needs).len(),
+            1
+        );
+
+        // The probe job succeeds: healthy again, streak cleared.
+        attribute_provider_success(&health, &store_s, 3);
+        apply_health(std::slice::from_mut(&mut flaky), &health, now_secs() + 2);
+        assert_eq!(flaky.standing.standing, Standing::Healthy);
+        assert_eq!(flaky.standing.consecutive_failures, 0);
+
+        let _ = std::fs::remove_file(&store);
+        let _ = std::fs::remove_dir(&dir);
+    }
+
+    /// Row 309: `/providers` publishes the standing, the plain boolean and the
+    /// reason, so an operator can see WHY a box gets no work instead of reading
+    /// `healthy: true` and guessing.
+    #[test]
+    fn row_309_providers_payload_publishes_the_ejection() {
+        use gpn_agent::provider_health::{Ledger, Policy};
+
+        let mut ledger = Ledger::new(Policy::default());
+        for t in [1_000, 1_001, 1_002] {
+            ledger.record_failure("5Eject", t);
+        }
+        let mut p = prov("5Eject", "http://127.0.0.1:8095/status", 3, "llama3.2:1b");
+        p.standing = ledger.detail("5Eject");
+        let body = providers_payload(&[p]);
+        let row = &body["providers"][0];
+        assert_eq!(row["standing"], json!("ejected"));
+        assert_eq!(row["ejected"], json!(true));
+        assert!(
+            row["ejection_reason"]
+                .as_str()
+                .unwrap()
+                .contains("3 consecutive"),
+            "{row}"
+        );
+        assert_eq!(row["consecutive_failures"], json!(3));
+        // A healthy provider keeps a null reason — never an empty-string "why".
+        let h = prov("5Ok", "http://127.0.0.1:8096/status", 1, "llama3.2:1b");
+        let body = providers_payload(&[h]);
+        assert_eq!(body["providers"][0]["standing"], json!("healthy"));
+        assert_eq!(body["providers"][0]["ejected"], json!(false));
+        assert!(body["providers"][0]["ejection_reason"].is_null());
     }
 
     /// Row 263: a `pull://` provider has no `status_url` to derive a render
