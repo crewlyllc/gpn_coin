@@ -1,3 +1,19 @@
+## 09:3xZ (01:3x PT) — A0 clean-but-in-flight; §3b 294 acceptance environment built on box 1 (lolMiner 1.98a)
+
+**A0.** `origin/main` HEAD `aae985c5` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected, `paths-ignore`). The
+code sha that matters is `cee90652`: `CI` run `46129874307` `in_progress` (created 09:18:48Z); release builds
+`Linux binaries (self-hosted)` `46129888756` and `Windows binaries` `46129890683` both `queued` (09:19Z) behind it on
+the single-slot linux runner. Observed, not blocked on.
+
+**§3b box 294 (dual mining) — advanced, NOT ticked.** Over SSH to box 1 (rule: proofs never go through CI):
+lolMiner **1.98a Win64_cln** downloaded (42,533,795 B from `Lolliedieb/lolMiner-releases` tag `1.98a`), expanded to
+`C:\gpn\lolminer\1.98a\lolMiner.exe` (134,703,824 B). `--version` ⇒ `1.98a` rc 0; `--list-algos` ⇒
+`AUTOLYKOS2  Autolykos V2 (Ergo)` and `ALEPH  Blake3-Alephium` — the two coins the panel offers a 12/16 GB card both
+have kernels there. GPN side untouched: `C:\gpn\bin\gpn-node.exe --version` ⇒ `0.3.84`, so criteria 1–4 need a
+0.3.85 agent on the box; that is one acceptance run once the queued artifact lands. Notes appended to the checklist.
+
+Checklist tally unchanged (22/62), §5 0/7 pending its builds. No blockers, no [TRIAGE].
+
 ## 01:2x PT — A0 red found and fixed (dashboard test read a chunked body as if it had Content-Length); §5 builds dispatched, run ended on dispatch
 
 - **A0:** origin/main HEAD `5712769a` is docs-only ⇒ `total_count: 0` (full 40-char sha). But the last
