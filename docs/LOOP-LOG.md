@@ -1,3 +1,21 @@
+## 13:29 PT 0.3.86 — §3b row 307 proved (media-deadline ceiling 20 s); 273 wall-clock-blocked, not skipped silently
+
+**A0.** `origin/main` HEAD `1698f174` (docs, CI handle for 7b4ef5d3) — `GET /actions/runs?head_sha=1698f1741b21af40523e4f5a2728da01a0ef5389` ⇒ `total_count: 0`, expected for a docs-only SHA.
+Two runs asked once each: **46185667730** (`2a53b114`, code) `in_progress` at 67 min — under the 90-minute rule, not waited on;
+**46189984878** (`7b4ef5d3`) `pending` — queued behind it on the single-slot runner (contention, not a fault).
+
+**Box worked: §3b row 307** (media-deadline flaky test), ticked with evidence. Why not row 273 first: 273 is a seven-day
+soak and this is **day 4 of 7** — `~/.gpn/soak-record.log` shows `recorded day 4` twice today (17:10Z, 20:49Z); day 5 is
+2026-11-29. It cannot be ticked by any run before 2026-12-01, so it holds the section open by wall clock, not by work.
+
+Row 307 was already fixed in `b108c27b` (ceiling 7 s → 20 s) but carried no evidence. Measured this run at `1698f174`:
+`cargo test --release --test image_channel the_media_deadline_still_bounds_a_render_that_never_answers` ⇒ `ok`,
+`1 passed; 0 failed`, **finished in 5.05s** — 5× under the 20 s ceiling and 6× under the 30 s text deadline, so the
+assertion still fails if the text deadline ever bounds a render. `cargo fmt --check -- tests/image_channel.rs` ⇒ rc 0.
+
+Next run: A0 asks 46185667730/46189984878 once; if `failure`, that is the box. Otherwise §3b row 308 (dashboard
+`gpu_vram_gb` never emitted) — 273 stays open until day 7 (2026-12-01). No blockers, no [TRIAGE].
+
 ## 12:50 PT 0.3.86 — §0e venue re-measured (blocked, item 256); soak day 4 refreshed
 
 **A0.** `origin/main` HEAD `35da829a` (12:2x docs commit) — `GET /actions/runs?head_sha=35da829a8d0c…` ⇒
