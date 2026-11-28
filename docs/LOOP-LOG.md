@@ -1,3 +1,31 @@
+## 12:50 PT 0.3.86 — §0e venue re-measured (blocked, item 256); soak day 4 refreshed
+
+**A0.** `origin/main` HEAD `35da829a` (12:2x docs commit) — `GET /actions/runs?head_sha=35da829a8d0c…` ⇒
+`total_count: 0`, docs-only SHA, expected. The batch's code run from last pass, **46185667730** (`2a53b114`),
+is still `in_progress` at 20:19Z (`fmt+clippy` success, `secret-scan` success, linux + windows build in
+progress at +26 min). Not waited on; it is still inside the 90-minute rule.
+
+**Box 1 of `docs/releases/0.3.86.md` = §0e stranger lifecycle.** Ticked as **blocked, not passed: venue**,
+with the venue re-measured this run rather than copied:
+- `~/.openclaw/workspace/scripts/box4.sh 'Write-Output ok'` ⇒ `ssh rc=255`, `nc: SOCKSv5 error: General
+  SOCKS server failure`, **exit 3** — box 4 off the tailnet, third consecutive run.
+- `box3.sh` ⇒ rc=0, `VirtualizationFirmwareEnabled False`, `SecondLevelAddressTranslationExtensions False`
+  (VT-x off in firmware ⇒ no Sandbox/Hyper-V guest), and it runs `C:\gpn\data\update\current\gpn_node.exe`
+  — a live install, so `install.ps1` step 1b would overwrite it.
+- Box 1 is the single-slot release runner. Decision is item **256** in `docs/NEEDS-TRIAGE.md` (unchanged,
+  three options: GPU-P guest on box 1 / wipe box 4 / dedicated box; recommend A).
+Box 3 of §0e ("say so if it cannot be run") ticked with that reason. Box 2 stays unticked (partial evidence
+only: genesis-mismatch message names its cause; install/register messages unproven).
+
+**Row 273 soak — day 4 refreshed** (`scripts/soak-record-daily.sh`, 20:47Z, height **380607**):
+effective **15.35 s/block** over 6475 blocks / 27.62 h (⚠️ drift vs 13.4 s baseline, 4th day), authored
+p50 **8.65 s** / p95 **46.14 s**, peers 3 (journal min 1 / max 4, **0 lines at 0 peers**), longest import gap
+155 s, **1 termination, 0 unexplained**, fleet NRestarts=0, jobs 256/224/15, updater confirmed **0.3.85**,
+`Reason:`/ban **0**, gate-6 silent failures **0/0/0**, box 1 peers=2 height=380616.
+
+Next run: rule A, box 2 of §1 (or the first unticked §3b row if §0e/§1 are treated as per-change gates);
+CI handle 46185667730 to be asked once. No new blockers.
+
 ## 12:2x PT 0.3.86 batch OPENED — 17 items bundled, checklist generated (14 rows moved NEW→IN-PROGRESS)
 
 **A0.** `origin/main` HEAD `a737e47a` (12:06 PT audit commit) — `GET /actions/runs?head_sha=a737e47a77229f04fb1327302105dbf26c2f4667` ⇒ `total_count: 0`. Docs-only SHA, expected
