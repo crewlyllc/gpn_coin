@@ -1,3 +1,33 @@
+## 06:18 PT A0 — CI running, 0.3.85 builds queued behind it; nothing to tick, no code touched
+
+**A0 (asked once, not waited on).** `origin/main` HEAD `1bfcf554` is docs-only ⇒ `?head_sha=` `total_count: 0`
+(expected). The run that gates this release is **CI `46151181320`** on `b108c27b` (the `image_channel`
+media-deadline test fix, row 307): `in_progress`, started 13:45:19Z. Job detail: `fmt + clippy` **success**,
+`secret-scan` **success**, `Build + unit tests (windows)` step 6 `build gpn-node` in_progress,
+`Build + unit tests (linux)` in_progress — ~33 min in, normal, not stale and not a failure.
+
+**§5 build pair still queued — contention, not a fault.** `Linux binaries` **46152348795** and `Windows binaries`
+**46152352411**, both `head_sha b108c27b60c7f2bb8ab58c970bdf21426e0b9f8a`, created 13:59:45Z/13:59:48Z,
+both `queued`. Runners API: `DESKTOP-USBUADL online busy=true`, `openclawassist online busy=true` — the linux
+build queues behind CI `46151181320` on the single-slot runner, exactly as the dispatch-and-end rule expects.
+Nothing cancelled, nothing re-dispatched: 19 min is far inside the 90-min threshold.
+
+**First unticked boxes in `docs/releases/0.3.85.md` and why neither can be ticked this run:**
+- **294 (dual mining v1)** — remaining work is the §8 acceptance run, which needs a *published* 0.3.85
+  supervisor on box 1 (`GET 127.0.0.1:8099/api/secondary` ⇒ 404 on the 0.3.84 supervisor). That is §5 first.
+  Its Windows-side prerequisites (`scripts/second-miner-lolminer.ps1`, `NtSuspendProcess` behind `cfg(windows)`,
+  wrapper packaging at `release-windows.yml:697`) are explicitly **next batch, not this release** — shipping
+  them now would be a code commit while a release is in flight, which the rules forbid.
+- **295 (Solana staking)** — code path proven on a local Agave validator (`SENT: 2stsjckX…` → `Active`);
+  the only open half is the mainnet-wallet question, already filed as `ROW-295-mainnet` in
+  `docs/NEEDS-TRIAGE.md` for the assistant's triage. Not a loop action.
+
+**Next run:** ask `46152348795` once — on `success`, tick the §5 linux box from its asset digest
+(size + sha256 + `provenance gate PASSED … before publish`) and then `46152352411` for windows; if the
+queue has passed 90 min, cancel the stale run and re-dispatch instead.
+
+No blockers, no [TRIAGE]. No commit this run beyond this log line.
+
 ## 06:10 PT AUDIT — fixed 1 (disk), everything else clean
 
 **Disk measured first (per the 6-hourly rule): `/` 97 G free of 439 G = 22 %.** Below the 25 %
