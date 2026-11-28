@@ -1,3 +1,23 @@
+## 09:5xZ (01:5x PT) — 295 slice 2: transaction built+signed, devnet accepted everything but the empty wallet; §5 re-dispatched at the new sha
+
+**A0.** Docs-only HEAD `7ca45839` ⇒ `?head_sha=` `total_count: 0` (paths-ignore, expected). The code sha `cee90652`
+had CI `46129874307` + builds `46129888756`/`46129890683` in flight, 8 min in — observed, not waited on. The build
+rule is "final content only": after slice 2 landed I cancelled both (HTTP 202, nothing published — `linux-latest`
+still carried the 2026-10-20 asset) and re-dispatched on tag `build/16e85ec8346e`: linux **46132450105**,
+windows **46132451860** at 09:51Z, CI **46132438355** for the same sha. Handles in §5; run ended on dispatch.
+
+**§3b box 295 (Solana staking) — advanced, NOT ticked.** Slice 2 = the acting half of the transaction:
+`solana_stake::sign_create_and_delegate` (CreateAccountWithSeed at `create_with_seed(operator, seed, stake_program)`
+→ Stake Initialize{staker=withdrawer=operator} → DelegateStake), message header [1,0,7], ed25519 signature over the
+message, shortvec framing; `latest_blockhash`/`send_transaction`/`request_airdrop` on `HttpSolanaRpc`; `gpn_stake`
+CLI. `cargo test --lib solana_stake` ⇒ **18 passed** (wire format re-parsed, signature verified with ed25519-dalek,
+corrupted keypair refused, base64 RFC 4648 vectors); CI clippy flags clean; fmt clean. Against devnet: 605-byte tx
+built, and `execute` was **parsed and simulated** by api.devnet.solana.com — rejected only with `InvalidAccountForFee`
+(empty wallet). Devnet's RPC faucet is closed and the web faucet wants GitHub auth, so the on-chain delegation needs
+~0.053 devnet SOL or a mainnet wallet. Commit `16e85ec8`.
+
+No blockers, no [TRIAGE].
+
 ## 09:3xZ (01:3x PT) — A0 clean-but-in-flight; §3b 294 acceptance environment built on box 1 (lolMiner 1.98a)
 
 **A0.** `origin/main` HEAD `aae985c5` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected, `paths-ignore`). The
