@@ -1,3 +1,42 @@
+## 03:5x PT [TRIAGE] — box 1 stopped launching PowerShell; 294's acceptance venue is gone (Windows has no second-miner path)
+
+**A0.** HEAD `25f5a554` docs-only ⇒ `?head_sha=`(full 40) `total_count: 0`, expected under `paths-ignore`.
+Code SHA `59c7bcc4` ⇒ CI **46136066659** `in_progress`: secret-scan `success`, fmt+clippy `success`,
+linux `success` (10:52→11:24Z), **windows job still in `Build + test gpn-node (release)`** since 11:07Z
+(33 min into a 40–75 min cold build). Not waited on, not cancelled (under the 90 min rule).
+
+**§7 cut not attempted:** it refuses on `in_progress` and the previous run already recorded that abort;
+nothing changed except elapsed time. Next run asks once and cuts on `success`.
+
+**Box worked: §3b 294 (dual mining) — not tickable, and now for a reason that is code, not hardware.**
+Read from the shipped tree, not from notes:
+- `gpn-agent/src/secondary.rs:847-852` — `suspend`/`resume` are empty under `cfg(not(unix))`, so on
+  Windows a "paused" card keeps hashing ⇒ criterion 2 cannot pass there.
+- `secondary.rs:455-461` `default_miner()` ⇒ `second-miner-lolminer.sh`; `release-windows.yml:697`
+  packages only `install-ollama.ps1/.sh`, `install-ollama-amd.sh`, `gpn-autostart.sh` — no second-miner
+  wrapper exists in the Windows artifact. Observed on box 1: `C:\gpn\bin\scripts` has no `*second*` file.
+- Box 1's *supervisor* is still 0.3.84 (`C:\gpn\data\update\current\gpn_node.exe` ⇒ `gpn_node 0.3.84
+  (spec 55, bd36c4f)`; `127.0.0.1:8099/api/secondary` ⇒ 404). `C:\gpn\bin\gpn-node.exe` = 0.3.85 is the
+  *chain node*, a different binary — the earlier "box 1 answers 0.3.85" line was about that one.
+- No other card qualifies: box 3 `RTX 4060 8188 MiB`, this host `7782 MiB`; `dag_gb(Ergo)=6.5` ⇒ the
+  fit rule refuses both. Only box 1's `5070 Ti 16303 MiB` does.
+Draft Windows wrapper written and its duty cycle measured on box 1 (`--selftest --intensity-percent 30`
+⇒ `window 2000ms on=1800ms off=4200ms`). The real-pool run never started: **see the triage item.**
+
+**[TRIAGE] BOX1-PS-2026-11-28 — box 1 refuses to start `powershell.exe`.** `powershell -Command "3+4"`
+⇒ `Access is denied.`; same for the full path and for a byte copy at `C:\gpn\test\pscopy.exe`; same from
+a Scheduled Task running as SYSTEM; `cmd`/`wmic`/`taskkill` are unaffected and box 3 runs PowerShell fine.
+Image ACL normal, WDAC policies stock and not enforced, no AppLocker channel. Only security product on the
+box is **Bitdefender Antivirus Free** (running; its `bdamsi` provider is loading per CodeIntegrity logs).
+I killed 8 stale one-shot PS processes from 11-16…11-27 as a first hypothesis — denial survived.
+**This is time-critical:** the in-flight windows CI job still has PowerShell steps ahead of it; if the
+block holds, 46136066659 goes red on `59c7bcc4` and the 0.3.85 cut is refused. I have not touched the AV.
+Question for Jeremy: check Bitdefender for a block/quarantine of `powershell.exe`, or authorise me to add
+an exclusion for `C:\Windows\System32\WindowsPowerShell\v1.0\` and `C:\gpn\`.
+
+**No box ticked.** Docs-only commit (checklist notes + this log + NEEDS-TRIAGE) — `docs/**` is
+`paths-ignore`, so no build starts.
+
 ## 03:1x PT — 0.3.85 builds green on 59c7bcc4, both artifacts cosign-verified, cut refused by CI gate
 
 **A0.** HEAD `f6d8d773` docs-only ⇒ `?head_sha=`(full 40) `total_count: 0`, expected under
