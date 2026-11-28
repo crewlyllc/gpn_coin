@@ -1,3 +1,27 @@
+## 00:07 PT AUDIT — needs-attention [TRIAGE]: release loop has been dead on a DeepSeek billing error since 22:16 PT; disk cleaned 78 G → 86 G free
+
+- **Disk first, as briefed:** `/dev/sdb3 439G … 78G avail, 82% used` (17.8 % free) at 00:04 PT ⇒ cleaned ⇒ `86G avail, 80% used` (19.6 % free).
+- Deleted (measured before each): `gpn-loop/gpn-agent/target/debug` **6.3 G** (no `cargo`/`rustc` running, both runners `busy=False`, no `lsof` holder); `~/.cache/gpn-release-cut` **575 M** (re-downloadable); `/tmp/gpn84` **984 M** (extracted 0.3.84 release tree, mtime 11:23 PT yesterday = 12.7 h, byte-for-byte re-downloadable from `linux-latest`); `/tmp/{spec55,spec54,ttsprobe,docsbase,linlogs,linlog,l44714,mintUpdate,ps}` + `gpn-update-cli-*` dirs >3 d (~10 M); `/tmp/*.log` >7 d. Total ≈ 8.2 G.
+- **Deliberately left:** `/tmp/gpn-linux-0.3.84.tar.gz` (333 M, 13 h) — **not** a duplicate: local size 349,138,209 B vs the published `linux-latest` asset 349,136,775 B (1,434 B apart), so deleting it would destroy the only copy of that build; `/tmp/{art084c2 1.3G, att84 766M, r84 242M, p8c* }` — all <12 h old, the owner rule is >12 h; `~/.cache/huggingface` 53 G, `~/ollama` 8.1 G, `~/.gpn/models` 16 G, `~/.ci-cache` 119 G (owner-protected, and `find ~/.ci-cache -maxdepth 1 -mtime +7` ⇒ **0 entries**, so the prune unit would buy nothing).
+- **Top five consumers (measured, with age):** `.ci-cache` 119 G (hot: 0 entries >7 d) · `.cache/huggingface` 53 G (models, protected) · `.gpn` 24 G (`models` 16 G, `node` 2.3 G, `ollama` 2.1 G, `update` 2.0 G) · `.openclaw` 17 G (`workspace/shared` 15 G, `plugin-runtime-deps` 1.5 G, `agents/main/sessions` 408 M) · `~/ollama` 8.1 G. Also `/tmp` 3.5 G, `actions-runner` 2.6 G.
+- Reporting only, no deletion: `agents/*/sessions/*.jsonl` >30 d ⇒ 185 files, 168.9 MB; `~/.openclaw/cron/runs` >30 d ⇒ 18 files (34 M total). Both need an owner decision.
+
+**FAULT: the release loop has not run since 2026-11-27 21:59 PT.** `openclaw cron runs --id feff1358-…` ⇒ five consecutive `status: error` at 22:16, 22:36, 22:56, 23:16, 23:36 PT, every one with the same line: `⚠️ deepseek (deepseek-v4-flash) returned a billing error — your API key has run out of credits or has an insufficient balance.` The last `ok` run was 21:59 PT. Consequence: the 0.3.85 work in `gpn-loop` is parked mid-flight (`git status` ⇒ `M gpn-agent/src/solana_stake.rs`, `?? gpn-agent/src/bin/gpn_stake.rs`, HEAD `aa03fa7d` == `origin/main`), no release is in flight (`~/.gpn/release-in-flight` absent), and nothing is published or deployed wrong — but no row 295/294 work can advance and no canary/proof step can run until the key is funded or swapped. This is a money/credential decision ⇒ `docs/NEEDS-TRIAGE.md` AUDIT-2026-11-28a. I did not retry it, switch keys, or touch the cron job.
+
+**Everything else checked and healthy:**
+- Units: 29 `gpn*` units loaded; every `enabled` one is `active` (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`). `gpn-node.service` is `disabled`/dead by design (the supervisor `gpn-fleet` runs the node). No enabled-but-dead unit.
+- Ports: 9944, 8092, 8093, 8099, 11434 all LISTEN; `GET :8092/v1/models` ⇒ 5 models; `GET :8093/health` ⇒ `200 {"status":"ok"}`.
+- Chain: `system_chain` "GPN Public Testnet", `system_version` **0.3.84**, `system_health` ⇒ `peers 4, isSyncing false`; blocks advancing in the log #377598 → #377603 in 107 s (≈ 17.8 s/block).
+- `journalctl --user -u gpn-fleet -n 2000 | grep -iE 'panic|Reason:|Incompatible pruning|taskkill|restart loop|ERROR'` ⇒ **0 lines**. Only expected lines (`sealer: still searching template … GPU healthy, submit not yet attempted`, `chain-work:`, peer-priority).
+- Updater ledger: last three attempts 0.3.82/0.3.83/**0.3.84** all `"outcome":"confirmed"`, `attempts: 1`, empty reason.
+- Box 1 (SSH, different LAN): `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, `system_version` ⇒ **0.3.84** — matches this host.
+- Resources: `free -h` ⇒ 27 Gi available; load 2.16/3.36/3.16; RTX 4060 1472/8188 MiB, 100 % util, 63 °C.
+- Jobs: `/jobs` 256 rows — 227 Completed / 16 Cancelled / 13 Failed (88.7 % completed).
+- Release record consistency: `docs/releases/archive/` 33 files == `INDEX.md` 33 rows, newest `0.3.84`; `GPN-LIST.md` rows 289-293 all `COMPLETE 0.3.84`; `website/releases.json` version **0.3.84** == node `system_version` == box 1. (My first read of `tail -12 INDEX.md` looked like it stopped at 0.3.70 — it does not; the table is newest-first and the tail is simply the oldest rows. Checked before writing anything.)
+- `0.3.85.md` exists as a generated checklist only (no boxes ticked, no archive entry) — normal pre-release state, not a fault.
+
+**Open, unchanged:** AUDIT-2026-11-26a (`.ci-cache` growth is structural — 119 G today vs 117 G then; the existing 7-day prune still finds nothing because the release trees are rewritten constantly). The size-based cap I recommended there is still the fix, and still not mine to apply.
+
 ## 05:4x UTC / 21:4x PT — 295 P1: Solana staking policy + dashboard land, tested; on-chain delegation is the next slice
 
 - **A0 CI:** origin/main HEAD `c04b0c53` is docs-only ⇒ `total_count: 0` with the full 40-char sha
