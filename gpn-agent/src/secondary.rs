@@ -1235,6 +1235,25 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// True when `a` names a file inside the `.gpn` directory. Separator-agnostic:
+    /// on Windows `miner_status_path()` renders `.\.gpn\secondary-0.log`, and a
+    /// literal `".gpn/"` filter found nothing there (CI red on 59c7bcc4, 2026-11-28).
+    fn is_gpn_dir_path(a: &str) -> bool {
+        let norm = a.replace('\\', "/");
+        let s = norm.strip_prefix("./").unwrap_or(norm.as_str());
+        s.starts_with(".gpn/") || s.contains("/.gpn/")
+    }
+
+    #[test]
+    fn is_gpn_dir_path_matches_both_separators() {
+        assert!(is_gpn_dir_path("/home/x/.gpn/secondary-0.log"));
+        assert!(is_gpn_dir_path(".\\.gpn\\secondary-0.log"));
+        assert!(is_gpn_dir_path("./.gpn/secondary-0.log"));
+        assert!(!is_gpn_dir_path("/opt/lolminer"));
+        assert!(!is_gpn_dir_path("de.ergo.herominers.com:1180"));
+        assert!(!is_gpn_dir_path("/opt/.gpnx/status.log"));
+    }
+
     #[test]
     fn the_miner_is_never_handed_a_gpn_account_file() {
         // Coin-B earnings must stay outside GPN's books. The strongest cheap
@@ -1246,7 +1265,7 @@ mod tests {
         assert!(!joined.contains("account_key"), "{joined}");
         assert!(!joined.contains("keystore"), "{joined}");
         assert!(!joined.contains("gpu.lock"), "{joined}");
-        let paths: Vec<&String> = argv.iter().filter(|a| a.contains(".gpn/")).collect();
+        let paths: Vec<&String> = argv.iter().filter(|a| is_gpn_dir_path(a)).collect();
         assert_eq!(
             paths.len(),
             1,
