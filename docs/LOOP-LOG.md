@@ -1,3 +1,36 @@
+## 04:3x PT — CI on 59c7bcc4 went RED on a Windows-only test assertion; fixed in d339a7b4, builds re-dispatched
+
+**A0.** `origin/main` HEAD `eae38d92` was docs-only ⇒ `?head_sha=`(full 40) `total_count: 0` (expected under
+`paths-ignore`). The sha that mattered was the built one, `59c7bcc4`.
+
+**The gate this run was waiting on failed — and it was our test.** CI **46136066659** on `59c7bcc4` went
+`completed / failure` at 12:28Z. Windows job step 7 `Build + test gpn-agent (release)`:
+`test result: FAILED. 854 passed; 1 failed` —
+`secondary::tests::the_miner_is_never_handed_a_gpn_account_file` panicked at `src\secondary.rs:1250:9`:
+`assertion left == right failed: only the status file may live under ~/.gpn:
+[… "--status-file", ".\\.gpn\\secondary-0.log"] left: 0 right: 1`. The filter was `a.contains(".gpn/")`,
+which cannot match a Windows-rendered path; Linux passed 24/24. Classified **our test** (platform-specific
+assertion); the argv contract was untouched.
+
+**Fix, pushed once as `d339a7b4`.** `is_gpn_dir_path()` normalises `\`→`/` and drops a leading `./`, then
+matches `.gpn/` at the start or after a slash. New unit test covers both separator shapes, including the
+exact Windows string from the log. Local proof: `cargo test --release --lib secondary::` ⇒ 24 passed / 0
+failed; `cargo fmt --all -- --check` clean; CI's exact clippy flag set (`--release --all-targets … -D
+warnings`) clean.
+
+**Re-dispatched and ended (dispatch-and-end).** Tag `build/d339a7b45f66`; linux `46145156628`
+(`in_progress`), windows `46145160126` (`queued`), CI `46145134003` (`queued`), all 12:32Z on `d339a7b4`.
+`release-unix.yml` also dispatched by the script this time — it came back `completed / skipped`, not red.
+§5's linux/windows/same-SHA boxes are re-opened in the checklist with these handles; nothing was mirrored,
+signed or published.
+
+**Box 1 PowerShell is back.** `scripts/box1.sh 'powershell -NoProfile -Command "3+4"'` ⇒ `7` rc=0 at
+11:55Z, and `(Get-Process gpn_node).Path` ⇒ `C:\gpn\data\update\current\gpn_node.exe`. The 11:07–11:40Z
+`Access is denied.` window self-cleared, like the 2026-11-25 outage; no Bitdefender change was made or is
+needed. Recorded on the triage item so nobody is asked to touch the owner's AV for a transient.
+
+No [TRIAGE] items.
+
 ## 03:5x PT [TRIAGE] — box 1 stopped launching PowerShell; 294's acceptance venue is gone (Windows has no second-miner path)
 
 **A0.** HEAD `25f5a554` docs-only ⇒ `?head_sha=`(full 40) `total_count: 0`, expected under `paths-ignore`.
