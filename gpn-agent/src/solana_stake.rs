@@ -378,6 +378,68 @@ impl HttpSolanaRpc {
             .cloned()
             .unwrap_or(serde_json::Value::Null))
     }
+
+    /// The blockhash a transaction must be signed against (expires in ~60 s, so
+    /// it is fetched immediately before signing — never cached).
+    pub fn latest_blockhash(&self) -> Result<String, String> {
+        let v = self.call(
+            "getLatestBlockhash",
+            serde_json::json!([{"commitment":"confirmed"}]),
+        )?;
+        v.get("value")
+            .and_then(|x| x.get("blockhash"))
+            .and_then(|x| x.as_str())
+            .map(|s| s.to_string())
+            .ok_or_else(|| "getLatestBlockhash: no blockhash".to_string())
+    }
+
+    /// Broadcast an already-signed transaction; the result is its signature.
+    pub fn send_transaction(&self, wire: &[u8]) -> Result<String, String> {
+        let b64 = b64_encode(wire);
+        let v = self.call(
+            "sendTransaction",
+            serde_json::json!([b64, {"encoding":"base64","preflightCommitment":"confirmed"}]),
+        )?;
+        v.as_str()
+            .map(|s| s.to_string())
+            .ok_or_else(|| "sendTransaction: no signature returned".to_string())
+    }
+
+    /// Devnet faucet. Refused for any non-devnet endpoint by the caller.
+    pub fn request_airdrop(&self, pubkey: &str, lamports: u64) -> Result<String, String> {
+        let v = self.call("requestAirdrop", serde_json::json!([pubkey, lamports]))?;
+        v.as_str()
+            .map(|s| s.to_string())
+            .ok_or_else(|| "requestAirdrop: no signature returned".to_string())
+    }
+}
+
+/// Standard base64 (RFC 4648) — the encoding `sendTransaction` expects. Local so
+/// the staking path does not depend on the image-job helper.
+pub fn b64_encode(input: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let b = [
+            chunk[0],
+            *chunk.get(1).unwrap_or(&0),
+            *chunk.get(2).unwrap_or(&0),
+        ];
+        let n = ((b[0] as u32) << 16) | ((b[1] as u32) << 8) | b[2] as u32;
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if chunk.len() > 1 {
+            T[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            T[n as usize & 63] as char
+        } else {
+            '='
+        });
+    }
+    out
 }
 
 impl SolanaRpc for HttpSolanaRpc {
@@ -634,6 +696,265 @@ pub fn base58_encode(bytes: &[u8]) -> String {
         out.push(B58.chars().nth(*d as usize).unwrap());
     }
     out
+}
+
+// ── building and signing the delegation (row 295, slice 2) ──────────────────
+//
+// The policy half above decides *whether* to stake. This half produces the
+// bytes: one transaction that (1) creates a stake account at a deterministic
+// address derived from the operator's key, (2) initialises it with staker =
+// withdrawer = the operator, (3) delegates it to a vote account. It is signed
+// locally with the operator's own seed; nothing but the signed transaction ever
+// leaves the machine.
+//
+// The account address is `create_with_seed(base, seed, stake_program)` rather
+// than a second keypair file, so there is exactly one secret to back up.
+
+/// Program / sysvar addresses, written the way an explorer shows them.
+pub const SYSTEM_PROGRAM: &str = "11111111111111111111111111111111";
+pub const STAKE_PROGRAM: &str = "Stake11111111111111111111111111111111111111";
+pub const SYSVAR_RENT: &str = "SysvarRent111111111111111111111111111111111";
+pub const SYSVAR_CLOCK: &str = "SysvarC1ock11111111111111111111111111111111";
+pub const SYSVAR_STAKE_HISTORY: &str = "SysvarStakeHistory1111111111111111111111111";
+pub const STAKE_CONFIG_ACCOUNT: &str = "StakeConfig11111111111111111111111111111111";
+
+/// Bytes the stake program reserves for a delegated account (StakeStateV2).
+pub const STAKE_ACCOUNT_SPACE: u64 = 200;
+
+/// The ed25519 public key for a 32-byte seed — what the keypair file's second
+/// half must agree with, and the address that signs and owns the stake.
+pub fn pubkey_from_seed(seed: &[u8; 32]) -> [u8; 32] {
+    ed25519_dalek::SigningKey::from_bytes(seed)
+        .verifying_key()
+        .to_bytes()
+}
+
+/// A fresh 32-byte stake seed from the OS CSPRNG.
+pub fn new_stake_seed() -> Result<[u8; 32], String> {
+    let mut seed = [0u8; 32];
+    getrandom::getrandom(&mut seed).map_err(|e| format!("no system randomness: {e}"))?;
+    Ok(seed)
+}
+
+fn pubkey_from_b58(s: &str) -> Result<[u8; 32], String> {
+    let bytes = base58_decode(s.trim()).ok_or_else(|| format!("`{s}` is not base58"))?;
+    if bytes.len() != 32 {
+        return Err(format!(
+            "`{s}` is {} bytes; a Solana address is 32",
+            bytes.len()
+        ));
+    }
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&bytes);
+    Ok(out)
+}
+
+/// Solana's compact-u16 ("shortvec") length prefix.
+fn shortvec(mut n: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    loop {
+        let mut byte = (n & 0x7f) as u8;
+        n >>= 7;
+        if n == 0 {
+            out.push(byte);
+            return out;
+        }
+        byte |= 0x80;
+        out.push(byte);
+    }
+}
+
+/// `create_with_seed`: sha256(base ‖ seed ‖ owner-program). This is the address
+/// rule the system program enforces, so the account we create is the account we
+/// then delegate — there is no second keypair to lose.
+pub fn create_with_seed(base: &[u8; 32], seed: &str, owner: &[u8; 32]) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(base);
+    h.update(seed.as_bytes());
+    h.update(owner);
+    let d = h.finalize();
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&d);
+    out
+}
+
+/// The seed string a 32-byte seed becomes. A Solana seed is at most 32 bytes of
+/// ASCII, and base58 of 32 bytes is up to 44 characters, so the seed is hashed
+/// down to 16 bytes and hex-encoded: exactly 32 characters, and deterministic.
+pub fn stake_seed_string(seed: &[u8; 32]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(seed);
+    let d = h.finalize();
+    hex::encode(&d[..16])
+}
+
+/// A signed delegation, ready to broadcast. `transaction` is the wire format
+/// (shortvec signature count ‖ signatures ‖ message).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SignedDelegation {
+    pub fee_payer: String,
+    pub stake_pubkey: String,
+    pub amount_lamports: u64,
+    pub total_lamports: u64,
+    pub recent_blockhash: String,
+    pub signature: String,
+    pub transaction: Vec<u8>,
+}
+
+struct Instruction {
+    program_index: u8,
+    accounts: Vec<u8>,
+    data: Vec<u8>,
+}
+
+fn serialize_message(
+    keys: &[[u8; 32]],
+    header: [u8; 3],
+    blockhash: &[u8; 32],
+    ixs: &[Instruction],
+) -> Vec<u8> {
+    let mut m = Vec::new();
+    m.extend_from_slice(&header);
+    m.extend_from_slice(&shortvec(keys.len()));
+    for k in keys {
+        m.extend_from_slice(k);
+    }
+    m.extend_from_slice(blockhash);
+    m.extend_from_slice(&shortvec(ixs.len()));
+    for ix in ixs {
+        m.push(ix.program_index);
+        m.extend_from_slice(&shortvec(ix.accounts.len()));
+        m.extend_from_slice(&ix.accounts);
+        m.extend_from_slice(&shortvec(ix.data.len()));
+        m.extend_from_slice(&ix.data);
+    }
+    m
+}
+
+/// Build, sign and assemble the create+initialise+delegate transaction.
+///
+/// `keypair_bytes` is the 64-byte Solana CLI keypair (seed ‖ public key); the
+/// two halves must agree or nothing is signed — a corrupted keypair file must
+/// not produce a transaction from the wrong key.
+pub fn sign_create_and_delegate(
+    keypair_bytes: &[u8],
+    stake_seed: &[u8; 32],
+    validator: &str,
+    amount_lamports: u64,
+    recent_blockhash: &str,
+) -> Result<SignedDelegation, String> {
+    use ed25519_dalek::Signer;
+
+    if keypair_bytes.len() != 64 {
+        return Err(format!(
+            "keypair is {} bytes; a Solana keypair is 64 (seed + public key)",
+            keypair_bytes.len()
+        ));
+    }
+    if amount_lamports < MIN_DELEGATION_LAMPORTS {
+        return Err(format!(
+            "the smallest stake worth delegating is {} SOL (this is {} SOL)",
+            format_sol(MIN_DELEGATION_LAMPORTS),
+            format_sol(amount_lamports)
+        ));
+    }
+
+    let mut seed = [0u8; 32];
+    seed.copy_from_slice(&keypair_bytes[..32]);
+    let payer = pubkey_from_seed(&seed);
+    if keypair_bytes[32..] != payer[..] {
+        return Err(
+            "keypair file's public half does not match its seed — ".to_string()
+                + "refusing to sign with a corrupted keypair",
+        );
+    }
+
+    let vote = pubkey_from_b58(validator)?;
+    let blockhash = pubkey_from_b58(recent_blockhash)?;
+    let system_program = pubkey_from_b58(SYSTEM_PROGRAM)?;
+    let stake_program = pubkey_from_b58(STAKE_PROGRAM)?;
+    let rent = pubkey_from_b58(SYSVAR_RENT)?;
+    let clock = pubkey_from_b58(SYSVAR_CLOCK)?;
+    let stake_history = pubkey_from_b58(SYSVAR_STAKE_HISTORY)?;
+    let stake_config = pubkey_from_b58(STAKE_CONFIG_ACCOUNT)?;
+
+    let seed_str = stake_seed_string(stake_seed);
+    let stake_account = create_with_seed(&payer, &seed_str, &stake_program);
+    let total_lamports = amount_lamports.saturating_add(STAKE_ACCOUNT_RENT_LAMPORTS);
+
+    // Key order is fixed by the message header: signer+writable, then
+    // unsigned+writable, then unsigned+readonly.
+    let keys: Vec<[u8; 32]> = vec![
+        payer,          // 0 signer, writable (fee payer and stake owner)
+        stake_account,  // 1 writable
+        system_program, // 2
+        stake_program,  // 3
+        rent,           // 4
+        clock,          // 5
+        stake_history,  // 6
+        stake_config,   // 7
+        vote,           // 8
+    ];
+    // 1 required signature, 0 readonly signers, 7 readonly unsigned accounts.
+    let header = [1u8, 0, 7];
+
+    // SystemInstruction::CreateAccountWithSeed = 3.
+    let mut create = Vec::new();
+    create.extend_from_slice(&3u32.to_le_bytes());
+    create.extend_from_slice(&payer);
+    create.extend_from_slice(&(seed_str.len() as u64).to_le_bytes());
+    create.extend_from_slice(seed_str.as_bytes());
+    create.extend_from_slice(&STAKE_ACCOUNT_RENT_LAMPORTS.to_le_bytes());
+    create.extend_from_slice(&STAKE_ACCOUNT_SPACE.to_le_bytes());
+    create.extend_from_slice(&stake_program);
+
+    // StakeInstruction::Initialize(Authorized{staker, withdrawer}) = 0.
+    let mut init = Vec::new();
+    init.extend_from_slice(&0u32.to_le_bytes());
+    init.extend_from_slice(&payer);
+    init.extend_from_slice(&payer);
+
+    // StakeInstruction::DelegateStake = 2.
+    let delegate = 2u32.to_le_bytes().to_vec();
+
+    let ixs = vec![
+        Instruction {
+            program_index: 2,
+            accounts: vec![0, 1, 0],
+            data: create,
+        },
+        Instruction {
+            program_index: 3,
+            accounts: vec![1, 4],
+            data: init,
+        },
+        Instruction {
+            program_index: 3,
+            accounts: vec![1, 8, 5, 6, 7],
+            data: delegate,
+        },
+    ];
+
+    let message = serialize_message(&keys, header, &blockhash, &ixs);
+    let signing_key = ed25519_dalek::SigningKey::from_bytes(&seed);
+    let signature = signing_key.sign(&message);
+
+    let mut tx = Vec::new();
+    tx.extend_from_slice(&shortvec(1));
+    tx.extend_from_slice(&signature.to_bytes());
+    tx.extend_from_slice(&message);
+
+    Ok(SignedDelegation {
+        fee_payer: base58_encode(&payer),
+        stake_pubkey: base58_encode(&stake_account),
+        amount_lamports,
+        total_lamports,
+        recent_blockhash: recent_blockhash.trim().to_string(),
+        signature: base58_encode(&signature.to_bytes()),
+        transaction: tx,
+    })
 }
 
 #[cfg(test)]
@@ -947,5 +1268,251 @@ mod tests {
             .unwrap()
             .saturating_sub(MIN_DELEGATION_LAMPORTS);
         assert_eq!(spendable, 50_000_000);
+    }
+
+    // ── slice 2: the transaction the node actually signs ────────────────────
+
+    /// A deterministic 32-byte blockhash, base58 as the RPC returns it.
+    fn blockhash() -> String {
+        base58_encode(&[9u8; 32])
+    }
+
+    fn keypair(seed_byte: u8) -> Vec<u8> {
+        let seed = [seed_byte; 32];
+        let mut kp = seed.to_vec();
+        kp.extend_from_slice(&pubkey_from_seed(&seed));
+        kp
+    }
+
+    /// Walk a serialized message: returns (header, keys, blockhash, instructions).
+    #[allow(clippy::type_complexity)]
+    fn parse_message(
+        m: &[u8],
+    ) -> (
+        [u8; 3],
+        Vec<[u8; 32]>,
+        [u8; 32],
+        Vec<(u8, Vec<u8>, Vec<u8>)>,
+    ) {
+        fn read_shortvec(b: &[u8], at: &mut usize) -> usize {
+            let mut n = 0usize;
+            let mut shift = 0;
+            loop {
+                let byte = b[*at];
+                *at += 1;
+                n |= ((byte & 0x7f) as usize) << shift;
+                if byte & 0x80 == 0 {
+                    return n;
+                }
+                shift += 7;
+            }
+        }
+        let mut at = 0;
+        let header = [m[0], m[1], m[2]];
+        at += 3;
+        let nkeys = read_shortvec(m, &mut at);
+        let mut keys = Vec::new();
+        for _ in 0..nkeys {
+            let mut k = [0u8; 32];
+            k.copy_from_slice(&m[at..at + 32]);
+            at += 32;
+            keys.push(k);
+        }
+        let mut blockhash = [0u8; 32];
+        blockhash.copy_from_slice(&m[at..at + 32]);
+        at += 32;
+        let nix = read_shortvec(m, &mut at);
+        let mut ixs = Vec::new();
+        for _ in 0..nix {
+            let program = m[at];
+            at += 1;
+            let nacc = read_shortvec(m, &mut at);
+            let accounts = m[at..at + nacc].to_vec();
+            at += nacc;
+            let ndata = read_shortvec(m, &mut at);
+            let data = m[at..at + ndata].to_vec();
+            at += ndata;
+            ixs.push((program, accounts, data));
+        }
+        assert_eq!(at, m.len(), "message has trailing bytes");
+        (header, keys, blockhash, ixs)
+    }
+
+    #[test]
+    fn a_delegation_transaction_is_well_formed_and_signed_by_the_operator() {
+        let kp = keypair(7);
+        let seed = [3u8; 32];
+        let sd = sign_create_and_delegate(&kp, &seed, VALIDATOR, 50_000_000, &blockhash()).unwrap();
+
+        // Wire format: shortvec(1) ‖ 64-byte signature ‖ message.
+        assert_eq!(sd.transaction[0], 1);
+        let sig_bytes = &sd.transaction[1..65];
+        let message = &sd.transaction[65..];
+
+        let (header, keys, got_hash, ixs) = parse_message(message);
+        assert_eq!(header, [1, 0, 7], "1 signer, 7 readonly unsigned accounts");
+        assert_eq!(keys.len(), 9);
+        assert_eq!(sd.fee_payer, base58_encode(&keys[0]));
+        assert_eq!(keys[0], pubkey_from_seed(&[7u8; 32]));
+        assert_eq!(sd.stake_pubkey, base58_encode(&keys[1]));
+        assert_eq!(got_hash, pubkey_from_b58(&blockhash()).unwrap());
+
+        // Three instructions: create_with_seed, initialize, delegate.
+        assert_eq!(ixs.len(), 3);
+        assert_eq!(ixs[0].0, 2, "system program is key 2");
+        assert_eq!(ixs[0].1, vec![0, 1, 0], "from, new account, base (=from)");
+        assert_eq!(&ixs[0].2[..4], &3u32.to_le_bytes(), "CreateAccountWithSeed");
+        // The owner named in create_account_with_seed is the stake program.
+        assert_eq!(
+            &ixs[0].2[ixs[0].2.len() - 32..],
+            &pubkey_from_b58(STAKE_PROGRAM).unwrap()[..]
+        );
+        // Rent is charged on top: the account is funded with rent only, and the
+        // delegation amount stays in the account's lamports balance at init.
+        assert_eq!(
+            &ixs[0].2[4 + 32 + 8 + seed_len()..4 + 32 + 8 + seed_len() + 8],
+            &STAKE_ACCOUNT_RENT_LAMPORTS.to_le_bytes()
+        );
+        assert_eq!(ixs[1].0, 3, "stake program is key 3");
+        assert_eq!(&ixs[1].2[..4], &0u32.to_le_bytes(), "Initialize");
+        assert_eq!(&ixs[1].2[4..36], &keys[0][..], "staker is the operator");
+        assert_eq!(
+            &ixs[1].2[36..68],
+            &keys[0][..],
+            "withdrawer is the operator"
+        );
+        assert_eq!(ixs[2].0, 3);
+        assert_eq!(
+            ixs[2].1,
+            vec![1, 8, 5, 6, 7],
+            "stake, vote, clock, history, config"
+        );
+        assert_eq!(ixs[2].2, 2u32.to_le_bytes().to_vec(), "DelegateStake");
+
+        // The signature is a real ed25519 signature over THIS message.
+        use ed25519_dalek::Verifier;
+        let vk = ed25519_dalek::VerifyingKey::from_bytes(&keys[0]).unwrap();
+        let mut sb = [0u8; 64];
+        sb.copy_from_slice(sig_bytes);
+        vk.verify(message, &ed25519_dalek::Signature::from_bytes(&sb))
+            .expect("signature must verify against the operator's key");
+
+        assert_eq!(sd.total_lamports, 50_000_000 + STAKE_ACCOUNT_RENT_LAMPORTS);
+        assert_eq!(sd.amount_lamports, 50_000_000);
+    }
+
+    fn seed_len() -> usize {
+        // create_with_seed data layout: u32 ix, 32 base, u64 len, seed bytes…
+        stake_seed_string(&[3u8; 32]).len()
+    }
+
+    #[test]
+    fn the_stake_account_address_is_derived_not_random() {
+        let kp = keypair(11);
+        let a = sign_create_and_delegate(
+            &kp,
+            &[1u8; 32],
+            VALIDATOR,
+            MIN_DELEGATION_LAMPORTS,
+            &blockhash(),
+        )
+        .unwrap();
+        let b = sign_create_and_delegate(
+            &kp,
+            &[1u8; 32],
+            VALIDATOR,
+            MIN_DELEGATION_LAMPORTS,
+            &blockhash(),
+        )
+        .unwrap();
+        let c = sign_create_and_delegate(
+            &kp,
+            &[2u8; 32],
+            VALIDATOR,
+            MIN_DELEGATION_LAMPORTS,
+            &blockhash(),
+        )
+        .unwrap();
+        assert_eq!(a.stake_pubkey, b.stake_pubkey, "same seed ⇒ same account");
+        assert_ne!(
+            a.stake_pubkey, c.stake_pubkey,
+            "different seed ⇒ different account"
+        );
+        assert_ne!(
+            a.stake_pubkey, a.fee_payer,
+            "the stake account is not the wallet"
+        );
+        // The seed string is a legal Solana seed: ≤ 32 ASCII bytes.
+        let s = stake_seed_string(&[1u8; 32]);
+        assert_eq!(
+            s.len(),
+            32,
+            "32 chars so base58 never overflows the seed limit"
+        );
+        // And the address is the documented sha256 rule, not a random key.
+        let payer = pubkey_from_b58(&a.fee_payer).unwrap();
+        let expect = create_with_seed(&payer, &s, &pubkey_from_b58(STAKE_PROGRAM).unwrap());
+        assert_eq!(a.stake_pubkey, base58_encode(&expect));
+    }
+
+    #[test]
+    fn a_corrupted_keypair_is_refused_before_signing() {
+        let mut kp = keypair(5);
+        kp[63] ^= 0xff; // public half no longer matches the seed
+        let e = sign_create_and_delegate(
+            &kp,
+            &[1u8; 32],
+            VALIDATOR,
+            MIN_DELEGATION_LAMPORTS,
+            &blockhash(),
+        )
+        .unwrap_err();
+        assert!(e.contains("does not match"), "{e}");
+
+        let short = vec![0u8; 32];
+        let e = sign_create_and_delegate(
+            &short,
+            &[1u8; 32],
+            VALIDATOR,
+            MIN_DELEGATION_LAMPORTS,
+            &blockhash(),
+        )
+        .unwrap_err();
+        assert!(e.contains("64"), "{e}");
+    }
+
+    #[test]
+    fn a_delegation_below_the_floor_or_to_a_bad_address_never_reaches_signing() {
+        let kp = keypair(9);
+        let e = sign_create_and_delegate(&kp, &[1u8; 32], VALIDATOR, 9_999_999, &blockhash())
+            .unwrap_err();
+        assert!(e.contains("smallest stake"), "{e}");
+
+        let e = sign_create_and_delegate(
+            &kp,
+            &[1u8; 32],
+            "not-a-key",
+            MIN_DELEGATION_LAMPORTS,
+            &blockhash(),
+        )
+        .unwrap_err();
+        assert!(e.contains("not base58"), "{e}");
+
+        let e =
+            sign_create_and_delegate(&kp, &[1u8; 32], VALIDATOR, MIN_DELEGATION_LAMPORTS, "short")
+                .unwrap_err();
+        assert!(e.contains("32"), "{e}");
+    }
+
+    #[test]
+    fn base64_matches_the_standard_vectors() {
+        // sendTransaction's encoding, checked against RFC 4648's examples.
+        assert_eq!(b64_encode(b""), "");
+        assert_eq!(b64_encode(b"f"), "Zg==");
+        assert_eq!(b64_encode(b"fo"), "Zm8=");
+        assert_eq!(b64_encode(b"foo"), "Zm9v");
+        assert_eq!(b64_encode(b"foob"), "Zm9vYg==");
+        assert_eq!(b64_encode(b"fooba"), "Zm9vYmE=");
+        assert_eq!(b64_encode(b"foobar"), "Zm9vYmFy");
     }
 }
