@@ -1,3 +1,31 @@
+## 06:45 PT A0 — §5 linux TICKED on b108c27b (353,671,912 B, cosign gate before publish); windows build still queued
+
+**A0.** `origin/main` HEAD `731b18fd` is docs-only ⇒ no run (expected). The gating CI is **46151181320**
+on `b108c27b`: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success**,
+`Build + unit tests (windows, self-hosted)` **in_progress** at step 7 `Build + test gpn-agent (release)`
+(14:00:52Z start, ~45 min in — normal, not stale). Not waited on.
+
+**§5 linux box ticked — run 46152348795, `completed / success` 14:36:15Z on `b108c27b`.** All steps
+success except step 8 (public-repo attest, correctly `skipped` on this private repo). Asset
+`gpn-linux.tar.gz` **353,671,912 B** sha256 `44671b68…e8c18f` + bundle 9,229 B `69036d6f…` on
+`linux-latest`; job log `Verified OK` → `provenance gate PASSED (method=cosign, sha256=44671b68…)` at
+**14:33:49Z**, publish step at **14:33:53Z** — gate four seconds before the asset existed. Re-downloaded
+both assets by id this run: same digest, `cosign verify-blob --bundle …` ⇒ **`Verified OK` rc=0**
+(identity regexp `release-linux-selfhosted.yml@…`). Extracted: `gpn-node --version` ⇒ `gpn-node 0.3.85`,
+`gpn_node --version` ⇒ `gpn_node 0.3.85 (spec 55, b108c27)` — the artifact names its own commit.
+§6 string scan re-run on that tarball: identical counts (`min_amount_sol` 1, `other_earnings` 2,
+`withdrawable in` 1, `no second coin configured` 1; `gpn_stake` `getStakeMinimumDelegation` 2,
+`solana-keypair` 2, `InvalidInstructionData|InsufficientDelegation` 1, `getStakeActivation` 0).
+
+**§5 windows box still not tickable.** Run **46152352411** `queued` since 13:59:48Z (46 min);
+`DESKTOP-USBUADL online busy=true` — it is running CI 46151181320's windows job. Contention on a
+single-slot runner, well inside the 90-min threshold: nothing cancelled, nothing re-dispatched.
+
+**Next run:** ask 46152352411 once (and 46151181320 once). If both green, tick the windows box from its
+asset digest + `provenance gate PASSED`, then the same-SHA box (§5 → 7/7) and move to §7 cut.
+
+Checklist now **30/62**; §5 5/7. No blockers, no [TRIAGE]. No code touched — docs-only commit.
+
 ## 06:18 PT A0 — CI running, 0.3.85 builds queued behind it; nothing to tick, no code touched
 
 **A0 (asked once, not waited on).** `origin/main` HEAD `1bfcf554` is docs-only ⇒ `?head_sha=` `total_count: 0`
