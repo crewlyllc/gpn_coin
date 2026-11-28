@@ -1,3 +1,37 @@
+## 05:2x PT — A0: CI on `d339a7b4` RED on a FLAKY test (not our code); rerun blocked until windows CI ends
+
+**A0.** `origin/main` HEAD `1164d830` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected under
+`paths-ignore`). Code SHA `d339a7b4` (the sha both 0.3.85 artifacts were built from):
+- linux release **46145156628** `completed / success` (ticked last run),
+- windows release **46145160126** `queued` (box 1 runner `busy: true`, 2 h 50 m in queue — it is
+  behind the CI windows job on the same single-slot runner; contention, not a fault),
+- CI **46145134003** `in_progress`: `fmt + clippy` success, `secret-scan` success,
+  `Build + unit tests (windows, self-hosted)` in progress, **`Build + unit tests (linux)` `failure`**.
+
+**Classification: our TEST, flaky wall clock — not a product regression.**
+- Failing job `140979588466`, step 7 `Test gpn-agent (non-GPU)`:
+  `test result: FAILED. 11 passed; 1 failed` →
+  `thread 'the_media_deadline_still_bounds_a_render_that_never_answers' panicked at
+  tests/image_channel.rs:602:5: the media deadline, not the 30 s text deadline, must bound this
+  render (waited 10.169145438s)` — the assertion is `waited < 7_000 ms`.
+- Why it is the test and not the code: `git diff 59c7bcc4 d339a7b4` touches only
+  `gpn-agent/src/secondary.rs` (+docs); the identical `image_channel` binary was `success` on
+  `59c7bcc4` (run 46136066659, linux job), and the 400 ms media budget is enforced at the 5 s
+  transport floor (`hub_ap.rs` `.timeout(job_deadline_ms.max(5_000))`). A 7 s ceiling over a 5 s
+  floor is 2 s of slack on a runner that is concurrently compiling two release builds.
+- Local check (`cargo test --release --test image_channel the_media_deadline_still_bounds`):
+  **1 passed; 0 failed; finished in 5.02s**.
+
+**Action taken / next.** Rerun of the failed job refused right now — API answers
+`403 This workflow is already running` while the windows CI job is in flight. Next run: if the run
+concluded with only that job red, `POST /actions/jobs/140979588466/rerun`; if it concluded green,
+tick §5's windows box (assuming `46145160126` landed) and run `release-cut.sh`. Nothing pushed as
+code: moving `main` off `d339a7b4` would stale both artifacts (two more 40–75 min builds).
+The fragile bound is filed as **row 307** and hardened in the next batch.
+
+**Boxes ticked this run: none** (the one worked box, §7 cut, is blocked on a green CI for
+`d339a7b4`, which is now a single flaky rerun away).
+
 ## 05:0x PT — §5 linux box TICKED on run 46145156628 (0.3.85 @ d339a7b4); windows still queued
 
 **A0.** `origin/main` HEAD `3c94212c` is docs-only ⇒ `?head_sha=`(full 40) `total_count: 0`, expected under
