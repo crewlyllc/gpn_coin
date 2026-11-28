@@ -1,3 +1,20 @@
+## 11:4x PT 0.3.85 FILED — checklist archived, INDEX row added
+
+**A0 — no run for HEAD.** `origin/main` after reset ⇒ `3d9f3c414a64ba8843496befb5d10a99093fb266` (docs/triage commit),
+`?head_sha=3d9f3c41…` ⇒ `total_count 0`. Docs SHA, expected, nothing waited on.
+
+**Box worked: §0b Filing (both checkboxes).** 0.3.85 is published (`releases.json` `version 0.3.85`,
+`published_at 2026-11-28T16:13:39Z`, linux `44671b68…c18f` / windows `0341497e…`) and the local node answers
+`system_version` ⇒ `0.3.85`, so the two remaining filing boxes were the first unticked in the checklist:
+
+- `git mv docs/releases/0.3.85.md docs/releases/archive/0.3.85.md` — file now at `docs/releases/archive/0.3.85.md`.
+- `docs/releases/INDEX.md` row added above 0.3.84: `0.3.85 | 2026-11-28 | 273, 294, 295, 297, 298, 299 | archive/0.3.85.md`,
+  each item's state spelled out (297/298/299 shipped+proven; 273 soak DAY 4/7 open, 294 hardware criteria open,
+  295 funded-wallet triage open).
+
+Remaining in the checklist: §8's stranger-lifecycle boxes (blocked by no clean guest, already recorded) and §10b timing
+(two boxes). Next run: §10b.
+
 ## 11:3x PT 0.3.85 §3b 295 ticked `blocked — funded wallet` on a live re-measured delegation; devnet is now one browser click
 
 **A0 — no run for HEAD.** `git rev-parse origin/main` ⇒ `9321ac9cfc21c619419a158002d7ee5b4491eba3` (docs-only
