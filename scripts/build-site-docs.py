@@ -109,6 +109,13 @@ PAGES = {
         "Design note on the fast-sync checkpoint mechanism.",
         None,
     ),
+    "second-coin-mining": (
+        "second-coin-mining.md",
+        "Second-coin mining (dual mining)",
+        "Run a second, non-GPN miner beside your node on the same card: per-card coin, payout "
+        "address and intensity, paused for every AI job.",
+        None,
+    ),
 }
 
 # The site serves clean URLs: /docs/<slug>, /download, /ai, … (see commit 6980e71,
@@ -315,6 +322,7 @@ def write_index():
         "updates": ("Updates", "Auto-update, minimum version and release signing."),
         "node-gui-and-idle": ("Node dashboard + Idle mode", "Pause the GPU without leaving the network."),
         "provider-address-and-models": ("Provider address and models", "Dialable address, VRAM gating, model catalogue."),
+        "second-coin-mining": ("Second-coin mining", "Mine a second coin on the same card, paused for every AI job."),
     }
     for slug, (label, blurb) in meta.items():
         _src, _title, _desc, _notice = PAGES[slug]

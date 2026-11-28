@@ -57,23 +57,25 @@ pub fn best_block(rpc_port: u16) -> Option<u64> {
 ///
 /// `GPUMonitor` falls back to a placeholder when no tool answers, so an
 /// "Unknown GPU" is reported as *not detected* rather than as hardware.
-pub fn gpu_summary() -> (String, String) {
+pub fn gpu_summary() -> (String, String, f64) {
     let Ok(mon) = crate::gpu::GPUMonitor::new() else {
-        return ("not detected".into(), String::new());
+        return ("not detected".into(), String::new(), 0.0);
     };
     match mon.get_gpu_info() {
         Ok(info) if info.model_name != "Unknown GPU" => {
             let used = info.vram_used_mb;
             let total = info.vram_total_bytes / (1024 * 1024);
+            let total_gb = info.vram_total_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
             (
                 info.model_name,
                 format!(
                     "VRAM {used}/{total} MiB · {}% util · {}C",
                     info.gpu_utilization_percent, info.temperature_celsius as u32
                 ),
+                total_gb,
             )
         }
-        _ => ("not detected".into(), String::new()),
+        _ => ("not detected".into(), String::new(), 0.0),
     }
 }
 
@@ -219,7 +221,7 @@ pub fn status_doc(p: &StatusParams<'_>) -> serde_json::Value {
     let idle_active = idle.is_some();
     // Mining is on when the node is up, not idle, and not in version standby.
     let mining = p.node_up && !idle_active && !p.standby;
-    let (gpu, vram) = gpu_summary();
+    let (gpu, vram, vram_gb) = gpu_summary();
     // One GPU, one job: the provider holds this flag for a job's whole duration.
     let job_running = crate::gpu_yield::yield_flag_path().exists();
     let job = if job_running {
@@ -240,6 +242,10 @@ pub fn status_doc(p: &StatusParams<'_>) -> serde_json::Value {
         "standby": p.standby,
         "gpu": gpu,
         "vram": vram,
+        // Nominal card VRAM in GB. The dashboard's second-coin fit rule reads
+        // this field (row 294); without it `available_coins` is empty and an
+        // operator on a fleet-supervised node is offered no coin at all.
+        "gpu_vram_gb": vram_gb,
         "current_job": job,
         "models": ollama_models(p.ollama),
         "children": p.children,
@@ -311,6 +317,32 @@ mod tests {
         );
         assert!(first["earnings_window"].as_str().unwrap().contains("UTC"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Row 294 / §7b: the dashboard's second-coin panel builds its coin list
+    /// from `gpu_vram_gb`. This document is the one `gpn_fleet` serves, and it
+    /// used to omit the field entirely — measured 2026-11-28: `GET
+    /// /api/secondary` on this host's fleet dashboard answered
+    /// `"vram_gb":0.0,"available_coins":[]` while `/api/status` said `RTX 4060
+    /// … 8188 MiB`. A missing field is not "no card": it is a panel that offers
+    /// nothing, so the asserting half lives here.
+    #[test]
+    fn status_doc_carries_nominal_vram_for_the_second_coin_fit_rule() {
+        let p = StatusParams {
+            node_up: true,
+            chain: "testnet",
+            rpc_port: 1,
+            account: "5Test",
+            standby: false,
+            children: vec![],
+            ollama: "http://127.0.0.1:1",
+        };
+        let v = status_doc(&p);
+        let gb = v
+            .get("gpu_vram_gb")
+            .expect("status document must carry gpu_vram_gb (row 294 fit rule)");
+        assert!(gb.is_number(), "gpu_vram_gb must be a number, got {gb:?}");
+        assert!(gb.as_f64().unwrap() >= 0.0);
     }
 
     #[test]

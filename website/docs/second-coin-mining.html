@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Second-coin mining (dual mining) — GPN docs</title>
+<meta name="description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
+<meta name="theme-color" content="#07090f" />
+<link rel="canonical" href="https://gpncoin.ai/docs/second-coin-mining" />
+<meta property="og:site_name" content="GPN" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://gpncoin.ai/docs/second-coin-mining" />
+<meta property="og:title" content="Second-coin mining (dual mining) — GPN docs" />
+<meta property="og:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Second-coin mining (dual mining) — GPN docs" />
+<meta name="twitter:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c6cff'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2307090f'%3EG%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/style.css" />
+<link rel="stylesheet" href="../assets/docs.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href=".." aria-label="GPN home"><span class="dot" aria-hidden="true">G</span><span>GPN<br><small>GPU-NATIVE NETWORK</small></span></a>
+    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation">☰</button>
+    <nav class="nav-links" id="nav-links" aria-label="Primary">
+      <a href="..">Home</a>
+      <a href="../download">Download</a>
+      <a href="../deploy">Deploy</a>
+      <a href="../ai">AI</a>
+      <a href="../chat">Chat</a>
+      <a href="../access-points">Access Points</a>
+      <a href="../nodes">Nodes</a>
+      <a href="../buy">Buy GPN</a>
+      <a href="./" aria-current="page">Docs</a>
+      <a href="..#join">Join us</a>
+    </nav>
+    <div class="nav-actions"><button class="theme-toggle" id="theme-toggle" aria-pressed="false" title="Switch theme">☾</button></div>
+  </div>
+</header>
+
+<main id="main" class="doc-main">
+  <div class="wrap doc-wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Second-coin mining (dual mining)</span></nav>
+    <article class="prose">
+<h1>Second-coin mining (dual mining)</h1>
+<p><em>Verified against: release 0.3.85 — the dashboard endpoint was polled live on 2026-11-28.</em></p>
+<p>Your node's card can mine something else while it is not doing AI work. <strong>Second-coin mining</strong>
+runs a second, entirely separate miner process beside GPN, on the same GPU, at a share of the
+card you choose per device. GPN mining and AI jobs always win: while an AI job holds the GPU,
+both the GPN miner and the second miner stop, and both resume afterwards.</p>
+<blockquote>
+<p><strong>This is your coin, your wallet, your pool.</strong> Coin B is paid straight to the address you
+type, by the pool you choose. It never touches your GPN account, it is never part of GPN
+earnings, and it is not in the airdrop export. GPN does not take a cut of it.</p>
+</blockquote>
+<h2 id="1-what-it-does-and-what-it-deliberately-does-not">1. What it does, and what it deliberately does not</h2>
+<ul>
+<li><strong>One second miner per card</strong>, chosen per device — a two-GPU box can run Ergo on one card and
+  Ravencoin on the other, or nothing on either.</li>
+<li><strong>Only coins whose DAG fits the card are offered.</strong> The rule is
+  <code>0.95 × nominal VRAM ≥ 2.0 GB (GPN) + coin DAG + 2.0 GB (AI headroom)</code>, so a card is never
+  offered a coin that would be killed by the next AI job. On an 8 GB card the panel offers
+  <em>nothing</em>: the measured Ergo DAG no longer fits beside the node (lolMiner fails to allocate
+  with 5.91 GiB free).</li>
+<li><strong>No new miner is written.</strong> The second coin runs lolMiner (or any wrapper that speaks the
+  same argv contract) as a supervised child process — see §5.</li>
+<li><strong>No arbitrary pool URLs.</strong> Pools are a curated list, checked for reachability; a coin whose
+  pools do not answer is not offered at all.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Nominal card</th>
+<th>Coins offered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8 GB (e.g. RTX 4060)</td>
+<td>none — the DAG cannot fit beside GPN</td>
+</tr>
+<tr>
+<td>12 GB</td>
+<td><code>ergo</code>, <code>ravencoin</code></td>
+</tr>
+<tr>
+<td>16 GB and up (e.g. RTX 5070 Ti)</td>
+<td><code>ergo</code>, <code>ravencoin</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>alephium</code> exists in the miner's own support list but has <strong>no reachable curated pool</strong> as of
+2026-11-28, so it is not offered. An option that can never produce a share is worse than no
+option: the operator configures it, restarts, and gets silence.</p>
+<h2 id="2-enable-it-from-the-dashboard">2. Enable it from the dashboard</h2>
+<pre><code class="language-bash">gpn_node --gui                # http://127.0.0.1:8099
+</code></pre>
+<p>On the dashboard, the <strong>Second coin</strong> panel lists only the coins that fit your card. Pick coin,
+payout address, pool and intensity per card, tick <em>Enable</em>, press Save. The supervisor
+reconciles every 5 seconds and logs the result:</p>
+<pre><code class="language-text">[secondary] device 0 ergo, intensity 30%, paused=false
+[secondary] device 0 paused (ai-job)
+[secondary] device 0 resumed
+</code></pre>
+<p>A node with nothing configured logs one line at startup and does nothing else:
+<code>[secondary] off — no second coin configured</code>.</p>
+<p>While the second miner runs, the dashboard shows a conditional <strong>Other earnings</strong> panel. It is
+deliberately separate from GPN earnings, because those numbers come from different places and
+adding them would be a lie about what the node earned.</p>
+<h2 id="3-the-api-what-the-panel-actually-calls">3. The API (what the panel actually calls)</h2>
+<p>Two methods on the local dashboard, loopback only — the same surface as the rest of <code>/api</code>;
+there is no remote write path.</p>
+<pre><code class="language-bash">curl -s http://127.0.0.1:8099/api/secondary
+</code></pre>
+<p>Live answer from a node with nothing configured, 2026-11-28:</p>
+<pre><code class="language-json">{&quot;ok&quot;:true,&quot;secondary&quot;:{&quot;available_coins&quot;:[],&quot;cards&quot;:[],&quot;default_intensity&quot;:30,
+ &quot;enabled&quot;:false,&quot;max_intensity&quot;:50,&quot;min_intensity&quot;:5,
+ &quot;status&quot;:{&quot;cards&quot;:[],&quot;updated&quot;:0},&quot;vram_gb&quot;:0.0}}
+</code></pre>
+<p><code>available_coins</code> is computed from <code>vram_gb</code>, which the dashboard reads from <code>GET /api/status</code>'s
+<code>gpu_vram_gb</code>. If your node reports no VRAM (<code>"vram_gb":0.0</code> and an empty coin list on a card you
+know is bigger than 8 GB), that is a reporting fault, not a supported-hardware verdict — see §6.</p>
+<p>Save a choice:</p>
+<pre><code class="language-bash">curl -s -X POST http://127.0.0.1:8099/api/secondary \
+  -H 'content-type: application/json' \
+  -d '{&quot;enabled&quot;:true,&quot;cards&quot;:[{&quot;device&quot;:0,&quot;coin&quot;:&quot;ergo&quot;,
+       &quot;address&quot;:&quot;9YOURERGOADDRESS...&quot;,&quot;pool&quot;:&quot;herominers&quot;,
+       &quot;intensity_percent&quot;:30}]}'
+</code></pre>
+<p>A bad value is refused <em>here</em>, by the same validator the supervisor uses, so the API can never
+accept what the miner would refuse to run. Measured the same day:</p>
+<pre><code class="language-json">{&quot;error&quot;:&quot;`-` is not a base58 character — this is not a ergo address&quot;,&quot;ok&quot;:false}
+</code></pre>
+<p>The state lives in <code>~/.gpn/secondary.json</code> (override with <code>$GPN_SECONDARY_FILE</code>); the supervisor
+writes what it is actually doing to <code>~/.gpn/secondary-status.json</code>
+(<code>$GPN_SECONDARY_STATUS_FILE</code>). Both are JSON files on purpose: supervisor, node and providers
+are separate processes, and a file is the cheapest channel that cannot disagree with itself.</p>
+<h2 id="4-intensity-is-a-duty-cycle-not-a-vendor-flag">4. Intensity is a duty cycle, not a vendor flag</h2>
+<p><code>intensity_percent</code> is 5–50, default <strong>30</strong>. It is enforced as a measured on/off duty cycle over
+a 60-second window (30 % = 18 s mining, 42 s off) rather than trusted from a miner option,
+because the failure mode of dual mining is an AI job arriving at a busy card. Raising it above
+50 is refused with the reason, and the AI-job pause is not configurable: a job always wins.</p>
+<h2 id="5-the-miner-contract-bring-your-own-miner">5. The miner contract (bring your own miner)</h2>
+<p>The supervisor starts one child per enabled card with this argv, and nothing else:</p>
+<pre><code class="language-text">&lt;miner&gt; --coin &lt;ergo|alephium|ravencoin&gt; --pool &lt;url&gt; --address &lt;addr&gt; \
+        --device &lt;n&gt; --intensity-percent &lt;p&gt; --status-file &lt;path&gt;
+</code></pre>
+<p><code>scripts/second-miner-lolminer.sh</code> is the shipped wrapper: it translates that contract into
+lolMiner's flags, enforces the duty cycle and the AI-job pause, and reports
+<code>miner-not-installed</code> (exit 3) when lolMiner is absent instead of failing silently. Any other
+wrapper that speaks the same contract works unchanged.</p>
+<p><strong>Platform note.</strong> 0.3.85 packages the Linux wrapper (<code>second-miner-lolminer.sh</code>). The Windows
+wrapper (<code>second-miner-lolminer.ps1</code>, same argv, pause through <code>NtSuspendProcess</code>) is merged on
+<code>main</code> and ships in the next Windows build. Until then a Windows node reports
+<code>miner-not-installed</code> for every card — accurate, not a crash.</p>
+<p>lolMiner is installed separately; GPN does not bundle a third-party miner. Confirm the wrapper
+sits beside the binary:</p>
+<pre><code class="language-bash">ls &quot;$(dirname &quot;$(command -v gpn_node)&quot;)/scripts/second-miner-lolminer.sh&quot;
+</code></pre>
+<h2 id="6-when-it-does-not-start">6. When it does not start</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>miner-not-installed</code></td>
+<td>lolMiner (or the wrapper) is not where the node looks: beside the binary (<code>scripts/…</code>, then <code>…</code>), then <code>PATH</code>. Install lolMiner and keep the wrapper beside <code>gpn_node</code>.</td>
+</tr>
+<tr>
+<td><code>pool-disconnected</code></td>
+<td>the miner's own status file says it cannot reach the pool. Check the pool name is one of the curated ones and that outbound TCP to that port works.</td>
+</tr>
+<tr>
+<td>No coins offered (<code>"vram_gb":0.0</code>)</td>
+<td>this node's status does not report <code>gpu_vram_gb</code> — the fit rule cannot run, so nothing is offered. Fixed on <code>main</code> (0.3.85's fleet dashboard omitted the field); use a build that carries the fix.</td>
+</tr>
+<tr>
+<td>Second miner keeps stopping</td>
+<td>that is the AI-job pause or Idle mode. Both log the transition (<code>paused (ai-job)</code> / <code>paused (idle)</code>); a job always wins.</td>
+</tr>
+<tr>
+<td>"device N is configured twice"</td>
+<td>each card may appear once. Select one second coin per device.</td>
+</tr>
+</tbody>
+</table>
+    </article>
+    <p class="doc-updated small muted">Last generated 2026-11-28 from the project documentation set.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><a class="brand" href=".." style="margin-bottom:10px"><span class="dot" aria-hidden="true">G</span> <span>GPN</span></a><p class="muted" style="max-width:320px">A GPU-native network for mining and AI compute. <em>Get paid for the GPU time you're wasting.</em></p></div>
+      <div><h4>Product</h4><a href="../download">Download</a><a href="../deploy">Deploy</a><a href="../ai">Access the AI</a><a href="../access-points">Access Points</a><a href="../nodes">Live nodes</a></div>
+      <div><h4>Learn</h4><a href="./">Docs</a><a href="whitepaper">Whitepaper</a><a href="one-pager">One-pager</a><a href="technical-overview">Technical overview</a></div>
+      <div><h4>Project</h4><a href="https://github.com/crewlyllc/gpn_coin" rel="noopener">Source on GitHub</a><a href="run-a-node">Run a node</a><a href="wallet">Wallet</a><a href="../buy">Token &amp; purchasing</a><a href="..#join">Join the team</a></div>
+    </div>
+    <div class="foot-bottom">
+      <p class="small muted">© <span data-year>2026</span> GPN · Public testnet. Not investment advice.</p>
+      <p class="small muted">Testnet only — tokens here have no monetary value.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/app.js"></script>
+</body>
+</html>

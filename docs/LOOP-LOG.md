@@ -1,3 +1,35 @@
+## 10:4x PT 0.3.85 §7b capability-discovery — second-coin mining documented, and running the example found a real defect
+
+**A0 — conclusion `pending` (run 46174308381, 0 jobs).** HEAD `42f95bd3` is docs-only but the push
+range included code commit `009a92fd`, so a CI run exists for it. Pending ⇒ not blocked on, per rule.
+
+**Worked §7b's capability box (was the first actionable unticked box).** `grep -ril 'secondary|second
+coin' website/` ⇒ **0 files** on 2026-11-28, i.e. the capability this bundle ships (row 294's policy
+half — `secondary.rs` and the Linux wrapper are both in build `b108c27b`) was invisible on the site.
+Fixed properly rather than by hand-writing HTML: new `docs/second-coin-mining.md`, a `PAGES` entry in
+`scripts/build-site-docs.py`, a card on `/docs` and a `sitemap.xml` row. The page names the capability,
+says which cards get which coins (8 GB ⇒ none; 12/16 GB ⇒ ergo + ravencoin; alephium withheld for a dead
+pool list), documents the duty-cycle intensity and the AI-job pause, and gives the real `GET`/`POST`
+`/api/secondary` examples with the output measured today.
+
+**The example request did not work, and that is the finding.** Live on this host's `gpn_fleet`
+dashboard: `GET /api/secondary` ⇒ `"vram_gb":0.0,"available_coins":[]` while `/api/status` says
+`RTX 4060 … 8188 MiB`. `gui.rs:519` builds the coin list from the status document's `gpu_vram_gb`;
+`gpn_node` emitted it (`gpn_node.rs:3990`) but `nodestatus::status_doc` — the document `gpn_fleet`
+serves — never did. On this 8 GB card the empty list is right for the wrong reason; on a 12/16 GB card
+under a fleet-supervised node the panel offered **no coin at all** (`available_coins(16.0)` ⇒ ergo +
+ravencoin). Fixed in `nodestatus.rs` (`gpu_summary` returns nominal GB, `status_doc` carries
+`gpu_vram_gb`) with regression test `status_doc_carries_nominal_vram_for_the_second_coin_fit_rule`;
+filed as row **308** for the 0.3.86 batch.
+
+Evidence: `cargo test --lib nodestatus` 3 passed / 1 ignored, `--lib secondary` 29 passed, `--lib gui`
+21 passed, `cargo fmt --all -- --check` clean, `node --test website/tests/docs-clean-urls.test.js` 3/3.
+Box ticked with that evidence. The deployed 0.3.85 binary still answers `vram_gb 0.0` — the page's §6
+troubleshooting row says so, and the deployed proof rides 0.3.86.
+
+Remaining in 0.3.85: §0e stranger lifecycle (no clean Windows guest; reason already written in the
+box), §3b 295 (AWAITING-OWNER `ROW-295-mainnet`), §10 row-marking, §0b filing, §10b timing.
+
 ## 10:1x PT 0.3.85 §3b box 295 — the supervisor now REPORTS the stake from the chain (slice 3)
 
 **A0 — conclusion `none`.** `origin/main` HEAD `15373f1b` is docs-only ⇒ 0 runs (full 40-char sha).
