@@ -1,3 +1,40 @@
+## 08:5x PT 0.3.85 CUT AND PUBLISHED — windows build green, cut 15c8bc72, canary proof b9e38818, this host self-updated and running 0.3.85
+
+**A0 — conclusion `success`.** `origin/main` HEAD `60c774f3` is docs-only ⇒ `total_count: 0` for that
+SHA (expected, `paths-ignore` intact). CI **46151181320** on `b108c27b` = `completed / success` 15:21:42Z.
+
+**§5 — both builds green on the same SHA, both boxes ticked.** windows **46152352411** `completed /
+success` 15:49:34Z on `b108c27b60c7` (steps: 8 build agent, 10 build node, 13 ollama pre-flight, 16
+deploy to `C:\gpn\bin`, 21 sign, 22 provenance gate, 23 publish — gate before publish). Assets:
+windows 256,099,696 B `0341497e…` + bundle `08d85c43…`; linux 353,671,912 B `44671b68…` + bundle
+`69036d6f…`. Section marked DONE 7/7.
+
+**§7 — cut, published.** `scripts/release-cut.sh --version 0.3.85 --timeout 300` exit 0 in ~15 min:
+step 3b `OK: 0.3.85 artifacts verified on linux, windows — 5 marker(s) present in each`; all four assets
+mirrored with `verified mirror digest`; `manifest: version=0.3.85 min_version=0.1.0`; commit
+**`15c8bc72`**; `live manifest is 0.3.85`; anonymous linux/windows digests matched.
+`network.json latest_version` = 0.3.85; `releases.json` polled twice (first read still 0.3.84 = edge
+cache, then 0.3.85).
+
+**§7b/§7c/§8/§9 — ticked on evidence.** `--verify-published --version 0.3.85` exit 0 (`linux …
+353671912 bytes 44671b68…`, `windows … 256099696 bytes 0341497e…`, `PASS`). Canary: this host updated
+itself 08:15:22→08:17:12 PT (`confirmed 0.3.85 is running`, `release_id 44671b68…`, previous 0.3.84
+retained); `system_version` ⇒ 0.3.85; proof published from job **#6609** (`Completed`, loopback
+provider `5HVtpoz…`) ⇒ commit **`b9e38818`**, live `canary.json` serves 0.3.85 twice 10 s apart.
+Site surface fixed in the same docs commit: `download.html:61` fallback 0.3.84→0.3.85,
+`run-a-node.html:50` + `downloads.md:3` stamp → 0.3.85 / block 379,578.
+
+**§10 — peers held.** 32 min post-update: 0 lines at 0 peers (1×3, 2×46, 3×120 samples), `Reason:` bans
+**0**, `gpn-isolated`/`gpn-forked` **0**, live `peers 3, isSyncing false`.
+
+**Still open (not this run's boxes):** §3b 294 (needs a 12/16 GB card + the Windows suspend/resume path
+— next batch), §3b 295 (needs `ROW-295-mainnet` in NEEDS-TRIAGE), §7c box 4 (box 1's next hourly tick
+should install 0.3.85 unattended — read `C:\gpn\update.log` next run), §7b capability box, §10 boxes 1
+and 3, §0b filing (after §10), §10b timing.
+
+Next run: read box 1's `update.log`, then §7c box 4 and §10 boxes 1/3; §0b filing and §10b timing come
+after that.
+
 ## 07:45 PT A0 — CI 46151181320 success; windows build 46152352411 in_progress 23 min on the same b108c27b
 
 **A0 — conclusion `success`.** `origin/main` HEAD `1c65e981` is docs-only ⇒ no run for that SHA
