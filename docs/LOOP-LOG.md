@@ -9922,3 +9922,7 @@ No blockers, no [TRIAGE].
 - **Runners:** at dispatch both were `busy` (`DESKTOP-USBUADL`, `openclawassist`) — the linux build queues
   behind CI `46047494382` on the single-slot runner. Contention, not a fault.
 - Checklist tally now **24/62**, §5 at 1/7. No blockers, no [TRIAGE] items.
+**Handles left for the next run:** pushed `b108c27b` (test-only) → CI run **46151181320** `pending`;
+windows release **46145160126** still `queued` on `d339a7b4`. Next run: ask 46145160126 once; if it
+finished, tick the two §5/§6 windows boxes from its asset digest, else re-dispatch only if the queue
+has passed 90 min (it will at 14:02Z).
