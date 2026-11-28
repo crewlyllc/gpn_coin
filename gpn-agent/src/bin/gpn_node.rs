@@ -2331,6 +2331,50 @@ fn send_term(pid: u32) {
     }
 }
 
+/// Collapse runs of the *same* consecutive line into one line plus a count.
+///
+/// A crash loop repeats one line thousands of times a second (box 2, 2026-11-28:
+/// 342 MB in 7 minutes, almost all of it one `claim pass skipped` line). The
+/// first occurrence is printed as-is; when the run ends, one line says how many
+/// more times it repeated. Pure state machine so it is testable without a pipe.
+#[derive(Default)]
+struct RepeatCollapser {
+    last: Option<String>,
+    repeats: u64,
+}
+
+impl RepeatCollapser {
+    /// Feed one line; push what should actually be printed into `out`.
+    fn feed(&mut self, line: &str, out: &mut Vec<String>) {
+        if self.last.as_deref() == Some(line) {
+            self.repeats += 1;
+            return;
+        }
+        if self.last.is_some() && self.repeats > 0 {
+            out.push(format!(
+                "[previous line repeated {} more {}]",
+                self.repeats,
+                if self.repeats == 1 { "time" } else { "times" }
+            ));
+        }
+        out.push(line.to_string());
+        self.last = Some(line.to_string());
+        self.repeats = 0;
+    }
+
+    /// Emit the pending "repeated N more times" summary, if any, at end of stream.
+    fn finish(&mut self, out: &mut Vec<String>) {
+        if self.repeats > 0 {
+            out.push(format!(
+                "[previous line repeated {} more {}]",
+                self.repeats,
+                if self.repeats == 1 { "time" } else { "times" }
+            ));
+            self.repeats = 0;
+        }
+    }
+}
+
 /// Forward a child's stdout/stderr, line by line, with `[prefix] ` prepended.
 fn pump<R: std::io::Read + Send + 'static>(
     r: R,
@@ -2339,10 +2383,16 @@ fn pump<R: std::io::Read + Send + 'static>(
 ) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         let reader = BufReader::new(r);
+        let mut collapser = RepeatCollapser::default();
+        let mut emit: Vec<String> = Vec::new();
         for line in reader.lines() {
             match line {
                 Ok(l) => {
-                    asciiprintln!("{prefix} {l}");
+                    emit.clear();
+                    collapser.feed(&l, &mut emit);
+                    for e in &emit {
+                        asciiprintln!("{prefix} {e}");
+                    }
                     if let Some(learn) = &learn {
                         learn.observe(&l);
                     }
@@ -2350,7 +2400,278 @@ fn pump<R: std::io::Read + Send + 'static>(
                 Err(_) => break,
             }
         }
+        emit.clear();
+        collapser.finish(&mut emit);
+        for e in &emit {
+            asciiprintln!("{prefix} {e}");
+        }
     })
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// node.log hygiene (row 313)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// The launcher appends the supervisor's own stdout/stderr to `node.log`
+// (`gpn_node.exe >> node.log 2>&1`). Two things made that file useless on
+// box 2: an older launcher wrote UTF-16LE through PowerShell's `Tee-Object`
+// (so a default ANSI reader showed Latin-1 mojibake and hid the pruning error),
+// and nothing capped it (342 MB in 7 minutes, mostly one repeated line).
+//
+// So on Windows, at every start the supervisor makes the file readable and
+// bounded: UTF-16LE content is transcoded to UTF-8 *without* a BOM (and the
+// format is stated in a log line at every start), a file over the cap is trimmed
+// to its last whole line, and a 60 s thread keeps it under the cap while running.
+// Repeated child lines are collapsed by `RepeatCollapser` above.
+#[cfg_attr(not(windows), allow(dead_code))] // the Windows startup path is the only caller;
+                                            // kept cross-platform so the tests run here
+mod nodelog {
+    use std::fs;
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::path::{Path, PathBuf};
+
+    pub const NODE_LOG: &str = "node.log";
+    pub const ENV_PATH: &str = "GPN_NODE_LOG";
+    pub const ENV_MAX_BYTES: &str = "GPN_NODE_LOG_MAX_BYTES";
+    pub const DEFAULT_MAX_BYTES: u64 = 8 * 1024 * 1024;
+
+    /// The cap: `GPN_NODE_LOG_MAX_BYTES`, default 8 MiB. `0` disables trimming.
+    pub fn max_bytes() -> u64 {
+        std::env::var(ENV_MAX_BYTES)
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .unwrap_or(DEFAULT_MAX_BYTES)
+    }
+
+    /// Join a Windows install dir with the log name, keeping the separator the
+    /// caller used (the tests run on Linux and must still see `C:\gpn\node.log`).
+    fn join_dir(dir: &str, sep: char) -> PathBuf {
+        PathBuf::from(format!("{dir}{sep}{NODE_LOG}"))
+    }
+
+    /// Where the launcher writes, by the same rule `gpn_update` uses: the
+    /// `GPN_NODE_LOG` override, then `<install>/node.log` for the two installed
+    /// Windows layouts (`<install>\bin\gpn_node.exe` and
+    /// `<install>\data\update\<current>\gpn_node.exe`), else `<base>/node.log`.
+    pub fn path_for(base_path: &Path, exe: Option<&Path>) -> PathBuf {
+        if let Ok(p) = std::env::var(ENV_PATH) {
+            if !p.trim().is_empty() {
+                return PathBuf::from(p);
+            }
+        }
+        if let Some(exe) = exe {
+            let s = exe.display().to_string();
+            let sep = if s.contains('\\') { '\\' } else { '/' };
+            let trimmed = s.trim_end_matches(['\\', '/']);
+            let mut parts: Vec<&str> = trimmed.split(['\\', '/']).collect();
+            parts.pop(); // the executable itself
+            if let Some(last) = parts.last() {
+                if last.eq_ignore_ascii_case("bin") {
+                    let install = parts[..parts.len() - 1].join(&sep.to_string());
+                    if !install.trim().is_empty() {
+                        return join_dir(&install, sep);
+                    }
+                }
+            }
+            let n = parts.len();
+            if n >= 3
+                && parts[n - 2].eq_ignore_ascii_case("update")
+                && parts[n - 3].eq_ignore_ascii_case("data")
+            {
+                let install = parts[..n - 3].join(&sep.to_string());
+                if !install.trim().is_empty() {
+                    return join_dir(&install, sep);
+                }
+            }
+        }
+        base_path.join(NODE_LOG)
+    }
+
+    /// UTF-16LE without a BOM is what PowerShell 5.1's `Tee-Object` produced.
+    /// A BOM settles it; otherwise treat a log whose high bytes are mostly zero
+    /// as UTF-16LE (ASCII in UTF-16LE is half NULs; UTF-8 text is none).
+    pub fn looks_utf16le(b: &[u8]) -> bool {
+        if b.len() >= 2 && b[0] == 0xFF && b[1] == 0xFE {
+            return true;
+        }
+        if b.len() < 8 {
+            return false;
+        }
+        let n = b.len().min(4096);
+        let sample = &b[..n - (n % 2)];
+        let (units, _) = sample.as_chunks::<2>();
+        let zeros = units.iter().filter(|c| c[1] == 0).count();
+        zeros * 4 >= units.len()
+    }
+
+    /// First index at/after `from` that starts a whole line.
+    fn start_of_whole_line(b: &[u8], from: usize) -> usize {
+        if from >= b.len() {
+            return b.len();
+        }
+        match b[from..].iter().position(|&c| c == b'\n') {
+            Some(i) => from + i + 1,
+            None => from,
+        }
+    }
+
+    /// Make the bytes readable and bounded. Pure, so the test can hand it the
+    /// exact byte shape PowerShell wrote and read the result back with a
+    /// non-Windows reader.
+    pub fn normalize_bytes(raw: &[u8], cap: u64) -> (Vec<u8>, Vec<String>) {
+        let mut notes = Vec::new();
+        let mut bytes = raw.to_vec();
+        if looks_utf16le(&bytes) {
+            let data: &[u8] = if bytes.starts_with(&[0xFF, 0xFE]) {
+                &bytes[2..]
+            } else {
+                &bytes[..]
+            };
+            let (pairs, _) = data.as_chunks::<2>();
+            let units: Vec<u16> = pairs
+                .iter()
+                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                .collect();
+            let text = String::from_utf16_lossy(&units);
+            let text = text.strip_prefix('\u{feff}').unwrap_or(&text).to_string();
+            notes.push(format!(
+                "transcoded {} bytes of UTF-16LE to UTF-8 (no BOM)",
+                raw.len()
+            ));
+            bytes = text.into_bytes();
+        }
+        if std::str::from_utf8(&bytes).is_err() {
+            bytes = String::from_utf8_lossy(&bytes).into_owned().into_bytes();
+            notes.push("replaced invalid UTF-8 sequences (lossy)".to_string());
+        }
+        if cap > 0 && bytes.len() as u64 > cap {
+            let start = start_of_whole_line(&bytes, bytes.len() - cap as usize);
+            notes.push(format!(
+                "trimmed {start} bytes from the front (cap {cap} bytes)"
+            ));
+            bytes.drain(..start);
+        }
+        (bytes, notes)
+    }
+
+    /// Read at most the tail we need, normalize, and rewrite only when there is
+    /// something to say. Returns the note to log, if any.
+    pub fn normalize_file(path: &Path, cap: u64) -> std::io::Result<Option<String>> {
+        let len = match fs::metadata(path) {
+            Ok(m) => m.len(),
+            Err(_) => return Ok(None), // no log yet: nothing to do
+        };
+        let mut raw: Vec<u8> = Vec::new();
+        {
+            let mut f = fs::File::open(path)?;
+            // A 342 MB log must not be read whole: keep 2x the cap (enough to
+            // trim) and start on a UTF-16 unit boundary.
+            let keep: u64 = if cap > 0 {
+                (cap.saturating_mul(2)).min(len)
+            } else {
+                len
+            };
+            let mut start = len - keep;
+            if start % 2 == 1 {
+                start += 1;
+            }
+            f.seek(SeekFrom::Start(start))?;
+            f.read_to_end(&mut raw)?;
+        }
+        let head_was_dropped = cap > 0 && len > cap.saturating_mul(2);
+        let (bytes, notes) = normalize_bytes(&raw, cap);
+        if !head_was_dropped && notes.is_empty() && bytes == raw {
+            return Ok(None);
+        }
+        let mut out = bytes;
+        if !out.is_empty() && out.last() != Some(&b'\n') {
+            out.push(b'\n');
+        }
+        fs::write(path, &out)?;
+        Ok(Some(format!(
+            "node.log {}: {}",
+            path.display(),
+            if notes.is_empty() {
+                "rewritten as UTF-8".to_string()
+            } else {
+                notes.join("; ")
+            }
+        )))
+    }
+
+    /// Keep the file under `cap` by dropping whole lines from the front.
+    /// Truncate-then-write, so a `>>` handle from cmd.exe keeps appending at EOF.
+    pub fn trim_to_cap(path: &Path, cap: u64) -> std::io::Result<u64> {
+        if cap == 0 {
+            return Ok(0);
+        }
+        let len = match fs::metadata(path) {
+            Ok(m) => m.len(),
+            Err(_) => return Ok(0),
+        };
+        if len <= cap {
+            return Ok(0);
+        }
+        let mut tail = Vec::new();
+        {
+            let mut f = fs::File::open(path)?;
+            f.seek(SeekFrom::Start(len - cap))?;
+            f.read_to_end(&mut tail)?;
+        }
+        let off = start_of_whole_line(&tail, 0);
+        let keep = &tail[off.min(tail.len())..];
+        let mut w = fs::OpenOptions::new().write(true).open(path)?;
+        w.set_len(0)?;
+        w.write_all(keep)?;
+        w.flush()?;
+        Ok(len - keep.len() as u64)
+    }
+
+    /// Called once, after the config is known and before any child is spawned.
+    /// Windows-only: on Linux the log sink is the journal, not `node.log`.
+    #[cfg(windows)]
+    pub fn prepare_and_watch(base_path: &Path) {
+        let cap = max_bytes();
+        let path = path_for(base_path, std::env::current_exe().ok().as_deref());
+        match normalize_file(&path, cap) {
+            Ok(Some(note)) => crate::log_event("node", &note),
+            Ok(None) => {}
+            Err(e) => crate::log_event(
+                "node",
+                &format!("could not normalize {}: {e}", path.display()),
+            ),
+        }
+        if cap == 0 {
+            crate::log_event(
+                "node",
+                &format!(
+                    "{} is UTF-8 (no BOM); size cap disabled (GPN_NODE_LOG_MAX_BYTES=0)",
+                    path.display()
+                ),
+            );
+            return;
+        }
+        crate::log_event(
+            "node",
+            &format!(
+                "{} is UTF-8 (no BOM), repeated lines collapsed, capped at {cap} bytes \
+                 (GPN_NODE_LOG_MAX_BYTES)",
+                path.display()
+            ),
+        );
+        let p = path.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(60));
+            if let Ok(n) = trim_to_cap(&p, cap) {
+                if n > 0 {
+                    crate::log_event(
+                        "node",
+                        &format!("node.log trimmed {n} bytes from the front (cap {cap})"),
+                    );
+                }
+            }
+        });
+    }
 }
 
 /// The exact argv a spawn will use, pruning flags included.
@@ -5210,6 +5531,10 @@ async fn main() {
         cfg.rpc_port,
         cfg.bin_dir.display()
     );
+    // Row 313: the launcher appends our stdout to node.log — make that file
+    // UTF-8, repeat-collapsed and capped before anything else writes to it.
+    #[cfg(windows)]
+    nodelog::prepare_and_watch(&cfg.base_path);
     if cfg.account.is_empty() {
         asciiprintln!("  account=<unset> (payout address not advertised)");
     } else {
@@ -6061,6 +6386,131 @@ mod tests {
         pump(err, "[test]", Some(learn.clone())).join().unwrap();
         let _ = child.wait();
         assert_eq!(learn.mode().as_deref(), Some("256"));
+    }
+
+    // ── row 313: node.log encoding, repeats, size ─────────────────────────────
+
+    /// Encode text the way Windows PowerShell 5.1's `Tee-Object` wrote
+    /// `node.log`: UTF-16LE, NO BOM (box 2's 342 MB file, 2026-11-28).
+    fn utf16le_no_bom(text: &str) -> Vec<u8> {
+        text.encode_utf16().flat_map(|u| u.to_le_bytes()).collect()
+    }
+
+    #[test]
+    fn a_utf16le_node_log_from_the_old_powershell_launcher_reads_back_as_utf8() {
+        let line = "[diffuse] [provider] claim pass skipped: attestation record UNKNOWN (no chain connection to ws://127.0.0.1:9944)";
+        // What box 2 showed: the same line repeated, plus the pruning error that
+        // a default-ANSI reader could not see.
+        let text = format!(
+            "{line}\r\n{line}\r\n{line}\r\nError: Incompatible pruning modes [stored: Constrained(Constraints {{ max_blocks: Some(256) }}); requested: ArchiveAll]\r\n"
+        );
+        let raw = utf16le_no_bom(&text);
+        assert!(
+            nodelog::looks_utf16le(&raw),
+            "the fixture must look like the real file"
+        );
+
+        let (out, notes) = nodelog::normalize_bytes(&raw, 0);
+
+        // A non-Windows reader: plain UTF-8 bytes, no BOM, no NULs.
+        assert_eq!(out.first(), Some(&b'['), "no UTF-8 BOM, no UTF-16 marker");
+        assert!(!out.contains(&0), "no UTF-16 NUL bytes survive");
+        let read_back = std::str::from_utf8(&out).expect("valid UTF-8 for any reader");
+        assert_eq!(read_back, text);
+        assert!(
+            read_back.contains("Incompatible pruning modes"),
+            "the diagnostic line must be readable: {read_back}"
+        );
+        assert!(
+            notes.iter().any(|n| n.contains("UTF-16LE")),
+            "the reason for the rewrite is recorded: {notes:?}"
+        );
+    }
+
+    #[test]
+    fn a_node_log_over_the_cap_keeps_a_whole_line_tail() {
+        let mut raw = String::new();
+        for i in 0..200 {
+            raw.push_str(&format!("[node] line {i:03} padding padding padding\n"));
+        }
+        let (out, notes) = nodelog::normalize_bytes(raw.as_bytes(), 500);
+        assert!(out.len() as u64 <= 500, "cap honoured: {} bytes", out.len());
+        let text = std::str::from_utf8(&out).unwrap();
+        assert!(
+            text.starts_with("[node] line "),
+            "starts on a whole line: {text:.40}"
+        );
+        assert!(text.ends_with('\n'), "ends on a line boundary");
+        assert!(text.contains("line 199"), "the newest line survives");
+        assert!(!text.contains("line 000"), "the oldest lines are gone");
+        assert!(!notes.is_empty(), "the trim is reported");
+    }
+
+    #[test]
+    fn trim_to_cap_leaves_the_newest_whole_lines_on_disk() {
+        let d = td("logtrim");
+        let p = d.join("node.log");
+        let mut body = String::new();
+        for i in 0..1000 {
+            body.push_str(&format!("line {i:04} xxxxxxxxxxxxxxxxxxxxxxxxx\n"));
+        }
+        std::fs::write(&p, &body).unwrap();
+        let removed = nodelog::trim_to_cap(&p, 1000).expect("trim works on a real file");
+        assert!(removed > 0);
+        let after = std::fs::read_to_string(&p).expect("still valid UTF-8");
+        assert!(after.len() as u64 <= 1000);
+        assert!(after.starts_with("line "));
+        assert!(after.contains("line 0999"), "the tail is kept");
+        // Second call on a file under the cap is a no-op.
+        assert_eq!(nodelog::trim_to_cap(&p, 1000).unwrap(), 0);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn repeated_identical_child_lines_are_collapsed_with_a_count() {
+        let mut c = RepeatCollapser::default();
+        let mut out = Vec::new();
+        for _ in 0..4321 {
+            c.feed(
+                "[diffuse] claim pass skipped: attestation record UNKNOWN",
+                &mut out,
+            );
+        }
+        c.feed("[node] idle", &mut out);
+        c.finish(&mut out);
+        assert_eq!(out.len(), 3, "one line + count + the next line: {out:?}");
+        assert_eq!(
+            out[0],
+            "[diffuse] claim pass skipped: attestation record UNKNOWN"
+        );
+        assert_eq!(out[1], "[previous line repeated 4320 more times]");
+        assert_eq!(out[2], "[node] idle");
+    }
+
+    #[test]
+    fn the_windows_install_layouts_put_node_log_beside_start_node_cmd() {
+        // GPN_NODE_LOG is not set in this test process; the layouts decide.
+        let base = PathBuf::from("/home/tester/.gpn");
+        assert_eq!(
+            nodelog::path_for(&base, Some(Path::new("C:\\gpn\\bin\\gpn_node.exe")))
+                .display()
+                .to_string(),
+            "C:\\gpn\\node.log"
+        );
+        assert_eq!(
+            nodelog::path_for(
+                &base,
+                Some(Path::new("C:\\gpn\\data\\update\\0.3.86\\gpn_node.exe"))
+            )
+            .display()
+            .to_string(),
+            "C:\\gpn\\node.log"
+        );
+        // A plain Unix build (this host): the state dir's own node.log.
+        assert_eq!(
+            nodelog::path_for(&base, Some(Path::new("/opt/gpn/target/release/gpn_node"))),
+            base.join("node.log")
+        );
     }
 
     #[test]

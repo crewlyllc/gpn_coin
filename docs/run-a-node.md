@@ -1504,6 +1504,22 @@ clear `gpn-node` line and, only when a desktop session exists
 (`XDG_SESSION_ID` / `DISPLAY` / `WAYLAND_DISPLAY`), fires `notify-send`. It
 never fails on a headless box.
 
+**`node.log` is UTF-8 without a BOM, on every Windows start.** Until 0.3.86 an
+older launcher wrote it as UTF-16LE (PowerShell 5.1 `Tee-Object`), so PowerShell's
+default ANSI read showed Latin-1 mojibake and hid the one line that mattered;
+and nothing capped the file (box 2 reached 342 MB in seven minutes of one
+repeated line). The supervisor now, before it spawns anything:
+
+- transcodes a UTF-16LE `node.log` to UTF-8 (no BOM) and says so in its first
+  log line, so `Get-Content C:\gpn\node.log -Encoding UTF8` (or any editor,
+  `less`, `tail`) shows the real text;
+- trims a file over the cap to its last whole line, and a 60 s thread keeps it
+  under the cap while the node runs — default **8 MiB**, `GPN_NODE_LOG_MAX_BYTES`
+  (`0` disables the cap); `GPN_NODE_LOG` overrides the path;
+- collapses consecutive **identical** child lines into one line plus
+  `[previous line repeated N more times]`, so a crash loop costs one line, not
+  a disk.
+
 ## Ollama is a REQUIRED component (bundled installer + hard gate)
 
 A GPN node is **always miner AND AI provider**. Ollama is therefore a
