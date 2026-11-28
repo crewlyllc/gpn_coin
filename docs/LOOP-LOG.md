@@ -1,3 +1,24 @@
+## 09:25 PT 0.3.85 §10 opened — row 297's fix observed on box 1 from the shipped installer (real machine, timestamped)
+
+**A0 — conclusion `none`.** `origin/main` HEAD `00e98065` is docs-only ⇒ 0 runs (queried the full
+40-char sha; `total_count: 0`). Correct per `paths-ignore`, no action.
+
+**§10 box 1 ticked — the change observed on a real machine.** Downloaded the published
+`gpn-windows.zip` anonymously: 256,099,696 B, sha256 `0341497e246c0f1a…` == `releases.json` for
+0.3.85. Extracted the `# BEGIN/END version-guard` block verbatim from the artifact's own
+`install.ps1` (199,906 B) and dot-sourced it **on box 1** at `09:19:16 PT`:
+- `realbin=0.3.85` — read by running `C:\gpn\bin\gpn-node.exe --version`, because the real binary's
+  `VersionInfo.ProductVersion='' FileVersion=''` (row 297's defect, re-measured on the machine);
+- stale copy `gpn-node.exe 0.1.0` ⇒ `REFUSED: the binaries are 0.1.0 but the published release is 0.3…`
+- same shipped installer under pwsh 7.4.6: `test-install-version-guard.ps1` ⇒ **35 checks, 0 failed**.
+Note: `C:\gpn\bin\install.ps1` on box 1 is an old 89,601 B copy with no guard block — expected, the
+updater swaps binaries and not the installer; the proof used the installer a stranger actually runs.
+
+Remaining in 0.3.85: §10 row-readback box, §10b timing json + slowest step, §0b filing (archive +
+INDEX row), and the deliberately-unticked §0e lifecycle boxes (no clean Windows guest; reason in the
+file) plus §3b rows 294/295 which are code-landed but not provable without an 8 GB card / a funded
+wallet.
+
 ## 09:05 PT 0.3.85 §7c closed — box 1 self-updated unattended to 0.3.85 (canary gate released it, 8m19s spread honoured)
 
 **A0 — conclusion `pending`.** `origin/main` HEAD `ba1c0999` (docs-only) has one run, CI
