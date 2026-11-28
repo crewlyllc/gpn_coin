@@ -191,11 +191,18 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
     baseline = set(baseline)
     for job in seen:
         jid = str(job.get("id"))
-        if jid not in events and jid not in baseline:
+        if jid in baseline:
+            continue
+        if jid not in events:
+            # WRITE-ONCE (2026-11-28): the first terminal observation fixes the
+            # job's position in time. A job is never re-stamped, because a
+            # re-observation is not new evidence — refreshing it slid failures
+            # from an hour ago back into "the last hour" and re-raised the same
+            # 6/4-of-10 alarm three times with no job submitted in between.
             events[jid] = {"state": job["state"], "at": ts}
-        elif jid in events and events[jid]["state"] != job["state"]:
-            # observed transition of a job we already knew: that one IS datable
-            events[jid] = {"state": job["state"], "at": ts}
+        # A terminal state is final for our purposes: Completed/Failed/Cancelled
+        # all settle here, and the only thing a later reading could change is
+        # which of the two unhappy words applies — which does not move a rate.
     cutoff = ts - j["window_s"] * 2
     st["job_events"] = {k: v for k, v in events.items()
                         if float(v.get("at", 0)) >= cutoff}
@@ -206,7 +213,11 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
            if float(v.get("at", 0)) >= ts - j["window_s"]]
     done = sum(1 for v in win if v["state"] == "Completed")
     n = len(win)
-    if n >= j["min_sample"]:
+    if n == 0:
+        # Idle is not a 60 % success rate. With no terminal job in the window
+        # there is no measurement to make, so there is nothing to alarm about.
+        clear("jobs", "idle: no terminal job in the last hour (no traffic, not a rate)")
+    elif n >= j["min_sample"]:
         rate = done / n
         if rate < j["min_success"]:
             raise_alarm(

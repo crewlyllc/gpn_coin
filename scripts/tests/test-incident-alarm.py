@@ -178,6 +178,31 @@ alarms, _, _ = ia.evaluate(T0 + timedelta(minutes=3), sample(peers=1, mins=3), s
 eq([a["key"] for a in alarms], ["peers"],
    "a tightened peer threshold is honoured (testability of the real gate)")
 
+
+# ---- 11. a terminal job is stamped ONCE (row 314) -------------------------
+# Three alarms on identical 6/4-of-10 numbers with no job submitted between them
+# were caused by re-stamping old events, which slid them back into the window.
+jobs_a = [{"id": 1, "state": "Completed"}, {"id": 2, "state": "Failed"}]
+# First sighting only establishes the baseline (pre-existing history is undated).
+_, st, _ = ia.evaluate(T0, sample(jobs=[]), {})
+_, st, _ = ia.evaluate(T0 + timedelta(minutes=1), sample(jobs=jobs_a, mins=1), st)
+seen_a = dict(st["job_events"])
+eq(sorted(seen_a), ["1", "2"], "both terminal jobs are dated on first sighting")
+# The same two jobs are still on the AP an hour later. They must NOT move.
+_, st2, rec = ia.evaluate(T0 + timedelta(minutes=70), sample(jobs=jobs_a, mins=70), st)
+eq(st2["job_events"], seen_a, "re-observing a known job does not re-stamp it")
+eq([v["at"] for v in st2["job_events"].values()],
+   [v["at"] for v in seen_a.values()], "the recorded times are unchanged")
+alarms, _, _ = ia.evaluate(T0 + timedelta(minutes=70), sample(jobs=jobs_a, mins=70), st2)
+eq([a["key"] for a in alarms], [], "an old failure cannot re-raise after it ages out")
+eq(st2["last"]["jobs_window"], 0,
+   "no terminal job in the window is an empty sample, not a 60% success rate")
+
+# A job that arrives later still counts — the window is not frozen.
+alarms, st3, _ = ia.evaluate(T0 + timedelta(minutes=71),
+                             sample(jobs=jobs_a + [{"id": 3, "state": "Failed"}], mins=71), st2)
+eq(sorted(st3["job_events"]), ["1", "2", "3"], "a newly observed job is still dated")
+
 print(f"{checks} checks run, {len(fails)} failed")
 for f in fails:
     print(f)
