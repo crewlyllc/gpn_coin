@@ -1,3 +1,28 @@
+## 05:0x PT — §5 linux box TICKED on run 46145156628 (0.3.85 @ d339a7b4); windows still queued
+
+**A0.** `origin/main` HEAD `3c94212c` is docs-only ⇒ `?head_sha=`(full 40) `total_count: 0`, expected under
+`paths-ignore`. Code SHA `d339a7b4` now has: **linux `46145156628` `completed / success`** (12:45:10Z),
+windows `46145160126` `queued`, CI `46145134003` `in_progress`. Both self-hosted runners `busy: true`
+(box 1 is running the CI windows job — single-slot contention, not a fault).
+
+**Box worked: §5 linux release box — ticked with real artifact evidence, not just a green run.**
+- job steps: 8 `Attest build provenance` skipped → 9 `Sign release artifact keyless` success →
+  10 `Provenance gate` success → 12 `publish GitHub Release` success.
+- log: step 10 `Verified OK` then `provenance gate PASSED (method=cosign, sha256=a9f8aec5…)` at
+  **12:42:37Z**; the `gpn-linux.tar.gz` asset was created **12:42:46Z** — gate ran 9 s *before* the
+  publish step, which is the 0.3.61 failure mode avoided.
+- asset `gpn-linux.tar.gz` **353,670,717 B** sha256 `a9f8aec583ff…abc7d98` + `.bundle` 9,229 B
+  `eb1f31a9…1cc2` on `linux-latest`. Downloaded the published asset through the API in this run and
+  re-hashed locally: identical size and digest (no drift between the manifest and what strangers get).
+- extracted and ran both binaries: `gpn-node --version` ⇒ `gpn-node 0.3.85`; `gpn_node --version` ⇒
+  `gpn_node 0.3.85 (spec 55, d339a7b)` — the commit string matches the run's `head_sha` prefix.
+
+**Still open in §5:** windows box (`46145160126` queued behind CI on box 1) and the "same SHA on both"
+box, which needs that run to land. Nothing was mirrored or cut: §7's release-cut still refuses while
+CI is `in_progress`, and cutting before the windows artifact exists would publish a mixed-version pair.
+
+No [TRIAGE] items.
+
 ## 04:4x PT — A0 clean; 0.3.85 builds in flight on d339a7b4 (4 min old) → nothing ticked, run ended
 
 **A0.** `origin/main` HEAD `7d0fc123` is docs-only ⇒ `?head_sha=`(full 40) `total_count: 0`, expected under
