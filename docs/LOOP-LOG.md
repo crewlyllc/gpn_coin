@@ -1,3 +1,35 @@
+## 15:3x PT 0.3.86 — §3b row 313: `node.log` is now UTF-8, repeat-collapsed and capped
+
+**A0.** `origin/main` HEAD was `2db9c11d` (docs): `?head_sha=2db9c11dd9bf…` ⇒ `total_count: 0` (docs SHA, no build — as expected);
+the code run the previous log named, **46200311403** on tip `3ad1c498`, was still `pending` ⇒ noted, not waited on.
+
+**Box worked: §3b row 313** — box 2's `node.log` reached 342 MB in seven minutes of one repeated line, written as UTF-16LE
+without a BOM (old launcher's PowerShell 5.1 `Tee-Object`), so a default ANSI/UTF-8 reader showed NUL-interleaved text and the
+pruning error was unfindable.
+
+- **Red first:** `git show HEAD~1:gpn-agent/src/bin/gpn_node.rs | grep -ci "utf-16|utf16"` ⇒ **0** (the supervisor never looked at the file's
+  encoding); the box-2 byte shape decoded as UTF-8 ⇒ `'[\x00d\x00i\x00f\x00f\x00u\x00s\x00e\x00]\x00 …'`, and
+  `"Incompatible pruning modes" in text` ⇒ **False** — the reported symptom, reproduced.
+- **Fix:** a `nodelog` module in the supervisor, called on Windows right after `Config::load()` and before any child spawn:
+  transcode UTF-16LE → UTF-8 (no BOM) and state the format in the log line; trim a file over `GPN_NODE_LOG_MAX_BYTES`
+  (default 8 MiB) to its last whole line and keep it there with a 60 s thread (`GPN_NODE_LOG` overrides the path, resolved by the
+  same `<install>\node.log` rule `gpn_update` uses); the child output pump collapses consecutive identical lines into one line plus
+  `[previous line repeated N more times]`.
+- **Green:** `cargo test --release --bin gpn_node` ⇒ **41 passed** (5 new: UTF-16LE→UTF-8 read back through a UTF-8 reader with the
+  pruning line present; cap keeps a whole-line tail; real-file `trim_to_cap` and its no-op; 4321 identical lines → one line + count;
+  both Windows install layouts → `C:\gpn\node.log`); `cargo test --release --lib` ⇒ **880 passed**; `cargo fmt --check` rc 0;
+  `clippy --release --all-targets --bin gpn_node` with CI's exact allow-list + `-D warnings` ⇒ clean.
+- **Side fix, same commit:** `gpn_stake.rs` carried `items_after_test_module` from the row-311 change (`write_0600` below `mod tests`),
+  which `clippy --all-targets -D warnings` rejects — the module moved to the end; `--bin gpn_stake` ⇒ 2 passed.
+- Commit `69d24fbc`, pushed once. Row 313 stays IN-PROGRESS until 0.3.86 is published and box 2 is seen writing a UTF-8 `node.log`
+  (box 2 has no SSH/RDP this loop, row 310); the honest scope note is in the box.
+
+**CI handle.** Code push ⇒ run **46201966733** (`pending` at 23:30:58Z) on sha `69d24fbc`. Next run: A0 asks that run once;
+`failure` ⇒ that is the box.
+
+Next run: §3b row 236 (273 seven-day soak) is the next unticked item, but it needs days of wall clock — the driver should pick the
+next item that can be worked now and record the soak as an ongoing measurement.
+
 ## 15:5x PT 0.3.86 — §3b row 312: a pruning mismatch is now learned from the node's own error
 
 **A0.** `origin/main` HEAD `9bf50ab6` (code) ⇒ run **46199070214** `in_progress` — noted, not waited on.
