@@ -321,3 +321,24 @@ It needs box 4 powered on first: box 4 is **not in the tailnet at all** — box 
   when a wallet exists.
 
 - [ ] AUDIT-2026-11-28a — **The release loop has been dead for ~2 h because the DeepSeek API key is out of credit — every run since 2026-11-27 22:16 PT fails on billing, and no code path retries it.** Measured by the 6-hourly audit at 2026-11-28 00:05 PT: `openclaw cron runs --id feff1358-5832-4395-9909-dea6facb38df` ⇒ five consecutive `status: "error"` entries at 22:16, 22:36, 22:56, 23:16, 23:36 PT, each verbatim: `⚠️ deepseek (deepseek-v4-flash) returned a billing error — your API key has run out of credits or has an insufficient balance. Check your deepseek billing dashboard and top up or switch to a different API key.` Last `ok` run: 21:59 PT. Effects visible in the tree: `gpn-loop` HEAD `aa03fa7d` == `origin/main` with `M gpn-agent/src/solana_stake.rs` and `?? gpn-agent/src/bin/gpn_stake.rs` uncommitted — the 0.3.85 row-295 slice is parked mid-edit; `~/.gpn/release-in-flight` absent, so nothing is half-published (no broken release state, only stalled work). The audit cron, this job and every other agent on the same key share the exposure. | options: **A** top up the DeepSeek balance (minutes, restores the loop on its next tick, no code change) · **B** move the release loop to a different provider/key (needs a key Jeremy holds; would also need a model re-pick because the loop's prompts assume tool use) · **C** leave it dark and run the release lane by hand until the balance is topped up (0.3.85 is not urgent: 0.3.84 is published, canary-proved and running on both machines, so this is lost throughput, not lost safety) | recommend: **A** — cheapest, no config drift, and it is the only option that does not require Jeremy's hands every release. Not executed by the auditor: it spends money and changes credentials, both explicitly outside the audit lane. | raised 2026-11-28 00:0x PT (6-hourly audit)
+
+- [ ] ALARM-2026-11-28T18:50Z — job success 60% over the last hour (6 Completed / 4 Failed or Cancelled of 10, threshold 90%) — measured on `openclawassist` at 2026-11-28 18:50:49Z by `scripts/incident-alarm.py` (condition `job_success_low`, raw `{"completed": 6, "failed": 4, "rate": 0.6, "sample": 10}`). | options: A investigate now | recommend: **A** — this is one of the three conditions the owner defined as the network being down; react while the measurement is still current. | raised 2026-11-28 18:50Z (incident alarm, row 276) <!-- alarm:jobs:1795891849 -->
+
+### 2026-11-28T18:50Z job-success alarm — diagnosed 19:05Z (rows 309/310)
+
+Not a routing fault, not a chain fault: **one provider's model process is crashing.**
+
+- 4/10 jobs in the hour were Failed/Cancelled. Of the Failed, **7 of 7 are `5FCws…` (box 2,
+  142.129.54.88)**, every one with the same terminal error:
+  `ollama error 500 Internal Server Error: llama-server process has terminated: exit status
+  0xc0000409` — Windows `STATUS_STACK_BUFFER_OVERRUN`, i.e. the llama.cpp child died, not a timeout.
+- Cancellations are separate and spread across three addresses (lease/claim timeouts), not a pattern.
+- The scheduler's own log shows it handing jobs to that address repeatedly while `/providers`
+  reports it `healthy: true`, `channel_url: null` (it pushes heartbeats only), `git_sha: b108c27`.
+- The AP could not read the chain at 08:17 PT (`no chain connection to ws://127.0.0.1:9944`) and
+  chose to leave providers routable — correct for availability, but it means eligibility was
+  unverified during that window.
+
+Two rows: **309** health-based ejection (the platform-side gap — a provider that fails N times must
+stop receiving leases), **310** the box-2 ollama crash itself (provider-side). Box 2 does not answer
+on 8093 or 11434 from here, so 310 needs the machine or an explicit out-of-service mark.
