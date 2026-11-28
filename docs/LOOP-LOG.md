@@ -1,3 +1,22 @@
+## 11:5x PT 0.3.85 §10b timing recorded — slowest step is 4h of single-runner queue, not re-work
+
+**A0 — no run for HEAD.** `origin/main` HEAD `95c4c9e45838350db9228fca465a9e55d1672cd5` (filed-0.3.85 docs commit);
+`GET /actions/runs?head_sha=<full>` ⇒ `total_count: 0`. Docs SHA, expected, nothing waited on.
+
+**Box worked: §10b (both boxes).**
+- `scripts/release-timing.py 0.3.85 --archive --json docs/releases/timing/0.3.85.json` plus the table redirected to
+  `docs/releases/timing/0.3.85.md` ⇒ `checklist first appears: 2026-11-27 18:18 PST`, `boxes ticked: 59 of 66 seen`,
+  `total: 17h19m from checklist creation to the last tick`. Both files committed.
+- Slowest step named from that data: **5h17m — [7. Cut and publish] `release-cut.sh --timeout 300`** (03:13 → 08:30 PST).
+  Split by the commit trail: ~4h13m waiting on the single-slot Windows runner (`CI 46151181320` and release build
+  `46152352411` serialised; the build only started 07:26), ~1h for the cut itself; inside the wait a real re-do —
+  Windows-only test filter red on `59c7bcc4` (04:33), fixed `d339a7b4`, re-dispatched. Shortening: a second Windows CI
+  runner (most of the cost) and the `clippy --all-targets`/`cargo test --bin --no-run` preflight before pushing.
+
+**Left unticked on purpose:** §0e box 2 ("every step failure names a cause a stranger can act on") — it is gated by the
+same stranger-lifecycle venue as box 1 (item 256, AWAITING-OWNER; no clean Windows guest with a GPU). No new decision
+needed; nothing escalated.
+
 ## 11:4x PT 0.3.85 FILED — checklist archived, INDEX row added
 
 **A0 — no run for HEAD.** `origin/main` after reset ⇒ `3d9f3c414a64ba8843496befb5d10a99093fb266` (docs/triage commit),
