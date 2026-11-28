@@ -1,3 +1,22 @@
+## 02:1x PT — linux release build for 0.3.85 landed (success, cosign gate before publish); windows still queued
+
+**A0.** origin/main HEAD `54561372` is docs-only ⇒ `?head_sha=`(full) `total_count: 0`, expected. Code sha
+`16e85ec8`: CI `46132438355` pending, linux `46132450105` success, windows `46132451860` queued — observed once,
+not waited on.
+
+**§5 box (linux build) — TICKED.** Run 46132450105 `completed / success` at 10:03:41Z (12 min). Asset
+`gpn-linux.tar.gz` 353,560,747 B sha256 `47fd4b2a…d31242` + `.bundle` 9,209 B on `linux-latest`, uploaded
+10:03:34Z. Job log: `provenance gate PASSED (method=cosign, sha256=47fd4b2a…)` at 10:01:17Z — gate before
+publish, which is the thing 0.3.61 got wrong.
+
+**§5 box (same SHA on both runs) — TICKED.** Both dispatches are `16e85ec8346ea5a67fc2109f0a92cfdfa9c978a6`.
+
+Windows build is still `queued` — box 1's runner reports `busy: true` (a build is running); contention, not a
+fault. No re-dispatch. §6/§7 stay blocked on that artifact by design. Box 294's acceptance run needs a 0.3.85
+agent on box 1 and therefore also waits for the runner to free (SSH mutating steps yield per §5 ordering).
+
+No blockers, no [TRIAGE].
+
 ## 09:5xZ (01:5x PT) — 295 slice 2: transaction built+signed, devnet accepted everything but the empty wallet; §5 re-dispatched at the new sha
 
 **A0.** Docs-only HEAD `7ca45839` ⇒ `?head_sha=` `total_count: 0` (paths-ignore, expected). The code sha `cee90652`
