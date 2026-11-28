@@ -17,7 +17,10 @@ and wiring the intake). Done on the published surface, not in prose:
 - **Red first:** `node --test website/tests/abuse-policy.test.js` on the pre-change tree (`git stash push -u`
   of the four files) ⇒ **8 failed, 0 passed**, incl. `website/abuse.html must exist`; after ⇒ **8 passed, 0 failed**.
   Whole site suite 38/38. Wired into `ci.yml`; `scripts/check-workflow-ascii.sh` ⇒ OK; yaml parses.
-- Row 305 stays IN-PROGRESS until 0.3.86 is published and `https://gpncoin.ai/abuse` answers (§8/§9).
+- **Live, measured:** Pages deployed the push — `curl -w '%{http_code}' https://gpncoin.ai/abuse` ⇒ 404, 404, then
+  **200**, body carries `Abuse and lawful-request policy` and the `GPN%20abuse%20report` mailto. Commits `8d401710`
+  (page+tests+ci) and this docs one. CI run **46203313644** (`8d401710`, `pending`) — noted, not waited on.
+- Row 305 stays IN-PROGRESS until 0.3.86 is published (the versioned binary), but its public half is live now.
 
 Checklist now 11/73, §3b 8/21. Row 273 (seven-day soak) is on track — day 4 recorded 20:47Z by the timer,
 day 7 is 2026-12-02 — nothing to do there today. No blockers, no [TRIAGE].
