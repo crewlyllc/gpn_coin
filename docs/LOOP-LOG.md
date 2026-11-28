@@ -1,3 +1,43 @@
+## 12:06 PT AUDIT — fixed 2 (disk 72→98 G free), everything else healthy
+
+**Disk first (owner cadence).** `df -h /` before ⇒ `439G 345G 72G 83%` (**16.4 % free**, under the 25 % line).
+After ⇒ `439G 320G 97G 77%` (**22.1 % free**).
+- `~/gpn-loop/gpn-agent/target/debug` **26 G** removed — no `cargo`/`rustc` running (`pgrep -x` empty), release artefacts untouched.
+- `~/.cache/gpn-release-cut` **582 M** removed — re-downloadable by the next cut by design.
+- Free ≥ 20 % ⇒ stopped there per §3b order.
+
+**Top consumers after cleanup** (owner rule: name the tenant every run):
+`~/.ci-cache` 98 G (0 of 3 top entries older than 7 d — hot; owner says keep) · `~/.cache/huggingface` 53 G (models, never delete) · `/tmp` 13 G
+(`/tmp/soltest` 7.1 G + `/tmp/solana-release` ~330 M are **held open** by `solana-test-validator` pid 2031014 — left alone; `/tmp/r085` 2.1 G and `/tmp/r085b` 1.4 G
+are 0.3.85 verification copies, 9 h and 5 h old, so under the 12 h rule — will take them next run) · `~/gpn-loop` 35 G (gpn-agent 31 G, of which release target 5.2 G) · `~/.openclaw` 15 G
+(workspace 15 G incl. the stale `projectmanager07` clone; `agents/main/sessions` 441 M; `cron/runs` 34 M) · `~/ollama` 8.1 G.
+
+**Units.** `systemctl --user list-units 'gpn*' --all` ⇒ 29 units; every enabled service active (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`,
+`gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`). `systemctl --user --failed` ⇒ `0 loaded units listed`.
+`gpn-node.service` is `disabled` on purpose (fleet supervises the node). No enabled-but-dead unit.
+
+**Ports.** 9944 LISTEN · 8092 LISTEN · 8093 LISTEN · 8099 LISTEN · 11434 LISTEN.
+`system_chain` ⇒ `GPN Public Testnet`; `system_version` ⇒ `0.3.85`; `system_peers` ⇒ **3** (`12D3KooWP1JA…`, `12D3KooW9w2n…`, `12D3KooW9xdv…`);
+`chain_getHeader` number `0x5ce0e` (#380430), and the fleet journal shows `Imported #380427 → #380428 → #380429 → #380430` over ~35 s ⇒ blocks advancing.
+`documented port 8082` still not listening (known; `/jobs` is on :8092).
+
+**Logs, read not skimmed.** `journalctl --user -u gpn-fleet -n 400` ⇒ 400 lines, `grep -iE "panic|Reason:|error|ban|Incompatible pruning|taskkill|failed"` ⇒ **0 matches**.
+`gpn-deploy-drift` ran 12:00:21 and finished clean. `gpn-incident-alarm` 12:05:39 ⇒ `peers=3 height=380432 jobs_seen=256` / `ok: no incident conditions`.
+`~/.gpn/update/update-attempts.json` ⇒ last entry `0.3.85 … "outcome": "confirmed", "attempts": 1`; `journalctl --user -u gpn-update` 08:16:44–08:17:11 ⇒ `confirm: process=up rpc=yes 26s version=0.3.85` / `confirmed 0.3.85 is running`.
+Only ERROR lines in the last 200 per provider unit are the node-down transients during the 08:16 update restart (`Connection refused (os error 111)`, `did not answer system_localPeerId`) — one per unit per restart, none since; current `/health` ⇒ `{"status":"ok"}` and `/status` carries `disk_free_pct: 22`.
+
+**Box 1 (SSH).** `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, pid 3028, start 11/28 8:50:15 AM, its `:9944 system_version` ⇒ **0.3.85**.
+
+**Release record consistency.** `docs/releases/INDEX.md` has the `0.3.85` row · `docs/releases/archive/0.3.85.md` present ·
+`grep -c "0.3.85" GPN-LIST.md` ⇒ 10 lines, **4 COMPLETE** rows (297, 298, 299 + index row) · site `https://gpncoin.ai/releases.json` ⇒ `"version": "0.3.85", published_at 2026-11-28T16:13:39Z` ·
+tree `gpn-node/Cargo.toml` + `gpn-agent/Cargo.toml` ⇒ `0.3.85` · running node here **and** box 1 ⇒ `0.3.85`. **No mismatch.**
+
+**Release loop (cron `feff1358`).** Last run 12:0x `status: ok` (52 s, `9ac302bf` pushed). Of the last 50 entries, 6 are `error`:
+5 consecutive at 2026-11-27 22:16 PT — `deepseek … billing error — your API key has run out of credits`; every run since has been `ok`, so credits recovered, no action.
+1 at 11:22 PT — `Edit: in ~/gpn-loop/docs/NEEDS-TRIAGE.md failed`, but its work landed: `afcf388a` is in history and `ROW-295-mainnet` is present in NEEDS-TRIAGE (1 occurrence). Not a fault: a tooling edit miss that did not lose anything, and the tree is clean with `HEAD == origin/main == 9ac302bf`.
+
+**Remaining / noted.** 15 open `[ ]` items in `docs/NEEDS-TRIAGE.md` — nothing new today, no new `[TRIAGE]`. `/tmp` still holds ~10 G of scratch that is either live (`/tmp/soltest`, the validator binary) or inside the 12 h verification window; next run should recover ~3.5 G from `/tmp/r085*`.
+
 ## 11:5x PT 0.3.85 §10b timing recorded — slowest step is 4h of single-runner queue, not re-work
 
 **A0 — no run for HEAD.** `origin/main` HEAD `95c4c9e45838350db9228fca465a9e55d1672cd5` (filed-0.3.85 docs commit);
