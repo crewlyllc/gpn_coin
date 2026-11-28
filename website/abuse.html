@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Abuse and lawful-request policy — GPN</title>
+<meta name="description" content="How GPN handles reports about generated images and audio: what a report must contain, what we can and cannot tell you, who answers, and how long records are kept." />
+<meta name="theme-color" content="#07090f" />
+<link rel="canonical" href="https://gpncoin.ai/abuse" />
+<meta property="og:site_name" content="GPN" />
+<meta property="og:url" content="https://gpncoin.ai/abuse" />
+<meta property="og:image" content="https://gpncoin.ai/assets/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://gpncoin.ai/assets/og.png" />
+<meta property="og:title" content="Abuse and lawful-request policy" />
+<meta property="og:description" content="Report a specific artifact; we verify its mark and can return a signed record of the job, within 12 months." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c6cff'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2307090f'%3EG%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="./" aria-label="GPN home"><span class="dot" aria-hidden="true">G</span><span>GPN<br><small>GPU-NATIVE NETWORK</small></span></a>
+    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation">☰</button>
+    <nav class="nav-links" id="nav-links" aria-label="Primary">
+      <a href="./">Home</a>
+      <a href="download">Download</a>
+      <a href="deploy">Deploy</a>
+      <a href="ai">AI</a>
+      <a href="chat">Chat</a>
+      <a href="access-points">Access Points</a>
+      <a href="nodes">Nodes</a>
+      <a href="buy">Buy GPN</a>
+      <a href="docs">Docs</a>
+      <a href="contact">Contact</a>
+    </nav>
+    <div class="nav-actions"><button class="theme-toggle" id="theme-toggle" aria-pressed="false" title="Switch theme">☾</button></div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-head first">
+    <div class="wrap">
+      <span class="kicker">Policy · v0, 2026-11-27</span>
+      <h1>Abuse and lawful-request policy</h1>
+      <p>What we will do with a report about a generated image or audio clip, what we can tell you,
+        and what we will not claim. This page is the published version of
+        <code>docs/ABUSE-POLICY.md</code> in the source repository.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="callout">
+        <span class="ct">Report an artifact</span>
+        <p class="">Email <a href="mailto:crewlyllc@gmail.com?subject=GPN%20abuse%20report">crewlyllc@gmail.com</a>
+          with the subject <b>GPN abuse report</b>, attaching <b>the image or audio file</b> (or its sha256),
+          a sentence on what it shows or says and why it is unlawful or harmful, and who you are and in
+          what capacity. We answer within <b>5 business days</b>. The owner answers personally; there is
+          no ticket system yet.</p>
+      </div>
+      <p class="small muted">A report that cannot point at a specific file is answered with this policy,
+        not with data. The registry exists to resolve one artifact to the job that produced it — not to
+        answer questions about accounts.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What we can and cannot tell you</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>We can</h3>
+          <ul class="muted">
+            <li>verify whether an artifact carries a GPN mark, and read its job id;</li>
+            <li>state the model, provider, timestamp and <b>hash</b> of the prompt for that job;</li>
+            <li>state whether the request was paid, and the channel it settled on;</li>
+            <li>produce a <b>signed export</b> of the record, verifiable with the GPN release key.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>We cannot</h3>
+          <ul class="muted">
+            <li>tell whether an unmarked file is <em>not</em> from GPN — the mark may have been stripped;</li>
+            <li>produce the prompt text after the retention window, or at all if it was never stored;</li>
+            <li>identify a person: we hold an address, not an identity;</li>
+            <li>prevent future misuse — attribution is after the fact.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="small muted">Records are kept for <b>12 months</b> from job creation. A job older than
+        that has no registry entry; the artifact's mark still shows a GPN job produced it, but not who
+        asked. Records are released as a signed export — a JSON record plus its signature — never as a
+        screenshot or a verbal summary. Requests that would require disclosing data about a different
+        job, an account's history, or a provider's other customers are refused.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="callout warn">
+        <span class="ct">What a provider is not</span>
+        <p class="">A provider runs the job it is handed. It does not see who asked, cannot refuse an
+          individual job without going offline, and is not the party the record identifies.
+          <b>A report is answered about the requester, not the machine.</b></p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>What the site may say</h2>
+      <blockquote class="muted">
+        <p>Generated images and audio carry an invisible mark identifying the GPN job that produced them.
+          If you believe an artifact was produced through GPN for an unlawful purpose, contact us with the
+          file; we can verify the mark and, where a job record still exists (12 months), provide a signed
+          record of the request.</p>
+      </blockquote>
+
+      <h3 id="not-claimed">What this page does not claim</h3>
+      <p class="small muted">Until this policy changes, none of the following is true of GPN, and none of
+        it may appear on any GPN surface:</p>
+      <ul class="small muted">
+        <li>that we <b>identify users</b> — we hold addresses, not identities;</li>
+        <li>that we <b>cooperate with law enforcement</b> as a blanket statement — we answer specific,
+          documented requests, through the owner;</li>
+        <li>that watermarks <b>cannot be removed</b> — they can.</li>
+      </ul>
+      <p class="small muted">Any change to this policy needs the owner, and anything that widens what we
+        claim must first widen what we can actually do.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Machine-readable path</h2>
+      <p class="muted">An access point also accepts a content-free report at <code>POST /report</code>
+        (target + kind + category, never prompt or response text). That path feeds the operator denylist;
+        it does <b>not</b> trace an artifact back to a requester. For a traced record, use the email above.</p>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Acceptable use</h3>
+          <p class="muted">What may be asked of the network, and what a provider may refuse.</p>
+          <p><a href="docs/technical-overview">Technical overview →</a></p>
+        </div>
+        <div class="card">
+          <h3>Contact</h3>
+          <p class="muted">The other channels — X, Discord, GitHub — and how to report a vulnerability privately.</p>
+          <p><a href="contact">Contact GPN →</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="./" style="margin-bottom:10px"><span class="dot" aria-hidden="true">G</span> <span>GPN</span></a>
+        <p class="muted" style="max-width:320px">A GPU-native network for mining and AI compute.
+          <em>Get paid for the GPU time you're wasting.</em></p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <a href="download">Download</a>
+        <a href="deploy">Deploy</a>
+        <a href="/ai">Use GPN for AI</a>
+        <a href="access-points">Access Points</a>
+        <a href="nodes">Live nodes</a>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="docs">Documentation</a>
+        <a href="docs/whitepaper">Whitepaper</a>
+        <a href="docs/one-pager">One-pager</a>
+        <a href="docs/technical-overview">Technical overview</a>
+      </div>
+      <div>
+        <h4>Project</h4>
+        <a href="https://x.com/gpn_ai" rel="me noopener">X / Twitter — @gpn_ai</a>
+        <a href="https://discord.gg/ANCXERZqz" rel="noopener">Discord community</a>
+        <a href="https://github.com/crewlyllc/gpn_coin" rel="noopener">Source on GitHub</a>
+        <a href="contact">Contact</a>
+        <a href="abuse">Abuse &amp; lawful requests</a>
+        <a href="./#join">Join the team</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <p class="small muted">© <span data-year>2026</span> GPN · Public testnet. Not investment advice.</p>
+      <p class="small muted">Testnet only — tokens here have no monetary value.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

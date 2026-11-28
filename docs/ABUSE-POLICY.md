@@ -33,6 +33,11 @@ mark still shows a GPN job produced it, but not who asked.
 - **Interim contact: the owner.** Reports go to the GPN contact address published on gpncoin.ai and
   are answered within **5 business days** with either the record, a reason we cannot provide it, or a
   request for the specifics in §1.
+  — Published 2026-11-28: the address is **crewlyllc@gmail.com** with the subject
+  **"GPN abuse report"**, on the policy page `https://gpncoin.ai/abuse`
+  (`website/abuse.html`, linked from `https://gpncoin.ai/contact`). The `POST /report` route on an
+  access point is *not* this intake: it takes a target + category, records no artifact, and cannot
+  trace a file to a requester.
 - Records are released as a **signed export** (a JSON record plus its signature), never as a
   screenshot or a verbal summary, so a third party can verify what we said.
 - Requests that would require disclosing data about a **different** job, an account's history, or a

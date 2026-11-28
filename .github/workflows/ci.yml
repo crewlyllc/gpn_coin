@@ -399,6 +399,13 @@ jobs:
       - name: Docs generator clean URLs (no .html links in pages or templates)
         run: node --test website/tests/docs-clean-urls.test.js
 
+      # Row 305: the abuse / lawful-request policy is public only if the page says
+      # exactly what the policy permits (verbatim wording, the 5-business-day
+      # deadline, the 12-month retention) and keeps the forbidden claims inside the
+      # explicit "what we do not claim" block.
+      - name: Abuse policy page (permitted wording, intake, no overclaiming)
+        run: node --test website/tests/abuse-policy.test.js
+
       # The Worker's /api/join path: proxies to the AP, keeps the always-200
       # JSON shape, and falls back to email only when nothing was stored.
       - name: Worker unit tests (/api/join + proxies)

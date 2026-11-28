@@ -1,3 +1,58 @@
+## 15:5x PT 0.3.86 — §3b row 305: the abuse policy is published, and its intake is an address a person answers
+
+**A0.** `origin/main` HEAD after the reset was `4f962993` — `GET /actions/runs?head_sha=4f96299303b5…`
+⇒ `total_count: 0` (docs-only SHA; expected, not waited on). The code run the previous log named
+(**46200311403**) was not polled again this run: nothing in this box needs it.
+
+**Box worked: §3b row 305** (policy existed at `docs/ABUSE-POLICY.md`; the remaining work was publishing it
+and wiring the intake). Done on the published surface, not in prose:
+
+- New **`website/abuse.html`** (canonical `/abuse`, listed in `sitemap.xml`, card linking it from `contact.html`):
+  the §5 permitted wording **verbatim**, what we can/cannot verify, the 5-business-day answer, the 12-month
+  retention, the "a provider is not the requester" paragraph, and an explicit `#not-claimed` block naming the
+  three claims the policy forbids ("identify users", "cooperate with law enforcement", "cannot be removed").
+- **Intake wired:** `mailto:crewlyllc@gmail.com?subject=GPN%20abuse%20report` — the address the site already
+  publishes and the owner reads. `docs/ABUSE-POLICY.md` §3 now names the published URL/address/subject and
+  states that the AP's `POST /report` (target+category, no artifact) is *not* this path.
+- **Red first:** `node --test website/tests/abuse-policy.test.js` on the pre-change tree (`git stash push -u`
+  of the four files) ⇒ **8 failed, 0 passed**, incl. `website/abuse.html must exist`; after ⇒ **8 passed, 0 failed**.
+  Whole site suite 38/38. Wired into `ci.yml`; `scripts/check-workflow-ascii.sh` ⇒ OK; yaml parses.
+- Row 305 stays IN-PROGRESS until 0.3.86 is published and `https://gpncoin.ai/abuse` answers (§8/§9).
+
+Checklist now 11/73, §3b 8/21. Row 273 (seven-day soak) is on track — day 4 recorded 20:47Z by the timer,
+day 7 is 2026-12-02 — nothing to do there today. No blockers, no [TRIAGE].
+
+## 15:3x PT 0.3.86 — §3b row 313: `node.log` is now UTF-8, repeat-collapsed and capped
+
+**A0.** `origin/main` HEAD was `2db9c11d` (docs): `?head_sha=2db9c11dd9bf…` ⇒ `total_count: 0` (docs SHA, no build — as expected);
+the code run the previous log named, **46200311403** on tip `3ad1c498`, was still `pending` ⇒ noted, not waited on.
+
+**Box worked: §3b row 313** — box 2's `node.log` reached 342 MB in seven minutes of one repeated line, written as UTF-16LE
+without a BOM (old launcher's PowerShell 5.1 `Tee-Object`), so a default ANSI/UTF-8 reader showed NUL-interleaved text and the
+pruning error was unfindable.
+
+- **Red first:** `git show HEAD~1:gpn-agent/src/bin/gpn_node.rs | grep -ci "utf-16|utf16"` ⇒ **0** (the supervisor never looked at the file's
+  encoding); the box-2 byte shape decoded as UTF-8 ⇒ `'[\x00d\x00i\x00f\x00f\x00u\x00s\x00e\x00]\x00 …'`, and
+  `"Incompatible pruning modes" in text` ⇒ **False** — the reported symptom, reproduced.
+- **Fix:** a `nodelog` module in the supervisor, called on Windows right after `Config::load()` and before any child spawn:
+  transcode UTF-16LE → UTF-8 (no BOM) and state the format in the log line; trim a file over `GPN_NODE_LOG_MAX_BYTES`
+  (default 8 MiB) to its last whole line and keep it there with a 60 s thread (`GPN_NODE_LOG` overrides the path, resolved by the
+  same `<install>\node.log` rule `gpn_update` uses); the child output pump collapses consecutive identical lines into one line plus
+  `[previous line repeated N more times]`.
+- **Green:** `cargo test --release --bin gpn_node` ⇒ **41 passed** (5 new: UTF-16LE→UTF-8 read back through a UTF-8 reader with the
+  pruning line present; cap keeps a whole-line tail; real-file `trim_to_cap` and its no-op; 4321 identical lines → one line + count;
+  both Windows install layouts → `C:\gpn\node.log`); `cargo test --release --lib` ⇒ **880 passed**; `cargo fmt --check` rc 0;
+  `clippy --release --all-targets --bin gpn_node` with CI's exact allow-list + `-D warnings` ⇒ clean.
+- **Side fix, same commit:** `gpn_stake.rs` carried `items_after_test_module` from the row-311 change (`write_0600` below `mod tests`),
+  which `clippy --all-targets -D warnings` rejects — the module moved to the end; `--bin gpn_stake` ⇒ 2 passed.
+- Commit `69d24fbc`, pushed once. Row 313 stays IN-PROGRESS until 0.3.86 is published and box 2 is seen writing a UTF-8 `node.log`
+  (box 2 has no SSH/RDP this loop, row 310); the honest scope note is in the box.
+
+**CI handle.** Code push ⇒ run **46201966733** (`pending` at 23:30:58Z) on sha `69d24fbc`. Next run: A0 asks that run once;
+`failure` ⇒ that is the box.
+
+Next run: §3b row 236 (273 seven-day soak) is the next unticked item, but it needs days of wall clock — the driver should pick the
+next item that can be worked now and record the soak as an ongoing measurement.
 ## 15:3x PT 0.3.86 — §3b row 313: `node.log` is now UTF-8, repeat-collapsed and capped
 
 **A0.** `origin/main` HEAD was `2db9c11d` (docs): `?head_sha=2db9c11dd9bf…` ⇒ `total_count: 0` (docs SHA, no build — as expected);

@@ -15,6 +15,7 @@ no build step at serve time.
 | `ai.html` | The AI marketplace: OpenAI-compatible chat + job API, models, pricing, and a **“Try it”** widget (see the mixed-content note). |
 | `access-points.html` | Known access points and the public testnet seed nodes (a Linux bootnode — its DNS name and IP literal are the same node — plus a Windows full node). |
 | `nodes.html` | **Live node directory** — fetches `/seeds.json` client-side and renders the network's own directory (seeds + live providers, multiaddrs, peer IDs, endpoints), auto-refreshing every 60 s. Canonical URL is `/nodes`. |
+| `abuse.html` | The published **abuse and lawful-request policy** (item 305): what a report must contain, what we can and cannot verify, the 5-business-day answer, the 12-month retention, the `POST /report` machine path, and the explicit list of claims the site may not make. Intake: `mailto:crewlyllc@gmail.com` with subject “GPN abuse report”. Guarded by `tests/abuse-policy.test.js`. |
 | `404.html` | Static not-found page (Cloudflare Pages serves it automatically per directory; root copy). |
 | `docs/` | **Generated** static docs pages — see below. |
 | `assets/style.css` | Shared styles. Dark-first, light-friendly (theme toggle), responsive, print-friendly. |
