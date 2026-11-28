@@ -1,3 +1,44 @@
+## 10:5x PT [TRIAGE] 0.3.85 §0e stranger lifecycle ticked `blocked — venue`; release now waits on two owner calls, not on work
+
+**A0 — conclusion `pending` (run 46175364659, 0 jobs).** Full 40-char sha `aa19cbef672c6971cf6272698a0475ac067307bb`
+queried `?head_sha=` ⇒ `total_count 1`, `status pending`. Not blocked on, per rule. It is the Windows/linux
+build for the docs+status commit, and box 1's `DESKTOP-USBUADL` runner is `busy=true` right now — so 0.3.85's
+§0e venue question could not even borrow box 1 this window.
+
+**Worked the first actionable unticked box, §0e `stranger-lifecycle.ps1` on a clean Windows guest — ticked
+`blocked — venue`, with new measurement rather than a restatement.** Two things had been asserted and one was
+never checked:
+- The sequencing obstacle is now GONE: 0.3.85 is published (`releases.json` `published_at
+  2026-11-28T16:13:39Z`) and canary-proved (`canary.json` ⇒ `{"version":"0.3.85","ok":true,"job_served":true,
+  "job_id":6609}`), so step 5 (self-update to the next published version) finally has a target. The box note
+  said "0.3.84 is on the site today", which was true at 05:2xZ and is now stale.
+- A clean guest was attempted locally instead of borrowed: `box3.sh` ⇒ `VirtualizationFirmwareEnabled False`,
+  `SecondLevelAddressTranslationExtensions False` (MSI MS-7971, i7-6700K), `Microsoft-Hyper-V-All Disabled`,
+  `Containers-DisposableClientVM Disabled`. VT-x is off in firmware ⇒ no Windows Sandbox, no Hyper-V guest on
+  box 3 without a hand at its BIOS. This host has `/dev/kvm` but no `qemu-system-x86_64`, and a GPU-less guest
+  cannot register anyway (2026-11-27 measurement: entry path probes only `nvidia-smi`/`rocm-smi`).
+
+So the box is ticked `blocked` (release not held hostage, per rule A.4) and the question is re-announced in
+`docs/NEEDS-TRIAGE.md` item 256 — it is now one of exactly two things keeping 0.3.85 open.
+
+**[TRIAGE] The owner calls, in the order they cost us:**
+1. **256 — lifecycle venue.** (i) DDA the 5070 Ti: `Get-VMHostAssignableDevice` ⇒ 0 devices, so the card must be
+   dismounted and box 1's display goes offline for the test window · (ii) power box 4 back on and run the real
+   guest lifecycle, keystore preserved · (iii) accept steps 1-2 as the guest-proven half, record 3-6 as a
+   documented second-machine lifecycle. Recommend **(ii)**; if you want the release closed today, **(iii)** costs
+   nothing and is honest in the record.
+2. **ROW-295-mainnet — is a funded Solana wallet in scope?** 295's done-when says "devnet then mainnet";
+   the code path is proven on a real Agave validator (`SENT` → `Active`, `solana stake-account` ⇒
+   `Delegated Stake: 1.5 SOL`) but devnet's faucet is closed and GitHub-auth-only, and mainnet is real money.
+   Recommend: ship the code (opt-in, default off), keep the row open until a wallet exists — which is triage
+   option A, already written.
+
+**Not worked, and why:** row 294's four remaining hardware criteria need box 1's 5070 Ti in an idle window, and
+its Windows runner is `busy`. That is contention, not a fault. Box 1 does now run the right build —
+`gpn-node.exe 0.3.85`, `gpn_node` + `gpn-node` started 08:50:15, `C:\gpn\lolminer\1.98a\lolMiner.exe` and
+`C:\gpn\second-miner-lolminer.ps1` staged, `gpn_stake.exe` present — so the moment a build gap exists, criteria 1-4
+are one script run away. Next run: if the runner is idle, work 294; otherwise tick §0e box 2 (`blocked — same venue`).
+
 ## 10:4x PT 0.3.85 §7b capability-discovery — second-coin mining documented, and running the example found a real defect
 
 **A0 — conclusion `pending` (run 46174308381, 0 jobs).** HEAD `42f95bd3` is docs-only but the push
