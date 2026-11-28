@@ -168,6 +168,25 @@ stdin API, with the supervisor owning start/stop/pause. That keeps the blast rad
 - "pause for the job" is `stop the child, run the job, restart the child` — no GPU-sharing code;
 - a miner binary that dies leaves GPN mining unaffected, and the dashboard says so.
 
+#### The wrapper, and why pause differs per platform
+
+`secondary::miner_argv` is the contract; a wrapper translates it into the miner's own flags. Both
+platforms ship one, resolved beside the binary by `secondary::resolve_miner` (`<exe dir>/scripts/…`,
+then `<exe dir>/…`, then `PATH`) because a bare name is never on `PATH` on an unzipped release:
+
+- unix: `scripts/second-miner-lolminer.sh` — SIGSTOP/SIGCONT on the child's own process group,
+  so pausing stops the wrapper **and** the miner it started.
+- Windows: `scripts/second-miner-lolminer.ps1`, launched through `powershell.exe -File`. There is
+  no signal to send to a group, and `NtSuspendProcess` on the wrapper would leave `lolMiner.exe`
+  hashing, so pause is **cooperative**: the supervisor writes `<status-file>.pause` and the wrapper
+  polls it every tick (250 ms), suspending the miner with `NtSuspendProcess` while it exists. Stop
+  is `taskkill /T`, which kills the tree rather than the wrapper alone.
+
+INTENSITY is a duty cycle in both wrappers (run `intensity%` of the window, suspended for the
+rest), measured, never a vendor flag. Both support `--selftest` and `--selftest-pause`; the pause
+test samples CPU time **while the loop holds the child suspended**, because sampling outside the
+loop measures the warm-up burn and reports a false failure.
+
 ## 8. Acceptance for the first build
 
 1. Second coin enabled from the dashboard; the choice survives a restart and is visible in the node

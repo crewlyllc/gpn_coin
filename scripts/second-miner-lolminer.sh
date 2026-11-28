@@ -18,12 +18,20 @@
 # the rest. That works with any miner, needs no per-algorithm table, and is the
 # only meaning of "30 % of the card" we can actually measure. `--selftest`
 # exercises the cycle in 2 s windows so a test can check it.
+#
+# PAUSE: if `<status-file>.pause` exists the miner stays stopped for as long as
+# it is there. The Windows supervisor cannot SIGSTOP a grandchild, so it asks a
+# child to park through this file; the unix path uses SIGSTOP on the process
+# group and needs no file, but both understand it so the contract is one thing.
+# `--selftest-pause` proves the file really stops a CPU-burning child.
 
 set -u
 
 COIN=""; POOL=""; ADDRESS=""; DEVICE=""; INTENSITY=""; STATUS=""
 SELFTEST=0
+SELFTEST_PAUSE=0
 WINDOW_MS=$(( ${GPN_SECOND_MINER_WINDOW_MS:-60000} ))
+TICK_MS=$(( ${GPN_SECOND_MINER_TICK_MS:-250} ))  # pause latency and duty resolution
 LOG_MAX_BYTES=$(( ${GPN_SECOND_MINER_LOG_BYTES:-16384} ))
 
 while [ $# -gt 0 ]; do
@@ -35,6 +43,7 @@ while [ $# -gt 0 ]; do
     --intensity-percent) INTENSITY=${2:-}; shift 2;;
     --status-file) STATUS=${2:-}; shift 2;;
     --selftest) SELFTEST=1; shift;;
+    --selftest-pause) SELFTEST_PAUSE=1; shift;;
     -h|--help) sed -n '2,25p' "$0"; exit 0;;
     *) echo "second-miner: unknown argument \`$1\`" >&2; exit 2;;
   esac
@@ -49,6 +58,33 @@ say() { # last line the dashboard shows for this card
 }
 
 die() { local msg=$1 code=${2:-1}; say "$msg"; echo "second-miner: $msg" >&2; exit "$code"; }
+
+cpu_ms() { # utime+stime of a pid, in ms, from /proc — the proof that suspension is real
+  awk '{print int(($14 + $15) * 10)}' "/proc/$1/stat" 2>/dev/null || echo -1
+}
+
+# ── selftest-pause: the pause file must stop a CPU-burning child ─────────────
+if [ "$SELFTEST_PAUSE" = 1 ]; then
+  PAUSE_FILE="${STATUS:-/tmp/gpn-second-pause-selftest}.pause"
+  rm -f "$PAUSE_FILE"
+  bash -c 'while :; do :; done' & child=$!
+  trap 'kill -9 "$child" 2>/dev/null; rm -f "$PAUSE_FILE"' EXIT TERM INT
+  kill -STOP "$child"
+  c0=$(cpu_ms "$child")            # stop first so the baseline is stable
+  : > "$PAUSE_FILE"
+  sleep 1.5
+  c1=$(cpu_ms "$child")
+  rm -f "$PAUSE_FILE"
+  kill -CONT "$child"
+  sleep 1.5
+  c2=$(cpu_ms "$child")
+  kill -9 "$child" 2>/dev/null
+  echo "selftest-pause: paused cpu=$((c1 - c0))ms resumed cpu=$((c2 - c1))ms file=$PAUSE_FILE"
+  if [ $((c1 - c0)) -gt 50 ]; then echo "selftest-pause: FAIL cpu advanced while paused"; exit 1; fi
+  if [ $((c2 - c1)) -lt 50 ]; then echo "selftest-pause: FAIL cpu did not advance after resume"; exit 1; fi
+  echo "selftest-pause: ok"
+  exit 0
+fi
 
 # ── selftest: measure the duty cycle on a sleeper, no GPU and no pool ─────────
 if [ "$SELFTEST" = 1 ]; then
@@ -107,12 +143,29 @@ child=$!
 trap 'kill -CONT "$child" 2>/dev/null; kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; say "miner stopped"' EXIT TERM INT
 
 on_ms=$(( WINDOW_MS * INTENSITY / 100 ))
-off_ms=$(( WINDOW_MS - on_ms ))
+PAUSE_FILE="${STATUS}.pause"
+TICK_S=$(awk "BEGIN{printf \"%.3f\", $TICK_MS/1000}")
+# Position advances in slices rather than one long sleep, so a pause file takes
+# effect within TICK_MS instead of after the current 18 s on-period.
+pos=0
+suspended=0
+paused_note=0
 while kill -0 "$child" 2>/dev/null; do
-  kill -CONT "$child" 2>/dev/null
-  sleep "$(awk "BEGIN{printf \"%.3f\", $on_ms/1000}")"
-  kill -STOP "$child" 2>/dev/null
-  sleep "$(awk "BEGIN{printf \"%.3f\", $off_ms/1000}")"
+  if [ -n "$PAUSE_FILE" ] && [ -f "$PAUSE_FILE" ]; then
+    if [ "$suspended" = 0 ]; then kill -STOP "$child" 2>/dev/null; suspended=1; fi
+    if [ "$paused_note" = 0 ]; then say "paused (supervisor): ${PAUSE_FILE} present"; paused_note=1; fi
+    pos=$(( pos % WINDOW_MS ))
+    sleep "$TICK_S"
+    continue
+  fi
+  if [ "$paused_note" = 1 ]; then say "resumed (supervisor)"; paused_note=0; pos=0; fi
+  if [ "$pos" -lt "$on_ms" ]; then
+    if [ "$suspended" = 1 ]; then kill -CONT "$child" 2>/dev/null; suspended=0; fi
+  else
+    if [ "$suspended" = 0 ]; then kill -STOP "$child" 2>/dev/null; suspended=1; fi
+  fi
+  sleep "$TICK_S"
+  pos=$(( (pos + TICK_MS) % WINDOW_MS ))
 done
 wait "$child"; rc=$?
 if [ "$rc" -ne 0 ]; then

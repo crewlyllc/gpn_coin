@@ -694,7 +694,7 @@ jobs:
           Copy-Item 'gpn-agent\target\release\*.exe' $stage -Force
           Copy-Item 'gpn-node\target\release\gpn-node.exe' $stage -Force
           New-Item -ItemType Directory -Force -Path (Join-Path $stage 'scripts') | Out-Null
-          foreach ($f in @('scripts\install-ollama.ps1','scripts\install-ollama.sh','scripts\install-ollama-amd.sh','scripts\gpn-autostart.sh')) {
+          foreach ($f in @('scripts\install-ollama.ps1','scripts\install-ollama.sh','scripts\install-ollama-amd.sh','scripts\gpn-autostart.sh','scripts\second-miner-lolminer.ps1')) {
             if (Test-Path $f) { Copy-Item $f (Join-Path $stage 'scripts') -Force } else { throw "missing required package file: $f" }
           }
           # The installers are what make the extracted node survive a reboot.

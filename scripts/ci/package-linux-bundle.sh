@@ -54,6 +54,10 @@ done
 cp "$CT_NODE/release/gpn-node" "$stage/"
 cp scripts/install-ollama.sh scripts/install-ollama-amd.sh "$stage/scripts/"
 cp scripts/gpn-autostart.sh "$stage/scripts/"
+# Row 294: the second-miner wrapper the supervisor looks for beside the binary
+# (`secondary::resolve_miner`). Without it the panel can be configured and the
+# card still never mines - the exact "mechanism with no caller" failure.
+cp scripts/second-miner-lolminer.sh "$stage/scripts/"
 cp install.sh uninstall.sh install.ps1 install.cmd uninstall.ps1 "$stage/"
 cp gpn-node.example.toml README-FIRST-RUN.txt "$stage/"
 chmod +x "$stage"/gpn_* "$stage/scripts/"*.sh "$stage/install.sh" "$stage/uninstall.sh"
@@ -62,6 +66,7 @@ for f in gpn-node gpn_node gpn_update gpn_llm_provider gpn_finetune_provider gpn
          install.sh uninstall.sh install.ps1 install.cmd uninstall.ps1 \
          scripts/gpn-autostart.sh \
          scripts/install-ollama.sh scripts/install-ollama-amd.sh \
+         scripts/second-miner-lolminer.sh \
          gpn-node.example.toml README-FIRST-RUN.txt; do
   [ -s "$stage/$f" ] || { echo "ERROR: bundle is missing required file: $f" >&2; exit 1; }
 done

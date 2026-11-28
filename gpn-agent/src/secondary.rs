@@ -449,23 +449,83 @@ pub fn read_status() -> Status {
 
 // ── miner argv ───────────────────────────────────────────────────────────────
 
-/// Where the second-miner wrapper lives: `$GPN_SECOND_MINER`, else
-/// `<repo>/scripts/second-miner-lolminer.sh`, else the bare name (PATH lookup).
+/// Where the second-miner wrapper lives: `$GPN_SECOND_MINER`, else the
+/// platform's own wrapper name (`second-miner-lolminer.sh` on unix,
+/// `second-miner-lolminer.ps1` on Windows), else the bare name (PATH lookup).
 pub fn default_miner() -> PathBuf {
     if let Ok(p) = std::env::var("GPN_SECOND_MINER") {
         if !p.trim().is_empty() {
             return PathBuf::from(p);
         }
     }
-    PathBuf::from("second-miner-lolminer.sh")
+    let name = default_miner_name(cfg!(windows));
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+    resolve_miner(exe_dir.as_deref(), name)
+}
+
+/// Find the shipped wrapper. A bare name only works when it is on `PATH`, which
+/// it never is on a machine that unzipped a release — so look where the archive
+/// actually puts it (`<exe dir>\scripts\<name>`) before falling back to `PATH`.
+/// Pure in `exe_dir` so the search order is testable on any host.
+pub fn resolve_miner(exe_dir: Option<&Path>, name: &str) -> PathBuf {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(dir) = exe_dir {
+        candidates.push(dir.join("scripts").join(name));
+        candidates.push(dir.join(name));
+    }
+    candidates.push(PathBuf::from("scripts").join(name));
+    for c in candidates {
+        if c.exists() {
+            return c;
+        }
+    }
+    PathBuf::from(name)
+}
+
+/// The wrapper's file name per platform. Pure so both names are testable on one
+/// host: Windows ships a `.ps1` (row 294, because `suspend` there is a Win32
+/// call, not a signal) and unix a `.sh`.
+pub fn default_miner_name(windows: bool) -> &'static str {
+    if windows {
+        "second-miner-lolminer.ps1"
+    } else {
+        "second-miner-lolminer.sh"
+    }
+}
+
+/// Prefix that turns a script path into a runnable argv. A `.ps1` is not an
+/// executable image on Windows, so it needs an interpreter in front of it.
+/// `windows` is a parameter rather than `cfg!` so the Windows rule is tested on
+/// the Linux CI leg too.
+pub fn interpreter_prefix(miner: &Path, windows: bool) -> Vec<String> {
+    let is_ps1 = miner
+        .extension()
+        .map(|e| e.eq_ignore_ascii_case("ps1"))
+        .unwrap_or(false);
+    if windows && is_ps1 {
+        vec![
+            "powershell.exe".into(),
+            "-NoProfile".into(),
+            "-NonInteractive".into(),
+            "-ExecutionPolicy".into(),
+            "Bypass".into(),
+            "-File".into(),
+        ]
+    } else {
+        Vec::new()
+    }
 }
 
 /// argv for one card's miner child. The contract lives here and in
-/// `scripts/second-miner-lolminer.sh`; both sides are tested against each other.
+/// `scripts/second-miner-lolminer.sh` / `.ps1`; both sides are tested against
+/// each other.
 pub fn miner_argv(miner: &Path, card: &CardConfig) -> Result<Vec<String>, String> {
     let coin = Coin::parse(&card.coin)
         .ok_or_else(|| format!("`{}` is not a supported coin", card.coin))?;
-    let mut v = vec![miner.to_string_lossy().into_owned()];
+    let mut v = interpreter_prefix(miner, cfg!(windows));
+    v.push(miner.to_string_lossy().into_owned());
     for a in [
         "--coin",
         coin.as_str(),
@@ -499,6 +559,38 @@ pub fn miner_status_path(device: u32) -> PathBuf {
         .map(|p| p.to_path_buf())
         .unwrap_or_else(home);
     dir.join(format!("secondary-{device}.log"))
+}
+
+/// Ask a card's wrapper to park: a file beside its status file, created while
+/// the supervisor wants the card idle and removed when it may mine again. Both
+/// wrappers (`.sh` and `.ps1`) poll it every tick and keep the miner suspended
+/// while it exists. This is the Windows half of pause: `NtSuspendProcess` on the
+/// wrapper would not stop the lolMiner process the wrapper itself started, and
+/// the supervisor cannot enumerate that grandchild portably.
+pub fn pause_marker_path(status_file: &Path) -> PathBuf {
+    let mut s = status_file.as_os_str().to_os_string();
+    s.push(".pause");
+    PathBuf::from(s)
+}
+
+/// Create the pause marker. Returns the path so a caller can log it.
+pub fn set_pause_marker(status_file: &Path) -> Result<PathBuf, String> {
+    let p = pause_marker_path(status_file);
+    if let Some(dir) = p.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    std::fs::write(&p, b"paused\n").map_err(|e| format!("cannot write {}: {e}", p.display()))?;
+    Ok(p)
+}
+
+/// Remove the pause marker. Absent is success (idempotent).
+pub fn clear_pause_marker(status_file: &Path) -> Result<(), String> {
+    let p = pause_marker_path(status_file);
+    match std::fs::remove_file(&p) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("cannot remove {}: {e}", p.display())),
+    }
 }
 
 pub fn now() -> u64 {
@@ -674,7 +766,7 @@ impl Supervisor {
             if let Some(r) = self.runs.get_mut(&card.device) {
                 let want_stopped = pause.is_some();
                 if want_stopped && !r.stopped {
-                    suspend(&mut r.child);
+                    let marker = suspend(&mut r.child, card.device);
                     r.stopped = true;
                     r.state = match pause.unwrap_or("") {
                         "idle" => "paused-idle",
@@ -682,14 +774,23 @@ impl Supervisor {
                     }
                     .into();
                     r.since = now;
-                    out.push(format!(
-                        "secondary: device {} ({}) paused ({})",
-                        card.device,
-                        r.coin,
-                        pause.unwrap_or("")
-                    ));
+                    out.push(match marker {
+                        Some(p) => format!(
+                            "secondary: device {} ({}) paused ({}) — asked the wrapper to park ({})",
+                            card.device,
+                            r.coin,
+                            pause.unwrap_or(""),
+                            p.display()
+                        ),
+                        None => format!(
+                            "secondary: device {} ({}) paused ({})",
+                            card.device,
+                            r.coin,
+                            pause.unwrap_or("")
+                        ),
+                    });
                 } else if !want_stopped && r.stopped {
-                    resume(&mut r.child);
+                    let _ = resume(&mut r.child, card.device);
                     r.stopped = false;
                     r.state = "mining".into();
                     r.since = now;
@@ -835,27 +936,62 @@ fn signal_group(child: &mut std::process::Child, sig: i32) {
 }
 
 #[cfg(unix)]
-fn suspend(child: &mut std::process::Child) {
+fn suspend(child: &mut std::process::Child, _device: u32) -> Option<PathBuf> {
     signal_group(child, libc::SIGSTOP);
+    None
 }
 
 #[cfg(unix)]
-fn resume(child: &mut std::process::Child) {
+fn resume(child: &mut std::process::Child, _device: u32) -> Option<PathBuf> {
     signal_group(child, libc::SIGCONT);
+    None
+}
+
+/// Windows: there is no SIGSTOP and no process group to signal, so the wrapper
+/// is asked to park itself and the miner it started (see `pause_marker_path`).
+/// Returns the marker path in the log line the caller prints.
+#[cfg(not(unix))]
+fn suspend(_child: &mut std::process::Child, device: u32) -> Option<PathBuf> {
+    let marker = miner_status_path(device);
+    match set_pause_marker(&marker) {
+        Ok(p) => Some(p),
+        Err(e) => {
+            // Say it, do not pretend: a card that could not be paused is still
+            // hashing and the dashboard must not claim otherwise.
+            eprintln!("secondary: device {device} pause failed: {e}");
+            None
+        }
+    }
 }
 
 #[cfg(not(unix))]
-fn suspend(_child: &mut std::process::Child) {}
+fn resume(_child: &mut std::process::Child, device: u32) -> Option<PathBuf> {
+    let marker = miner_status_path(device);
+    if let Err(e) = clear_pause_marker(&marker) {
+        eprintln!("secondary: device {device} resume failed: {e}");
+    }
+    None
+}
 
-#[cfg(not(unix))]
-fn resume(_child: &mut std::process::Child) {}
-
-/// Stop a child and its whole group, then reap it (never leave a zombie or an
+/// Stop a child and its whole tree, then reap it (never leave a zombie or an
 /// orphaned miner behind).
 fn stop_child(child: &mut std::process::Child) {
     #[cfg(unix)]
     signal_group(child, libc::SIGTERM);
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        // `child.kill()` ends the wrapper only; lolMiner is ITS child and would
+        // keep hashing until the supervisor's job object closes. Kill the tree.
+        let pid = child.id().to_string();
+        let _ = std::process::Command::new("taskkill")
+            .args(["/PID", pid.as_str(), "/T", "/F"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
+        let _ = child.kill();
+    }
+    #[cfg(all(not(unix), not(windows)))]
     {
         let _ = child.kill();
     }
@@ -1105,6 +1241,91 @@ mod tests {
                 "argv is missing `{needle}`: {joined}"
             );
         }
+    }
+
+    // ── windows half (row 294): the wrapper name, the interpreter, the pause file
+    #[test]
+    fn the_wrapper_is_a_ps1_on_windows_and_a_sh_elsewhere() {
+        assert_eq!(default_miner_name(false), "second-miner-lolminer.sh");
+        assert_eq!(default_miner_name(true), "second-miner-lolminer.ps1");
+    }
+
+    #[test]
+    fn a_ps1_wrapper_is_launched_through_powershell_and_a_sh_is_not() {
+        let ps1 = Path::new("C:\\gpn\\bin\\scripts\\second-miner-lolminer.ps1");
+        let argv = interpreter_prefix(ps1, true);
+        assert_eq!(argv[0], "powershell.exe");
+        assert!(argv.iter().any(|a| a == "-File"), "{argv:?}");
+        assert!(
+            argv.iter().any(|a| a == "Bypass"),
+            "must not be blocked by policy: {argv:?}"
+        );
+        // A .sh is an executable image: no interpreter, and off Windows never one.
+        assert!(interpreter_prefix(Path::new("/opt/gpn/x.sh"), true).is_empty());
+        assert!(interpreter_prefix(ps1, false).is_empty());
+        // Case-insensitive extension: Windows ships .PS1 names too.
+        assert_eq!(interpreter_prefix(Path::new("C:\\x\\A.PS1"), true).len(), 6);
+    }
+
+    #[test]
+    fn the_shipped_wrapper_is_found_beside_the_binary_not_only_on_path() {
+        let dir = tmpdir("resolve-miner");
+        // A bare name that exists nowhere must fall back to the bare name, and
+        // the caller then reports `miner-not-installed` — never a silent no-op.
+        assert_eq!(
+            resolve_miner(Some(&dir), "second-miner-lolminer.ps1"),
+            PathBuf::from("second-miner-lolminer.ps1")
+        );
+        // The release layout: <exe dir>/scripts/<name>.
+        let scripts = dir.join("scripts");
+        std::fs::create_dir_all(&scripts).unwrap();
+        let shipped = scripts.join("second-miner-lolminer.ps1");
+        std::fs::write(&shipped, "# wrapper\n").unwrap();
+        assert_eq!(
+            resolve_miner(Some(&dir), "second-miner-lolminer.ps1"),
+            shipped
+        );
+        // Next to the binary is also accepted (a hand-copied install).
+        let beside = dir.join("second-miner-lolminer.sh");
+        std::fs::write(&beside, "#!/bin/sh\n").unwrap();
+        assert_eq!(
+            resolve_miner(Some(&dir), "second-miner-lolminer.sh"),
+            beside
+        );
+    }
+
+    #[test]
+    fn the_pause_marker_sits_beside_the_miner_status_file() {
+        let status = Path::new("/tmp/gpn/secondary-1.log");
+        assert_eq!(
+            pause_marker_path(status),
+            Path::new("/tmp/gpn/secondary-1.log.pause")
+        );
+        // And for the real per-device path the supervisor will use.
+        let real = miner_status_path(3);
+        let marker = pause_marker_path(&real);
+        assert_eq!(marker, PathBuf::from(format!("{}.pause", real.display())));
+        assert!(marker.to_string_lossy().ends_with("secondary-3.log.pause"));
+    }
+
+    #[test]
+    fn set_then_clear_the_pause_marker_is_idempotent() {
+        let dir = tmpdir("pausemarker");
+        let status = dir.join("secondary-0.log");
+        let marker = set_pause_marker(&status).unwrap();
+        assert!(
+            marker.exists(),
+            "a pause must leave a file the wrapper polls"
+        );
+        // Clearing twice is success: a card that is not paused has nothing to undo.
+        clear_pause_marker(&status).unwrap();
+        assert!(!marker.exists());
+        clear_pause_marker(&status).unwrap();
+        // And the wrapper contract is the same file name the .sh/.ps1 derive.
+        assert_eq!(
+            marker.file_name().unwrap().to_string_lossy(),
+            "secondary-0.log.pause"
+        );
     }
 
     // ── supervisor (unix: it signals a real process group) ──────────────────
