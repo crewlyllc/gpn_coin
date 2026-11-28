@@ -20,8 +20,12 @@ because the directory carries an archive marker while the DB stores 256.
 - Commit `bd8e0860`. Box ticked with that evidence; row 312 stays IN-PROGRESS until 0.3.86 is published and
   box 2 is seen starting with it (§9/§10; box 2 has no SSH/RDP — row 310).
 
-Next run: A0 asks the run for `bd8e0860` once (code change ⇒ conclusion must be `success`; `failure` ⇒ that is
-the box). Otherwise §3b row 313 (`node.log` UTF-16LE + unbounded).
+**Push handle.** Both commits went in ONE push, so GitHub created one run at the tip sha `3ad1c498` —
+**46200311403**, `pending` at 23:10Z. (A `?head_sha=bd8e0860…` query returns `total_count: 0`, which is the
+tip-sha rule, not a missing build: the two commits are `bd8e0860` code + `3ad1c498` docs.)
+
+Next run: A0 asks run **46200311403** / tip `3ad1c498` once (this push carries code ⇒ conclusion must be
+`success`; `failure` ⇒ that is the box). Otherwise §3b row 313 (`node.log` UTF-16LE + unbounded).
 
 ## 14:5x PT 0.3.86 — §3b row 311: `gpn_stake` no longer calls a loopback validator `mainnet`
 
