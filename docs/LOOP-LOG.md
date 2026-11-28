@@ -1,3 +1,33 @@
+## 14:5x PT 0.3.86 — §3b row 311: `gpn_stake` no longer calls a loopback validator `mainnet`
+
+**A0.** `origin/main` HEAD `fbcb2b19` (code: row 310 fix) ⇒ `GET /actions/runs?head_sha=fbcb2b19…` ⇒
+**46197330234** `pending` — noted, not waited on (a queued run is contention, not a fault).
+
+**Box worked: §3b row 311** — `gpn_stake dry-run`/`execute` printed `network: mainnet` for
+`--rpc http://127.0.0.1:8899` because `gpn_stake.rs` re-implemented the network rule inline
+(`if rpc_url.contains("devnet") { "devnet" } else { "mainnet" }`) while `StakeConfig::network()`
+already answers `local` for loopback.
+
+- **Red first:** extracted the inline rule into `network_label()` unchanged and added the test ⇒
+  `cargo test --release --bin gpn_stake` ⇒ `assertion left == right failed: url http://127.0.0.1:8899
+  / left: "mainnet" / right: "local"`, `0 passed; 2 failed`.
+- **Fix:** `network_label(cfg) -> cfg.network()`; the print site uses it. No inline duplicate left.
+- **Green:** `cargo test --release --bin gpn_stake` ⇒ **2 passed / 0 failed**
+  (`the_cli_labels_a_network_exactly_as_the_stake_config_does` over mainnet-beta/devnet/127.0.0.1/localhost,
+  and `the_binary_has_no_inline_copy_of_the_network_rule`); `cargo test --release --lib solana_stake` ⇒
+  **24 passed**; `cargo fmt --check` rc 0; `cargo clippy --release --bin gpn_stake` with CI's exact
+  allow-list + `-D warnings` ⇒ clean.
+- **Live CLI** (rebuilt release binary, local validator on :8899 answering slot 103592):
+  `gpn_stake dry-run --rpc http://127.0.0.1:8899 --amount 1 --validator GfG95s…` ⇒
+  `network:        local` (was `mainnet`); same command against `https://api.mainnet-beta.solana.com` ⇒
+  `network:        mainnet`.
+
+Row 311 stays IN-PROGRESS in GPN-LIST until 0.3.86 is published (rule: no COMPLETE without a
+published version). No blockers, no [TRIAGE].
+
+Next run: A0 asks run 46197330234 once; `failure` ⇒ that is the box. Otherwise §3b row 312
+(startup must remediate `Incompatible pruning modes`) or 313 (`node.log` UTF-16LE + unbounded).
+
 ## 15:05 PT 0.3.86 — §3b row 310: box 2 taken out of service, and the mark is now enforced in routing
 
 **A0.** `origin/main` HEAD `6929116b` (docs) ⇒ `GET /actions/runs?head_sha=6929116b…` ⇒ `total_count: 0`,

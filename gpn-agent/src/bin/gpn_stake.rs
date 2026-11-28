@@ -207,14 +207,7 @@ fn main() {
                 ss::sign_create_and_delegate(&kp, &stake_seed, &validator, lamports, &blockhash)
                     .unwrap_or_else(|e| die(2, &e));
 
-            println!(
-                "network:        {}",
-                if rpc_url.contains("devnet") {
-                    "devnet"
-                } else {
-                    "mainnet"
-                }
-            );
+            println!("network:        {}", network_label(&cfg_check));
             println!("rpc:            {rpc_url}");
             println!("fee payer:      {}", signed.fee_payer);
             println!("stake account:  {}", signed.stake_pubkey);
@@ -333,6 +326,13 @@ fn main() {
     }
 }
 
+/// The network an operator is about to sign for. One source of truth: the same
+/// rule `StakeConfig::network()` uses (row 311 — this file used to re-implement
+/// it inline and labelled a loopback validator `mainnet`).
+fn network_label(cfg: &ss::StakeConfig) -> &'static str {
+    cfg.network()
+}
+
 fn format_lock(phase: ss::Phase) -> String {
     ss::LockState {
         phase,
@@ -342,6 +342,54 @@ fn format_lock(phase: ss::Phase) -> String {
         withdrawable_epoch: None,
     }
     .describe()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cfg_for(url: &str) -> ss::StakeConfig {
+        ss::StakeConfig {
+            rpc_url: url.to_string(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn the_cli_labels_a_network_exactly_as_the_stake_config_does() {
+        for url in [
+            "https://api.mainnet-beta.solana.com",
+            "https://api.devnet.solana.com",
+            "http://127.0.0.1:8899",
+            "http://localhost:8899",
+        ] {
+            let cfg = cfg_for(url);
+            assert_eq!(network_label(&cfg), cfg.network(), "url {url}");
+        }
+    }
+
+    #[test]
+    fn the_binary_has_no_inline_copy_of_the_network_rule() {
+        let src = include_str!("gpn_stake.rs");
+        // One legitimate `devnet` test remains: the airdrop guard (devnet only).
+        // Any second one is a re-implementation of the labelling rule.
+        let pat = concat!("contains(", "\"devnet\")");
+        let devnet_checks = src.matches(pat).count();
+        assert_eq!(
+            devnet_checks, 1,
+            "the inline devnet/mainnet labelling rule is back in gpn_stake.rs — use StakeConfig::network()"
+        );
+        assert!(
+            src.contains(
+                "fn network_label(cfg: &ss::StakeConfig) -> &'static str {\n    cfg.network()\n}"
+            ),
+            "network_label must delegate to StakeConfig::network()"
+        );
+        assert!(
+            src.contains("println!(\"network:        {}\", network_label("),
+            "the network line must be printed from network_label"
+        );
+    }
 }
 
 fn write_0600(path: &std::path::Path, text: &str) -> std::io::Result<()> {
