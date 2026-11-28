@@ -1,3 +1,23 @@
+## 02:5x PT — both 0.3.85 builds in flight; nothing tickable, run ended without waiting
+
+**A0.** HEAD `afdf7841` (docs-only triage note on ROW-295-mainnet) ⇒ `?head_sha=`(full 40)
+`total_count: 0`, expected under `paths-ignore: docs/**`. Nothing to act on.
+
+**§5 — handles checked once, then the run ends by rule.** linux `46136075480` (`build/59c7bcc4d6d6`)
+`in_progress` since 10:37Z; windows `46136073814` `in_progress` since 10:39Z. Both self-hosted runners
+report `busy: true` (`openclawassist`, `DESKTOP-USBUADL`), i.e. they are the work in progress, not
+stuck behind something. 15 min into a 40–75 min build → too young to judge; no re-dispatch, no cancel.
+The two docs commits since `59c7bcc4` touch only `docs/` (LOOP-LOG, NEEDS-TRIAGE, the checklist), so the
+in-flight artifacts still describe `main`'s code.
+
+**No box ticked.** Every remaining open box needs one of: the built artifact (§5 linux/windows, §6
+scan, §6 `--version`, §7 publish, §7b surfaces), a 0.3.85 agent on box 1 (§3b 294 criteria 1–4), or the
+funded wallet that ROW-295-mainnet is triaged on. Mutating SSH to box 1 is forbidden while its release
+job is in flight (§5 ordering).
+
+**Next run:** ask GitHub once per handle. A success ⇒ tick §5's matching box with the run id, asset
+digest and job-log gate line; a failure ⇒ read the failing job's log, quote the line, classify, fix.
+
 ## 02:4x PT — staking create+delegate now lands (3 real bugs fixed); 0.3.85 builds re-dispatched on the new sha
 
 **A0.** HEAD `3f211481` docs-only ⇒ `?head_sha=`(full) `total_count: 0`, expected. Box 1 runner `busy: true`
