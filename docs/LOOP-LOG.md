@@ -1,3 +1,28 @@
+## 14:17 PT 0.3.86 — §3b row 309 implemented (eject providers that keep failing jobs)
+
+**A0.** `origin/main` HEAD `56725ad2` (docs) ⇒ `GET /actions/runs?head_sha=56725ad2…` ⇒ `total_count: 0`,
+expected for a docs-only SHA. Asked once: **46189984878** (`7b4ef5d3`) ⇒ `in_progress` since 21:07Z
+(70 min, inside the 90-minute rule) — not waited on.
+
+**Box worked: §3b row 309** — the 2026-11-28 18:50Z alarm (7 `Failed`, all on `5FCws…`, whose `/status`
+stayed `healthy: true`). Implemented in `49b6acdb` (pushed to `main`): a `provider_health` ledger records
+terminal job outcomes per account and derives `healthy` / `probation` / `ejected`. 3 consecutive failures,
+or ≥50 % of ≥4 outcomes in a 1 h window, eject; `/providers` publishes the standing + reason; a heartbeat
+only lifts an ejection to `probation` (routed last, so its next lease is the probe) and a successful job
+restores `healthy`. `fcfs_order` now applies FCFS *within* a tier — otherwise a flaky box that had waited
+longest would be handed the next job again.
+
+Evidence: `cargo test --release --lib provider_health` ⇒ **8 passed**; `cargo test --release --bin
+gpn_scheduler` ⇒ **119 passed** incl. `row_309_a_provider_whose_jobs_all_fail_stops_receiving_leases`
+(attribution → `apply_health` → `pick`: healthy competitor chosen 3/3, flaky box only ever gets the probe,
+successful probe restores it); clippy with CI's allow-list `-D warnings` clean; release binary builds and
+`strings` carries the ejection log line. NOT yet observed on a running AP — the deployed half is §9/§10 on
+the 0.3.86 AP, stated in the box.
+
+Row 273 stays open by wall clock (soak day 4/7; day 7 = 2026-12-01).
+Next run: A0 asks 46189984878 once; `failure` ⇒ that is the box. Otherwise §3b row 310 (box 2 ollama crash
+loop) or row 311 (stake network label). No blockers, no [TRIAGE].
+
 ## 13:47 PT 0.3.86 — §3b row 308 proved (fleet status carries `gpu_vram_gb`)
 
 **A0.** `origin/main` HEAD `e0d1c66` (docs) ⇒ `total_count: 0`, expected for a docs-only SHA.
