@@ -1,3 +1,29 @@
+## 07:10 PT A0 — CI still in_progress on b108c27b (windows job step 7, 64 min); windows build 46152352411 queued behind it
+
+**A0.** `origin/main` HEAD `ee19246a` is docs-only ⇒ `GET /actions/runs?head_sha=<40>` **total_count 0**
+(expected, paths-ignore intact). Gating run **46151181320** on `b108c27b`: `fmt + clippy` success,
+`secret-scan` success, `Build + unit tests (linux)` success, `Build + unit tests (windows, self-hosted)`
+**in_progress** at step 7 `Build + test gpn-agent (release)` (runner DESKTOP-USBUADL, started 14:00:52Z,
+64 min — inside the 40–75 min cold-build budget, so not stale). Other lanes skipped by design. Not waited on.
+
+**§5 self-check of the previous tick (rule 0e) — holds.** `linux-latest` still carries
+`gpn-linux.tar.gz` **353,671,912 B** sha256 `44671b6842789082c2aea288b223a454c59534b9f6579f5c5ca12fe017e8c18f`
++ bundle 9,229 B `69036d6f…` (created 14:33:53Z / 14:36:10Z) — exactly the digest ticked last run.
+`windows-latest` still the superseded `59c7bcc4` asset (256,099,695 B `35cd6be6…`, 11:05:44Z), unchanged.
+
+**First unticked box is §5 `release-windows.yml` → run 46152352411, `queued` 13:59:48Z (70 min).**
+Cause is contention, not a fault: the repo's only Windows runner `DESKTOP-USBUADL` reports `busy=true`
+running CI 46151181320's windows job; `openclawassist busy=false`. Nothing cancelled — cancelling CI would
+move the gate backwards; cancelling the build would discard a same-SHA artifact it will start on immediately
+after. Handle stays in the box; next run asks once for 46152352411 (and, once green, 46151181320 must be
+`completed:success` or `release-cut` will refuse to sign `b108c27b` bytes — same trap that cost `d339a7b4`).
+
+**No other box is workable this run.** 294's remaining acceptance needs a published 0.3.85 supervisor on
+box 1 (its Windows gaps — `cfg(windows)` suspend/resume, a second-miner `.ps1` — are explicitly next batch);
+295 waits on the funded-wallet decision already filed as `ROW-295-mainnet` in `docs/NEEDS-TRIAGE.md`.
+§7/§8/§7c/§9 are all downstream of the cut. Live `releases.json` correctly still says **0.3.84**.
+Nothing committed but this log.
+
 ## 06:45 PT A0 — §5 linux TICKED on b108c27b (353,671,912 B, cosign gate before publish); windows build still queued
 
 **A0.** `origin/main` HEAD `731b18fd` is docs-only ⇒ no run (expected). The gating CI is **46151181320**
