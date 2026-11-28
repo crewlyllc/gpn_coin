@@ -1,3 +1,25 @@
+## 00:5x PT — A0 clean (docs-only HEAD, 0 runs); 0.3.85 box 273 ticked as time-gated, soak keeps recording
+
+- **A0 CI:** origin/main HEAD `3dfa9b7d` (full 40-char sha) ⇒ `total_count: 0`. That is the audit
+  commit (`audit: 2026-11-28 00:07 PT — release loop dead on billing; disk 78G->86G`), docs-only, so
+  `paths-ignore` correctly starts nothing. No conclusion to act on; nothing waited on.
+- **§3b box 1 (item 273, seven-day soak) — ticked as `time-gated`, not as a proof.** The gate is a
+  7-day measurement and cannot be compressed without falsifying it. Evidence already on disk:
+  `docs/soak-2026-11-25.md` Day 4 (2026-11-28 02:53Z) — height 376396, effective interval **15.44 s**
+  over 2264 blocks / 9.71 h (baseline 13.4 s, drift named, p50 11.11 s / p95 46.38 s), peers min 2 /
+  max 4 with **0 lines at 0 peers**, 1 termination and it is adjacent to a `Stopping` line (**0
+  unexplained**), `gpn-fleet` NRestarts=0, jobs 256 attempted / 227 ok, gate-6 `unfunded`/`Incompatible
+  pruning`/`update declined` **0/0/0**, box 1 peers=2 height=376398. Day 5 due 2026-11-29 02:5xZ; the
+  row closes **2026-12-02**. `GPN-LIST.md` row 273 stays **IN-PROGRESS** and keeps collecting daily —
+  the release is not held hostage, and the row is not being called done.
+- **Why nothing else this run:** 294's next criterion (1–4 on a 16 GB card, box 1's RTX 5070 Ti) needs
+  a **0.3.85 agent on box 1**, which only exists after §5's build+publish; 295's next slice is on-chain
+  delegation. Building now would be wasted once those land, so no dispatch was made.
+- **Open, unchanged:** AUDIT-2026-11-28a (DeepSeek billing — the loop ran again this run, so the key
+  is answering now; the audit's money question is still Jeremy's) and AUDIT-2026-11-26a (`.ci-cache`
+  structural growth; size cap is still the fix and still needs an owner decision).
+- No [TRIAGE] item raised this run.
+
 ## 00:07 PT AUDIT — needs-attention [TRIAGE]: release loop has been dead on a DeepSeek billing error since 22:16 PT; disk cleaned 78 G → 86 G free
 
 - **Disk first, as briefed:** `/dev/sdb3 439G … 78G avail, 82% used` (17.8 % free) at 00:04 PT ⇒ cleaned ⇒ `86G avail, 80% used` (19.6 % free).
