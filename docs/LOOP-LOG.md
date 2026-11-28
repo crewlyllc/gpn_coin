@@ -1,3 +1,22 @@
+## 07:45 PT A0 — CI 46151181320 success; windows build 46152352411 in_progress 23 min on the same b108c27b
+
+**A0 — conclusion `success`.** `origin/main` HEAD `1c65e981` is docs-only ⇒ no run for that SHA
+(`total_count: 0`, expected). Gating run **46151181320** on `b108c27b60c7` = `completed / success`
+(15:21:42Z) — that is `release-cut`'s precondition and it is in hand for this pair.
+
+**§5 windows box — asked once, not waited on.** **46152352411** `in_progress` since 15:22:48Z (23 min
+into the 40–75 min cold-build budget; steps 1–7 success, step 8 `build agent`). Linux half
+**46152348795** `completed / success` 14:36:15Z on the same `b108c27b60c7`, cosign-verified asset
+`44671b68…` 353,671,912 B. Handle + both checks written into §5; the box ticks when the windows run
+concludes.
+
+**No other box workable**, re-checked: §7 (cut) and everything after it is downstream of this build;
+294 needs a published 0.3.85 supervisor on box 1 (its Windows gaps are next batch); 295 waits on
+`ROW-295-mainnet` in NEEDS-TRIAGE (code path proven on the local Agave validator, `59c7bcc4`); §0e's
+lifecycle cannot precede its own publish. Live `releases.json` still correctly **0.3.84**.
+
+Docs-only commit this run. Next run: ask once for 46152352411; if green, tick §5 and start §7.
+
 ## 07:25 PT A0 — CI 46151181320 GREEN on b108c27b; windows build 46152352411 left the queue and is BUILDING (15:22:48Z)
 
 **A0 — act on a conclusion: `success`.** `origin/main` HEAD `22795b92` is docs-only ⇒ no run for that SHA
