@@ -20,6 +20,9 @@ before ⇒ `in-progress ids: ['273','294','295']`, after ⇒ `['273','294','295'
 - `scripts/make-release-checklist.py 0.3.86` ⇒ `docs/releases/0.3.86.md`, `17 in-progress, 5 blocked`,
   17 item boxes at §3b verified by `grep -c '^- \[ \] \*\*'`.
 
+**Handle left for the next run:** pushed `2a53b114` (code — script + version bump) ⇒ CI run **46185667730**
+`queued` at 20:2xZ. Not waited on. Next run: A0 asks that run once; if `failure`, that is the box.
+
 Next run: rule A, box 1 of `docs/releases/0.3.86.md` (row 273, soak day 5/7). No blockers, no [TRIAGE].
 
 ## 12:06 PT AUDIT — fixed 2 (disk 72→98 G free), everything else healthy
