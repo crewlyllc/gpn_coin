@@ -86,9 +86,13 @@ function Step-Result([int] $n, [string] $name, [bool] $ok, [string] $detail) {
   [void]$script:Results.Add([pscustomobject]@{ Step = $n; Name = $name; Ok = $ok; Detail = $detail })
 }
 
-function Fail([int] $n, [string] $name, [string] $cause) {
+function Fail([int] $n, [string] $name, [string] $cause, [string] $action) {
+  # A cause without an action is the BadProof failure mode one layer up: the
+  # operator learns the machine refused, not what to change. Every call site
+  # must name both; scripts/tests/test-lifecycle-fail-actions.py enforces it.
+  if (-not $action) { $action = 'no action recorded for this step -- this is a script defect, report the step number' }
   Step-Result $n $name $false $cause
-  Say ("RESULT: FAILED at step {0} ({1}). Cause: {2}" -f $n, $name, $cause)
+  Say ("RESULT: FAILED at step {0} ({1}). Cause: {2} | What to do: {3}" -f $n, $name, $cause, $action)
   Save-Report
   exit $n
 }
@@ -226,15 +230,18 @@ function Invoke-Step1 {
   if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
   $rc = Invoke-Native 'curl.exe' @('-fsSL','--retry','2','-o',$zip,$asset.url)
   if ($rc -ne 0 -or -not (Test-Path -LiteralPath $zip)) {
-    Fail 1 'download' ("curl exit {0} fetching {1} -- the asset a stranger is told to fetch is not downloadable" -f $rc, $asset.url)
+    Fail 1 'download' ("curl exit {0} fetching {1} -- the asset a stranger is told to fetch is not downloadable" -f $rc, $asset.url) `
+      'check that gpncoin.ai/releases.json and the asset URL are reachable from this machine (proxy or firewall?), then re-run the installer'
   }
   $f = Get-Item -LiteralPath $zip
   if ($f.Length -ne [int64]$asset.size) {
-    Fail 1 'size' ("downloaded {0} bytes, manifest says {1}" -f $f.Length, $asset.size)
+    Fail 1 'size' ("downloaded {0} bytes, manifest says {1}" -f $f.Length, $asset.size) `
+      'the download was truncated: re-run the installer (it retries); if it repeats, a proxy is altering the file'
   }
   $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
   if ($hash -ne $asset.sha256.ToLower()) {
-    Fail 1 'sha256' ("downloaded {0}, manifest says {1}" -f $hash, $asset.sha256)
+    Fail 1 'sha256' ("downloaded {0}, manifest says {1}" -f $hash, $asset.sha256) `
+      'do not run this binary: re-download from gpncoin.ai/download; if the hash is still wrong, a proxy or antivirus is modifying the file'
   }
   Step-Result 1 'download integrity' $true ("{0} bytes, sha256 {1} == manifest" -f $f.Length, $hash.Substring(0,16))
 
@@ -243,7 +250,8 @@ function Invoke-Step1 {
   Expand-Archive -LiteralPath $zip -DestinationPath $stage -Force
   $installer = Join-Path $stage 'install.ps1'
   if (-not (Test-Path -LiteralPath $installer)) {
-    Fail 1 'installer' ("the zip has no install.ps1 (contents: {0})" -f ((Get-ChildItem -LiteralPath $stage -Name) -join ', '))
+    Fail 1 'installer' ("the zip has no install.ps1 (contents: {0})" -f ((Get-ChildItem -LiteralPath $stage -Name) -join ', ')) `
+      'the release archive is incomplete: re-download it from gpncoin.ai/download and run install.ps1 from the extracted folder'
   }
   Say 'step 1b: run the shipped installer with no arguments (as the snippet does)'
   $log = Join-Path $InstallDir 'install-log.txt'
@@ -255,7 +263,8 @@ function Invoke-Step1 {
   $ErrorActionPreference = $old
   if ($rc -ne 0) {
     $tail = (Tail-Log $log 12) -join ' | '
-    Fail 1 'install' ("install.ps1 exit {0}; last lines: {1}" -f $rc, $tail)
+    Fail 1 'install' ("install.ps1 exit {0}; last lines: {1}" -f $rc, $tail) `
+      'read the last lines above: they name the missing runtime or the blocked download; fix that and re-run install.ps1'
   }
   Step-Result 1 'installer exit' $true 'install.ps1 exit 0'
   return $ver
@@ -265,11 +274,13 @@ function Invoke-Step1 {
 function Invoke-Step2([string] $expected) {
   if (-not $expected) { $expected = (Get-Manifest).version }
   $exe = Find-NodeExe
-  if (-not $exe) { Fail 2 'version' 'no gpn-node.exe / gpn_node.exe under the install dir' }
+  if (-not $exe) { Fail 2 'version' 'no gpn-node.exe / gpn_node.exe under the install dir' 'run install.ps1 from the downloaded archive; the installer puts the binaries under <install dir>\bin' }
   $got = Get-ExeVersion $exe
-  if (-not $got) { Fail 2 'version' ("{0} --version printed no version string" -f $exe) }
+  if (-not $got) { Fail 2 'version' ("{0} --version printed no version string" -f $exe) `
+      'the binary is corrupt or blocked: re-run install.ps1; if it repeats, check Windows Defender quarantine for gpn-node.exe' }
   if ($got -ne $expected) {
-    Fail 2 'version' ("installed binary reports {0}, manifest says {1} ({2})" -f $got, $expected, $exe)
+    Fail 2 'version' ("installed binary reports {0}, manifest says {1} ({2})" -f $got, $expected, $exe) `
+      'an older install is still running or installed: close the node, re-run the new install.ps1, then confirm --version again'
   }
   Step-Result 2 'version' $true ("{0} reports {1}" -f $exe, $got)
 }
@@ -307,19 +318,24 @@ function Invoke-Step3([double] $minutes = 10) {
     $j = Get-Content -LiteralPath $le -Raw | ConvertFrom-Json
     if ($j.kind -eq 'onboard') { $cause = 'last-exit.json onboard reason: ' + $j.reason }
   }
-  Fail 3 'registration' ("not registered within {0} min; {1}" -f $minutes, $cause)
+  Fail 3 'registration' ("not registered within {0} min; {1}" -f $minutes, $cause) `
+      'the [onboard] lines above name the refusal: fix what they name (GPU driver/OpenCL, payout address, entry proof), then restart the node -- nothing retries by itself'
 }
 
 # ------------------------------------------------------------------ step 4 --
 function Invoke-Step4 {
   $addr = Get-PayoutAddress
-  $provs = Get-ApProviders
+  try { $provs = Get-ApProviders }
+  catch {
+    Fail 4 'job' ('the access point {0} is unreachable: {1}' -f $ApUrl, $_.Exception.Message) `
+      ('check that {0} answers from this machine (DNS, firewall, proxy) and that you did not override -ApUrl for a private network' -f $ApUrl)
+  }
   $me = $null
   if ($addr) { $me = $provs | Where-Object { $_.address -eq $addr } | Select-Object -First 1 }
-  if (-not $me) { Fail 4 'job' 'the node is not listed on the AP, so it cannot be routed a job' }
+  if (-not $me) { Fail 4 'job' 'the node is not listed on the AP, so it cannot be routed a job' 'run step 3 and read its cause; also check the node process is running and that its payout address matches the one you expected' }
   $model = $JobModel
   if (-not $model) { $model = @($me.models)[0] }
-  if (-not $model) { Fail 4 'job' 'the node advertises no models, so no job can be routed to it' }
+  if (-not $model) { Fail 4 'job' 'the node advertises no models, so no job can be routed to it' 'start ollama, pull at least one model, restart the node, or pass -JobModel with a model the AP lists for this node' }
   Say ("step 4: submit one chat job for model {0} through {1}" -f $model, $ApUrl)
   $body = @{ model = $model; messages = @(@{ role = 'user'; content = 'Reply with the single word: pong' }); max_tokens = 16 } | ConvertTo-Json -Depth 6
   $u = ($ApUrl.TrimEnd('/')) + '/v1/chat/completions'
@@ -328,11 +344,13 @@ function Invoke-Step4 {
   try {
     $r = Invoke-RestMethod -Uri $u -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 300
   } catch {
-    Fail 4 'job' ('POST {0} failed: {1}' -f $u, $_.Exception.Message)
+    Fail 4 'job' ('POST {0} failed: {1}' -f $u, $_.Exception.Message) `
+      ('check {0}/providers lists this node healthy, and read the node last-exit.json and node.log for the refusal' -f $ApUrl)
   }
   $txt = $null
   try { $txt = $r.choices[0].message.content } catch { }
-  if (-not $txt) { Fail 4 'job' ('the AP answered but carried no completion text: ' + ($r | ConvertTo-Json -Depth 4 -Compress)) }
+  if (-not $txt) { Fail 4 'job' ('the AP answered but carried no completion text: ' + ($r | ConvertTo-Json -Depth 4 -Compress)) `
+      'check node.log for the [assign] line and any provider error for this job id; a provider that loaded no model answers empty' }
   $after = @(Tail-Log $log 4000)
   $served = @($after | Where-Object { $_ -match '\[assign\]' })
   Step-Result 4 'job' $true ("model={0} answer='{1}' ({2} [assign] lines in node.log)" -f $model, ($txt -replace '\s+',' ').Trim(), $served.Count)
@@ -341,7 +359,7 @@ function Invoke-Step4 {
 # ------------------------------------------------------------------ step 5 --
 function Invoke-Step5([double] $minutes = 75) {
   $cur = Get-RunningNodeVersion
-  if (-not $cur) { Fail 5 'self-update' 'no running gpn-node process, so there is nothing to update' }
+  if (-not $cur) { Fail 5 'self-update' 'no running gpn-node process, so there is nothing to update' 'start the node (start-gpn.cmd or the installed service), wait for it to report a version, then re-run step 5' }
   Say ("step 5: running process reports {0}; wait up to {1} min for a newer published version" -f $cur, $minutes)
   $ulp = Join-Path $InstallDir 'update.log'
   $deadline = (Get-Date).AddMinutes($minutes)
@@ -362,7 +380,7 @@ function Invoke-Step5([double] $minutes = 75) {
   if ($cur -eq (Get-Manifest).version) {
     $cause = "nothing newer is published than {0}; step 5 needs two published versions" -f $cur
   }
-  Fail 5 'self-update' $cause
+  Fail 5 'self-update' $cause 'read update.log above: if it names a refusal, fix that; if nothing newer is published, step 5 needs two published versions before it can pass'
 }
 
 # ------------------------------------------------------------------ step 6 --
@@ -375,7 +393,12 @@ function Invoke-Step6 {
 
 # --------------------------------------------------------------------- run --
 if ($Report) { New-Item -ItemType File -Force -Path $Report | Out-Null }
-Say ("stranger lifecycle on {0} ({1}); powershell {2}" -f $env:COMPUTERNAME, (Get-CimInstance Win32_OperatingSystem).Caption, $PSVersionTable.PSVersion)
+# The OS caption is diagnostics. Asking for it must not be able to kill the
+# run before step 1: Get-CimInstance does not exist outside Windows, and this
+# script is also executed under pwsh on Linux to check its own failure text.
+$osName = try { (Get-CimInstance Win32_OperatingSystem).Caption }
+          catch { [System.Runtime.InteropServices.RuntimeInformation]::OSDescription }
+Say ("stranger lifecycle on {0} ({1}); powershell {2}" -f $env:COMPUTERNAME, $osName, $PSVersionTable.PSVersion)
 
 $all = ($Step -eq 0)
 $expected = $null

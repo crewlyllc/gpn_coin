@@ -345,6 +345,14 @@ jobs:
       - name: Release artifact carries the code (wrong-tree gate)
         run: python3 scripts/tests/test_verify_release_artifact.py
 
+      # 0.3.86 section 0e: a stranger's failed step must name a cause AND an action.
+      # Every Fail() call site in scripts/stranger-lifecycle.ps1 is parsed and
+      # must carry a fourth argument naming something the operator can do -
+      # the BadProof lesson (a message that maps many causes to one sentence)
+      # applied to the install/register path. Static: no Windows, no network.
+      - name: Stranger lifecycle failures name an action
+        run: python3 scripts/tests/test-lifecycle-fail-actions.py
+
       # Referral download links (`?ref=CODE`): the page-side half. Pure Node,
       # no browser: validation rule, URL parsing, and the XSS boundary (the
       # code is only ever written as text, never as markup).
