@@ -1,3 +1,35 @@
+## 03:1x PT — 0.3.85 builds green on 59c7bcc4, both artifacts cosign-verified, cut refused by CI gate
+
+**A0.** HEAD `f6d8d773` docs-only ⇒ `?head_sha=`(full 40) `total_count: 0`, expected under
+`paths-ignore: docs/**`. Code SHA in flight `59c7bcc4` ⇒ CI run **46136066659** `in_progress`
+(fmt+clippy `success`, secret-scan `success`, linux/windows test jobs still building) — noted, not waited on.
+
+**Boxes ticked (§5 and §6, all with pasted evidence):**
+- §5 per-item Windows evidence over SSH — one `scripts/box1.sh` call: `gpn-node.exe 0.3.85`,
+  `lolMiner=1.98a`, `RTX 5070 Ti 16303 MiB`, `fw_rules=164`.
+- §5 linux build — run **46136075480** `success` on `59c7bcc4`, `gpn-linux.tar.gz` 353,681,332 B
+  `6ce898e2…`, log `provenance gate PASSED (method=cosign, sha256=6ce898e2…)` at 10:47:12Z (step 10,
+  before publish at step 12). `gpn-node --version` from the tarball ⇒ `0.3.85`, `gpn_node` ⇒
+  `0.3.85 (spec 55, 59c7bcc)`.
+- §5 windows build — run **46136073814** `success` on `59c7bcc4`, `gpn-windows.zip` 256,099,695 B
+  `35cd6be6…`, gate line 11:05:41Z before publish; same job's step 16 deployed `C:\gpn\bin` and box 1
+  now answers `0.3.85`.
+- §5 attestation ordering + existence — repo is private/user-owned, so cosign path: sign (9/21) →
+  gate with no `if:` (10/22) → publish (12/23); bundles `38e56678…` / `a8569c98…` beside the assets.
+- §5 verify — both re-downloaded by asset id; `sha256sum` equals the API digests; `cosign verify-blob`
+  ⇒ `Verified OK` rc=0 for linux **and** windows.
+- §6 scan — linux `gpn_node`: `min_amount_sol` 1, `other_earnings` 2, `withdrawable in` 1,
+  `no second coin configured` 1; `gpn_stake`: `getStakeMinimumDelegation` 2, `getStakeActivation` 0
+  (removed RPC absent); windows `gpn_node.exe` carries the same three; `--version` matches on linux.
+
+**§7 cut: attempted once and correctly refused.** `release-cut.sh --version 0.3.85` aborted at
+step 3/6 — `ABORT: CI for 59c7bcc is 'in_progress:None' -- refusing to sign an unverified build`
+(lock taken and released, nothing mirrored/signed/published). Next run asks once for 46136066659 and
+re-runs the cut on `success`.
+
+**No [TRIAGE] item.** 294 criteria 1–4 are now unblocked in principle (box 1 has 0.3.85 + a 16 GB
+card), but that is a future run's box; the release path is the critical path.
+
 ## 02:5x PT — both 0.3.85 builds in flight; nothing tickable, run ended without waiting
 
 **A0.** HEAD `afdf7841` (docs-only triage note on ROW-295-mainnet) ⇒ `?head_sha=`(full 40)
