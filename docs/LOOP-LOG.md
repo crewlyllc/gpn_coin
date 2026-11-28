@@ -1,3 +1,22 @@
+## 13:47 PT 0.3.86 — §3b row 308 proved (fleet status carries `gpu_vram_gb`)
+
+**A0.** `origin/main` HEAD `e0d1c66` (docs) ⇒ `total_count: 0`, expected for a docs-only SHA.
+Asked once each: **46185667730** (`2a53b114`) ⇒ `completed success`; **46189984878** (`7b4ef5d3`) ⇒
+`in_progress` since 21:07Z (38 min, inside the 90-minute rule; 7b4ef5d3 is in HEAD, so this is the
+batch's verification run). Neither waited on.
+
+**Box worked: §3b row 308** — the second-coin panel offered no coin because `nodestatus::status_doc`
+(the document `gpn_fleet` serves) never emitted `gpu_vram_gb`. Fix landed in `aa19cbef`; proved this run:
+`cargo test --release --lib nodestatus::` ⇒ `status_doc_carries_nominal_vram_for_the_second_coin_fit_rule ... ok`,
+`3 passed; 0 failed; 1 ignored`, 5.18s. Call sites grepped: `gpn_fleet.rs:175` → `status_doc`,
+`gui.rs:519` reads the field for `/api/secondary`, `nodestatus.rs:248` emits it from `gpu_summary()`.
+`cargo fmt --check` ⇒ FMT_OK. Deployed proof (0.3.85 still answers `0.0`) is deferred to §9/§10 on the
+0.3.86 binary, stated in the box.
+
+Next run: A0 asks 46189984878 once; `failure` ⇒ that is the box. Otherwise §3b row 309 (provider routing
+away from repeatedly failing providers) — or row 273 if day 7 (2026-12-01) has arrived; it has not.
+No blockers, no [TRIAGE].
+
 ## 13:29 PT 0.3.86 — §3b row 307 proved (media-deadline ceiling 20 s); 273 wall-clock-blocked, not skipped silently
 
 **A0.** `origin/main` HEAD `1698f174` (docs, CI handle for 7b4ef5d3) — `GET /actions/runs?head_sha=1698f1741b21af40523e4f5a2728da01a0ef5389` ⇒ `total_count: 0`, expected for a docs-only SHA.
