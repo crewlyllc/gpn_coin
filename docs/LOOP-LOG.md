@@ -10583,3 +10583,28 @@ No blockers, no [TRIAGE].
 windows release **46145160126** still `queued` on `d339a7b4`. Next run: ask 46145160126 once; if it
 finished, tick the two §5/§6 windows boxes from its asset digest, else re-dispatch only if the queue
 has passed 90 min (it will at 14:02Z).
+
+## 13:0x PT 0.3.86 — §0e box 2 closed on the code: every stranger failure names cause + action
+
+**A0.** `origin/main` HEAD `ef66e8f3` (13:0x docs commit) — `GET /actions/runs?head_sha=ef66e8f3…`
+⇒ `total_count: 0`, docs-only SHA, expected. Batch code run **46185667730** (`2a53b114`) asked once:
+`in_progress` at 20:18Z, still inside the 90-minute rule, not waited on. This run pushed `7b4ef5d3`
+(code) ⇒ new CI run started, handle left for the next run.
+
+**Box 2 of §0e = "every step failure names a cause a stranger can act on"** — ticked on the code, not
+on a guest (the venue for the lifecycle is still item 256):
+- `Fail()` now takes a fourth argument and renders `Cause: … | What to do: …`; all 16 call sites name
+  an action, and step 4's unguarded `Get-ApProviders` (an unreachable AP died as a raw terminating
+  error with no cause line) is now a `Fail`.
+- Test first, red→green: new `scripts/tests/test-lifecycle-fail-actions.py` ⇒ against
+  `git show HEAD~1:scripts/stranger-lifecycle.ps1`: `FAIL: 16 problem(s) … Fail has 3 argument(s)`;
+  against the tree: `PASS: 16 Fail call site(s) all name a cause and an action to take`.
+- Behaviour measured under pwsh 7.4.6: `-Step 2 -InstallDir /tmp/lc-empty` ⇒ `Cause: no
+  gpn-node.exe / gpn_node.exe under the install dir | What to do: run install.ps1 …`, exit 2;
+  `-Step 4 -ApUrl http://127.0.0.1:1` ⇒ `Cause: the access point … unreachable: Connection refused`
+  + the action. `Parser::ParseFile` ⇒ `PARSE OK`; gate wired into `ci.yml`; workflow ASCII check OK.
+- **Near-miss recorded:** `-Step 5` on this host found the *production* `gpn-node` process and would
+  have waited 75 min; killed in ~40 s, nothing written, production process untouched (read-only path).
+  Do not run steps 3-6 of this script on the fleet host.
+
+Next run: A0 asks run for `7b4ef5d3` once; then §1 box 1 of the checklist. No blockers, no [TRIAGE].
