@@ -1,3 +1,35 @@
+## 09:05 PT 0.3.85 §7c closed — box 1 self-updated unattended to 0.3.85 (canary gate released it, 8m19s spread honoured)
+
+**A0 — conclusion `pending`.** `origin/main` HEAD `ba1c0999` (docs-only) has one run, CI
+**46165572569** `pending` (created 16:31Z). Not blocked on: docs SHA, `paths-ignore` intact. Continued
+with the checklist as the rule allows.
+
+**§7c box 4 ticked — the fleet can now update.** Sibling to the canary host in §9, box 1
+(non-canary, `DESKTOP-USBUADL`) updated ITSELF with no hand-copying, 16:41:30Z → 16:50:15Z, witness
+`C:\gpn\node.log` (the supervisor's auto-updater writes there, **not** `C:\gpn\update.log`):
+- `[supervisor 16:41:30] update: canary proof for 0.3.85 is green - installing`
+- `… 0.3.85 is available - waiting 8m 19s before downloading so the fleet does not stampede the
+  release host (GPN_UPDATE_SPREAD_SECS=1200s …)` — the jitter worked, box 1 did not hit the release host
+- `16:49:50 downloading 0.3.85 … sha256=0341497e246c0f1a size=256099696` → `16:50:03 staged bundle
+  0.3.85 … archive sha256 verified, build stamps matched, previous version kept for rollback` →
+  `16:50:15 0.3.85 verified and switched in; previous build kept at …\versions\0.3.84`
+- `[node] 2026-11-28 08:50:15 version 0.3.85`, `spec : 55 (node v0.3.85)`
+- independent: `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`;
+  `…current\gpn-node.exe --version` ⇒ `gpn-node.exe 0.3.85`; junction `current -> versions\0.3.85`.
+No `HELD here` line anywhere in today's log — the canary proof is what released it.
+
+**Reading worth keeping:** `C:\gpn\update.log` is the wrong file to watch on Windows. Its hourly
+wrapper only *polls* (`08:50:52 -> up to date (0.3.85)`) and had no `apply:` lines at all for this
+update, because the supervisor owns the apply path and journals it in `node.log`. A future box that
+says "read update.log and expect installed" will read a clean, idle-looking log while the machine
+updated correctly — corrected in the box's notes.
+
+Residual noted, not chased (cosmetic): that wrapper printed `current 0.3.85  current -> C:\gpn\data\update`
+— it reports the junction's parent rather than the staged version dir.
+
+**Tally:** 51/62. Next in file order: §10 (1/3 — "change observed on a real machine"), then §10b
+timing, then §0b filing once §10's last box is ticked. Nothing needs Jeremy.
+
 ## 08:5x PT 0.3.85 CUT AND PUBLISHED — windows build green, cut 15c8bc72, canary proof b9e38818, this host self-updated and running 0.3.85
 
 **A0 — conclusion `success`.** `origin/main` HEAD `60c774f3` is docs-only ⇒ `total_count: 0` for that
