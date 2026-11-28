@@ -1,3 +1,45 @@
+## 11:3x PT 0.3.85 §3b 295 ticked `blocked — funded wallet` on a live re-measured delegation; devnet is now one browser click
+
+**A0 — no run for HEAD.** `git rev-parse origin/main` ⇒ `9321ac9cfc21c619419a158002d7ee5b4491eba3` (docs-only
+0.3.85 row-closing commit), `?head_sha=` ⇒ `total_count 0`. Docs SHA, expected, nothing waited on.
+
+**Box worked: §3b 295 (Solana staking).** Zero code changed — the whole path already existed; this run re-proved it
+end to end on a live Agave `solana-test-validator 2.3.13` (`http://127.0.0.1:8899`, `getHealth` ok, epoch 0):
+
+- `gpn_stake execute --amount 1 --validator Biqzd4mY…LJSQ` ⇒ stake account `339ZKm7BocHKfJHoN9YHKaKZxf7Xe6rKSNVWFtf73DRK`,
+  sig `55y8s6cR…DUR`, `on-chain: Active (activation epoch Some(0), deactivation None)`.
+- Independent witness: `solana stake-account 339ZK…` ⇒ `Delegated Stake: 1 SOL` to vote `Biqzd4mY…LJSQ`,
+  `Stake Authority` = `Withdraw Authority` = `GfG95s61…3a1D`, i.e. `~/.gpn/solana-keypair.json`. Keys local, no third party.
+- `gpn_stake refresh` ⇒ `{"network":"local","commission_pct":0.0,"uptime_pct":100.0,"lock":{"phase":"active",
+  "current_epoch":0,"activation_epoch":0},"rewards_lamports":0}` — commission and uptime are from the chain
+  (`getVoteAccounts`: `"commission":0`, `"epochCredits":[[0,1175160,0]]`), not from a config file.
+- Lock stated, not spun: "the funds are not spendable until the stake is deactivated AND the epoch boundary passes
+  (1–3 days). Rewards accrue per epoch."
+- Bonus measurement: the cluster's `getStakeMinimumDelegation` is 1 SOL, and `dry-run --amount 0.05` refused up front
+  naming `StakeError 12` instead of burning a transaction.
+
+**Why `blocked` and not a plain tick:** the row's done-when says devnet *then* mainnet. Devnet SOL is unobtainable from
+this host — `requestAirdrop` ⇒ `410 The RPC faucet is closed on this cluster`, and `POST https://faucet.solana.com/api/request`
+⇒ HTTP 400 `GitHub authentication is required` (with and without the repo PAT; the gate is a browser OAuth session).
+So the box is ticked `blocked — funded wallet` per checklist rule 4 so 0.3.85 can be filed, and row 295 in
+`GPN-LIST.md` stays `IN-PROGRESS` honestly.
+
+**[TRIAGE]** `ROW-295-mainnet` sharpened in `docs/NEEDS-TRIAGE.md`: the devnet half costs no money, only one click —
+open faucet.solana.com → devnet → `GfG95s61g5RbzAEqAg2b4uuWVF2hUEvHgfaRqScs3a1D` → 2 SOL. Recommendation: that click,
+then the row's own done-when is literally true; fallback is to accept devnet-is-enough and close 295 on the UI and
+reward-accounting halves.
+
+**Filed, not fixed (five-fix batch rule):** row **311** — `gpn_stake dry-run`/`execute` print `network: mainnet` for a
+loopback RPC (`gpn_stake.rs:209-217` re-implements the test inline) while `StakeConfig::network()` and `refresh` say
+`local`. One-line fix, next batch.
+
+**Cleanup:** `~/.gpn/staking.json` and `staking-status.json` (written for the proof, pointing a supervisor at a test
+cluster) were removed again; no `gpn_node` was running on this host to read them.
+
+**Release state unchanged:** 0.3.85 published (`releases.json` 0.3.85, `2026-11-28T16:13:39Z`), node answers
+`system_version` ⇒ `0.3.85`. Checklist now **57/62**; what is left is §10b timing (2), §0b filing (2) and §0e box 2
+(guest venue, owner item 256). **Next run:** §10b timing, then §0b filing — 3b is closed.
+
 ## 11:0x PT 0.3.85 §10 row-closing — 297/298/299 marked COMPLETE on re-measured provenance, not a restated one
 
 **A0 — no run for HEAD.** `git rev-parse origin/main` ⇒ `ffe346558b77561db59e4119782b7ea512ad7014` (docs-only triage

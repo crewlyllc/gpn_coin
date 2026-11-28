@@ -319,6 +319,19 @@ It needs box 4 powered on first: box 4 is **not in the tailnet at all** — box 
   than "build it on devnet"; **B** (treasury-funded mainnet key) is the one that needs Jeremy; **C** still
   applies if staking should leave 0.3.85. Recommendation unchanged in spirit: ship the code, close 295's box
   when a wallet exists.
+  **SHARPENED 2026-11-28 11:3x PT (0.3.85 §3b row-295 run): the devnet half needs no money — one browser click.**
+  Re-proved end to end on a live Agave `solana-test-validator 2.3.13` (RPC `http://127.0.0.1:8899`): `gpn_stake execute
+  --amount 1` ⇒ stake account `339ZKm7BocHKfJHoN9YHKaKZxf7Xe6rKSNVWFtf73DRK`, `on-chain: Active (activation epoch
+  Some(0), deactivation None)`; solana CLI independently reads `Delegated Stake: 1 SOL` to vote `Biqzd4mY…LJSQ` with
+  the operator's own keypair as stake **and** withdraw authority; `gpn_stake refresh` ⇒ `{"commission_pct":0.0,
+  "uptime_pct":100.0,"lock":{"phase":"active","current_epoch":0},"rewards_lamports":0}`. The loop cannot mint
+  devnet SOL itself: `requestAirdrop` ⇒ `{"code":410,"message":"The RPC faucet is closed on this cluster…"}` and
+  `POST https://faucet.solana.com/api/request` ⇒ HTTP 400 `GitHub authentication is required` (with and without the
+  repo PAT — the gate is a browser OAuth session). | options: **A** Jeremy opens faucet.solana.com → devnet →
+  `GfG95s61g5RbzAEqAg2b4uuWVF2hUEvHgfaRqScs3a1D` → 2 SOL (one click, no decision, no spend) and 295's devnet half
+  closes literally · **B** devnet is enough conceptually: close 295 on the UI/reward-accounting halves and keep
+  mainnet as a separate later row · **C** fund a mainnet key from the treasury (still the money call) |
+  **recommend A then B** — A is one click and makes the row's own done-when true; B is the fallback.
 
 - [ ] AUDIT-2026-11-28a — **The release loop has been dead for ~2 h because the DeepSeek API key is out of credit — every run since 2026-11-27 22:16 PT fails on billing, and no code path retries it.** Measured by the 6-hourly audit at 2026-11-28 00:05 PT: `openclaw cron runs --id feff1358-5832-4395-9909-dea6facb38df` ⇒ five consecutive `status: "error"` entries at 22:16, 22:36, 22:56, 23:16, 23:36 PT, each verbatim: `⚠️ deepseek (deepseek-v4-flash) returned a billing error — your API key has run out of credits or has an insufficient balance. Check your deepseek billing dashboard and top up or switch to a different API key.` Last `ok` run: 21:59 PT. Effects visible in the tree: `gpn-loop` HEAD `aa03fa7d` == `origin/main` with `M gpn-agent/src/solana_stake.rs` and `?? gpn-agent/src/bin/gpn_stake.rs` uncommitted — the 0.3.85 row-295 slice is parked mid-edit; `~/.gpn/release-in-flight` absent, so nothing is half-published (no broken release state, only stalled work). The audit cron, this job and every other agent on the same key share the exposure. | options: **A** top up the DeepSeek balance (minutes, restores the loop on its next tick, no code change) · **B** move the release loop to a different provider/key (needs a key Jeremy holds; would also need a model re-pick because the loop's prompts assume tool use) · **C** leave it dark and run the release lane by hand until the balance is topped up (0.3.85 is not urgent: 0.3.84 is published, canary-proved and running on both machines, so this is lost throughput, not lost safety) | recommend: **A** — cheapest, no config drift, and it is the only option that does not require Jeremy's hands every release. Not executed by the auditor: it spends money and changes credentials, both explicitly outside the audit lane. | raised 2026-11-28 00:0x PT (6-hourly audit)
 
