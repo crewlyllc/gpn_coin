@@ -3021,6 +3021,24 @@ pub fn parse_stored_pruning(text: &str) -> Option<String> {
     if mode.is_empty() {
         return None;
     }
+    // The real Substrate text spells the constraint out in full — box 2,
+    // 2026-11-28: `stored: Constrained(Constraints { max_blocks: Some(256) })`.
+    // The number is what the CLI takes; take it out of the struct rather than
+    // handing the whole `Constraints { … }` back as a flag value.
+    if let Some(at) = mode.find("max_blocks") {
+        let rest = &mode[at..];
+        let digits: String = rest
+            .chars()
+            .skip_while(|c| !c.is_ascii_digit())
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        if !digits.is_empty() {
+            return Some(digits);
+        }
+        // `Constraints { max_blocks: None }` = constrained with no bound: the
+        // CLI's `constrained` mode, which is the old 256 default.
+        return Some("256".to_string());
+    }
     // Normalise the names Substrate prints to the ones its CLI accepts.
     let mode = match mode.as_str() {
         "archiveall" | "archive-all" => "archive".to_string(),
@@ -6390,6 +6408,20 @@ mod tests {
         assert_eq!(
             parse_stored_pruning("stored: ArchiveAll]"),
             Some("archive".into())
+        );
+        // The text the node actually prints (box 2, 2026-11-28). Feeding the
+        // whole `Constraints { … }` struct back as a flag would have made the
+        // remediation start the node with `--state-pruning Constraints { … }`.
+        assert_eq!(
+            parse_stored_pruning(
+                "Error: Incompatible pruning modes [stored: Constrained(Constraints { \
+                 max_blocks: Some(256) }); requested: ArchiveAll]"
+            ),
+            Some("256".into())
+        );
+        assert_eq!(
+            parse_stored_pruning("stored: Constrained(Constraints { max_blocks: None })"),
+            Some("256".into())
         );
         assert_eq!(parse_stored_pruning("nothing here"), None);
     }

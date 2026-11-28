@@ -1914,6 +1914,57 @@ struct ChildSpec {
     prune_base: Option<PathBuf>,
     /// The operator passed explicit pruning flags (`node_args`): never touch them.
     explicit_pruning: bool,
+    /// What this child's own output has taught us about the DB it opens.
+    ///
+    /// Substrate locks the pruning mode into the DB at creation and a start that
+    /// asks for a different one dies at once (`Incompatible pruning modes`).
+    /// `pruning_plan` decides from what the *directory* looks like — marker,
+    /// `chains/*/db` — and a marker left behind by a heal or by an imported
+    /// snapshot can disagree with the DB (box 2, 2026-11-28: marker says
+    /// archive, DB stores 256 → the supervisor respawned the same wrong flags
+    /// forever). So the child's own error is the authority: the stored mode is
+    /// parsed out of it and the next spawn asks for exactly that.
+    prune_learn: Option<Arc<PruneLearning>>,
+}
+
+/// What a failed start taught us about the pruning mode stored in the DB.
+#[derive(Default)]
+struct PruneLearning {
+    /// The mode the DB reported, once a start failed naming it.
+    stored: Mutex<Option<String>>,
+    /// So the learn line is logged once, not once per stderr line.
+    announced: AtomicBool,
+}
+
+impl PruneLearning {
+    /// Feed one line of the node child's output. Returns true if it taught us.
+    fn observe(&self, line: &str) -> bool {
+        if !line
+            .to_ascii_lowercase()
+            .contains("incompatible pruning modes")
+        {
+            return false;
+        }
+        let Some(mode) = update::parse_stored_pruning(line) else {
+            return false;
+        };
+        *self.stored.lock().unwrap() = Some(mode.clone());
+        if !self.announced.swap(true, Ordering::SeqCst) {
+            log_event(
+                "node",
+                &format!(
+                    "the database reported `Incompatible pruning modes`: it stores `{mode}` — \
+                     the next start asks for `--state-pruning {mode} --blocks-pruning {mode}`"
+                ),
+            );
+        }
+        true
+    }
+
+    /// The learned mode, or `None` before the first mismatch.
+    fn mode(&self) -> Option<String> {
+        self.stored.lock().unwrap().clone()
+    }
 }
 
 /// Live status for one labeled child, shared with the status printer.
@@ -2281,26 +2332,45 @@ fn send_term(pid: u32) {
 }
 
 /// Forward a child's stdout/stderr, line by line, with `[prefix] ` prepended.
-fn pump<R: std::io::Read + Send + 'static>(r: R, prefix: &'static str) {
+fn pump<R: std::io::Read + Send + 'static>(
+    r: R,
+    prefix: &'static str,
+    learn: Option<Arc<PruneLearning>>,
+) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         let reader = BufReader::new(r);
         for line in reader.lines() {
             match line {
-                Ok(l) => asciiprintln!("{prefix} {l}"),
+                Ok(l) => {
+                    asciiprintln!("{prefix} {l}");
+                    if let Some(learn) = &learn {
+                        learn.observe(&l);
+                    }
+                }
                 Err(_) => break,
             }
         }
-    });
+    })
+}
+
+/// The exact argv a spawn will use, pruning flags included.
+///
+/// `std::process::Command` keeps its argv private, so the builder and the test
+/// that proves the learned-mode remediation share this one function.
+fn effective_argv(spec: &ChildSpec) -> Vec<String> {
+    let mut args: Vec<String> = spec.argv[1..].to_vec();
+    if let Some(base) = &spec.prune_base {
+        if !spec.explicit_pruning {
+            let learned = spec.prune_learn.as_ref().and_then(|l| l.mode());
+            apply_pruning(&mut args, base, learned.as_deref());
+        }
+    }
+    args
 }
 
 fn build_command(spec: &ChildSpec) -> Command {
     let mut cmd = Command::new(&spec.argv[0]);
-    let mut args: Vec<String> = spec.argv[1..].to_vec();
-    if let Some(base) = &spec.prune_base {
-        if !spec.explicit_pruning {
-            apply_pruning(&mut args, base);
-        }
-    }
+    let args = effective_argv(spec);
     cmd.args(&args);
     for (k, v) in &spec.envs {
         cmd.env(k, v);
@@ -2315,7 +2385,24 @@ fn build_command(spec: &ChildSpec) -> Command {
 /// not a fallback. The old code decided this once at supervisor startup, so a
 /// self-heal that replaced the DB left the next respawn asking for the previous
 /// DB's mode — a fork repaired into a crash loop (box 1, 2026-11-13).
-fn apply_pruning(args: &mut Vec<String>, base: &Path) {
+fn apply_pruning(args: &mut Vec<String>, base: &Path, learned: Option<&str>) {
+    // A start that already failed names the mode the DB actually stores; that
+    // beats anything the directory looks like (row 312, box 2, 2026-11-28).
+    if let Some(mode) = learned {
+        args.push("--state-pruning".into());
+        args.push(mode.to_string());
+        args.push("--blocks-pruning".into());
+        args.push(mode.to_string());
+        log_event(
+            "node",
+            &format!(
+                "starting with `--state-pruning {mode} --blocks-pruning {mode}` — the mode the \
+                 database reported when the previous start failed with `Incompatible pruning \
+                 modes` (the directory alone said something else)"
+            ),
+        );
+        return;
+    }
     let plan = pruning_plan(&[], base);
     match plan {
         PruningPlan::Archive | PruningPlan::ArchiveKeep => {
@@ -2431,6 +2518,7 @@ fn supervise(
 ) {
     let label = spec.label;
     let prefix = spec.prefix;
+    let learn = spec.prune_learn.clone();
     let mut backoff_ms: u64 = 1000;
     const BACKOFF_MAX_MS: u64 = 30_000;
 
@@ -2467,11 +2555,16 @@ fn supervise(
         set_status(&shared, label, true, pid);
 
         if let Some(out) = child.stdout.take() {
-            pump(out, prefix);
+            pump(out, prefix, learn.clone());
         }
         if let Some(err) = child.stderr.take() {
-            pump(err, prefix);
+            pump(err, prefix, learn.clone());
         }
+
+        // If this spawn used a mode learned from a failed start, say so once it
+        // has actually held: a child that dies in 200 ms never proved anything.
+        let learned_used = spec.prune_learn.as_ref().and_then(|l| l.mode());
+        let mut logged_running = false;
 
         // Wait for exit (or shutdown), polling ~200ms so shutdown is prompt.
         let started = Instant::now();
@@ -2481,7 +2574,22 @@ fn supervise(
             }
             match child.try_wait() {
                 Ok(Some(st)) => break Some(st),
-                Ok(None) => std::thread::sleep(Duration::from_millis(200)),
+                Ok(None) => {
+                    if !logged_running && started.elapsed() >= Duration::from_secs(30) {
+                        if let Some(mode) = &learned_used {
+                            log_event(
+                                label,
+                                &format!(
+                                    "up 30s with `--state-pruning {mode} --blocks-pruning {mode}` \
+                                     — the stored pruning mode was accepted (the previous start \
+                                     failed with `Incompatible pruning modes`)"
+                                ),
+                            );
+                        }
+                        logged_running = true;
+                    }
+                    std::thread::sleep(Duration::from_millis(200));
+                }
                 Err(e) => {
                     log_event(label, &format!("try_wait error: {e}"));
                     break Some(std::process::ExitStatus::default());
@@ -4261,6 +4369,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
             envs,
             prune_base: Some(cfg.base_path.clone()),
             explicit_pruning,
+            prune_learn: Some(Arc::new(PruneLearning::default())),
         });
     }
 
@@ -4325,6 +4434,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
             argv,
             envs,
             prune_base: None,
+            prune_learn: None,
             explicit_pruning: false,
         });
 
@@ -4353,6 +4463,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
             ],
             envs: penvs,
             prune_base: None,
+            prune_learn: None,
             explicit_pruning: false,
         });
 
@@ -4383,6 +4494,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
                         ),
                     ],
                     prune_base: None,
+                    prune_learn: None,
                     explicit_pruning: false,
                 });
             } else {
@@ -4411,6 +4523,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
                         ("GPN_AP_URL".to_string(), ap_env.clone()),
                     ],
                     prune_base: None,
+                    prune_learn: None,
                     explicit_pruning: false,
                 });
             } else {
@@ -4438,6 +4551,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
                         ("GPN_AP_URL".to_string(), ap_env.clone()),
                     ],
                     prune_base: None,
+                    prune_learn: None,
                     explicit_pruning: false,
                 });
             } else {
@@ -5847,7 +5961,7 @@ mod tests {
         let legacy = td("spawn-legacy");
         mk_db(&legacy);
         let mut args = Vec::new();
-        apply_pruning(&mut args, &legacy);
+        apply_pruning(&mut args, &legacy, None);
         assert!(
             args.windows(2)
                 .any(|w| w[0] == "--state-pruning" && w[1] == "256"),
@@ -5859,13 +5973,94 @@ mod tests {
         // archive DB), the same call asks for archive.
         std::fs::write(legacy.join(".gpn-pruning-archive"), b"archive\n").unwrap();
         let mut args = Vec::new();
-        apply_pruning(&mut args, &legacy);
+        apply_pruning(&mut args, &legacy, None);
         assert!(
             args.windows(2)
                 .any(|w| w[0] == "--state-pruning" && w[1] == "archive"),
             "a marked DB must be asked for archive, got {args:?}"
         );
         let _ = std::fs::remove_dir_all(&legacy);
+    }
+
+    /// Row 312, box 2 (2026-11-28): the DB stores `Constrained(256)` while the
+    /// directory carries an archive marker (left by a heal / an imported
+    /// snapshot), so `pruning_plan` says archive and the node dies on every
+    /// respawn with `Incompatible pruning modes`. The child's own error has to
+    /// be the authority — learn the stored mode and ask for it on the next spawn.
+    #[test]
+    fn a_failed_start_teaches_the_next_spawn_the_mode_the_db_stores() {
+        let b = td("learned-pruning");
+        mk_db(&b);
+        write_archive_marker(&b); // what the directory says…
+        let mut cfg = test_config();
+        cfg.base_path = b.clone();
+        let spec = node_spec(&cfg);
+
+        // …and what the supervisor would ask for before it has been told: archive,
+        // i.e. the exact flags that crash-loop that DB.
+        let before = effective_argv(&spec);
+        assert!(
+            before
+                .windows(2)
+                .any(|w| w[0] == "--state-pruning" && w[1] == "archive"),
+            "the directory-only plan must show the defect being fixed: {before:?}"
+        );
+
+        // What the node prints when it dies (box 2's exact text, 2026-11-28).
+        let learn = spec
+            .prune_learn
+            .clone()
+            .expect("the chain-node child learns from its own output");
+        assert!(learn.observe(
+            "Error: Service(State Database error: Incompatible pruning modes \
+             [stored: Constrained(Constraints { max_blocks: Some(256) }); requested: ArchiveAll])"
+        ));
+
+        // The next spawn — the same spec, the same DB, the same directory — now
+        // asks for the mode the DB actually stores, and nothing else.
+        let after = effective_argv(&spec);
+        assert!(
+            after
+                .windows(2)
+                .any(|w| w[0] == "--state-pruning" && w[1] == "256"),
+            "the learned mode must be requested: {after:?}"
+        );
+        assert!(
+            after
+                .windows(2)
+                .any(|w| w[0] == "--blocks-pruning" && w[1] == "256"),
+            "state and blocks pruning must agree: {after:?}"
+        );
+        assert!(
+            !after.iter().any(|a| a == "archive"),
+            "the mode that crashed the DB must be gone: {after:?}"
+        );
+
+        // Lines that are not the mismatch teach nothing.
+        assert!(!learn.observe("[node] idle"));
+        assert_eq!(learn.mode().as_deref(), Some("256"));
+        let _ = std::fs::remove_dir_all(&b);
+    }
+
+    /// The remediation depends on the child's stderr actually reaching the
+    /// learner — the plumbing, not just the parser. A real child, a real pipe.
+    #[cfg(unix)]
+    #[test]
+    fn the_output_pump_learns_the_stored_mode_from_a_real_child() {
+        let learn = Arc::new(PruneLearning::default());
+        let mut child = Command::new("sh")
+            .arg("-c")
+            .arg(
+                "echo 'Error: Incompatible pruning modes [stored: Constrained(Constraints { \
+                 max_blocks: Some(256) }); requested: ArchiveAll]' >&2",
+            )
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("sh runs on this host");
+        let err = child.stderr.take().expect("stderr piped");
+        pump(err, "[test]", Some(learn.clone())).join().unwrap();
+        let _ = child.wait();
+        assert_eq!(learn.mode().as_deref(), Some("256"));
     }
 
     #[test]
