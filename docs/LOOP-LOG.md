@@ -1,3 +1,28 @@
+## 15:5x PT 0.3.86 — §3b row 312: a pruning mismatch is now learned from the node's own error
+
+**A0.** `origin/main` HEAD `9bf50ab6` (code) ⇒ run **46199070214** `in_progress` — noted, not waited on.
+
+**Box worked: §3b row 312** — box 2 (0.3.85) dies on every start with
+`State Database error: Incompatible pruning modes [stored: Constrained(Constraints { max_blocks: Some(256) }); requested: ArchiveAll]`
+because the directory carries an archive marker while the DB stores 256.
+
+- **Red first:** `git show HEAD~1:gpn-agent/src/update.rs`'s parser, compiled standalone, returns
+  `Some("Constraints { max_blocks: Some(256) }")` for that exact line (an unusable flag value), and
+  `git show HEAD~1:gpn-agent/src/bin/gpn_node.rs | grep -c "incompatible pruning modes"` ⇒ **0** — the
+  supervisor never read the child's output at all.
+- **Fix:** `PruneLearning` fed by the real output pump; the next spawn asks for
+  `--state-pruning <learned> --blocks-pruning <learned>`; a start that holds 30 s logs the mode it used;
+  re-learnable, so a heal that imports a different DB corrects itself. `parse_stored_pruning` now decodes
+  `Constraints { max_blocks: Some(256) }` to `256`.
+- **Green:** `cargo test --release --bin gpn_node` ⇒ **36 passed** (incl. `a_failed_start_teaches_the_next_spawn_the_mode_the_db_stores`,
+  and `the_output_pump_learns_the_stored_mode_from_a_real_child` — a real `sh` child through the real pipe);
+  `cargo test --release --lib` ⇒ **880 passed, 0 failed**; `cargo fmt --check` rc 0; no new clippy lints in the touched files.
+- Commit `bd8e0860`. Box ticked with that evidence; row 312 stays IN-PROGRESS until 0.3.86 is published and
+  box 2 is seen starting with it (§9/§10; box 2 has no SSH/RDP — row 310).
+
+Next run: A0 asks the run for `bd8e0860` once (code change ⇒ conclusion must be `success`; `failure` ⇒ that is
+the box). Otherwise §3b row 313 (`node.log` UTF-16LE + unbounded).
+
 ## 14:5x PT 0.3.86 — §3b row 311: `gpn_stake` no longer calls a loopback validator `mainnet`
 
 **A0.** `origin/main` HEAD `fbcb2b19` (code: row 310 fix) ⇒ `GET /actions/runs?head_sha=fbcb2b19…` ⇒
