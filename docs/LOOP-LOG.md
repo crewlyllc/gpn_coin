@@ -1,3 +1,35 @@
+## 15:05 PT 0.3.86 — §3b row 310: box 2 taken out of service, and the mark is now enforced in routing
+
+**A0.** `origin/main` HEAD `6929116b` (docs) ⇒ `GET /actions/runs?head_sha=6929116b…` ⇒ `total_count: 0`,
+expected for a docs-only SHA (paths-ignore). Nothing waited on.
+
+**Box worked: §3b row 310** (box 2 ollama crash loop). Diagnosed from the box's own surfaces, then fixed the
+half this loop can fix.
+
+- Measured: box 2 = `192.168.1.13` (LAN) / `142.129.54.88`. Open: `8093` provider `/status`, `30333` chain p2p,
+  Windows `135/139/445`. **Closed: 22, 3389, 5985, 5986, 11434.** Its `/status` ⇒ `version 0.3.85`,
+  `vram_mb 8192`, models `qwen2.5:7b|0.5b, llama3.2:1b`, `loaded_models: []` — process up, nothing resident,
+  consistent with a crash-looping `llama-server`. SMB: shares list anonymously, but `C$` ⇒
+  `NT_STATUS_ACCESS_DENIED` and `\Users` exposes only `Default`/`Public` ⇒ no log read, no management path.
+  So the ollama defect itself needs that machine's owner; the loop cannot repair it.
+- **Code (row 310):** `apply_health` now checks the operator denylist and stamps a banned address
+  `Standing::Ejected` with `reason: "operator: out of service (denylist)"` — a heartbeat cannot lift it (the
+  ledger's heartbeat→probation path is bypassed on purpose) and `route_candidates` drops it, so it gets no
+  lease at all, not even the probation probe. Cleared only by `POST /admin/ban {action:"unban"}`.
+- Evidence: `cargo test --bin gpn_scheduler` ⇒ **120 passed, 0 failed**, incl. new
+  `row_310_an_operator_banned_provider_is_out_of_service` (banned ⇒ Ejected + operator reason + 0 candidates;
+  unban ⇒ Healthy + 1 candidate); row_309 suite still green; `cargo fmt --check` rc 0; no clippy findings in
+  `gpn_scheduler.rs` (the 13 reported are pre-existing lints in untouched files under local clippy 1.98).
+- **Applied live now:** `POST :8092/admin/ban {"kind":"provider","value":"5FCws…"}` ⇒ `ok:true,
+  changed:true, total_bans:1`, persisted in `~/.gpn/denylist.json`. The running AP is 0.3.85 and has no
+  routing-time denylist check, so the mark bites when 0.3.86 is deployed (§9/§10) — stated, not claimed.
+
+Row 310 stays IN-PROGRESS (the box's ollama is still broken; it closes when a chat job on it completes).
+No blockers, no [TRIAGE].
+
+Next run: A0 asks the run for this SHA once; `failure` ⇒ that is the box. Otherwise §3b row 311
+(`gpn_stake` labels a loopback endpoint `mainnet`).
+
 ## 14:17 PT 0.3.86 — §3b row 309 implemented (eject providers that keep failing jobs)
 
 **A0.** `origin/main` HEAD `56725ad2` (docs) ⇒ `GET /actions/runs?head_sha=56725ad2…` ⇒ `total_count: 0`,

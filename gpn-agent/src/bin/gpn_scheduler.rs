@@ -2064,9 +2064,11 @@ fn refresh(
     poll_caps: Arc<Mutex<PollCaps>>,
     push_registry: Arc<Mutex<PushRegistry>>,
     health: gpn_agent::provider_health::SharedLedger,
+    denylist: Arc<Mutex<gpn_agent::abuse::Denylist>>,
 ) {
     let reg = registry.clone();
     let urls = urls.clone();
+    let denylist = denylist.clone();
     std::thread::spawn(move || loop {
         // 1. Merge the static list with the on-chain discovered endpoints.
         let mut all: Vec<String> = urls.iter().cloned().collect();
@@ -2170,7 +2172,7 @@ fn refresh(
         // 4f. Row 309: stamp each row with the standing the outcome ledger has
         //     recorded, and count a successful `/status` as a heartbeat (which
         //     lifts an ejection to `probation` — never straight to healthy).
-        apply_health(&mut out, &health, now_secs());
+        apply_health(&mut out, &health, now_secs(), &denylist);
 
         *reg.lock().unwrap() = out;
         std::thread::sleep(Duration::from_secs(5));
@@ -3623,7 +3625,12 @@ fn now_secs() -> u64 {
 /// box 2 on 2026-11-28 answered `/status` `healthy: true` while every job it
 /// accepted died in `llama-server`, so "alive" and "works" are separate facts
 /// and only the second one returns a provider to `healthy`.
-fn apply_health(out: &mut [Provider], health: &gpn_agent::provider_health::SharedLedger, now: u64) {
+fn apply_health(
+    out: &mut [Provider],
+    health: &gpn_agent::provider_health::SharedLedger,
+    now: u64,
+    denylist: &Arc<Mutex<gpn_agent::abuse::Denylist>>,
+) {
     let mut ledger = health.lock().unwrap();
     for p in out.iter_mut() {
         if p.address.is_empty() {
@@ -3633,7 +3640,32 @@ fn apply_health(out: &mut [Provider], health: &gpn_agent::provider_health::Share
             ledger.record_heartbeat(&p.address, now);
         }
         p.standing = ledger.detail(&p.address);
+        // Row 310: an operator "out of service" mark. The ledger's automatic
+        // ejection is outcome-based and lifts on a heartbeat-to-probation, which
+        // is right for a flaky box and wrong for one the operator has taken out
+        // of service by hand (box 2's ollama crash loop, 2026-11-28: it answers
+        // `/status` happily while every job dies in `llama-server`). A banned
+        // address is never a routing candidate, and the reason says who decided.
+        // Only `POST /admin/ban {action:"unban"}` clears it — the box cannot.
+        if banned_out_of_service(denylist, &p.address) {
+            let prior = p.standing.clone();
+            p.standing = gpn_agent::provider_health::Detail {
+                standing: gpn_agent::provider_health::Standing::Ejected,
+                reason: "operator: out of service (denylist)".to_string(),
+                ..prior
+            };
+        }
     }
+}
+
+/// Is this provider address on the operator denylist (as a provider or as an
+/// account)? Canonicalised inside `Denylist`, so either form matches.
+fn banned_out_of_service(denylist: &Arc<Mutex<gpn_agent::abuse::Denylist>>, address: &str) -> bool {
+    if address.is_empty() {
+        return false;
+    }
+    let d = denylist.lock().unwrap();
+    d.is_provider_banned(address) || d.is_account_banned(address)
 }
 
 /// Job ids already counted against a provider, so the two observers of the same
@@ -5978,6 +6010,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         poll_caps.clone(),
         push_registry.clone(),
         health.clone(),
+        denylist.clone(),
     );
     println!("  on-chain discovery: ENABLED (ComputeMarketplace::ProviderEndpoints)");
 
@@ -10708,6 +10741,74 @@ mod tests {
         assert_eq!(body["providers"][0]["address"], "5ENq");
     }
 
+    /// Row 310: an empty operator denylist for the tests that are not about it.
+    fn empty_denylist() -> Arc<Mutex<gpn_agent::abuse::Denylist>> {
+        Arc::new(Mutex::new(gpn_agent::abuse::Denylist::new()))
+    }
+
+    /// Row 310: the operator "out of service" mark. Box 2 (2026-11-28) answers
+    /// `/status` `healthy: true` while every job dies in `llama-server`, and the
+    /// box itself is not administrable from here (no SSH/RDP/WinRM; ollama bound
+    /// to loopback). The operator's recourse is `POST /admin/ban
+    /// {"kind":"provider","value":"<ss58>"}` — and it must actually stop
+    /// routing, not merely appear in a file. This pins that a banned address is
+    /// Ejected with a reason that names the operator, and that no route, not even
+    /// the last-resort probation probe, can be handed to it.
+    #[test]
+    fn row_310_an_operator_banned_provider_is_out_of_service() {
+        use gpn_agent::provider_health::{Ledger, Policy, SharedLedger, Standing};
+
+        let health: SharedLedger = std::sync::Arc::new(Mutex::new(Ledger::new(Policy::default())));
+        let deny = empty_denylist();
+        deny.lock()
+            .unwrap()
+            .add_provider("5FCwsMfVbPzvNqMeLDueTNTR8xmvr9VU3zNYrFPLgPSHP7Nx");
+
+        let mut banned = prov(
+            "5FCwsMfVbPzvNqMeLDueTNTR8xmvr9VU3zNYrFPLgPSHP7Nx",
+            "http://192.168.1.13:8093/status",
+            100,
+            "qwen2.5:7b",
+        );
+        // The box's own heartbeat is a successful one: this is not the outcome
+        // ledger's ejection, and a heartbeat must not lift it.
+        let now = now_secs();
+        apply_health(std::slice::from_mut(&mut banned), &health, now, &deny);
+        assert_eq!(banned.standing.standing, Standing::Ejected, "{banned:?}");
+        assert!(
+            banned.standing.reason.contains("operator: out of service"),
+            "reason names the operator decision: {:?}",
+            banned.standing.reason
+        );
+        assert!(
+            route_candidates(
+                std::slice::from_ref(&banned),
+                JobKind::Text,
+                &RouteNeeds::default()
+            )
+            .is_empty(),
+            "a banned provider gets no lease at all — not even the probation probe"
+        );
+
+        // Unban restores it on the next refresh pass (the ledger has no outcomes
+        // against it, so it is healthy again).
+        deny.lock().unwrap().remove(
+            "provider",
+            "5FCwsMfVbPzvNqMeLDueTNTR8xmvr9VU3zNYrFPLgPSHP7Nx",
+        );
+        apply_health(std::slice::from_mut(&mut banned), &health, now + 5, &deny);
+        assert_eq!(banned.standing.standing, Standing::Healthy);
+        assert_eq!(
+            route_candidates(
+                std::slice::from_ref(&banned),
+                JobKind::Text,
+                &RouteNeeds::default()
+            )
+            .len(),
+            1
+        );
+    }
+
     fn prov(addr: &str, url: &str, latency_ms: u64, model: &str) -> Provider {
         Provider {
             status_url: url.to_string(),
@@ -10856,7 +10957,12 @@ mod tests {
         // Two failures: still routed (the box gets the benefit of the doubt).
         attribute_provider_failure(&health, &store_s, 1);
         attribute_provider_failure(&health, &store_s, 2);
-        apply_health(std::slice::from_mut(&mut flaky), &health, now_secs());
+        apply_health(
+            std::slice::from_mut(&mut flaky),
+            &health,
+            now_secs(),
+            &empty_denylist(),
+        );
         assert_eq!(flaky.standing.standing, Standing::Healthy);
         assert_eq!(
             route_candidates(std::slice::from_ref(&flaky), JobKind::Text, &needs).len(),
@@ -10869,11 +10975,21 @@ mod tests {
             reason.as_deref().unwrap_or("").contains("3 consecutive"),
             "{reason:?}"
         );
-        apply_health(std::slice::from_mut(&mut flaky), &health, now_secs());
+        apply_health(
+            std::slice::from_mut(&mut flaky),
+            &health,
+            now_secs(),
+            &empty_denylist(),
+        );
 
         // A healthy competitor now wins every route; the flaky box is gone from
         // the candidate list as long as that competitor exists.
-        apply_health(std::slice::from_mut(&mut good), &health, now_secs());
+        apply_health(
+            std::slice::from_mut(&mut good),
+            &health,
+            now_secs(),
+            &empty_denylist(),
+        );
         let both = vec![flaky.clone(), good.clone()];
         let got = route_candidates(&both, JobKind::Text, &needs);
         assert_eq!(got[0].provider.address, "5Good", "healthy box first");
@@ -10897,7 +11013,12 @@ mod tests {
         // The same job seen twice is one failure, not two.
         let before = flaky.standing.consecutive_failures;
         assert!(attribute_provider_failure(&health, &store_s, 3).is_none());
-        apply_health(std::slice::from_mut(&mut flaky), &health, now_secs());
+        apply_health(
+            std::slice::from_mut(&mut flaky),
+            &health,
+            now_secs(),
+            &empty_denylist(),
+        );
         assert_eq!(flaky.standing.consecutive_failures, before);
 
         // Alone (or with only other exhausted boxes) it may serve exactly one
@@ -10909,7 +11030,12 @@ mod tests {
 
         // The probe job succeeds: healthy again, streak cleared.
         attribute_provider_success(&health, &store_s, 3);
-        apply_health(std::slice::from_mut(&mut flaky), &health, now_secs() + 2);
+        apply_health(
+            std::slice::from_mut(&mut flaky),
+            &health,
+            now_secs() + 2,
+            &empty_denylist(),
+        );
         assert_eq!(flaky.standing.standing, Standing::Healthy);
         assert_eq!(flaky.standing.consecutive_failures, 0);
 
