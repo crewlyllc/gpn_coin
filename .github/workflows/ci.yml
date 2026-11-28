@@ -316,6 +316,14 @@ jobs:
       - name: Lane check patterns (timestamp vs HTTP 503)
         run: bash scripts/tests/test-lane-check.sh
 
+      # Second-coin pool verifier (row 315). The dashboard used to decide which
+      # coins it may offer with a constant in secondary.rs — a belief recorded
+      # once. The test that matters is the negative one: a server that accepts a
+      # connection and answers mining.subscribe but never issues work must FAIL,
+      # because "something is listening" is not "this pool can pay you".
+      - name: Second-coin pool verifier (fake stratum, negative path)
+        run: /usr/bin/python3 scripts/tests/test-verify-pool.py
+
       # W170: the weekly snapshot job must refuse a STALE verifier before it
       # exports or swaps the published asset (2026-11-14: asset swapped, then
       # `verify` refused). Stubbed snapshot binary + RPC + curl, so the ordering
