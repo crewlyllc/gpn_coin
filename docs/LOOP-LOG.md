@@ -10589,7 +10589,8 @@ has passed 90 min (it will at 14:02Z).
 **A0.** `origin/main` HEAD `ef66e8f3` (13:0x docs commit) — `GET /actions/runs?head_sha=ef66e8f3…`
 ⇒ `total_count: 0`, docs-only SHA, expected. Batch code run **46185667730** (`2a53b114`) asked once:
 `in_progress` at 20:18Z, still inside the 90-minute rule, not waited on. This run pushed `7b4ef5d3`
-(code) ⇒ new CI run started, handle left for the next run.
+(code) ⇒ CI run **46189984878** (`pending` at 21:12Z), handle left for the next run. `f841f586` is
+docs-only (no run expected).
 
 **Box 2 of §0e = "every step failure names a cause a stranger can act on"** — ticked on the code, not
 on a guest (the venue for the lifecycle is still item 256):
