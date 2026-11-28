@@ -1,3 +1,24 @@
+## 07:25 PT A0 — CI 46151181320 GREEN on b108c27b; windows build 46152352411 left the queue and is BUILDING (15:22:48Z)
+
+**A0 — act on a conclusion: `success`.** `origin/main` HEAD `22795b92` is docs-only ⇒ no run for that SHA
+(expected, `paths-ignore` intact). The gating run **46151181320** on `b108c27b` is now **`completed / success`**
+(15:21:42Z): `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` success,
+`Build + unit tests (windows, self-hosted)` success. That matters beyond the tick — it is `release-cut`'s
+precondition, and its absence is exactly what made `d339a7b4`'s build un-signable.
+
+**§5 windows box: the 83-minute queue ended.** **46152352411** went `queued` → `in_progress` at
+**15:22:48Z**, 66 s after CI freed DESKTOP-USBUADL. Steps 1–7 (checkout, ASCII guard, deps, rust) success;
+step 8 `build agent` running at 3 min. Nothing cancelled: this was contention on a single-slot runner, and
+the earlier decision not to cancel either lane now pays — same SHA `b108c27b` on both builds, and the linux
+half is already published and cosign-verified (`44671b68…`, 353,671,912 B). Handle updated in the box.
+
+**No other box workable this run** (unchanged from 07:10, re-checked): 294's acceptance needs a published
+0.3.85 supervisor on box 1 and its Windows gaps are explicitly next batch; 295 waits on the funded-wallet
+decision filed as `ROW-295-mainnet` in `docs/NEEDS-TRIAGE.md` (the code path itself is proven on a local
+Agave 4.4.2 validator, commit `59c7bcc4`); §0e's lifecycle cannot precede its own publish; §7/§7b/§7c/§8/§9/§10
+are all downstream of this build. Live `releases.json` correctly still says **0.3.84**.
+Docs-only commit this run. Next run: ask once for 46152352411's conclusion; if green, work §7 (`release-cut`).
+
 ## 07:10 PT A0 — CI still in_progress on b108c27b (windows job step 7, 64 min); windows build 46152352411 queued behind it
 
 **A0.** `origin/main` HEAD `ee19246a` is docs-only ⇒ `GET /actions/runs?head_sha=<40>` **total_count 0**
