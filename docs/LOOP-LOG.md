@@ -1,3 +1,33 @@
+## 13:5x PT — A0: `d339a7b4` artifacts are un-signable (CI `failure`); builds re-dispatched on the test fix `b108c27b`
+
+**A0.** Nothing to act on at HEAD: `origin/main` `b4367bb0` is docs-only ⇒ `total_count: 0`
+(expected under `paths-ignore`). The two open questions, asked once each:
+- CI **46145134003** on `d339a7b4` ⇒ **`completed / failure`**, attempt 1, updated 13:52:54Z
+  (the flaky `image_channel` media-deadline test, diagnosed last run).
+- windows release **46145160126** (`d339a7b4`) was `in_progress` at 13:52Z.
+
+**The finding this run: a red CI cannot be argued around, and it invalidated both artifacts.**
+`scripts/release-cut.sh:492-495` accepts only `completed:success` for the sha in the bundle
+stamp; the docs-only fallback (`verify_docs_only_gap`) is reached only on verdict `missing`. So
+the linux artifact from `d339a7b4` (published 12:42:46Z, 353,670,717 B `a9f8aec5…`) and the
+windows build in flight could never be signed — not a judgement call, a `case` statement.
+Self-check per §0e, therefore: **the §5 linux tick is un-ticked**, with the previous evidence
+kept and the failing claim named.
+
+**Actions.**
+1. Cancelled windows run **46145160126** (13:58Z). It was consuming the single-slot box-1
+   runner ahead of CI **46151181320**, and its output was unsignable; letting it finish would
+   have bought an hour of nothing.
+2. `scripts/dispatch-release.sh b108c27b60c7…` (the 7 s → 20 s test-ceiling fix) ⇒ tag
+   `build/b108c27b60c7` pushed, three dispatches: linux **46152348795** (`queued` 13:59:45Z),
+   unix **46152350761** (`completed / skipped`, third lane still inert), windows **46152352411**
+   (`queued` 13:59:48Z). CI **46151181320** for the same sha was already queued at 13:45Z.
+3. Handles written into the §5/§7 boxes and the run ended. No polling.
+
+**Boxes ticked: none** (one un-ticked). **Blockers: none.** Next run: CI 46151181320's
+conclusion first — if green, ask once for 46152348795 / 46152352411 and work §7's cut box;
+if red, that failing line is the box.
+
 ## 05:5x PT — A0: fixed the flaky media-deadline test (row 307); windows release still queued behind CI
 
 **A0.** `origin/main` HEAD `cf04c04c` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected).
