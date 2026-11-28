@@ -1,3 +1,44 @@
+## 09:5x PT 0.3.85 §3b box 294 — the Windows half landed and was MEASURED on box 1 (wrapper, real pause, packaged)
+
+**A0 — conclusion `none`.** `origin/main` HEAD `f6eb3865` is docs-only ⇒ 0 runs (full 40-char sha).
+No action, per `paths-ignore`.
+
+**§3b row 294 box ticked as `blocked for this release`** — and the blocker was not an owner decision,
+it was code this run could write. The box named three Windows gaps:
+`secondary::suspend`/`resume` were empty under `cfg(not(unix))` (a card the dashboard called "paused"
+kept hashing); `default_miner()` returned a bare `second-miner-lolminer.sh` that no Windows release
+ships — and a bare name is never on `PATH` on an unzipped release; `release-windows.yml` packaged no
+wrapper at all, so criterion 1's startup line could never print.
+
+Landed in `780d487e`:
+- `scripts/second-miner-lolminer.ps1` — same argv contract as the `.sh`; intensity as a **measured**
+  duty cycle via `NtSuspendProcess`; cooperative pause through `<status-file>.pause` (the supervisor
+  cannot SIGSTOP a grandchild on Windows, and suspending the wrapper would leave `lolMiner.exe`
+  hashing); `--selftest` and `--selftest-pause`.
+- `secondary::resolve_miner` — wrapper found beside the binary (`<exe>/scripts/…`, `<exe>/…`, then
+  `PATH`); `interpreter_prefix` — a `.ps1` runs through `powershell.exe -File`; pause marker
+  path/set/clear; `taskkill /T` for stop (a bare `kill()` left the miner running).
+- `release-windows.yml` + `package-linux-bundle.sh` package their wrapper and **fail the build** if it
+  is missing.
+
+Evidence, real Windows (box 1, Windows PowerShell 5.1, the repo's exact bytes — sha256 `c1383224…`
+verified on the box before running):
+- `--selftest` ⇒ `window 2000ms intensity 30% on=600ms off=1400ms wall=6043ms`
+- `--selftest-pause` ⇒ **`paused cpu=0ms over 1000ms suspended, resumed cpu=671ms over 2000ms at 30%`**, rc 0
+- Linux: `.sh --selftest-pause` ⇒ `paused cpu=0ms resumed cpu=1500ms`; `cargo test --lib secondary`
+  **29 passed** (6 new), full lib **867 passed**, CI's clippy flag set clean, `cargo fmt --all --check`
+  clean, portability / workflow-ascii / spec / lockstep guards all OK.
+- Two defects were found by running it rather than by reading it: `$IsWindows` does not exist in PS
+  5.1 (the first box-1 run printed "plan-only (not Windows)" on Windows), and the first pause test
+  sampled CPU *outside* the duty loop and called 188 ms of warm-up a failure.
+
+**Not done, and why:** criteria 1-4 (enable → survives restart → startup log line → pause on a real AI
+job) need a supervisor built from `780d487e` on box 1's RTX 5070 Ti; 0.3.85 on that box predates this
+code. lolMiner 1.98a is already staged there. Row 294 stays IN-PROGRESS.
+
+**Next run:** CI `46172571548` (pending at 17:5xZ) is the run for `780d487e` — ask once for its
+conclusion, then §10 row-readback / §10b timing, or the next cut.
+
 ## 09:25 PT 0.3.85 §10 opened — row 297's fix observed on box 1 from the shipped installer (real machine, timestamped)
 
 **A0 — conclusion `none`.** `origin/main` HEAD `00e98065` is docs-only ⇒ 0 runs (queried the full
