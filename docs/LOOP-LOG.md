@@ -1,3 +1,38 @@
+## 02:4x PT — staking create+delegate now lands (3 real bugs fixed); 0.3.85 builds re-dispatched on the new sha
+
+**A0.** HEAD `3f211481` docs-only ⇒ `?head_sha=`(full) `total_count: 0`, expected. Box 1 runner `busy: true`
+with CI `46129874307` (`cee90652`), so windows release `46132451860` was still `queued` at 10:27Z — noted,
+not waited on.
+
+**Box worked: §3b 295 (Solana staking), and it turned into a code fix.** The status poll was the only untested
+part, so the CLI was run against a real validator: a local Agave 4.4.2 `solana-test-validator` (devnet faucet is
+GitHub-auth-only, so no free devnet wallet exists on this machine). Three failures in a row, each hiding the next:
+
+1. `InstructionError [1, InvalidInstructionData]` — stake `Initialize` was tag + 64 B of `Authorized`; the
+   program reads bincode `Initialize(Authorized, Lockup)` = 116 B. The 48-byte Lockup is now written.
+2. `StakeError 12` (`InsufficientDelegation`) — the account was created with rent only, and a stake account's
+   own lamports ARE the stake. Create now funds amount + rent; `gpn_stake` reads `getStakeMinimumDelegation`
+   (1 SOL here) and refuses before signing instead of letting the chain refuse.
+3. `InstructionError [2, MissingRequiredSignature]` — `DelegateStake` needs the staker in its own account metas.
+
+Plus: `getStakeActivation` is gone from the cluster RPC (Agave 4.4 → `-32601 Method not found`), so status now
+reads `getAccountInfo` and decodes `StakeStateV2` (tag + 120 B Meta + 72 B Stake + 1 B flags).
+
+**Evidence.** `gpn_stake execute --amount 2` → `SENT: 2stsjckX…` → `on-chain: Active (activation epoch Some(0),
+deactivation None)`; `solana stake-account` on that account → `Delegated Stake: 1.5 SOL`, `Stake Authority:
+GfG95s61…` (the operator's key). `dry-run --amount 0.5` refused naming the cluster's 1 SOL minimum.
+`cargo test --lib solana_stake` 20 passed · `--lib` 861 passed · CI's exact clippy set clean · fmt clean.
+Commit `59c7bcc4`.
+
+**§5 — one box UN-ticked, two handles replaced.** The linux build `46132450105` was a genuine success, but its
+artifact was built from `16e85ec8` and no longer describes `main` once `59c7bcc4` landed. Cancelled the queued
+windows run `46132451860` (nothing published from it) and re-dispatched both on tag `build/59c7bcc4d6d6`:
+linux **46136075480** (`in_progress`), windows **46136073814** (`queued`), CI **46136066659**. Handles recorded,
+run ended — no polling.
+
+**Still open on 295:** no stake on devnet/mainnet — needs a funded wallet; the faucet refuses without GitHub auth.
+That is the owner question already filed as `ROW-295-mainnet` in `docs/NEEDS-TRIAGE.md`. No new decision needed.
+
 ## 02:1x PT — linux release build for 0.3.85 landed (success, cosign gate before publish); windows still queued
 
 **A0.** origin/main HEAD `54561372` is docs-only ⇒ `?head_sha=`(full) `total_count: 0`, expected. Code sha
