@@ -1,3 +1,29 @@
+## 10:1x PT 0.3.85 §3b box 295 — the supervisor now REPORTS the stake from the chain (slice 3)
+
+**A0 — conclusion `none`.** `origin/main` HEAD `15373f1b` is docs-only ⇒ 0 runs (full 40-char sha).
+
+**Worked the one open functional box, §3b 295 (Solana staking), slice 3.** The panel could save a
+choice but nothing ever read the chain, so it said "waiting for the supervisor's first reading"
+forever. Added the reporting half: `build_status` (epoch/phase/commission/uptime/rewards from live
+RPC; an unreadable field stays 0 and is named in `note`), `refresh_status` (one poll, writes
+`staking-status.json` only when staking is on and an account is delegated), a 120 s poller in
+`gpn_node` logging phase transitions only, `StakeConfig.stake_account` written back by
+`gpn_stake execute` and preserved by the dashboard's POST, and `gpn_stake refresh`. A loopback RPC
+is now labelled "local", not "devnet".
+
+Evidence: `cargo test --lib` ⇒ 871 passed / 0 failed (solana_stake 24, gui 21); fmt clean. Live on a
+real Agave 4.4.2 validator: airdrop 10 SOL, `execute --amount 2` ⇒ `SENT: W6UKYcaA…43yu8`,
+`on-chain: Active (activation epoch Some(0))`; `refresh` wrote
+`{"network":"local","commission_pct":0.0,"phase":"active"}`. Commit `009a92fd`.
+
+Box NOT ticked: 295's done-when needs devnet+mainnet, and that needs a funded wallet — the standing
+[TRIAGE] item `ROW-295-mainnet` (0.3.85's Solana staking: mainnet delegation, or is devnet e2e
+enough? Recommendation stands: A, devnet-only proof + mainnet as its own row gated on his wallet).
+No new decision this run.
+
+Remaining in 0.3.85: §0e stranger lifecycle (no clean Windows guest), §7b capability-discovery box,
+§10 row-marking, §0b filing, §10b timing.
+
 ## 09:5x PT 0.3.85 §3b box 294 — the Windows half landed and was MEASURED on box 1 (wrapper, real pause, packaged)
 
 **A0 — conclusion `none`.** `origin/main` HEAD `f6eb3865` is docs-only ⇒ 0 runs (full 40-char sha).
