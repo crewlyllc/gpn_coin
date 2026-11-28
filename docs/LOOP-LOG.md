@@ -1,3 +1,33 @@
+## 01:2x PT — A0 red found and fixed (dashboard test read a chunked body as if it had Content-Length); §5 builds dispatched, run ended on dispatch
+
+- **A0:** origin/main HEAD `5712769a` is docs-only ⇒ `total_count: 0` (full 40-char sha). But the last
+  **code** sha `e02e6fc8` carried run **46113366946** ⇒ **failure** on both windows and linux, in the
+  same step: `Test gpn-agent (non-GPU)` → `tests/idle_mode.rs:205` —
+  `page must render the idle panel (got 8017 bytes: "2000\r\n<!DOCTYPE html>…")`.
+- **Diagnosis (evidence, not a guess):** the `2000` is a chunk-size line (0x2000 = 8192). The 294/295
+  dashboard panels grew `gui/index.html` to **38,335 bytes**, past tiny_http's chunked threshold, so `/`
+  is now sent with `Transfer-Encoding: chunked` and **no Content-Length**. The test helper in
+  `tests/idle_mode.rs` only understood Content-Length (`want = pos + 4 + cl`, `cl` defaulting to 0), so it
+  returned the raw framed buffer — and even with a bigger buffer a literal like `Idle mode` can straddle
+  a chunk boundary. Classification: **our test** (a legal HTTP framing the client did not implement).
+- **Fix:** `http()` now reads to EOF (every reply is `Connection: close`), decodes chunked framing
+  (`dechunk()`), and falls back to Content-Length when present. Red first, locally: same assertion,
+  `got 0 bytes: ""`. After: `cargo test --test idle_mode` ⇒ **6 passed, 0 failed**; CI's exact clippy
+  flag set (`--release --all-targets` + `CLIPPY_ALLOWS` + `-D warnings`) ⇒ clean; `cargo fmt --all --
+  --check` ⇒ clean. Pushed once: **`cee90652`**.
+- **Stray file parked:** `gpn-agent/src/bin/gpn_stake.rs` was **untracked** and did not compile
+  (21 errors, `die(1, "…")` against `fn die(u8, String)`), so `cargo test`/`cargo build` in the clone
+  died on it while CI never saw it. Moved to `/home/jeremyg/wip-uncommitted/gpn_stake.rs.20261128-0116`
+  — recoverable, not deleted.
+- **§5 dispatched, run ended (per the dispatch-and-end rule):** tag `build/cee906522e98` =
+  `cee906522e98b8211caa90de6f41d867b2b394c1`; linux **46129888756**, windows **46129890683**, both
+  `queued` at 09:19Z; CI for the same sha **46129874307**. `release-unix.yml` deliberately not
+  dispatched (macOS is not in the manifest). Handles are written into the two §5 boxes.
+- **Why this matters for §3b:** 294's criteria 1–4 need a 0.3.85 agent on box 1 (RTX 5070 Ti, 16,303 MiB),
+  which only exists once this windows artifact lands — so the build is 294's unblocking step, and 295's
+  next slice (devnet create+delegate) needs no build.
+- No [TRIAGE] item this run; nothing needs Jeremy.
+
 ## 00:5x PT — A0 clean (docs-only HEAD, 0 runs); 0.3.85 box 273 ticked as time-gated, soak keeps recording
 
 - **A0 CI:** origin/main HEAD `3dfa9b7d` (full 40-char sha) ⇒ `total_count: 0`. That is the audit
