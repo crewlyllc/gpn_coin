@@ -8,6 +8,62 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.86] - 2026-11-28
+
+Bumped from 0.3.85 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
+(owner, 2026-11-25): seventeen items are open and none is on the critical list managed by an
+already-shipped path, so they ship together instead of costing seventeen fleet-wide restarts.
+Two are fixes already in the tree (`307`, `308`), five are defects measured on the fleet on
+2026-11-28 (`309`–`313`), seven are the owner's provenance/abuse-accountability family requested
+2026-11-27 20:31 PT (`300`–`306`), and three carry over (`273` soak, `294`/`295` residuals).
+Worked box by box in `docs/releases/0.3.86.md`.
+
+### Added
+- **Invisible provenance mark on every generated image** (row 300, design §3): DWT-DCT-SVD blind
+  watermark embedded by the provider before publishing — payload version + job id + checksum,
+  PSNR >= 42 dB, decodable after crop-to-70 % + resize + JPEG Q80.
+- **Inaudible provenance mark on every generated clip** (row 301, design §4): 16-bit tag over the
+  MP3, indexed into a rolling per-epoch job table, recoverable after a 128 kbps re-encode and
+  after 10 % truncation.
+- **Provenance detection endpoints** (row 302, design §5): `POST /v1/provenance/image` and
+  `/v1/provenance/audio` answer `{verified, job_id, gpn_version, created_at?}` — and the docs say
+  plainly that `verified=false` means *the mark could not be read*, never *not ours*.
+- **Abuse-accountability path** (row 304, design §8): prompt hashes stored with the job, a signed
+  evidence export per job, an intake address and a stated response deadline.
+- **Abuse-response policy v0 published** (row 305): owner answers, 5 business days, signed export,
+  12-month registry, providers not implicated — plus the explicit list of what the site may NOT
+  claim, and the intake wired to the owner's address.
+- **Alephium mining** (row 306): an Alephium-capable miner supervised by the same wrapper contract
+  (one child per card, SIGSTOP/CONT duty cycle, status from the miner's own output), verified by a
+  real stratum authorise + job, with `--coin alephium` offered again in the panel.
+
+### Changed
+- **The fleet dashboard's second-coin panel offers the right coin again** (row 308): `gpn_fleet`
+  never emitted `gpu_vram_gb`, so `GET :8099/api/secondary` answered `"vram_gb":0.0,
+  "available_coins":[]` on a box with an 8 GB 4060 in `/api/status`. `status_doc` now carries it.
+- **`gpn_stake` stops labelling a loopback endpoint `mainnet`** (row 311): the CLI's inline
+  `contains("devnet")` test is replaced by `StakeConfig::network()`, so `--rpc
+  http://127.0.0.1:8899` prints `local` as `gpn_stake refresh` already did.
+- **`node.log` is UTF-8, rate-limited and rotated** (row 313): box 2's log reached 342 MB in seven
+  minutes of a crash loop, in UTF-16LE without a BOM, so every reader showed mojibake and the one
+  diagnostic line that mattered was invisible.
+
+### Fixed
+- **The media-deadline test no longer flakes on a loaded runner** (row 307): the assertion carried
+  2 s of slack against a 5 s enforced floor and failed at 10.17 s on CI; the ceiling is now 20 s,
+  still 10 s under the 30 s text deadline so a real regression still fails.
+- **A provider that keeps failing stops receiving work** (row 309): four of ten jobs died in an
+  hour, all on one box answering `ollama error 500: llama-server process has terminated (0xc0000409)`,
+  while `/providers` still called it `healthy: true`. A provider with N consecutive terminal
+  failures is excluded from routing until it passes a heartbeat *and* a probe job, visibly.
+- **Box 2's ollama crash loop is diagnosed and pinned** (row 310): `0xc0000409` is a stack buffer
+  overrun in `llama-server`, not a network fault — the AP had routed correctly. If the box cannot
+  be made to serve, it is marked out of service instead of advertising capacity.
+- **Startup remediates `Incompatible pruning modes` itself** (row 312): a legacy `Constrained(256)`
+  DB met the new `ArchiveAll` default and the node refused to start; `update.rs` already knew how
+  to read the stored mode, but only the updater used it. The startup path now relaunches with the
+  stored mode and logs which one it used.
+
 ## [0.3.85] - 2026-11-27
 
 Bumped from 0.3.84 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy

@@ -22,14 +22,31 @@ OUTDIR = os.path.join(REPO, "docs", "releases")
 # silently dropped from the release checklist -- the item then never appeared as
 # a box and could not be worked (row 237, 2026-11-22). Split on the first two
 # pipes only and keep the rest of the row as the description.
-ROW_RE = re.compile(r"^\|\s*(\d+)\s*\|\s*([A-Z-]+)\s*\|\s*(.*?)\s*\|\s*$")
+#
+# The status cell is read as its LEADING TOKEN, so an annotated status such as
+# `IN-PROGRESS (0.3.86 batch)` still counts as IN-PROGRESS. The previous exact
+# `[A-Z-]+` match silently dropped rows 307 and 308 from the 0.3.86 checklist
+# while they were bundled -- the same failure mode as row 237, one layer up.
+ROW_RE = re.compile(r"^\|\s*(\d+)\s*\|\s*([A-Za-z][A-Za-z-]*)\b[^|]*\|\s*(.*?)\s*\|\s*$")
+
+KNOWN = {"COMPLETE", "NEW", "IN-PROGRESS", "BLOCKED", "AWAITING-OWNER", "TODO"}
+
+
+def _all_statuses():
+    """Every distinct status token in the list, so an unrecognised one is visible."""
+    seen = []
+    for line in open(LIST):
+        m = ROW_RE.match(line.rstrip("\n"))
+        if m and m.group(2).upper() not in seen:
+            seen.append(m.group(2).upper())
+    return seen
 
 
 def _rows(status):
     out = []
     for line in open(LIST):
         m = ROW_RE.match(line.rstrip("\n"))
-        if not m or m.group(2) != status:
+        if not m or m.group(2).upper() != status:
             continue
         text = m.group(3).replace("`|`", "|")
         out.append((m.group(1), text, ""))
@@ -123,6 +140,9 @@ def main():
 
     open(out_path, "w").write(new)
     print(f"wrote {out_path}  ({len(items())} in-progress, {len(blocked())} blocked)")
+    unknown = [s for s in _all_statuses() if s not in KNOWN]
+    if unknown:
+        print(f"WARNING: unrecognised status tokens (not bundled, not blocked): {unknown}")
     return 0
 
 

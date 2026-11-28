@@ -1,3 +1,27 @@
+## 12:2x PT 0.3.86 batch OPENED — 17 items bundled, checklist generated (14 rows moved NEW→IN-PROGRESS)
+
+**A0.** `origin/main` HEAD `a737e47a` (12:06 PT audit commit) — `GET /actions/runs?head_sha=a737e47a77229f04fb1327302105dbf26c2f4667` ⇒ `total_count: 0`. Docs-only SHA, expected
+(`paths-ignore`), nothing waited on.
+
+**Found this run: the 0.3.86 batch was opened in intent, never in fact.** Rows 307/308 were already labelled
+`IN-PROGRESS (0.3.86 batch)`, but `gpn-agent/Cargo.toml` still read `0.3.85`, no `docs/releases/0.3.86.md`
+existed, and `make-release-checklist.py` **could not have bundled them anyway**: `ROW_RE` required the status
+cell to match `[A-Z-]+` exactly, so `IN-PROGRESS (0.3.86 batch)` fell through the regex and both rows would
+have been dropped from the release silently — the row-237 failure mode one layer up. Told the parser to read
+the status cell's leading token and to print a `WARNING` naming any unrecognised status token; measured
+before ⇒ `in-progress ids: ['273','294','295']`, after ⇒ `['273','294','295','307','308']`.
+
+**Batch opened (rule C, batch policy 2026-11-25 — 17 items, no single-fix release):**
+- `scripts/bump-version.py patch` ⇒ `0.3.85 -> 0.3.86`, 15 manifests + `network.json` + 14 lockfile entries;
+  `--check` ⇒ `lockstep: 15 manifest(s) and 14 lockfile entr(ies) agree`.
+- 12 `NEW` rows (300–306 provenance/abuse family, 309–313 fleet defects) and 307/308 marked `IN-PROGRESS`
+  with a bundle note; `GPN-LIST.md` now 17 IN-PROGRESS / 5 BLOCKED / 200 COMPLETE.
+- `CHANGELOG.md` §0.3.86 written (Added/Changed/Fixed, every row summarised — no `_TODO_`).
+- `scripts/make-release-checklist.py 0.3.86` ⇒ `docs/releases/0.3.86.md`, `17 in-progress, 5 blocked`,
+  17 item boxes at §3b verified by `grep -c '^- \[ \] \*\*'`.
+
+Next run: rule A, box 1 of `docs/releases/0.3.86.md` (row 273, soak day 5/7). No blockers, no [TRIAGE].
+
 ## 12:06 PT AUDIT — fixed 2 (disk 72→98 G free), everything else healthy
 
 **Disk first (owner cadence).** `df -h /` before ⇒ `439G 345G 72G 83%` (**16.4 % free**, under the 25 % line).

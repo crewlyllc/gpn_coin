@@ -1,6 +1,6 @@
 [package]
 name = "pallet-gpu-attestation"
-version = "0.3.85"
+version = "0.3.86"
 license.workspace = true
 edition = "2021"
 
