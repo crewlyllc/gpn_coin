@@ -601,6 +601,10 @@ pub fn handle(
                 None => 0,
                 _ => return Reply::error(400, "\"amount_sol\" must be a string like \"0.01\""),
             };
+            // The dashboard replaces the operator's CHOICE; it must not erase
+            // what only the chain and the CLI know — the stake account the
+            // delegation created (that would blind the supervisor's poller).
+            let saved = ss::read_config_at(&cfg_path).unwrap_or_default();
             let cfg = ss::StakeConfig {
                 enabled,
                 amount_lamports,
@@ -619,6 +623,7 @@ pub fn handle(
                     .get("keypair_path")
                     .and_then(Value::as_str)
                     .map(str::to_string),
+                stake_account: saved.stake_account,
             };
             if let Err(e) = cfg.validate() {
                 return Reply::json(400, json!({"ok": false, "error": e}));
@@ -1211,6 +1216,32 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The chain as the poller sees it, without a network (row 295 write→read seam).
+    struct FakeStakeRpc;
+
+    impl crate::solana_stake::SolanaRpc for FakeStakeRpc {
+        fn vote_accounts(&self) -> Result<Vec<crate::solana_stake::Validator>, String> {
+            Ok(vec![crate::solana_stake::Validator {
+                vote_account: "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin".into(),
+                name: "ACME".into(),
+                commission_pct: 4.0,
+                uptime_pct: 99.0,
+            }])
+        }
+        fn epoch_info(&self) -> Result<u64, String> {
+            Ok(100)
+        }
+        fn balance(&self, _pubkey: &str) -> Result<u64, String> {
+            Ok(60_000_000)
+        }
+        fn stake_activation(
+            &self,
+            _stake_account: &str,
+        ) -> Result<(crate::solana_stake::Phase, Option<u64>, Option<u64>), String> {
+            Ok((crate::solana_stake::Phase::Active, Some(90), None))
+        }
+    }
+
     #[test]
     fn staking_is_off_by_default_and_refuses_what_it_cannot_sign() {
         let dir = std::env::temp_dir().join(format!("gpn-gui-stake-{}", std::process::id()));
@@ -1248,6 +1279,23 @@ mod tests {
 
         // A valid choice is saved, and the dashboard reports the balance needed
         // (delegation + stake-account rent).
+        //
+        // The config on disk first carries what only the CLI/chain knows — the
+        // stake account `gpn_stake execute` created. A dashboard save must
+        // replace the CHOICE and leave that field alone, or the supervisor's
+        // poller (row 295) goes blind on the next save.
+        let cfg_path = dir.join("staking.json");
+        crate::solana_stake::write_config_at(
+            &cfg_path,
+            &crate::solana_stake::StakeConfig {
+                enabled: true,
+                amount_lamports: 2_000_000_000,
+                validator: "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin".into(),
+                stake_account: Some("StakeAcct1111111111111111111111111111111".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
         let good = json!({"enabled": true, "amount_sol": "0.05",
             "validator": "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin"})
         .to_string();
@@ -1256,10 +1304,15 @@ mod tests {
         let body: Value = serde_json::from_str(&r.body).unwrap();
         assert_eq!(body["staking"]["enabled"], true);
         assert_eq!(body["staking"]["balance_needed_sol"], "0.05228288");
-        let saved = std::fs::read_to_string(dir.join("staking.json")).unwrap();
+        let saved = std::fs::read_to_string(&cfg_path).unwrap();
         assert!(
             saved.contains("9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin"),
             "{saved}"
+        );
+        let after: Value = serde_json::from_str(&saved).unwrap();
+        assert_eq!(
+            after["stake_account"], "StakeAcct1111111111111111111111111111111",
+            "a dashboard save wiped the delegated stake account"
         );
 
         // The Other earnings panel appears only while staking / second coin is
@@ -1273,6 +1326,26 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("never part of GPN earnings"));
+
+        // The supervisor's poll (row 295) writes the status file; the dashboard
+        // must serve that observation verbatim — this is the write→read seam.
+        let cfg_now = crate::solana_stake::read_config_at(&cfg_path).unwrap();
+        crate::solana_stake::refresh_status(
+            &FakeStakeRpc,
+            &cfg_now,
+            &dir.join("staking-status.json"),
+            1_700_000_000,
+        )
+        .unwrap();
+        let r = handle("GET", "/api/staking", "", &src, &o, 100);
+        let body: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(body["staking"]["status"]["phase"], "active");
+        assert_eq!(body["staking"]["status"]["commission_pct"], 4.0);
+        assert_eq!(body["staking"]["status"]["amount_sol"], "0.05");
+        assert!(body["staking"]["status"]["lock_sentence"]
+            .as_str()
+            .unwrap()
+            .contains("earning"));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

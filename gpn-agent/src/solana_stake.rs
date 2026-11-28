@@ -209,6 +209,11 @@ pub struct StakeConfig {
     /// `~/.gpn/solana-keypair.json`. Never leaves this machine.
     #[serde(default)]
     pub keypair_path: Option<String>,
+    /// The stake account `gpn_stake execute` created and delegated, so the
+    /// supervisor can poll the chain without being told again. Written by the
+    /// CLI on a successful delegation; `None` before anything is delegated.
+    #[serde(default)]
+    pub stake_account: Option<String>,
 }
 
 fn default_rpc_url() -> String {
@@ -223,6 +228,7 @@ impl Default for StakeConfig {
             validator: String::new(),
             rpc_url: default_rpc_url(),
             keypair_path: None,
+            stake_account: None,
         }
     }
 }
@@ -245,6 +251,10 @@ impl StakeConfig {
             "mainnet"
         } else if self.rpc_url.contains("testnet") {
             "testnet"
+        } else if self.rpc_url.contains("127.0.0.1") || self.rpc_url.contains("localhost") {
+            // A validator on this machine is not devnet, and saying so would be a
+            // wrong claim on the dashboard (measured 2026-11-28, row 295).
+            "local"
         } else {
             "devnet"
         }
@@ -727,6 +737,91 @@ pub fn read_status_at(path: &Path) -> Option<StakeStatus> {
 
 pub fn read_status() -> Option<StakeStatus> {
     read_status_at(&status_path())
+}
+
+/// Compose the dashboard's observation from live RPC reads (row 295).
+///
+/// Every number comes from the chain or from the operator's own config.
+/// A failed read is named in `note` and its field stays 0 — never a number
+/// that looks measured but was not.
+pub fn build_status(
+    rpc: &dyn SolanaRpc,
+    cfg: &StakeConfig,
+    stake_account: &str,
+    now: u64,
+) -> Result<StakeStatus, String> {
+    let epoch = rpc.epoch_info()?;
+    let (phase, activation_epoch, deactivation_epoch) = rpc.stake_activation(stake_account)?;
+    let mut notes: Vec<String> = Vec::new();
+    let mut commission_pct = 0.0;
+    let mut uptime_pct = 0.0;
+    match rpc.vote_accounts() {
+        Ok(list) => match list.iter().find(|v| v.vote_account == cfg.validator) {
+            Some(v) => {
+                commission_pct = v.commission_pct;
+                uptime_pct = v.uptime_pct;
+            }
+            None => notes.push(format!(
+                "validator {} is not in getVoteAccounts — wrong cluster, or it is \
+                 delinquent and earns nothing this epoch",
+                cfg.validator
+            )),
+        },
+        Err(e) => notes.push(format!("validator lookup failed: {e}")),
+    }
+    let lamports = rpc.balance(stake_account).unwrap_or_else(|e| {
+        notes.push(format!("stake account balance unreadable: {e}"));
+        0
+    });
+    // The account's own lamports are stake + rent + accrued rewards.
+    let rewards = lamports.saturating_sub(
+        cfg.amount_lamports
+            .saturating_add(STAKE_ACCOUNT_RENT_LAMPORTS),
+    );
+    let lock = LockState {
+        phase,
+        current_epoch: epoch,
+        activation_epoch,
+        deactivation_epoch,
+        // Funds unlock at the boundary AFTER the deactivation epoch completes.
+        withdrawable_epoch: deactivation_epoch.map(|d| d.saturating_add(1)),
+    };
+    Ok(StakeStatus {
+        updated: now,
+        network: cfg.network().to_string(),
+        amount_lamports: cfg.amount_lamports,
+        validator: cfg.validator.clone(),
+        commission_pct,
+        uptime_pct,
+        lock,
+        rewards_lamports: rewards,
+        note: notes.join("; "),
+    })
+}
+
+/// One poll of the supervisor's staking thread: read the chain, write
+/// `status_file`. `Ok(None)` means "nothing to observe" — staking is off, or
+/// no delegation has been made yet — and must not overwrite the last status.
+pub fn refresh_status(
+    rpc: &dyn SolanaRpc,
+    cfg: &StakeConfig,
+    status_file: &Path,
+    now: u64,
+) -> Result<Option<StakeStatus>, String> {
+    if !cfg.enabled {
+        return Ok(None);
+    }
+    let Some(account) = cfg
+        .stake_account
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    else {
+        return Ok(None);
+    };
+    let st = build_status(rpc, cfg, account, now)?;
+    write_status_at(status_file, &st)?;
+    Ok(Some(st))
 }
 
 // ── keypair (local, operator-owned) ──────────────────────────────────────────
@@ -1360,6 +1455,121 @@ mod tests {
             .unwrap()
             .saturating_sub(MIN_DELEGATION_LAMPORTS);
         assert_eq!(spendable, 50_000_000);
+    }
+
+    #[test]
+    fn the_supervisor_status_is_composed_from_chain_reads() {
+        let rpc = FakeRpc {
+            epoch: 100,
+            balance: 2_000_000_000 + STAKE_ACCOUNT_RENT_LAMPORTS + 500,
+            activation: (Phase::Active, Some(90), None),
+            validators: vec![Validator {
+                vote_account: VALIDATOR.into(),
+                name: "ACME".into(),
+                commission_pct: 7.0,
+                uptime_pct: 99.9,
+            }],
+        };
+        let cfg = StakeConfig {
+            enabled: true,
+            amount_lamports: 2_000_000_000,
+            validator: VALIDATOR.into(),
+            stake_account: Some("STAKEACCT".into()),
+            ..Default::default()
+        };
+        let st = build_status(&rpc, &cfg, "STAKEACCT", 1_700_000_000).unwrap();
+        assert_eq!(st.updated, 1_700_000_000);
+        assert_eq!(st.network, "devnet");
+        assert_eq!(st.commission_pct, 7.0);
+        assert_eq!(st.uptime_pct, 99.9);
+        assert_eq!(st.lock.phase, Phase::Active);
+        assert_eq!(st.lock.current_epoch, 100);
+        // Stake + rent + 500 lamports of rewards; only the excess is rewards.
+        assert_eq!(st.rewards_lamports, 500);
+        assert!(st.note.is_empty(), "{}", st.note);
+    }
+
+    #[test]
+    fn a_validator_on_this_machine_is_labelled_local_not_devnet() {
+        let cfg = StakeConfig {
+            rpc_url: "http://127.0.0.1:18899".into(),
+            ..Default::default()
+        };
+        assert_eq!(cfg.network(), "local");
+        let local = StakeConfig {
+            rpc_url: "http://localhost:8899".into(),
+            ..Default::default()
+        };
+        assert_eq!(local.network(), "local");
+        assert_eq!(StakeConfig::default().network(), "devnet");
+        let main = StakeConfig {
+            rpc_url: "https://api.mainnet-beta.solana.com".into(),
+            ..Default::default()
+        };
+        assert_eq!(main.network(), "mainnet");
+    }
+
+    #[test]
+    fn an_absent_validator_is_named_and_nothing_is_invented() {
+        let rpc = FakeRpc {
+            epoch: 5,
+            balance: 0,
+            activation: (Phase::Inactive, None, None),
+            validators: vec![],
+        };
+        let cfg = StakeConfig {
+            enabled: true,
+            amount_lamports: MIN_DELEGATION_LAMPORTS,
+            validator: VALIDATOR.into(),
+            ..Default::default()
+        };
+        let st = build_status(&rpc, &cfg, "acct", 1).unwrap();
+        assert_eq!(st.commission_pct, 0.0);
+        assert_eq!(st.uptime_pct, 0.0);
+        assert_eq!(st.rewards_lamports, 0);
+        assert!(st.note.contains(VALIDATOR), "{}", st.note);
+        assert_eq!(st.lock.phase, Phase::Inactive);
+        assert!(!st.lock.locked());
+    }
+
+    #[test]
+    fn refresh_writes_only_when_staking_is_on_and_delegated() {
+        let path = tmp("refresh-status");
+        let file = path.parent().unwrap().join("staking-status.json");
+        let rpc = FakeRpc {
+            epoch: 3,
+            balance: 100_000_000,
+            activation: (Phase::Activating, Some(4), None),
+            validators: vec![Validator {
+                vote_account: VALIDATOR.into(),
+                name: "ACME".into(),
+                commission_pct: 5.0,
+                uptime_pct: 100.0,
+            }],
+        };
+        // Off → nothing observed, nothing written.
+        let off = StakeConfig::default();
+        assert!(refresh_status(&rpc, &off, &file, 1).unwrap().is_none());
+        assert!(!file.exists());
+        // On but nothing delegated yet → still nothing written (no invented state).
+        let no_acct = StakeConfig {
+            enabled: true,
+            amount_lamports: MIN_DELEGATION_LAMPORTS,
+            validator: VALIDATOR.into(),
+            ..Default::default()
+        };
+        assert!(refresh_status(&rpc, &no_acct, &file, 1).unwrap().is_none());
+        assert!(!file.exists());
+        // Delegated → the file the dashboard reads appears, and round-trips.
+        let on = StakeConfig {
+            stake_account: Some("acct".into()),
+            ..no_acct
+        };
+        let st = refresh_status(&rpc, &on, &file, 42).unwrap().unwrap();
+        assert_eq!(read_status_at(&file).unwrap(), st);
+        assert_eq!(st.lock.phase, Phase::Activating);
+        assert!(st.lock.describe().contains("epoch"));
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
     // ── slice 2: the transaction the node actually signs ────────────────────

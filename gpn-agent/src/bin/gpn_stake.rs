@@ -64,7 +64,8 @@ fn main() {
              \n  keygen  [--out ~/.gpn/solana-keypair.json]\n  address [--keypair PATH]\n\
              \n  airdrop --sol N          (devnet only)\n\
              \n  dry-run --amount SOL --validator VOTE_ACCOUNT\n  execute --amount SOL --validator VOTE_ACCOUNT\n\
-             \n  status  STAKE_ACCOUNT\n"
+             \n  refresh [--status-file PATH]   what the supervisor's poller writes\n\
+             \n  status  [STAKE_ACCOUNT]\n"
         );
         return;
     }
@@ -253,6 +254,19 @@ fn main() {
             match rpc.send_transaction(&signed.transaction) {
                 Ok(sig) => {
                     println!("SENT: {sig}");
+                    // Remember the account so the supervisor's staking poller can
+                    // report it and the dashboard does not say "waiting" forever.
+                    let mut saved = cfg.clone();
+                    saved.enabled = true;
+                    saved.amount_lamports = lamports;
+                    saved.validator = validator.clone();
+                    saved.rpc_url = rpc_url.clone();
+                    saved.stake_account = Some(signed.stake_pubkey.clone());
+                    let cfg_path = ss::config_path();
+                    match ss::write_config_at(&cfg_path, &saved) {
+                        Ok(()) => println!("saved staking config: {}", cfg_path.display()),
+                        Err(e) => println!("WARNING: delegation sent but the config was not saved ({e}) — the dashboard cannot poll it"),
+                    }
                     // The chain's own view is the proof: poll until the stake
                     // account exists as a delegation.
                     for _ in 0..20 {
@@ -275,11 +289,35 @@ fn main() {
                 Err(e) => die(3, &format!("the chain rejected it: {e}")),
             }
         }
+        "refresh" => {
+            // Exactly the supervisor's poller's single poll: read the chain, write
+            // the status file the dashboard reads. Useful to force an update after
+            // a delegation instead of waiting for the next 120 s tick.
+            let cfg_now = ss::read_config().unwrap_or_else(|e| die(2, &e));
+            let status_file = arg(&args, "--status-file")
+                .map(|p| expand(&p))
+                .unwrap_or_else(ss::status_path);
+            match ss::refresh_status(&rpc, &cfg_now, &status_file, gpn_agent::update::now_unix()) {
+                Ok(Some(st)) => {
+                    println!("wrote {} — {}", status_file.display(), st.lock.describe());
+                    println!("{}", serde_json::to_string_pretty(&st).unwrap());
+                }
+                Ok(None) => die(
+                    2,
+                    "nothing to report: staking is off, or no stake account is delegated yet \
+                     (run `execute` first)",
+                ),
+                Err(e) => die(3, &e),
+            }
+        }
         "status" => {
-            let acct = args
-                .get(1)
-                .cloned()
-                .unwrap_or_else(|| die(1, "usage: gpn_stake status STAKE_ACCOUNT"));
+            let acct = args.get(1).cloned().or_else(|| cfg.stake_account.clone());
+            let Some(acct) = acct else {
+                die(
+                    1,
+                    "usage: gpn_stake status STAKE_ACCOUNT (none delegated yet on this machine)",
+                )
+            };
             match rpc.stake_activation(&acct) {
                 Ok((phase, act, deact)) => {
                     println!(

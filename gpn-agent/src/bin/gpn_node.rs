@@ -3171,6 +3171,59 @@ fn spawn_auto_updater(
     })
 }
 
+/// The Solana staking poller (row 295). Opt-in: it does nothing at all unless
+/// the operator saved an enabled config that names a delegated stake account.
+/// Each poll asks the chain and writes `~/.gpn/staking-status.json`, which is the
+/// only source the dashboard's staking panel reads — so the panel shows the
+/// chain's own numbers rather than "waiting for the first reading" forever.
+fn spawn_staking_poller(shutdown: Arc<AtomicBool>) -> std::thread::JoinHandle<()> {
+    const POLL_SECS: u64 = 120;
+    std::thread::spawn(move || {
+        let mut last_phase: Option<String> = None;
+        loop {
+            match gpn_agent::solana_stake::read_config_at(&gpn_agent::solana_stake::config_path()) {
+                Ok(cfg) if cfg.enabled => {
+                    let rpc = gpn_agent::solana_stake::HttpSolanaRpc {
+                        url: cfg.rpc_url.clone(),
+                    };
+                    let status_file = gpn_agent::solana_stake::status_path();
+                    match gpn_agent::solana_stake::refresh_status(
+                        &rpc,
+                        &cfg,
+                        &status_file,
+                        update::now_unix(),
+                    ) {
+                        Ok(Some(st)) => {
+                            // Log transitions, not every poll: a phase change is the news.
+                            let phase = st.lock.describe();
+                            if last_phase.as_deref() != Some(phase.as_str()) {
+                                log_event(
+                                    "staking",
+                                    &format!(
+                                        "{} SOL on {} ({}): {}",
+                                        gpn_agent::solana_stake::format_sol(st.amount_lamports),
+                                        st.validator,
+                                        st.network,
+                                        phase
+                                    ),
+                                );
+                                last_phase = Some(phase);
+                            }
+                        }
+                        // Enabled but nothing delegated yet: no state, no file.
+                        Ok(None) => {}
+                        Err(e) => log_event("staking", &format!("status refresh failed: {e}")),
+                    }
+                }
+                _ => last_phase = None,
+            }
+            if sleep_interruptible(Duration::from_secs(POLL_SECS), &shutdown) {
+                return;
+            }
+        }
+    })
+}
+
 /// Replace this process with the freshly staged binary.
 #[cfg(unix)]
 fn exec_self(exe: &Path) -> ! {
@@ -5497,6 +5550,10 @@ async fn main() {
         None
     };
 
+    // Solana staking poller (row 295) — self-checks the config, so it is safe to
+    // spawn unconditionally; it stays silent and idle while staking is off.
+    let staking_handle = spawn_staking_poller(shutdown.clone());
+
     // Wait for Ctrl-C / SIGTERM — or for a verified update to ask for a restart.
     let restart_wait = restart.clone();
     tokio::select! {
@@ -5529,6 +5586,7 @@ async fn main() {
     if let Some(h) = updater_handle {
         let _ = h.join();
     }
+    let _ = staking_handle.join();
 
     // If an update asked for the restart, swap the binary and re-exec. This is
     // the only place the live binary is ever replaced, and only after the
