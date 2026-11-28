@@ -1,3 +1,27 @@
+## 05:5x PT — A0: fixed the flaky media-deadline test (row 307); windows release still queued behind CI
+
+**A0.** `origin/main` HEAD `cf04c04c` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected).
+Code SHA `d339a7b4` (0.3.85's build sha), asked once:
+- CI **46145134003** `in_progress`: `fmt + clippy` success, `secret-scan` success,
+  `Build + unit tests (linux)` **failure** (flaky `image_channel` wall clock, see below),
+  `Build + unit tests (windows, self-hosted)` started 12:32Z, still running 13:38Z (~66 min).
+- linux release **46145156628** `completed / success` (ticked last run, 12:45Z).
+- windows release **46145160126** `queued` since 12:32Z — behind that windows CI job on the
+  single-slot box 1 (`busy: true`). Contention, not a fault; 66 min < the 90 min stale threshold.
+
+**Box worked: the red CI, row 307 (own test, not product code).** Failing line quoted last run:
+`the_media_deadline_still_bounds_a_render_that_never_answers ... waited 10.169145438s` against a
+7 s ceiling over a 5 s enforced bound. Ceiling raised 7 s → 20 s with a comment naming the run and
+the floor; 20 s still sits 10 s under the fixture's 30 s text deadline, so a text-deadline
+regression still fails. Evidence: `cargo test --release --test image_channel the_media_deadline_still_bounds`
+with CI's `CARGO_TARGET_DIR` ⇒ `1 passed ... 5.02s`; the built binary 20 consecutive runs ⇒
+`passed=20 failed=0`; whole file ⇒ `12 passed; 0 failed; 11.22s`. Test-only: no shipped binary
+changes, so the d339a7b4 artifacts remain the release.
+
+**Boxes ticked: none.** The windows release box keeps its dispatch handle; the next run asks once
+whether 46145160126 finished and ticks or re-dispatches. Note: the new test push starts a CI run
+that queues *behind* the already-queued release run, so it does not delay the release.
+
 ## 05:2x PT — A0: CI on `d339a7b4` RED on a FLAKY test (not our code); rerun blocked until windows CI ends
 
 **A0.** `origin/main` HEAD `1164d830` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected under

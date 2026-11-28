@@ -599,8 +599,14 @@ fn the_media_deadline_still_bounds_a_render_that_never_answers() {
         Ok(_) => panic!("a render past its media deadline must not report success"),
     }
     let waited = started.elapsed();
+    // Row 307: this used to be a 7 s ceiling over a 5 s enforced bound — only 2 s
+    // of slack, so a loaded CI runner failed it at 10.17 s while the code was
+    // correct (run 46145134003; the same binary passed at 5.02 s locally and on
+    // 59c7bcc4). The substance is "the media deadline, not the 30 s text
+    // deadline, bounded this", so the ceiling is 20 s: still 10 s under the text
+    // budget, which keeps a text-deadline regression failing.
     assert!(
-        waited < Duration::from_millis(7_000),
+        waited < Duration::from_millis(20_000),
         "the media deadline, not the 30 s text deadline, must bound this render (waited {waited:?})"
     );
     let _ = std::fs::remove_dir_all(f.state_path.parent().unwrap());
