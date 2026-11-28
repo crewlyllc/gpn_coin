@@ -1,3 +1,80 @@
+## 06:10 PT AUDIT — fixed 1 (disk), everything else clean
+
+**Disk measured first (per the 6-hourly rule): `/` 97 G free of 439 G = 22 %.** Below the 25 %
+trigger ⇒ cleaned immediately, before anything else.
+
+Deleted (each `lsof +D`-checked empty first, none part of the in-flight release):
+
+| path | size | age |
+|---|---|---|
+| `/tmp/art084c2` (0.3.84 artifact verification, duplicate, re-downloadable) | 1.3 G | 17 h |
+| `/tmp/att84` (0.3.84 windows verify duplicate) | 766 M | 16 h |
+| `/tmp/gpn-linux-0.3.84.tar.gz` (dup of published asset) | 333 M | 19 h |
+| `/tmp/r84` (0.3.84 windows verify duplicate) | 242 M | 15 h |
+| `/tmp/p8c2685`–`/tmp/p8c2687` (probe scratch) | 363 M | 12–24 h |
+| `/tmp/c2675` (ad-hoc scrape scripts) | 22 M | 3 d |
+| `/tmp/rel67-win_node.exe` | 14 M | 6 d |
+
+**After: 100 G free (22.8 %).** Left on purpose: `/tmp/soltest` 6.1 G (61 open fds — in use),
+`/tmp/solana-release` 252 M (2 open fds), `/tmp/r085` 2.1 G (the *current* 0.3.85 linux+windows
+verification bundles — a release is in flight), `/tmp/p8c2688` 76 M (<12 h),
+`~/.ci-cache` 75 G and `*/target` (cargo/rustc running, see below), HF models 53 G, ollama 8.1 G.
+
+**Units (asked, not assumed):** `systemctl --user list-units 'gpn*' --all` ⇒ 29 units; every
+enabled service is `active/running` — accesspoint, diffusion, explorer, faucet, finetune,
+fleet-directive, fleet, oracle, provider-heartbeat, provider. `NRestarts=0` on fleet/provider/
+provider-heartbeat/accesspoint, all `ActiveEnterTimestamp=Fri 2026-11-27 15:49:11 PST`. No
+enabled-but-dead unit.
+
+**Ports:** 9944, 8092, 8093, 8099, 11434 all LISTEN.
+
+**Chain:** `system_version` = **0.3.84**, `system_health` peers **3**, isSyncing false; blocks
+advancing #378993 → #379006 during the audit (GPU sealing confirmed:
+`⛏ GPU sealed block: nonce=78781493`), self-heal divergence verdict **match** at #378679.
+
+**AP:** `POST :8092/v1/chat/completions` (qwen2.5:0.5b) = 200 in **2.74 s** cold, **0.04 s** warm.
+The first probe (20 s timeout, `000`) was a channel-*open* on a GPU at 100 % util (mining + CI
+compile) — the journal shows `[hub] channel 10 ready … (deposit 50000000000000)` and
+`handing job to 5Fh75o8N…` immediately after; not a fault once retried. 15 in-flight
+`/assignments` long-polls at any moment, `stuck=0`.
+
+**Logs read:** 13,673 `gpn-fleet` lines in 6 h; grepped all 8 gpn units for
+`panic|Reason:|banned|Incompatible pruning|taskkill|ERROR|failed to|Traceback` ⇒ **0 matches**
+(`grep -c` = 0). `~/.gpn/update/update-attempts.json` last entry: version 0.3.84,
+`outcome: confirmed`, `attempts: 1`, empty reason.
+
+**Timers:** incident-alarm `success` 06:05 (its own line: `peers=3 height=379006 jobs_seen=256`,
+`ok: no incident conditions`); canary-auto 05:57 `already bridged: … serves 0.3.84`;
+deploy-drift and cadence-gate `success` at 06:01 / 06:00.
+
+**Release loop:** `openclaw cron runs --id feff1358-…` last entry `status: ok`. The DeepSeek
+billing fault of AUDIT-2026-11-28a is resolved (runs succeed). A 0.3.85 release **is in flight**:
+CI 46151181320, linux lane 46152348795, windows 46152352411 (queued), unix 46152350761 skipped;
+both runners report `busy: true` and the local `cargo test --release -- --test-threads=1`
+(pid 2173519) is the linux lane. **Therefore: no service restarts, no `~/.ci-cache` or `*/target`
+pruning this run.**
+
+**Box 1 over SSH:** `(Get-Process gpn-node).Path` = `C:\gpn\data\update\current\gpn-node.exe`,
+`system_version` = **0.3.84**.
+
+**Release-record consistency (one machine cross-checked):** site `releases.json` **0.3.84** ==
+`docs/releases/INDEX.md` row 0.3.84 + `archive/0.3.84.md` == local node 0.3.84 == box-1 node
+0.3.84 == `canary.json` (`{"version":"0.3.84","ok":true,"job_served":true,"job_id":6604}`).
+No mismatch. `docs/releases/0.3.85.md` exists as the open bundle — expected, not a record gap.
+
+**Hidden space, top five (measured every run):** `~/.ci-cache` 75 G · `~/.cache` 54 G
+(HF hub 53 G — XTTS/sd/sdxl/ltx models) · `~/.openclaw` 17 G (workspace/shared 15 G) ·
+`/tmp` 9.0 G · `~/ollama` 8.1 G. Also: `~/gpn-loop/gpn-agent/target/debug` **24 G** (deletable,
+but cargo is running — left), `agents/main/sessions` 407 M, `cron/runs` 34 M,
+`state/bin-snapshots` no longer present.
+
+**Resources:** `free -h` available **25 Gi** (fault threshold 4 Gi); load 5.7 (CI compile + mining);
+GPU RTX 4060 1472/8188 MiB at 100 % util (mining), healthy.
+
+**Remains / not mine:** AUDIT-2026-11-26a (`.ci-cache` structural growth — 75 G today vs 119 G
+at peak; still needs the size cap) unchanged. No new decisions needed. Nothing restarted, nothing
+published, no chain data touched.
+
 ## 13:5x PT — A0: `d339a7b4` artifacts are un-signable (CI `failure`); builds re-dispatched on the test fix `b108c27b`
 
 **A0.** Nothing to act on at HEAD: `origin/main` `b4367bb0` is docs-only ⇒ `total_count: 0`
