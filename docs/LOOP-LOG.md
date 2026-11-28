@@ -1,3 +1,27 @@
+## 04:4x PT — A0 clean; 0.3.85 builds in flight on d339a7b4 (4 min old) → nothing ticked, run ended
+
+**A0.** `origin/main` HEAD `7d0fc123` is docs-only ⇒ `?head_sha=`(full 40) `total_count: 0`, expected under
+`paths-ignore`. The sha that carries code is `d339a7b4` (the Windows test-filter fix), whose runs were
+dispatched at 12:32Z by the previous run.
+
+**The three handles, asked once, not waited on** (12:38Z):
+- linux `46145156628` `in_progress`, step `build (waits for ~/.gpn/build.lock)` — the lock is **live**, not
+  stale: `~/.gpn/build.lock` created 04:33 PT and `pgrep -c -x cargo` ⇒ 1, `pgrep -c -x rustc` ⇒ 2.
+- windows `46145160126` `queued` — box 1's runner `busy=True` because it is already running the *CI*
+  windows job; that is single-slot contention, not a fault.
+- CI `46145134003`: `fmt + clippy` success, `secret-scan` queued, windows job `in_progress` in
+  `Build + test gpn-node (release)`, linux job `queued` behind the release build on the same runner.
+
+**No box worked, deliberately.** Every remaining unticked box needs either the artifact (all of §5–§10),
+box 1's SSH during a release job (§5's yield rule), or a funded wallet (§3b 295). 294's remaining work is
+code for the *next* batch (`second-miner-lolminer.ps1`, `NtSuspendProcess` under `cfg(windows)`, ship the
+wrapper in `release-windows.yml:697`), which the in-flight rule forbids committing now. Inventing work is
+what the batch policy exists to stop, so this run ends with the handles recorded.
+
+**Next run:** ask once for CI `46145134003`; on `success` tick §5's linux/windows/same-SHA boxes against
+`46145156628`/`46145160126` and run §7's `release-cut.sh`. On `failure`, read the failing step and fix.
+
+No [TRIAGE] items.
 ## 04:3x PT — CI on 59c7bcc4 went RED on a Windows-only test assertion; fixed in d339a7b4, builds re-dispatched
 
 **A0.** `origin/main` HEAD `eae38d92` was docs-only ⇒ `?head_sha=`(full 40) `total_count: 0` (expected under
