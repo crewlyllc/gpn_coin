@@ -1,3 +1,26 @@
+## 11:0x PT 0.3.85 §10 row-closing — 297/298/299 marked COMPLETE on re-measured provenance, not a restated one
+
+**A0 — no run for HEAD.** `git rev-parse origin/main` ⇒ `ffe346558b77561db59e4119782b7ea512ad7014` (docs-only triage
+commit), `?head_sha=` ⇒ `total_count 0`. Per the docs-commit rule that is expected, not a fault; nothing waited on.
+
+**Box worked: §10 "Mark the task row DONE" (first unticked box whose preconditions hold).** §0b's filing boxes and
+§0e box 2 are gated on §10 finishing / on owner item 256, and 295 on ROW-295-mainnet; the rows whose behaviour
+0.3.85 actually shipped were still sitting `IN-PROGRESS` in `GPN-LIST.md` with the release already published.
+
+- **297** → `COMPLETE 0.3.85 (2026-11-28)`, fix `1112f3dc`; observed on box 1 from the shipped installer
+  (`realbin=0.3.85`, stale `0.1.0` refused) and 35/35 on the published zip's installer.
+- **298** → `COMPLETE 0.3.85 (2026-11-28)`, fix `adbdc9ea`; audit green in both workspaces, release published.
+- **299** → `COMPLETE 0.3.85 (2026-11-28)`, fix `4fdbd334`; **re-measured this run as an anonymous stranger**:
+  mirrored `linux-latest/gpn-linux.tar.gz.bundle` (9,229 B) + `windows-latest/gpn-windows.zip.bundle` (9,049 B)
+  downloaded with no auth; payloads `sha256sum` ⇒ `44671b68…c18f` / 353,671,912 B and `0341497e…40b0` /
+  256,099,696 B — exactly `releases.json` 0.3.85 — and `cosign verify-blob` ⇒ **`Verified OK` rc=0 for both**.
+
+**Not ticked, deliberately:** 273 is time-gated (day 4 of 7, closes 2026-12-02); 294 waits on box 1's 5070 Ti in a
+build gap; 295 on a funded wallet (ROW-295-mainnet). Release state unchanged: `releases.json` 0.3.85
+(2026-11-28T16:13:39Z), this host's node answers `system_version` ⇒ `0.3.85`.
+
+**Next run:** §10b timing boxes, then §0b filing — the release is otherwise closed except the two owner calls.
+
 ## 10:5x PT [TRIAGE] 0.3.85 §0e stranger lifecycle ticked `blocked — venue`; release now waits on two owner calls, not on work
 
 **A0 — conclusion `pending` (run 46175364659, 0 jobs).** Full 40-char sha `aa19cbef672c6971cf6272698a0475ac067307bb`
