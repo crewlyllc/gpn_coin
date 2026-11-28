@@ -77,13 +77,15 @@ fn http(addr: SocketAddr, method: &str, path: &str, body: &str) -> (u16, String)
     );
     s.write_all(req.as_bytes()).unwrap();
 
+    // Every reply here is `Connection: close`, so read to EOF. The dashboard's
+    // `/` page crossed tiny_http's chunked threshold when the second-coin and
+    // staking panels were added (38 KB > threshold), so the body now arrives as
+    // HTTP/1.1 chunks: the framing must be decoded, or a literal such as
+    // "Idle mode" can be split across a chunk boundary and the assertion fails
+    // on a page that is perfectly fine (CI red on e02e6fc8, rows 294/295).
     let mut raw: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 8 * 1024];
-    let mut want: Option<usize> = None; // headers + Content-Length
     loop {
-        if matches!(want, Some(n) if raw.len() >= n) {
-            break;
-        }
         match s.read(&mut chunk) {
             Ok(0) => break,
             Ok(n) => raw.extend_from_slice(&chunk[..n]),
@@ -91,31 +93,64 @@ fn http(addr: SocketAddr, method: &str, path: &str, body: &str) -> (u16, String)
             // Payload already in hand, or the peer reset after writing it.
             Err(_) => break,
         }
-        if want.is_none() {
-            if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
-                let head = String::from_utf8_lossy(&raw[..pos]).to_ascii_lowercase();
-                let cl = head
-                    .lines()
-                    .find_map(|l| l.trim().strip_prefix("content-length:"))
-                    .and_then(|v| v.trim().parse::<usize>().ok())
-                    .unwrap_or(0);
-                want = Some(pos + 4 + cl);
-            }
-        }
     }
 
-    let text = String::from_utf8_lossy(&raw).to_string();
-    let code = text
+    let head_end = raw
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .map(|p| p + 4)
+        .unwrap_or(0);
+    let head = String::from_utf8_lossy(&raw[..head_end]).to_ascii_lowercase();
+    let code = head
         .lines()
         .next()
         .and_then(|l| l.split_whitespace().nth(1))
         .and_then(|c| c.parse().ok())
         .unwrap_or(0);
-    let body = match text.find("\r\n\r\n") {
-        Some(pos) => text[pos + 4..].to_string(),
-        None => String::new(),
+    let payload = &raw[head_end..];
+    let chunked = head
+        .lines()
+        .any(|l| l.trim_start().starts_with("transfer-encoding:") && l.contains("chunked"));
+    let bytes = if chunked {
+        dechunk(payload)
+    } else {
+        let cl = head
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("content-length:"))
+            .and_then(|v| v.trim().parse::<usize>().ok());
+        match cl {
+            Some(n) if n <= payload.len() => payload[..n].to_vec(),
+            _ => payload.to_vec(),
+        }
     };
-    (code, body)
+    (code, String::from_utf8_lossy(&bytes).to_string())
+}
+
+/// Decode an HTTP/1.1 chunked body (`<hex size>[;ext]\r\n<data>\r\n` … `0\r\n\r\n`).
+/// A malformed tail yields the bytes decoded so far rather than nothing.
+fn dechunk(b: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        let line_end = match b[i..].windows(2).position(|w| w == b"\r\n") {
+            Some(p) => i + p,
+            None => break,
+        };
+        let s = String::from_utf8_lossy(&b[i..line_end]);
+        let size_str = s.split(';').next().unwrap_or("").trim();
+        let size = match usize::from_str_radix(size_str, 16) {
+            Ok(v) => v,
+            Err(_) => break,
+        };
+        if size == 0 {
+            break;
+        }
+        let start = line_end + 2;
+        let end = (start + size).min(b.len());
+        out.extend_from_slice(&b[start..end]);
+        i = end + 2; // skip the CRLF that terminates the chunk data
+    }
+    out
 }
 
 /// The claim gate the providers use, end to end through the env override:
