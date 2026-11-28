@@ -164,6 +164,23 @@ fn main() {
             if let Err(e) = cfg_check.validate() {
                 die(2, &e);
             }
+            // The chain decides what is delegatable; a local constant cannot know.
+            match rpc.min_delegation() {
+                Ok(min) if lamports < min => die(
+                    2,
+                    &format!(
+                        "this cluster's minimum delegation is {} SOL (getStakeMinimumDelegation); \
+                         {} SOL would be refused with StakeError 12 (InsufficientDelegation)",
+                        ss::format_sol(min),
+                        ss::format_sol(lamports)
+                    ),
+                ),
+                Ok(_) => {}
+                Err(e) => die(
+                    3,
+                    &format!("cannot read the cluster's minimum delegation: {e}"),
+                ),
+            }
             let kp_text = std::fs::read_to_string(&keypair_path).unwrap_or_else(|e| {
                 die(
                     2,

@@ -34,6 +34,9 @@ pub const LAMPORTS_PER_SOL: u64 = 1_000_000_000;
 
 /// Smallest delegation the design calls viable (~0.01 SOL). Below this the
 /// reward per epoch is dust; refusing is kinder than a silently worthless stake.
+/// **It is not the chain's floor** — the cluster's own minimum is 1 SOL today
+/// (`getStakeMinimumDelegation`, read by `gpn_stake` before it signs) and the
+/// chain refuses anything under it with StakeError 12.
 pub const MIN_DELEGATION_LAMPORTS: u64 = 10_000_000;
 
 /// Rent-exempt reserve for a stake account (0.00228 SOL, the figure the chain
@@ -379,6 +382,21 @@ impl HttpSolanaRpc {
             .unwrap_or(serde_json::Value::Null))
     }
 
+    /// The cluster's own floor. It is 1 SOL on devnet and mainnet today, while
+    /// `MIN_DELEGATION_LAMPORTS` is only a local sanity value — the chain is the
+    /// authority (measured 2026-11-28: 0.5 and 1.5 SOL were both refused with
+    /// StakeError 12 on a validator whose `getStakeMinimumDelegation` said 1 SOL,
+    /// and the 1.5 SOL one succeeded once the account carried the stake lamports).
+    pub fn min_delegation(&self) -> Result<u64, String> {
+        let v = self.call(
+            "getStakeMinimumDelegation",
+            serde_json::json!([{"commitment":"confirmed"}]),
+        )?;
+        v.get("value")
+            .and_then(|x| x.as_u64())
+            .ok_or_else(|| "getStakeMinimumDelegation: no value".to_string())
+    }
+
     /// The blockhash a transaction must be signed against (expires in ~60 s, so
     /// it is fetched immediately before signing — never cached).
     pub fn latest_blockhash(&self) -> Result<String, String> {
@@ -416,6 +434,33 @@ impl HttpSolanaRpc {
 
 /// Standard base64 (RFC 4648) — the encoding `sendTransaction` expects. Local so
 /// the staking path does not depend on the image-job helper.
+/// Standard base64 (RFC 4648) decode — tolerant of padding and whitespace, strict
+/// about illegal characters. Local so the crate keeps one dependency surface.
+pub fn b64_decode(input: &str) -> Result<Vec<u8>, String> {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let bytes: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    let mut out = Vec::with_capacity(bytes.len() / 4 * 3);
+    let mut acc: u32 = 0;
+    let mut nbits = 0usize;
+    for b in bytes {
+        if b == b'=' {
+            break;
+        }
+        let v = T
+            .iter()
+            .position(|c| *c == b)
+            .ok_or_else(|| format!("illegal base64 byte 0x{b:02x}"))? as u32;
+        acc = (acc << 6) | v;
+        nbits += 6;
+        if nbits >= 8 {
+            nbits -= 8;
+            out.push((acc >> nbits) as u8);
+            acc &= (1 << nbits) - 1;
+        }
+    }
+    Ok(out)
+}
+
 pub fn b64_encode(input: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
@@ -504,27 +549,61 @@ impl SolanaRpc for HttpSolanaRpc {
             .ok_or_else(|| "getBalance: no value field".to_string())
     }
 
+    /// DEPRECATED RPC: `getStakeActivation` was removed from the cluster RPC
+    /// (Agave 4.4 answers `-32601 Method not found`, measured 2026-11-28 against a
+    /// real validator — the transaction landed and the status call was what broke).
+    /// So the state is read from the account itself and the phase is decided here,
+    /// the same way the CLI does it.
     fn stake_activation(
         &self,
         stake_account: &str,
     ) -> Result<(Phase, Option<u64>, Option<u64>), String> {
         let v = self.call(
-            "getStakeActivation",
-            serde_json::json!([stake_account, {"commitment":"confirmed"}]),
+            "getAccountInfo",
+            serde_json::json!([stake_account, {"encoding":"base64","commitment":"confirmed"}]),
         )?;
-        let state = v
-            .get("state")
-            .and_then(|s| s.as_str())
-            .ok_or_else(|| "getStakeActivation: no state".to_string())?;
-        let phase = match state {
-            "activating" => Phase::Activating,
-            "active" => Phase::Active,
-            "deactivating" => Phase::Deactivating,
-            _ => Phase::Inactive,
+        let Some(acct) = v.get("value").filter(|x| !x.is_null()) else {
+            return Ok((Phase::Inactive, None, None));
         };
-        let activation = v.get("activationEpoch").and_then(|x| x.as_u64());
-        let deactivation = v.get("deactivationEpoch").and_then(|x| x.as_u64());
-        Ok((phase, activation, deactivation))
+        let b64 = acct
+            .get("data")
+            .and_then(|d| d.get(0))
+            .and_then(|x| x.as_str())
+            .ok_or_else(|| "getAccountInfo: no base64 data".to_string())?;
+        let data = b64_decode(b64).map_err(|e| format!("getAccountInfo: {e}"))?;
+        let (activation, deactivation) = parse_stake_state(&data)?;
+        let epoch = self.epoch_info()?;
+        let phase = match (activation, deactivation) {
+            (Some(a), _) if epoch < a => Phase::Activating,
+            (_, Some(d)) if epoch >= d => Phase::Inactive,
+            (_, Some(d)) if d != u64::MAX => Phase::Deactivating,
+            _ => Phase::Active,
+        };
+        Ok((phase, activation, deactivation.filter(|d| *d != u64::MAX)))
+    }
+}
+
+/// `true` when this byte string is a stake account's `Stake` variant.
+/// Serialized as bincode `StakeStateV2`: u32 tag, then `Meta` (120 B), then
+/// `Stake` (72 B) and `StakeFlags` (1 B).
+fn parse_stake_state(data: &[u8]) -> Result<(Option<u64>, Option<u64>), String> {
+    let tag = data
+        .get(..4)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .ok_or_else(|| "stake account shorter than its tag".to_string())?;
+    match tag {
+        // Uninitialized / Initialized / RewardsPool: no delegation to report.
+        0 | 1 | 3 => Ok((None, None)),
+        2 => {
+            let stake_at = 4 + 120;
+            let st = data
+                .get(stake_at..stake_at + 72)
+                .ok_or_else(|| "stake account shorter than its Stake state".to_string())?;
+            let activation = u64::from_le_bytes(st[40..48].try_into().unwrap());
+            let deactivation = u64::from_le_bytes(st[48..56].try_into().unwrap());
+            Ok((Some(activation), Some(deactivation)))
+        }
+        other => Err(format!("unknown stake state tag {other}")),
     }
 }
 
@@ -906,15 +985,23 @@ pub fn sign_create_and_delegate(
     create.extend_from_slice(&payer);
     create.extend_from_slice(&(seed_str.len() as u64).to_le_bytes());
     create.extend_from_slice(seed_str.as_bytes());
-    create.extend_from_slice(&STAKE_ACCOUNT_RENT_LAMPORTS.to_le_bytes());
+    create.extend_from_slice(&total_lamports.to_le_bytes());
     create.extend_from_slice(&STAKE_ACCOUNT_SPACE.to_le_bytes());
     create.extend_from_slice(&stake_program);
 
-    // StakeInstruction::Initialize(Authorized{staker, withdrawer}) = 0.
+    // StakeInstruction::Initialize(Authorized{staker, withdrawer}, Lockup) = 0.
+    // The stake program deserializes this with bincode: u32 tag, 64 bytes of
+    // Authorized, then 48 bytes of Lockup {i64 unix_timestamp, u64 epoch,
+    // Pubkey custodian}. Omitting the Lockup is 68 bytes where the program
+    // expects 116, and the chain answers `InstructionError [1, InvalidInstructionData]`
+    // (observed on a real validator 2026-11-28 before this fix).
     let mut init = Vec::new();
     init.extend_from_slice(&0u32.to_le_bytes());
     init.extend_from_slice(&payer);
     init.extend_from_slice(&payer);
+    init.extend_from_slice(&0i64.to_le_bytes()); // lockup.unix_timestamp = none
+    init.extend_from_slice(&0u64.to_le_bytes()); // lockup.epoch = none
+    init.extend_from_slice(&[0u8; 32]); // lockup.custodian = system program (no lock)
 
     // StakeInstruction::DelegateStake = 2.
     let delegate = 2u32.to_le_bytes().to_vec();
@@ -931,8 +1018,13 @@ pub fn sign_create_and_delegate(
             data: init,
         },
         Instruction {
+            // Agave 4.4's stake program looks the staker up in THIS instruction's
+            // accounts and requires it to be a signer there: without index 0 the
+            // chain answered `InstructionError [2, MissingRequiredSignature]` on a
+            // real validator (2026-11-28), while the same transaction with the
+            // staker listed landed.
             program_index: 3,
-            accounts: vec![1, 8, 5, 6, 7],
+            accounts: vec![1, 8, 5, 6, 7, 0],
             data: delegate,
         },
     ];
@@ -1367,11 +1459,13 @@ mod tests {
             &ixs[0].2[ixs[0].2.len() - 32..],
             &pubkey_from_b58(STAKE_PROGRAM).unwrap()[..]
         );
-        // Rent is charged on top: the account is funded with rent only, and the
-        // delegation amount stays in the account's lamports balance at init.
+        // A stake account's own lamports ARE the stake: delegate takes the balance
+        // minus the rent-exempt reserve. Funding the create with rent alone makes
+        // the delegation 0.00228 SOL and the chain answers StakeError 12
+        // (InsufficientDelegation) — observed on a real validator 2026-11-28.
         assert_eq!(
             &ixs[0].2[4 + 32 + 8 + seed_len()..4 + 32 + 8 + seed_len() + 8],
-            &STAKE_ACCOUNT_RENT_LAMPORTS.to_le_bytes()
+            &(50_000_000 + STAKE_ACCOUNT_RENT_LAMPORTS).to_le_bytes()
         );
         assert_eq!(ixs[1].0, 3, "stake program is key 3");
         assert_eq!(&ixs[1].2[..4], &0u32.to_le_bytes(), "Initialize");
@@ -1381,11 +1475,21 @@ mod tests {
             &keys[0][..],
             "withdrawer is the operator"
         );
+        // Positional: u32 tag + Authorized(64) + Lockup(48). A 68-byte payload is the
+        // shape a real validator rejected as InvalidInstructionData on 2026-11-28.
+        assert_eq!(
+            ixs[1].2.len(),
+            4 + 64 + 48,
+            "Initialize payload must carry the Lockup"
+        );
+        assert_eq!(&ixs[1].2[68..76], &0i64.to_le_bytes(), "lockup timestamp");
+        assert_eq!(&ixs[1].2[76..84], &0u64.to_le_bytes(), "lockup epoch");
+        assert_eq!(&ixs[1].2[84..116], &[0u8; 32][..], "no lock custodian");
         assert_eq!(ixs[2].0, 3);
         assert_eq!(
             ixs[2].1,
-            vec![1, 8, 5, 6, 7],
-            "stake, vote, clock, history, config"
+            vec![1, 8, 5, 6, 7, 0],
+            "stake, vote, clock, history, config, staker"
         );
         assert_eq!(ixs[2].2, 2u32.to_le_bytes().to_vec(), "DelegateStake");
 
@@ -1514,5 +1618,45 @@ mod tests {
         assert_eq!(b64_encode(b"foob"), "Zm9vYg==");
         assert_eq!(b64_encode(b"fooba"), "Zm9vYmE=");
         assert_eq!(b64_encode(b"foobar"), "Zm9vYmFy");
+    }
+
+    #[test]
+    fn base64_round_trips_and_refuses_what_is_not_base64() {
+        for len in 0..40usize {
+            let raw: Vec<u8> = (0..len).map(|i| (i * 37 % 256) as u8).collect();
+            assert_eq!(b64_decode(&b64_encode(&raw)).unwrap(), raw, "len {len}");
+        }
+        // The padding-off form a node may return must decode to the same bytes.
+        assert_eq!(b64_decode("Zm9vYmE").unwrap(), b"fooba");
+        assert!(b64_decode("Zm9v$mFy").unwrap_err().contains("illegal"));
+    }
+
+    /// The account layout is what replaced `getStakeActivation` after Agave dropped
+    /// it (`-32601 Method not found`). This builds the byte shape the cluster
+    /// returned for a real delegated stake and checks the numbers come out right;
+    /// a wrong offset here would show an operator "inactive" while their 2 SOL is
+    /// delegated, which is the failure mode this test exists to prevent.
+    #[test]
+    fn stake_state_layout_yields_activation_and_deactivation_epochs() {
+        let mut data = Vec::new();
+        data.extend_from_slice(&2u32.to_le_bytes()); // StakeStateV2::Stake
+        data.extend_from_slice(&[0u8; 120]); // Meta
+        let stake_at = data.len();
+        data.extend_from_slice(&[0u8; 40]); // voter + lamports
+        data.extend_from_slice(&7u64.to_le_bytes()); // activation epoch
+        data.extend_from_slice(&u64::MAX.to_le_bytes()); // not deactivated
+        data.extend_from_slice(&[0u8; 16]); // warmup rate + credits observed
+        data.push(0); // StakeFlags
+        assert_eq!(data.len(), 4 + 120 + 72 + 1);
+        assert_eq!(parse_stake_state(&data).unwrap(), (Some(7), Some(u64::MAX)));
+
+        // An initialized-but-undelegated account reports no epochs at all.
+        let mut init = 1u32.to_le_bytes().to_vec();
+        init.extend_from_slice(&[0u8; 120]);
+        assert_eq!(parse_stake_state(&init).unwrap(), (None, None));
+        assert!(parse_stake_state(&[0u8; 2])
+            .unwrap_err()
+            .contains("shorter"));
+        assert_eq!(stake_at, 124);
     }
 }
