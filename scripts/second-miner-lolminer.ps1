@@ -256,6 +256,31 @@ switch ($Coin) {
 $Bin = $env:LOLMINER
 if (-not $Bin) { $Bin = (Get-Command lolMiner.exe -ErrorAction SilentlyContinue).Source }
 if (-not $Bin) { $Bin = (Get-Command lolMiner -ErrorAction SilentlyContinue).Source }
+# A staged miner is not on PATH (box 1, 2026-11-29: lolMiner sat in
+# C:\gpn\lolminer\1.98a while the launcher never set $env:LOLMINER, so the
+# dashboard offered a coin whose miner could not be found). Look where
+# operators actually unpack it before giving up.
+if (-not $Bin) {
+  $probe = @(
+    (Join-Path $env:ProgramFiles 'lolMiner\lolMiner.exe'),
+    (Join-Path ${env:ProgramFiles(x86)} 'lolMiner\lolMiner.exe'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\lolMiner\lolMiner.exe'),
+    (Join-Path $env:LOCALAPPDATA 'lolMiner\lolMiner.exe'),
+    'C:\gpn\lolminer\lolMiner.exe'
+  )
+  foreach ($c in $probe) { if ($c -and (Test-Path $c)) { $Bin = $c; break } }
+}
+if (-not $Bin) {
+  # A versioned tree (`...\lolminer\1.98a\lolMiner.exe`) is the documented
+  # layout: take the newest.
+  $roots = @('C:\gpn\lolminer', (Join-Path $env:LOCALAPPDATA 'lolMiner')) |
+    Where-Object { $_ -and (Test-Path $_) }
+  foreach ($r in $roots) {
+    $g = Get-ChildItem -Path $r -Filter lolMiner.exe -Recurse -ErrorAction SilentlyContinue |
+      Sort-Object FullName -Descending | Select-Object -First 1
+    if ($g) { $Bin = $g.FullName; break }
+  }
+}
 if (-not $Bin -or -not (Test-Path $Bin)) {
   Die 'miner-not-installed: lolMiner not found (set $env:LOLMINER=C:\gpn\lolminer\1.98a\lolMiner.exe)' 3
 }
@@ -267,6 +292,16 @@ $minerArgs = @('--algo', $Algo, '--pool', $Pool, '--user', $Address, '--devices'
 if ($env:GPN_SECOND_MINER_EXTRA_ARGS) { $minerArgs += $env:GPN_SECOND_MINER_EXTRA_ARGS.Split(' ') }
 $splat = @{ FilePath = $Bin; ArgumentList = $minerArgs; PassThru = $true }
 if ($script:IsWin) { $splat['WindowStyle'] = 'Hidden' }
+# Keep the miner's own words. Without this a refused address is
+# indistinguishable from a dropped socket, and the pool's message - the only
+# thing that says WHY - was thrown away (box 1, 2026-11-29: both curated Ergo
+# pools answered `Error: Worker not authorized: 9gmr...`, the wrapper reported
+# `pool-disconnected`, and the supervisor respawned it every 5 s).
+$minerOut = if ($Status) { "${Status}.miner" } else { '' }
+if ($minerOut) {
+  $splat['RedirectStandardOutput'] = $minerOut
+  $splat['RedirectStandardError'] = "${minerOut}.err"
+}
 $miner = Start-Process @splat
 $suspended = $false
 try {
@@ -280,6 +315,19 @@ try {
   Say 'miner stopped'
 }
 
-if ($miner.ExitCode -ne 0) { Die ("pool-disconnected: miner exited {0}" -f $miner.ExitCode) $miner.ExitCode }
+$why = ''
+if ($minerOut) {
+  foreach ($f in @($minerOut, "${minerOut}.err")) {
+    if (-not (Test-Path $f)) { continue }
+    $hit = Get-Content $f -ErrorAction SilentlyContinue |
+      Where-Object { $_ -match 'not authorized|Authorization problem|Error:' } |
+      Select-Object -Last 1
+    if ($hit) { $why = ($hit -replace '\x1b\[[0-9;]*m', '').Trim(); break }
+  }
+}
+if ($why -match 'not authorized|Authorization problem') {
+  Die ("pool-refused: {0}" -f $why) 5
+}
+if ($miner.ExitCode -ne 0) { Die ("pool-disconnected: miner exited {0}{1}" -f $miner.ExitCode, $(if ($why) { " - $why" } else { '' })) $miner.ExitCode }
 Say 'pool-disconnected: miner exited 0'
 exit 0

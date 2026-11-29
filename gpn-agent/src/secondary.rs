@@ -982,6 +982,11 @@ pub struct Supervisor {
     /// Last spawn failure per device, so a missing miner is reported once per
     /// state change and not re-logged every tick.
     pub failed: std::collections::BTreeMap<u32, String>,
+    /// Don't respawn a card before this unix time. A wrapper that exits 3
+    /// (miner not installed) or 5 (the pool refused us) will do so again in
+    /// a second, and respawning every 5 s hammered the pool ~700 times/hour
+    /// on box 1 (2026-11-29) while the dashboard said "mining".
+    pub retry_at: std::collections::BTreeMap<u32, u64>,
 }
 
 impl Supervisor {
@@ -990,6 +995,7 @@ impl Supervisor {
             miner,
             runs: Default::default(),
             failed: Default::default(),
+            retry_at: Default::default(),
         }
     }
 
@@ -1029,6 +1035,29 @@ impl Supervisor {
         }
 
         for card in wanted {
+            // A pause marker left behind by a previous supervisor (killed or
+            // restarted while paused) would park this card forever: the wrapper
+            // polls the file and nothing in this process would ever clear it,
+            // while status still said "mining". Not paused now ⇒ the marker
+            // must not exist. Measured on box 1 2026-11-29: the node was
+            // restarted at 13:21:33 and the card sat at `paused (supervisor)`
+            // from a 13:21:38 marker for the whole run.
+            if pause.is_none() {
+                let marker = miner_status_path(card.device);
+                if pause_marker_path(&marker).exists() {
+                    match clear_pause_marker(&marker) {
+                        Ok(()) => out.push(format!(
+                            "secondary: device {} cleared a stale pause marker (supervisor is not paused)",
+                            card.device
+                        )),
+                        Err(e) => out.push(format!(
+                            "secondary: device {} stale pause marker could not be cleared: {e}",
+                            card.device
+                        )),
+                    }
+                }
+            }
+
             // A running child whose coin/intensity changed is restarted.
             if let Some(r) = self.runs.get(&card.device) {
                 if r.coin != card.coin || r.intensity_percent != card.intensity_percent {
@@ -1045,9 +1074,16 @@ impl Supervisor {
 
             // Start what is not running.
             if !self.runs.contains_key(&card.device) {
+                if let Some(at) = self.retry_at.get(&card.device) {
+                    if now < *at {
+                        continue; // backing off after exit 3 / pool refusal
+                    }
+                    self.retry_at.remove(&card.device);
+                }
                 match self.spawn(card, now) {
                     Ok(r) => {
                         self.failed.remove(&card.device);
+                        self.retry_at.remove(&card.device);
                         self.runs.insert(card.device, r);
                         out.push(format!(
                             "secondary: device {} {}, intensity {}%, paused={}",
@@ -1089,8 +1125,19 @@ impl Supervisor {
                     }
                     None => card.coin.clone(),
                 };
-                // Restart in the same tick: a miner that died must not leave the
-                // dashboard empty for one interval before it comes back.
+                // Back off on the two exits that are not transient: 3 = the
+                // miner binary is missing, 5 = the pool refused our address.
+                // Respawning those every 5 s is a loop, not a recovery.
+                if code == 3 || code == 5 {
+                    self.retry_at.insert(card.device, now + 60);
+                    out.push(format!(
+                        "secondary: device {} retry in 60 s after exit {code}",
+                        card.device
+                    ));
+                    continue;
+                }
+                // Otherwise restart in the same tick: a miner that died must not
+                // leave the dashboard empty for one interval before it comes back.
                 match self.spawn(card, now) {
                     Ok(r) => {
                         self.failed.remove(&card.device);
@@ -1154,17 +1201,7 @@ impl Supervisor {
                     // is the pool's verdict, not our guess.
                     let tail = last_status_line(&miner_status_path(card.device));
                     if !tail.is_empty() {
-                        let low = tail.to_ascii_lowercase();
-                        let want = if low.contains("miner-not-installed") {
-                            "miner-not-installed".to_string()
-                        } else if low.contains("pool-disconnected") {
-                            "pool-disconnected".to_string()
-                        } else if r.state == "pool-disconnected" || r.state == "miner-not-installed"
-                        {
-                            "mining".to_string()
-                        } else {
-                            r.state.clone()
-                        };
+                        let want = classified_state(&tail, &r.state);
                         r.detail = tail.clone();
                         if want != r.state {
                             r.state = want.clone();
@@ -1259,6 +1296,27 @@ impl Supervisor {
             out.push(format!("secondary: device {d} stopped (shutdown)"));
         }
         out
+    }
+}
+
+/// The card's state from the wrapper's own last line. Pure, so the four
+/// verdicts (missing miner / refused address / dropped pool / back to mining)
+/// are testable without a file or a process.
+fn classified_state(tail: &str, current: &str) -> String {
+    let low = tail.to_ascii_lowercase();
+    if low.contains("miner-not-installed") {
+        "miner-not-installed".into()
+    } else if low.contains("pool-refused") {
+        "pool-refused".into()
+    } else if low.contains("pool-disconnected") {
+        "pool-disconnected".into()
+    } else if current == "pool-disconnected"
+        || current == "miner-not-installed"
+        || current == "pool-refused"
+    {
+        "mining".into()
+    } else {
+        current.to_string()
     }
 }
 
@@ -1763,6 +1821,114 @@ mod tests {
         assert!(s.cards[0].pid != pid, "a new process must be running");
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_stale_pause_marker_from_a_previous_supervisor_is_cleared() {
+        let dir = tmpdir("sup-stale-pause");
+        let miner = fake_miner(&dir);
+        let mut sup = Supervisor::new(miner);
+        let st = SecondaryState {
+            enabled: true,
+            cards: vec![ergo_card()],
+        };
+
+        // The marker a killed supervisor left behind: the wrapper polls it and
+        // parks the miner, so nothing would ever mine again.
+        let status = miner_status_path(0);
+        let marker = pause_marker_path(&status);
+        set_pause_marker(&status).unwrap();
+        assert!(marker.exists());
+
+        let lines = sup.reconcile(&st, None, 100);
+        assert!(
+            lines.iter().any(|l| l.contains("stale pause marker")),
+            "the stale marker must be named, not silently removed: {lines:?}"
+        );
+        assert!(
+            !marker.exists(),
+            "an unpaused supervisor must not leave the card parked"
+        );
+
+        // While the supervisor itself is paused, a marker the wrapper is
+        // honouring is left alone (on Windows `suspend()` is what writes it;
+        // on unix the signal does the parking, and the file is inert).
+        set_pause_marker(&status).unwrap();
+        let _ = sup.reconcile(&st, Some("ai-job"), 110);
+        assert!(marker.exists(), "a real pause must not be undone");
+        let _ = sup.reconcile(&st, None, 120);
+        assert!(!marker.exists(), "resuming must clear it");
+
+        let _ = sup.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_exit_3_or_5_is_backed_off_not_respawned_in_a_loop() {
+        let dir = tmpdir("sup-backoff");
+        // A wrapper that refuses this card: exit 5 = the pool refused us.
+        let miner = dir.join("refusing-miner.sh");
+        std::fs::write(&miner, "#!/bin/sh\nexit 5\n").unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut sup = Supervisor::new(miner);
+        let st = SecondaryState {
+            enabled: true,
+            cards: vec![ergo_card()],
+        };
+        sup.reconcile(&st, None, 100);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+
+        let lines = sup.reconcile(&st, None, 200);
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("retry in 60 s after exit 5")),
+            "a refused card must back off, not hammer: {lines:?}"
+        );
+        // Inside the window: no respawn attempt at all.
+        let lines = sup.reconcile(&st, None, 210);
+        assert!(
+            lines.is_empty(),
+            "nothing to do while backing off: {lines:?}"
+        );
+        // After it: a fresh attempt is made.
+        let lines = sup.reconcile(&st, None, 261);
+        assert!(!lines.is_empty(), "the window must expire: {lines:?}");
+        let _ = sup.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_pool_refusal_is_its_own_state_not_a_disconnect() {
+        // The wrapper writes the pool's own words; the dashboard must say
+        // "refused", not "disconnected", and must return to mining only when
+        // the wrapper stops saying it.
+        let refused = classified_state(
+            "pool-refused: Error: Worker not authorized: 9gmr...",
+            "mining",
+        );
+        assert_eq!(refused, "pool-refused");
+        assert_eq!(
+            classified_state("pool-disconnected: miner exited 134", "mining"),
+            "pool-disconnected"
+        );
+        assert_eq!(
+            classified_state("miner-not-installed: lolMiner not found", "mining"),
+            "miner-not-installed"
+        );
+        // A later line that is not a verdict clears the complaint.
+        assert_eq!(
+            classified_state("starting ergo via lolMiner.exe", "pool-refused"),
+            "mining"
+        );
+        assert_eq!(
+            classified_state("starting ergo via lolMiner.exe", "mining"),
+            "mining"
+        );
     }
 
     #[cfg(unix)]

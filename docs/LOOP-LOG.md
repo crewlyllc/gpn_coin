@@ -1,3 +1,49 @@
+## 05:3x PT row 294 live half on box 1 — the dashboard half is proven; the card cannot hash, and that exposed three real defects (fixed in the tree)
+
+**A0.** `GET /actions/runs/46266297916` (HEAD's code parent `9744dc41`, row 317) ⇒ **pending**;
+`46263201136` (`7159b8f9`, row 315) ⇒ **in_progress** since 12:36Z (single runner, queued behind).
+Neither concluded, neither waited on (the rule). Nothing to read at the end of the run.
+
+**Box worked: row 294, live half on box 1 (RTX 5070 Ti 16 GB, 0.3.86).**
+Proven: `POST :8099/api/secondary` accepted a per-card Ergo card and wrote `~/.gpn/secondary.json`; the
+supervisor was restarted twice (13:21:33Z, 13:22:21Z) and each time re-read that file and launched the
+wrapper — `[secondary] secondary: device 0 ergo, intensity 30% (paused=false)`. The choice survives a restart.
+
+Not proven, and why: the card could not hash. `lolMiner 1.98a` with the wrapper's own argv answered
+`Error: Worker not authorized: 9gmrKS…` on **both** curated Ergo pools (herominers `46.4.102.169:1180`,
+woolypooly `5.161.112.148:3100`). The 2026-11-28 test address that both pools authorised then is refused now,
+so the live-hash proof needs an address the pools accept.
+
+**Three defects found while measuring it (all fixed in the tree, row 320):**
+1. the launcher never set `$env:LOLMINER` and the wrapper only looked at that var or PATH, so a miner staged
+   at `C:\gpn\lolminer\1.98a` looped `miner-not-installed` every 5 s;
+2. the wrapper redirects the miner's output nowhere, so an address refusal was reported as
+   `pool-disconnected: miner exited 134` and respawned every ~5 s (~700/hour) while `secondary-status.json`
+   said `state: mining`;
+3. a `secondary-0.log.pause` marker from 13:21:38Z outlived the supervisor restart at 13:22:21Z and parked the
+   card at `paused (supervisor)` for the rest of the run — again reported as `mining`.
+
+**Fixes (2 files).** Wrapper probes `%ProgramFiles%`, `%LOCALAPPDATA%` and `C:\gpn\lolminer\*`; redirects the
+miner's own output to `<status>.miner` and reports `pool-refused: <the pool's line>` (exit 5); supervisor maps
+it to a `pool-refused` state, backs off 60 s on exit 3/5 instead of respawning every tick, and an unpaused
+reconcile clears a stale pause marker and logs that it did.
+
+**Evidence.** `cargo test --release --lib` ⇒ **900 passed / 0 failed** (new:
+`an_exit_3_or_5_is_backed_off_not_respawned_in_a_loop`,
+`a_stale_pause_marker_from_a_previous_supervisor_is_cleared`,
+`a_pool_refusal_is_its_own_state_not_a_disconnect`); clippy with CI's exact allow-list + `-D warnings` ⇒ clean;
+`cargo fmt --check` ⇒ clean; wrapper parses under pwsh 7.4.6 and is pure ASCII. Deployed wrapper not proved:
+box 1's PowerShell went `Access is denied.` (the 2026-11-25 outage class) before the run could execute it.
+
+**Box 1 state left clean:** second coin disabled (`enabled:false`), no lolMiner running. A rig line
+`set "LOLMINER=C:\gpn\lolminer\1.98a\lolMiner.exe"` was added to `C:\gpn\start-node.cmd` (auto-generated;
+overwritten by the next update) — with the wrapper's new discovery it is no longer needed.
+
+**Not claimed:** no build contains these fixes; nothing bundled (three NEW rows is under the five-fix rule);
+CI conclusions unread. No [TRIAGE], no owner decision.
+
+**Push:** the code commit for the two files rides this run's single push.
+
 ## 05:1x PT row 317 fixed in the tree — the flat-backdrop publish refusal, and its filed cause was backwards
 
 **A0.** `origin/main` HEAD `7159b8f9` (row 315, code) — `GET /actions/runs?head_sha=7159b8f9…` ⇒ one
