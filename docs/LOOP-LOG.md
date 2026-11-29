@@ -1,3 +1,23 @@
+## 09:1x PT Windows build in progress (80 min); nothing else tickable without the zip
+
+- **CI (A0):** `head_sha=e4ce8f0e…` (HEAD, docs-only) ⇒ `total_count 0` — expected under
+  `paths-ignore`. The only code-sha run `46283865026` (`CI`, `main`, `b419f222`) is **`queued`**
+  (single-slot runner busy with the release build); nothing anywhere is `failure`, so no red box.
+- **§5 windows: in flight, not waited on.** `46280663562` (`release-windows.yml`, tag
+  `build/9486555d0cde`) `in_progress`, started 15:50:36Z, last update 16:54Z (80 min). Below the
+  A0 90-minute cancel threshold, and the linux leg succeeded (`46280661492`, 16:17:04Z), so this
+  is a build to read next run, not a stale run to replace. Handle already in the box.
+- **§3b 306 re-measured 09:1x PT, unchanged:** 8/8 Alephium candidates closed
+  (`alephium.herominers.com:1190` `de.`/`fr.` TCP timeout, `eu.`/`2miners`/`ironpool`/`kryptex`/
+  `pool.alephium.org` NXDOMAIN) while `de.ergo.herominers.com:1180` and `rvn.2miners.com:6060`
+  answered in the same minute — external dependency, row stays IN-PROGRESS.
+- **Not done, with reasons:** §5 windows/attestation boxes, §6 windows string scan + `--version`,
+  §7 cut, §0b filing, and §3b 318(windows half)/319/320(live half) all need `gpn-windows.zip`
+  and a published build; 312/313 need box 2 (no SSH/RDP); 310 needs box 2; 294's remaining
+  criteria need a build with `secondary.rs` (row 320's fixes) on box 1 and would race the
+  in-flight deploy of `C:\gpn\bin`.
+- **No [TRIAGE]; no owner decision.**
+
 ## 09:0x PT Row 317 proven on the published artifact (512/768/1024 + 48-negative sweep); CI green, windows build running
 
 - **CI (A0):** no run exists for `head_sha=e4be4f2a…` (docs-only, `total_count 0` — expected).
