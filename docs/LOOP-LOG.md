@@ -1,3 +1,28 @@
+## 15:10 PT 0.3.87 — A0 clean (docs-only HEAD), queue health measured: the windows build is compiling, not stale
+
+**A0.** HEAD `54eb81ad` (docs-only: `docs(0.3.87): box 318 windows half …`) ⇒
+`GET /actions/runs?head_sha=54eb81adc416359a811a4ac1c71735e91b988fe6` ⇒ `total_count: 0` (correct under
+`paths-ignore`). No conclusion to act on.
+
+**Box worked:** §3b **318** — cannot tick yet; its only remaining artifact is the 0.3.87
+`gpn-windows.zip` listing (six helpers), and that zip needs the §5 windows build.
+
+**Why no progress is not a stall (measured, not assumed).** `release-windows.yml` run **46314492171**
+(tag `build/ded996d160f8`, head `ded996d1`) is `queued` since 21:51Z, behind CI run **46314474740**
+(same sha) whose Windows job 141508097589 has been in step 7 `Build + test gpn-agent (release)` since
+22:32:37Z. Read-only SSH probe of box 1 at **23:10:06Z** (not a dispatch, no mutation — the release rule
+allows reads during a release job): `cargo` pid 69648, `rustc` pid 70492 **54.0 s CPU**, `rustc` pid 73056
+8.5 s, `link` pid 72408 ⇒ actively compiling. Runners API: `DESKTOP-USBUADL online busy=true`,
+`openclawassist online busy=false`. Classification: **contention, not a fault** — one single-slot runner
+with a legitimate 60–75 min gpn-agent release build ahead.
+
+**Recorded so the next run does not make a wrong call:** the 90-minute cancel rule must be counted from
+when 46314492171 *starts*, not from 21:51Z when it entered the queue. Cancelling it then would throw away
+its position and add another full build cycle. Written into `docs/releases/0.3.87.md` §5 (windows box) and
+the 318 note, so the evidence travels with the checklist rather than only with this log.
+
+No [TRIAGE] items.
+
 ## 14:5x PT 0.3.87 — box 318 windows half: the SHIPPED zip has zero helpers; windows build failures diagnosed to the shell path
 
 **A0.** HEAD `ad4460ea` (docs-only) ⇒ `?head_sha=ad4460ea85943d364d705958506049bf4d4a6990` ⇒
