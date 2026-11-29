@@ -733,6 +733,44 @@ pub fn read_state() -> Result<SecondaryState, String> {
     read_state_at(&state_path())
 }
 
+/// One tick of the supervisor loop, in one place so the steps cannot be
+/// half-applied: read the operator's choice, apply it to the children, then
+/// publish the live status.
+///
+/// `reconcile` runs on **every** tick, including when the dashboard is off.
+/// The stop branch lives inside `reconcile` (a card that is no longer wanted
+/// is stopped), so skipping the call while `enabled == false` leaves a running
+/// miner hashing behind a status file that says `mining` — measured on box 1
+/// 2026-11-29: `POST /api/secondary {"enabled":false,"cards":[]}` answered
+/// `ok:true`, the file on disk said `enabled:false`, and lolMiner kept running
+/// with `secondary-status.json` still reporting `mining` and a live pid.
+/// The unit test for `reconcile` was green the whole time: the guard was in
+/// the caller, which is exactly the seam a unit test of `reconcile` cannot see.
+pub struct Tick {
+    pub state: SecondaryState,
+    pub lines: Vec<String>,
+}
+
+pub fn tick(
+    sup: &mut Supervisor,
+    state_path: &Path,
+    status_path: &Path,
+    pause: Option<&'static str>,
+    now: u64,
+) -> Result<Tick, String> {
+    let state = read_state_at(state_path)?;
+    let lines = sup.reconcile(&state, pause, now);
+    let _ = write_status_at(status_path, &sup.status(now));
+    Ok(Tick { state, lines })
+}
+
+/// True when the operator has switched second-coin mining off — the one case
+/// the loop announces once, so the log answers "is dual mining on?" without
+/// the dashboard.
+pub fn is_off(st: &SecondaryState) -> bool {
+    !st.enabled && st.cards.is_empty()
+}
+
 /// Write the operator state atomically (stage + rename), 0600.
 pub fn write_state_at(path: &Path, st: &SecondaryState) -> Result<(), String> {
     st.validate()?;
@@ -1949,6 +1987,61 @@ mod tests {
             "{lines:?}"
         );
         assert!(sup.status(111).cards.is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The loop's own seam, not `reconcile`'s: an operator who switches dual
+    /// mining **off** must see the card stop. `reconcile` handled it correctly
+    /// and its unit test was green, while the caller in `gpn_node.rs` skipped
+    /// the call whenever `enabled == false` — so on box 1 (2026-11-29) the
+    /// dashboard answered `ok:true`, the config on disk said `enabled:false`,
+    /// and lolMiner kept hashing with `secondary-status.json` still reporting
+    /// `mining` and a live pid.
+    #[cfg(unix)]
+    #[test]
+    fn a_tick_applies_an_off_choice_so_a_running_card_stops() {
+        let dir = tmpdir("sup-tick-off");
+        let miner = fake_miner(&dir);
+        let state = dir.join("secondary.json");
+        let status = dir.join("secondary-status.json");
+        let mut sup = Supervisor::new(miner);
+
+        write_state_at(
+            &state,
+            &SecondaryState {
+                enabled: true,
+                cards: vec![ergo_card()],
+            },
+        )
+        .unwrap();
+        let t = tick(&mut sup, &state, &status, None, 100).unwrap();
+        assert!(!is_off(&t.state));
+        assert_eq!(sup.status(100).cards.len(), 1, "the card must be running");
+
+        // The operator switches it off in the dashboard.
+        write_state_at(
+            &state,
+            &SecondaryState {
+                enabled: false,
+                cards: Vec::new(),
+            },
+        )
+        .unwrap();
+        let t = tick(&mut sup, &state, &status, None, 110).unwrap();
+        assert!(
+            t.lines.iter().any(|l| l.contains("stopped — disabled")),
+            "{:?}",
+            t.lines
+        );
+        assert!(is_off(&t.state));
+        assert!(sup.status(110).cards.is_empty());
+        // And the file a browser reads agrees with the process table.
+        let on_disk: Status =
+            serde_json::from_str(&std::fs::read_to_string(&status).unwrap()).unwrap();
+        assert!(
+            on_disk.cards.is_empty(),
+            "status file still lists a card: {on_disk:?}"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

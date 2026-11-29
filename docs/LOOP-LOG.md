@@ -1,3 +1,50 @@
+## 08:2x PT row 294 live half — the card HASHES, and switching dual mining off does not stop it (fixed in tree)
+
+- **CI (A0):** `head_sha=2b270390…` (docs-only) ⇒ `total_count 0` — expected. The two §5 dispatch
+  handles asked once each: **linux 46280661492 completed success 16:17:04Z** (asset published);
+  **windows 46280663562 still `queued`** at 16:23Z — noted, not waited on.
+- **Row 294, real hashing — proven.** `python3 scripts/verify-pool.py --only ergo
+  --address ergo=9gmrKSEn…faiNLe` from this host ⇒ **PASS both curated pools**: herominers
+  `46.4.102.169:1180` `extranonce=7a52 ok:mining.set_difficulty`, woolypooly `5.161.112.148:3100`
+  `extranonce=250b ok:mining.notify`. So the 11-29 05:3x "Worker not authorized" was **not** an
+  address problem: the address is a valid Ergo mainnet P2PK (38 bytes, prefix 0x01, checksum =
+  first 4 of a **single** Blake2b256 — verified against a live block's miner address from
+  `api.ergoplatform.com`; the double-hash checksum is what made an earlier check of mine call it
+  invalid, so the hypothesis was measured before it was trusted).
+  On box 1 (RTX 5070 Ti, lolMiner 1.98a, the wrapper's own argv): `Mining: Autolykos V2 (Ergo)`,
+  `GPU 0: Found a share of difficulty 6.46G / 5.39G / 4.39G`, `GPU 0: Share accepted (96 ms / 98 ms
+  / 99 ms)`, `Average speed (15s): 50.20-53.49 Mh/s`, `New job received: 1 Height: 1927425`.
+  The card hashes. (This run was at 100 %; the 30 % duty-cycle measurement is still owed, below.)
+- **New defect found and fixed (row 294/320): switching dual mining OFF leaves the miner running.**
+  `POST :8099/api/secondary {"enabled":false,"cards":[]}` ⇒ `ok:true`, `~/.gpn/secondary.json` ⇒
+  `enabled:false`, and **lolMiner kept hashing** for 30 min+ while `secondary-status.json` still
+  said `state: mining` with a live pid and `node.log` logged no stop. Cause: the supervisor loop
+  gated the whole reconcile behind `if st.enabled || !st.cards.is_empty()`, and the branch that
+  stops unwanted cards lives *inside* `reconcile` — so the off switch skipped it. `reconcile`'s own
+  unit test (`disabling_stops_every_card`) was green throughout: the bug was in the caller, which
+  is the seam a unit test of `reconcile` cannot see.
+  Fix: `secondary::tick()` (read state → **always** reconcile → write status) + `sec::is_off()`;
+  the loop in `bin/gpn_node.rs` now calls it unconditionally. New test
+  `a_tick_applies_an_off_choice_so_a_running_card_stops` **fails with the old guard re-inserted**
+  (`panicked … []`) and passes without it; `cargo test --lib secondary` ⇒ 39 passed / 0 failed;
+  `cargo clippy --all-targets` with CI's allow-list + `-D warnings` ⇒ clean; `cargo fmt --check` ⇒ clean.
+- **Kill-recovery, partial:** `Stop-Process lolMiner` ⇒ wrapper logged `pool-disconnected: miner
+  exited -1`, respawned at +5 s, and `GET :8099/api/secondary` still answered `ok:true` — GPN's
+  dashboard never went down. The node's *own* mining state was not asserted; that half stays owed.
+- **Not proven, and why:** the 30 % duty cycle. `nvidia-smi utilization.gpu` is **unusable on this
+  box**: it reads 100 % with **no** miner running (a `C:\Python310\python.exe`, pid 33224, holds the
+  GPU) and stayed 100 % through a hand-issued `NtSuspendProcess` on the miner (rc 0) — so neither
+  "it is throttled" nor "it is not" can be read from that number here. The installed wrapper also
+  discards the miner's stdout, so its own `Average speed` line — the honest signal — is not on disk
+  yet. Needs a build carrying commit `0de6b3d4`+ (`<the fix>`) and a hashrate comparison at 100 %
+  vs 30 %.
+- **Box 1 left clean:** config `enabled:false`, wrapper pid 72408 and its miner stopped by hand
+  (the 0.3.86 binary cannot stop them itself), 0 lolMiner processes, `gpn-node` alive, AP `ok:true`.
+- **Checklist:** §5 linux box ticked with the run + asset evidence; the disable fix was committed
+  **after** the 0.3.87 dispatch (tag `build/9486555d0cde`), so **0.3.87's artifacts do not contain
+  it** — it rides 0.3.88. Row 294 stays IN-PROGRESS.
+- **No [TRIAGE]; no owner decision.**
+
 ## 07:5x PT 0.3.87 §3/§4 closed (4/4 each); §5 builds dispatched — linux 46280661492, windows 46280663562
 
 - **CI (A0):** `head_sha=56a11fdb…` (docs-only) ⇒ `total_count 0` — expected, `ci.yml`

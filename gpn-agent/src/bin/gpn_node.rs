@@ -5935,29 +5935,35 @@ async fn main() {
                 let mut sup = sec::Supervisor::new(sec::default_miner());
                 let mut last_err = String::new();
                 let mut announced_off = false;
+                let state_path = sec::state_path();
+                let status_path = sec::status_path();
                 while !sec_stop.load(Ordering::SeqCst) {
                     let now = sec::now();
-                    match sec::read_state() {
-                        Ok(st) => {
+                    // `sec::tick` reconciles on every tick — including a disabled
+                    // choice, which is what stops a card that is still running.
+                    // A guard in this loop (`if st.enabled { ... }`) skipped the
+                    // stop branch entirely, so switching dual mining off from the
+                    // dashboard left lolMiner hashing and the status file still
+                    // saying `mining` (box 1, 2026-11-29).
+                    let pause = sec::pause_reason(
+                        sec::yield_flag_path().exists(),
+                        gpn_agent::idle::is_idle(),
+                    );
+                    match sec::tick(&mut sup, &state_path, &status_path, pause, now) {
+                        Ok(t) => {
                             last_err.clear();
-                            if st.enabled || !st.cards.is_empty() {
-                                let pause = sec::pause_reason(
-                                    sec::yield_flag_path().exists(),
-                                    gpn_agent::idle::is_idle(),
-                                );
-                                for line in sup.reconcile(&st, pause, now) {
-                                    asciiprintln!("[secondary] {line}");
-                                }
-                            } else if !announced_off {
-                                // Say it once at startup so the log answers
-                                // "is dual mining on?" without the dashboard.
+                            for line in t.lines {
+                                asciiprintln!("[secondary] {line}");
+                            }
+                            if sec::is_off(&t.state) && !announced_off {
                                 announced_off = true;
                                 asciiprintln!(
                                     "[secondary] off — no second coin configured \
                                      (dashboard ▸ Mining ▸ Second coin)"
                                 );
+                            } else if !sec::is_off(&t.state) {
+                                announced_off = false;
                             }
-                            let _ = sec::write_status_at(&sec::status_path(), &sup.status(now));
                         }
                         Err(e) => {
                             // A corrupt config is said out loud once, never
