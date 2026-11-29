@@ -1,3 +1,28 @@
+## 20:01 PT 0.3.86 — no tickable box: §3b is down to the calendar gate; both CI runs still in flight, box 1 pre-flight confirmed
+
+**A0.** Reset to `origin/main` `58291b10`. Run for that sha **46221342357 = pending** (queued behind
+`46216265081` `in_progress` on the single-slot Windows runner; both self-hosted runners report `busy=True`
+on the API — that is contention, not a fault). The last *concluded* run on main, **46211763088** (`a749d74b`),
+failed at exactly one place: `gpn_stake::tests::the_binary_has_no_inline_copy_of_the_network_rule`
+(`src\bin\gpn_stake.rs:398`, `error: test failed, to rerun pass --bin gpn_stake`, job step "Build + test
+gpn-agent (release)") — the CRLF source-scan defect already fixed in `72ddf7ce` whose run is the one in
+progress. No new failing conclusion to act on, so nothing to fix in A0 this run.
+
+**Box 273 (seven-day soak) — still the only open box in §3b, and still a calendar gate.** Recorder is
+healthy, not silent: `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Sun 2026-11-29 09:10:53 PST`,
+LAST `Sat 2026-11-28 09:10:18 PST`; the unit logged `recorded day 4 at height 379745` and
+`insufficient: 4 consecutive day(s) of 7 needed`. `~/.gpn/soak-state.json` `days` = `2026-11-25 … 2026-11-28`
+— there is no day-5 number to record yet, and writing one early would be inventing a measurement. Day 5
+lands tomorrow 09:10 PST; day-7 verdict 2026-12-02.
+
+**§5 pre-flight (read-only, so the cut is quick when 273 closes).** Box 1 over SSH:
+`(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, `--version` ⇒
+`gpn-node.exe 0.3.85` — the update path exists and the box is one release behind, as expected. Host disk
+**73 G free (83 % used)**; `~/.gpn/release-in-flight` absent, so no half-open release state.
+
+No [TRIAGE] items. Next run: A0 on whatever `origin/main` then is; 273 if day 5 has landed (it will have,
+if the run is after 09:10 PST), otherwise §5–§10 stay blocked on the wall clock and the second-queue CI run.
+
 ## 19:4x PT 0.3.86 — row 316 FIXED: the 1024x1024 refusal was a bit-map defect, and the fix is three lines of index arithmetic
 
 **A0.** Reset to `origin/main` `aa868c8d` (docs). `GET /actions/runs?head_sha=aa868c8d…` ⇒ **total_count 0**
