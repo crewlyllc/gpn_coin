@@ -61,7 +61,7 @@ jobs:
           persist-credentials: false
 
       - name: Show checked-out source
-        shell: powershell
+        shell: '"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -Command ". ''{0}''"'
         run: |
           $s = (git -C "$env:GITHUB_WORKSPACE\_ops_src" rev-parse HEAD)
           Write-Host "checked-out sha=$s"
@@ -72,7 +72,7 @@ jobs:
           "OPS_SRC=$env:GITHUB_WORKSPACE\_ops_src" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
 
       - name: Policy check
-        shell: powershell
+        shell: '"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -Command ". ''{0}''"'
         run: |
           $ErrorActionPreference = 'Stop'
           if ($env:ALLOW_CONTROL -ne 'true') {
@@ -83,7 +83,7 @@ jobs:
           Write-Host 'policy check passed'
 
       - name: Run
-        shell: powershell
+        shell: '"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -Command ". ''{0}''"'
         run: |
           $ErrorActionPreference = 'Continue'
           Write-Host "=== host ==="
