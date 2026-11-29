@@ -36,7 +36,7 @@
   GPU) and stayed 100 % through a hand-issued `NtSuspendProcess` on the miner (rc 0) — so neither
   "it is throttled" nor "it is not" can be read from that number here. The installed wrapper also
   discards the miner's stdout, so its own `Average speed` line — the honest signal — is not on disk
-  yet. Needs a build carrying commit `0de6b3d4`+ (`<the fix>`) and a hashrate comparison at 100 %
+  yet. Needs a build carrying `0de6b3d4` and `b419f222` and a hashrate comparison at 100 %
   vs 30 %.
 - **Box 1 left clean:** config `enabled:false`, wrapper pid 72408 and its miner stopped by hand
   (the 0.3.86 binary cannot stop them itself), 0 lolMiner processes, `gpn-node` alive, AP `ok:true`.
