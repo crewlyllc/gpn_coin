@@ -1,3 +1,29 @@
+## 22:20 PT 0.3.86 — §5 finally 7/7: both attestation boxes ticked (they carried the notes but were never ticked); cut still gated on CI 46221342357
+
+**A0.** `origin/main` reset to `c7a128a8` (docs). `GET /actions/runs?head_sha=c7a128a8…` ⇒ **total_count 0** — docs-only SHA,
+`paths-ignore` intact, nothing to act on.
+
+**Found the real gap.** Commit 561349e5 added the full evidence notes to §5's two attestation boxes but left both as
+`- [ ]` — the commit message said "tick both", the diff shows the boxes unticked. So §5 was 5/7 while reported 7/7.
+
+**Re-verified the evidence myself (not just copying the note).** `sha256sum` of the cached published assets
+`/tmp/winverify/gpn-windows.zip` ⇒ `dc69f7d7…8864f`, `/tmp/lxverify/gpn-linux.tar.gz` ⇒ `94fdb029…961b`; `GET
+/releases/tags/windows-latest` and `/linux-latest` return the same digests with the matching `.bundle` sidecars
+(9,049 B @05:23:12Z; 9,229 B @04:53:53Z). `cosign verify-blob` against the workflow identity + GitHub OIDC issuer ⇒
+**`Verified OK`** for both. Boxes ticked with that re-verification inline.
+
+**§7 cut — still gated, asked once, ended the run.** CI run **46221342357** (`58291b1`) `in_progress`: secret-scan /
+fmt+clippy / linux all `completed/success`, macOS/audit/GPU `skipped`; only `Build + unit tests (windows, self-hosted)`
+running, now in step 7 `Build + test gpn-agent (release)` (job started 05:23:20Z, ~57 min; run ~86 min total — under
+the 90-min stale threshold, so not cancelled and not waited on). `release-cut.sh` would still abort at 3/6 with
+`refusing to sign an unverified build`.
+
+**No other box workable.** §7/7b/7c/8–10 and filing are all downstream of the cut. Lock absent.
+
+**Next run.** Ask once about 46221342357 → if `completed/success`, run `scripts/release-cut.sh --version 0.3.86
+--timeout 300` and continue §7. If it is past 90 min without progress, cancel and re-dispatch per the stale-run rule.
+No [TRIAGE] item.
+
 ## 21:57 PT 0.3.86 — nothing tickable: the cut is still gated on CI 46221342357 (windows job legitimately building)
 
 **A0.** `origin/main` reset to `561349e5` (docs release commit). `GET /actions/runs?head_sha=561349e5b3cbbac3a106a1100778fc05f4c6d2b6` ⇒ **total_count 0** — docs-only SHA,
