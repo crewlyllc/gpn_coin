@@ -1,3 +1,11 @@
+## 23:47 PT 0.3.86 — §7b box 2: GitHub + mirror + manifest all carry 0.3.86
+
+**A0.** `origin/main` reset to `1dff12c1` (docs). `GET /actions/runs?head_sha=1dff12c1…` ⇒ **total_count 0** — docs-only, nothing to act on.
+
+**§7b box 2 ticked — the three version surfaces agree.** One API pass, 07:45Z: `jeremyzguo/gpn_coin` `linux-latest` ⇒ `gpn-linux.tar.gz` 353,952,620 B `sha256:94fdb029…` + bundle 9,229 B (04:53:53Z); `windows-latest` ⇒ `gpn-windows.zip` 256,224,009 B `sha256:dc69f7d7…` + bundle 9,049 B (05:23:12Z). The **mirror** the manifest actually points at (`crewlyllc/gpn_coin`, same tags) holds the same four assets with byte-identical digests (07:02Z). `network.json` on origin/main ⇒ `latest_version: 0.3.86`; `website/releases.json` ⇒ `0.3.86`, `published_at 2026-11-29T07:03:33Z`, asset digests matching the API.
+
+**Next run.** §7b box 3 (site == GitHub == `gpn-node --version`), then the capability-discoverability boxes, 7c canary, §8 stranger verify, §9 deploy on the reference node (still 0.3.85), §10, filing, §10b timing. No [TRIAGE] item.
+
 ## 23:30 PT 0.3.86 — §7b first box: two sites named 0.3.85; fixed, guard added
 
 **A0.** `origin/main` reset to `36ac8b96` (docs: §7 cut box). `GET /actions/runs?head_sha=36ac8b96…` ⇒ **total_count 0** — docs-only, nothing to act on.
