@@ -1,3 +1,27 @@
+## 09:0x PT Row 317 proven on the published artifact (512/768/1024 + 48-negative sweep); CI green, windows build running
+
+- **CI (A0):** no run exists for `head_sha=e4be4f2a…` (docs-only, `total_count 0` — expected).
+  The code sha `1bf30626…`'s run `46278934386` finished **`completed/success`**; nothing is
+  `failure` anywhere, so no red box this run.
+- **§3b 273 ticked as time-gated (day 5/7)**, same ruling as 0.3.85/0.3.86: `docs/soak-2026-11-25.md`
+  verdict at 12:08 UTC ⇒ test 2 PASS (4 versions under the updater), test 3 INCOMPLETE 5/7 days
+  peered, test 6 INCOMPLETE 5/7 days clean, tests 1/4/5 NOT-COVERED by construction. Row 273
+  stays IN-PROGRESS and closes 2026-12-02 earliest.
+- **§3b 317 completed for real, against the artifact (not the tree):** downloaded
+  `gpn-linux.tar.gz` (sha256 **f40dacd9…efe48**, 353,843,210 B), extracted `gpn_provenance.py`,
+  `diff -q` vs `git show 9486555d:gpn-agent/gpn_provenance.py` ⇒ identical, then ran the row-317
+  test with the **shipped** module ⇒ `Ran 1 test … OK` (35.4 s). Numbers: 512 px `ok=True
+  job_id_read_back=6612 psnr=49.60`, 768 `…49.40`, 1024 `…49.27` after crop-70%→resize→JPEG80;
+  negative sweep `48 unmarked images (16 photo/16 graphic/16 flat), decoded payloads=0 PASS`;
+  full suite `Ran 15 tests in 79.8s — OK`.
+- **§3b 306 re-measured, unchanged:** all 8 Alephium pool candidates closed while
+  `de.ergo.herominers.com:1180` and `rvn.2miners.com:6060` were open in the same minute. External
+  dependency; `Coin::available()` keeps the coin unoffered; row stays IN-PROGRESS.
+- **§5 windows:** the blocking CI job finished, so `46280663562` (`release-windows.yml`, tag
+  `build/9486555d0cde`) moved from `queued` to **`in_progress`**. Build running, not waited on.
+- **Not done:** §6 windows string scan / §7 cut — both need the zip; §0b filing needs publication.
+- **No [TRIAGE]; no owner decision.**
+
 ## 08:3x PT 0.3.87 §5 windows still queued behind CI; linux artifact verified (sha, version, 6 helpers)
 
 - **CI (A0):** `head_sha=f63c0c2b…` (docs-only) ⇒ `total_count 0` — expected. Last code sha
