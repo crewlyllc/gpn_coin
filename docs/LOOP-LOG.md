@@ -1,3 +1,28 @@
+## 07:5x PT 0.3.87 §1/§2 — installers now name the missing Python module (row 318, installer half)
+
+- **CI (A0):** `head_sha=f46874ec` (docs-only) ⇒ `total_count 0` — expected, `ci.yml`
+  `paths-ignore docs/**`. No red to act on. This run's own push `1bf30626` touches
+  `ci.yml`/`install.sh`/`install.ps1`, so it *will* start a build; the next run reads its
+  conclusion rather than waiting.
+- **Boxes worked:** `docs/releases/0.3.87.md` §1 (3/3) and §2 (6/6), paired with row 318's
+  installer half. Checklist now 12/66; §1/§2 headers marked done.
+- **Fix:** both installers probe the modules the shipped helpers actually import
+  (numpy/PIL/soundfile, **derived** from `gpn_provenance.py` + `gpn_audio_mark.py`) and name the
+  missing module plus the pip command. Before: `install.sh` checked only numpy/PIL (soundfile
+  invisible) and recommended `librosa`, which no helper imports; `install.ps1` had no probe at all.
+- **Red → green:** `scripts/tests/test-install-python-deps.py` ⇒ `FAIL: 7 check(s) failed, 4 passed`
+  on the pre-fix tree, `PASS: 11 checks passed, 0 failed` after; wired into `ci.yml`.
+- **Observed, not asserted:** extracted the *shipped* install.ps1 step and the install.sh fragment
+  and ran them — real python ⇒ `WARN: python cannot import soundfile -- … pip install soundfile`;
+  a python that exits 1 ⇒ `WARN: python cannot import numpy, PIL, soundfile -- … pip install numpy
+  pillow soundfile`. `bash -n install.sh` 0; pwsh `ParseFile(install.ps1)` ⇒ parse OK;
+  `test-package-bundle-helpers.sh` 18/18.
+- **Environment fixed:** `python3 -c 'import soundfile'` failed on this host, so the AP's audio-mark
+  path would 503 — installed `soundfile 0.14.0` (libsndfile 1.2.2) into the user site.
+- **Next run:** CI conclusion for `1bf30626`; then §3 (bump/CHANGELOG/lockstep/seed parity — the
+  bump is already in the tree, boxes need verifying) → §4 push → §5 build dispatch, which is what
+  rows 315/317/318/319/320 are waiting on for their deployed proof.
+
 ## 07:1x PT 0.3.87 §0e box 3 — lifecycle declared NOT RUN (no clean Windows venue, item 256); §0e closed 3/3
 
 - **CI (A0):** `head_sha=cbe834f6` (docs-only) ⇒ `total_count 0` — expected, `ci.yml`
