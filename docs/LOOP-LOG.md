@@ -1,3 +1,16 @@
+## 09:55Z 0.3.86 — §8 boxes 2–3: anonymous downloads from gpncoin.ai verified by sha256, stale downloads stamp fixed
+
+**A0.** HEAD `b67eb5cb` (docs, §8 box 1). `GET /actions/runs?head_sha=b67eb5cbea770894fe537dc2bc51cd186bdeadf8` ⇒ **total_count 0** — docs-only, expected, nothing failing.
+
+**§8 box 2 ticked — both assets pulled as a stranger, hashed locally.** No token, no cookie jar, `curl --no-netrc`, links taken from `https://gpncoin.ai/releases.json` / `https://gpncoin.ai/download` (200, points at the same crewlyllc linux URL):
+- `linux http=200 size=353952620` → sha256 `94fdb029…f445961b` (matches manifest)
+- `windows http=200 size=256224009` → sha256 `dc69f7d7…d8cd8864f` (matches manifest)
+- extracted linux bundle ⇒ `gpn-node 0.3.86`; windows zip lists `gpn-node.exe` 71,216,640 B.
+
+**§8 box 3 ticked — live docs polled, one real drift found and fixed.** `/docs/downloads` and `/docs/run-a-node` both serve 0.3.86 / spec 55 / block 383,039, but downloads.html carried a trailing "last run end-to-end against 0.3.84". Rather than editing the number, the page's own commands were run against 0.3.86 and the line now states what was actually done (2026-11-29T09:50Z, sha256-matched, `--version` 0.3.86). `run-a-node.html` still says "last run end-to-end against 0.3.79" — that page's install steps (`install.sh`, `install-accesspoint.sh`) have not been re-run on this version, so it is left honest rather than stamped.
+
+**§8 is now complete.** Next run: §9 deploy/confirm (Linux node self-update, running process reports 0.3.86), then §10 behaviour, filing, §10b timing. No [TRIAGE] item.
+
 ## 09:29Z 0.3.86 — §8 box 1: `--verify-published` exits 0, both assets match a stranger's view
 
 **A0.** HEAD `04e97011` (docs, loop log). `GET /actions/runs?head_sha=04e970111190a6e7bbf0a5612199f54a223ca679` ⇒ **total_count 0** — docs-only, expected. Nothing failing → not this run's box.
