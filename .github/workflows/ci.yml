@@ -144,6 +144,13 @@ jobs:
       - name: workflow encoding guard (workflow files must be pure ASCII)
         run: bash scripts/check-workflow-ascii.sh
 
+      # 2026-11-29: release-windows.yml's inline deploy step grew to 21,509
+      # escaped chars, over GitHub's 21,000 per-step cap. The push run was
+      # registered as completed/failure with ZERO jobs -- no log, nothing to
+      # read, and no Windows build at all. Catch the class of edit here.
+      - name: workflow step-size guard (21,000-char run: limit)
+        run: python3 scripts/check-workflow-run-size.py
+
       # 2026-11-03: the Windows release build broke on an unguarded
       # `std::os::unix::PermissionsExt` in gpn_update. Cross-compiling here is not
       # possible (no mingw/MSVC), so this static check catches the class early.

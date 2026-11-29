@@ -1,3 +1,28 @@
+## 02:5x PT release-windows run 46253227431 failed with ZERO jobs — the deploy step crossed GitHub's 21,000-char `run:` cap; shrunk to 19,498 + a guard
+
+**A0.** HEAD `c97ef693`. `GET /actions/runs?head_sha=c97ef693ea8d1eabb2bff4afbd007886857855e3` ⇒ two runs:
+- `46253228582` CI — `pending` (not waited on).
+- `46253227431` `.github/workflows/release-windows.yml` — **completed / failure, `total_count: 0` jobs**, started and updated in the same second. No log exists (the logs API answers 404 for a zero-job run).
+
+**Diagnosis (measured, not guessed).** The step `deploy binaries + restart node to C:\gpn\bin` was at **21,509 escaped characters** (`len(script) + count("'")`) against GitHub's 21,000 per-step cap; `c97ef693` had added the row-317 log-rotation block (+776 chars). This is the same wall the loop recorded on 2026-11-28 ("deploy step's `run:` went 19,353 → 20,733 … 267 chars of headroom; further additions must move out of that step"), and the same class the workflow already documents at the lock-retry step ("keeping it inline pushed this step's run block past GitHub's 21,000-char script limit … the workflow then refuses to parse"). Over the cap, the file does not parse, so the run registers as failed with no jobs — nothing on Windows ran for that sha.
+
+**Fix (comments only — no executable line changed; verified by diffing the block: `git diff` shows removals/additions on `REM`/`#` lines only):**
+- Compressed 14 narration blocks inside that step's launcher/self-check section, keeping every row id and the measured fact in one or two lines each. **21,509 → 19,498** escaped chars (1,502 headroom).
+- New `scripts/check-workflow-run-size.py` — fails if any workflow step's `run:` exceeds the cap (prints the largest, and every offender). Wired into `ci.yml` next to the ASCII workflow guard, so the next over-long edit fails in minutes instead of at release time as a zero-job run.
+
+**Local checks (all green):**
+- `python3 scripts/check-workflow-run-size.py` ⇒ `largest step script: 19498 … OK`.
+- `bash scripts/check-workflow-ascii.sh` ⇒ OK (all workflow files pure ASCII).
+- `pwsh -File scripts/tests/test-start-node-fail-loudly.ps1` ⇒ **10 checks, 0 failed** (launcher still extracts from the workflow: 9,991 chars; both negative controls still rejected).
+- `bash scripts/tests/test-launcher-identity.sh` ⇒ PASS; `test-fast-sync.sh` ⇒ **57/57**; `test-autostart-installers.sh` ⇒ all passed; `test-package-bundle-helpers.sh` ⇒ 18/18.
+- `yaml.safe_load` of `release-windows.yml` + `ci.yml` ⇒ parses; the loaded step body equals the intended text byte-for-byte.
+
+**Not proven here, and why:** a *push* to `main` cannot exercise `release-windows.yml` (it triggers on `workflow_dispatch` and `v*` tags only), and dispatching it would start a real 45-minute Windows build + publish. The proof available is the cap arithmetic plus the zero-job signature matching the previously-recorded incidents; the next Windows dispatch is the runtime proof.
+
+**Release state, for the next run:** 0.3.86 §5–§9 are ticked and published, but `c97ef693` is a *code* change landed after that build — the row-319 log-cap fix is in `main` and in no artifact. It belongs to the next batch (policy: five fixes or one critical; a 536 MB log on every Windows box argues for critical).
+
+No blockers, no [TRIAGE] items.
+
 ## 10:5xZ 0.3.86 — §10 box 1: the row-313 log cap is NOT in force on box 1 (536 MB vs 8 MiB) — cause found, fix in tree, row 319
 
 **A0.** HEAD `02541e3a` (docs). `GET /actions/runs?head_sha=02541e3adfb9737eeec12dad70c3fa73ec265db3` ⇒ **total_count 0** — docs-only, expected.
