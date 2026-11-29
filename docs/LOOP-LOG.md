@@ -1,3 +1,17 @@
+## 20:57 PT 0.3.86 — §5 Linux build confirmed green; Windows build still running
+
+**A0.** `origin/main` at `c568d87c` (docs release commit). `GET /actions/runs?head_sha=c568d87c…` ⇒ **total_count 0**
+— docs-only SHA, `paths-ignore` intact, nothing to act on.
+
+**§5 box 1 — ticked with evidence.** Asked GitHub once (04:57Z): `release-linux-selfhosted.yml` run
+**46225750378** (`405fd1e0`) ⇒ `completed` / `success`. On `linux-latest`: `gpn-linux.tar.gz` 353,952,620 bytes,
+updated `2026-11-29T04:53:51Z`, digest `sha256:94fdb029921e5c6de614291ee14d8ced5731c979db12aaa7ce58f75af445961b`,
+plus `gpn-linux.tar.gz.bundle` 9,229 bytes. `release-windows.yml` run 46225751747 `in_progress` at 18 min — noted,
+not waited on (dispatch-and-end rule).
+
+**Next box.** `release-windows.yml` → `gpn-windows.zip`; the run is in flight, so the next run asks once and either
+ticks it or re-dispatches. No [TRIAGE] item.
+
 ## 20:45 PT 0.3.86 — 273 released from the critical path (0.3.85 precedent); both §5 builds dispatched
 
 **A0.** Reset to `origin/main` `405fd1e0` (docs). `GET /actions/runs?head_sha=405fd1e0…` ⇒ **total_count 0**
