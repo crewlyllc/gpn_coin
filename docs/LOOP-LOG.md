@@ -1,3 +1,28 @@
+## 14:3x PT 0.3.87 — box 318 progressed: deployed AP answers provenance from the published artifact
+
+**A0.** HEAD `a8a91bdc` (docs-only) ⇒ `?head_sha=a8a91bdc45b5c…&per_page=10` `total_count: 0` (expected
+under `paths-ignore`). Code sha `ded996d1`: CI run **46314474740** still `in_progress` at 22:28Z — its
+windows job is holding box 1's single runner, so the windows release build **46314492171** is still
+`queued` (37 min at the time of the check). Contention, not a fault (runners API: DESKTOP-USBUADL
+`busy=true`, openclawassist idle). Under 90 min, so nothing cancelled; handle stays in the checklist.
+
+**Box worked:** §3b **318** — partially, cannot tick yet (windows zip half needs the §5 build).
+
+**318 evidence this run (deployed half, from the published artifact):** extracted `gpn-linux.tar.gz`
+(sha256 re-verified `80972ea3…ecc55`) to `/tmp/ap318`, ran the shipped `./gpn_scheduler` on `:18098`
+(isolated HOME, dead ENDPOINT so no chain contact). Helpers are found beside the exe
+(`provenance_helper()`), so nothing was hand-copied. Shipped `gpn_provenance.py embed brand/x-idle-gpu-square.png 6612`
+⇒ `ok:true` psnr 49.51, crop+resize+JPEG read-back 6612; then `POST /v1/provenance/image` ⇒
+`200 {"verified":true,"job_id":6612,"gpn_version":"1"}`. First attempt failed with
+`No module named 'numpy'` — my HOME override hid the user site, not a product defect; PYTHONPATH set to
+the real user site fixed it. Test AP killed, 18098 free, production `gpn_scheduler` pid 2891187 on :8092
+still `200`.
+
+**Still owed for 318's tick:** `Expand-Archive` listing of the 0.3.87 `gpn-windows.zip` — waits on run
+46314492171. Next run: read its conclusion; green ⇒ §5/§6 → windows zip listing → tick 318.
+
+No [TRIAGE] items.
+
 ## 14:1x PT 0.3.87 — box 315 ticked from the published artifact (measurement, not constant)
 
 **A0.** HEAD `5c1eadf6` is docs-only ⇒ `?head_sha=5c1eadf6…&per_page=5` `total_count: 0` (expected under
