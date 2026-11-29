@@ -1,3 +1,29 @@
+## 18:2x PT 0.3.86 §4 — push verified (docs shas start no build), CI queue diagnosed as contention
+
+**A0.** HEAD `86a8c12b` is docs/audit ⇒ `GET /actions/runs?head_sha=86a8c12b5bbcb318db0ed6abea833db4e597c3af`
+⇒ **total_count 0** (expected, `paths-ignore` intact). Last code sha `a749d74b` ⇒ run **46211763088**
+`pending` since 01:33:54Z with **0 jobs** — not a fault: run **46206729934** (`799f454a`) is `in_progress`
+and holds `concurrency: ci-refs/heads/main`; its Windows job has been in step 7
+`Build + test gpn-agent (release)` since 01:29:11Z on `DESKTOP-USBUADL` (`busy=True`) after step 6
+(gpn-node) took 39m19s. The same run's linux job is `success`. Noted, not waited on.
+
+**A real red, already fixed (diagnosed, not ignored).** Run 46204095644 (`3fb6a152`, row 315) **failed**
+`fmt + clippy` at step 4 `workflow encoding guard (workflow files must be pure ASCII)`. Cause: that commit
+added `ci.yml:320` with an em-dash (`M-bM-^@M-^T` = U+2014) in a comment. Fixed in the next code commit
+`692306dc`: `git show <sha>:.github/workflows/ci.yml | LC_ALL=C grep -c '[\x80-\xff]'` ⇒ 1 at `3fb6a152`,
+**0** at `692306dc`/`656cfd79`/`799f454a`; all 9 current workflows scan clean, and `799f454a`'s fmt+clippy is
+`success`. Also worth stating: `780d487e`'s own run 46172571548 is `cancelled` with **jobs: 0** — it proves
+nothing about that sha (the lesson in TOOLS.md), and its coverage comes from `799f454a`'s run.
+
+**Boxes ticked this run — §4, all four (with evidence inline):** docs-only sha ⇒ 0 runs (two shas checked);
+docs batched into one commit (`a749d74b..HEAD` = two docs commits, zero code); CI observed once and not
+waited on (queue contention explained by run id + runner `busy`); the run that matters is per-SHA, full
+40-char sha used, and a docs SHA's `total_count: 0` is the expected answer, not a red flag.
+
+**Release status unchanged:** §3b 20/21, only **273** open — soak day 5 records 2026-11-29 09:10 PST, day-7
+verdict 2026-12-02; §5 build deliberately not dispatched yet (the artifact must be built from the sha that
+ships, and the soak gate has four days left). No owner decision needed.
+
 ## 18:10 PT AUDIT — fixed 2 (disk cleanup) | chain/fleet healthy
 
 **Disk (measured first, per 6h cadence).** `df -h /` before: `/dev/sdb3 439G 351G 66G 85% /` (15% free).
