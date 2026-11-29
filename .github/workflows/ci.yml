@@ -393,6 +393,13 @@ jobs:
       - name: Stranger lifecycle failures name an action
         run: python3 scripts/tests/test-lifecycle-fail-actions.py
 
+      # 0.3.87 row 318: the bundles now carry the .py helpers, but a clean host has
+      # python without numpy/PIL/soundfile, so /v1/provenance/* answers 503. Both
+      # installers must name the module (derived from the helpers' own imports) and
+      # the pip command that fixes it. Static: reads install.sh/install.ps1 text.
+      - name: Installers name the helpers' Python dependencies
+        run: python3 scripts/tests/test-install-python-deps.py
+
       # Referral download links (`?ref=CODE`): the page-side half. Pure Node,
       # no browser: validation rule, URL parsing, and the XSS boundary (the
       # code is only ever written as text, never as markup).

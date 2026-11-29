@@ -3547,6 +3547,34 @@ Invoke-Step "create $BinDir and copy the release binaries" {
 }
 Say "binaries installed in $BinDir"
 
+# 4c. The Python modules the shipped helpers import (row 318). A clean Windows host
+#     has python but not numpy/PIL/soundfile, so GET /v1/provenance/* answers 503
+#     and image/audio marking cannot run. Name the module and the command that
+#     fixes it here; the multi-GB generation stack (torch/diffusers/transformers/
+#     TTS) is optional and only needed by image/video/audio jobs.
+Invoke-Step "check the Python dependencies of the shipped helpers" {
+  $pyDeps = [ordered]@{ 'numpy' = 'numpy'; 'PIL' = 'pillow'; 'soundfile' = 'soundfile' }
+  $py = Get-Command python -ErrorAction SilentlyContinue
+  if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
+  if (-not $py) {
+    Warn "no python on PATH: the provenance verifier and image/audio marking cannot run -- install Python 3 and 'python -m pip install numpy pillow soundfile'"
+  } else {
+    $missing = @()
+    foreach ($mod in $pyDeps.Keys) {
+      $ok = $false
+      try { & $py.Source -c "import $mod" *> $null; $ok = ($LASTEXITCODE -eq 0) } catch { $ok = $false }
+      if (-not $ok) { $missing += $pyDeps[$mod] }
+    }
+    if ($missing.Count -gt 0) {
+      $mods = @($pyDeps.Keys | Where-Object { $missing -contains $pyDeps[$_] }) -join ', '
+      Warn "python cannot import $mods -- provenance verification will answer 503 and image/audio marking will fail"
+      Warn "  install them with '$($py.Name) -m pip install $($missing -join ' ')' (the media generators additionally need torch/diffusers/transformers/TTS -- optional, multi-GB, only for image/video/audio jobs)"
+    } else {
+      Say "python dependencies present (numpy, pillow, soundfile)"
+    }
+  }
+}
+
 # 0a. Refuse to finish an install that is OLDER than the published release.
 #     2026-11-22 (row 247): the one-command download on gpncoin.ai had no failure detection,
 #     so a blocked/404 download left the previous build in bin\ and this script reinstalled it

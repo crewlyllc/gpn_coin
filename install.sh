@@ -360,8 +360,16 @@ done
 if [ -n "$missing_helpers" ]; then
   warn "runtime helpers missing from $BIN_DIR:$missing_helpers — provenance detection will answer 503 and media jobs will fail until they are in place"
 fi
-if ! python3 -c 'import numpy, PIL' >/dev/null 2>&1; then
-  warn "python3 cannot import numpy/PIL, so the provenance verifier and image helpers cannot run: install them with 'python3 -m pip install numpy pillow librosa'"
+# The modules gpn_provenance.py / gpn_audio_mark.py import, i.e. the ones every
+# node needs for a published image or clip to be marked and verified. A host with
+# python but without them answers 503 on /v1/provenance/* and cannot mark a
+# render, so name the module here rather than at the first job (row 318).
+missing_py=""
+for m in numpy PIL soundfile; do
+  python3 -c "import $m" >/dev/null 2>&1 || missing_py="$missing_py $m"
+done
+if [ -n "$missing_py" ]; then
+  warn "python3 cannot import$missing_py — the provenance verifier and image/audio marking cannot run: install them with 'python3 -m pip install numpy pillow soundfile' (the media generators additionally need torch/diffusers/transformers/TTS — optional, multi-GB, only for image/video/audio jobs)"
 fi
 # Same reason: without it the node cannot repair a forked chain by itself (#157).
 [ -x "$BIN_DIR/gpn_snapshot" ] || die "gpn_snapshot is missing from $BIN_DIR — the node could not self-heal a forked chain; reinstall from a full release bundle"
