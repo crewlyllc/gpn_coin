@@ -1,3 +1,42 @@
+## 11:48 PT 0.3.87 — windows attempt 2 failed at step 17 the same way ⇒ replaced the shell, not the retry
+
+**A0.** HEAD `01b15fd7` docs-only ⇒ `total_count: 0` (expected). Release run **46297618708**
+attempt 2 came back `completed/failure` at **19:41:26Z**. Steps **1–16 all `success`** (both
+binaries built, `deploy binaries + restart node` fine, box 1 on 0.3.87); step 17
+`verify the installed launcher` never executed:
+
+```
+##[error]An error occurred trying to start process
+'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE' with working directory
+'C:\actions-runner\_work\gpn_coin\gpn_coin'. Access is denied.
+```
+
+Third run lost to the same box-1 Bitdefender minifilter deny on the 64-bit `powershell.exe`
+(measured 11:20 run: file-open denied, ACL clean, no handle, `atc`/`trufos`/`Gemma` loaded).
+Classified **environment**, and the standing fix is no longer "dispatch again".
+
+**Fix, pushed as `1298310f`.** All 14 `shell: powershell` steps in `release-windows.yml` and all 3
+in `windows-node-ops.yml` now run under a custom shell naming pwsh 7.4.6 by absolute path:
+`shell: '"C:\Program Files\PowerShell\7\pwsh.exe" -NoProfile -Command ". ''{0}''"'`. No PATH
+dependency (the runner service PATH is stale, so plain `shell: pwsh` would not resolve), no service
+restart needed, and it is not the binary that gets denied. Nested calls (`install-ollama.ps1`,
+`deploy-windows-binaries.ps1`, `install.ps1 -UpdateTaskOnly`) choose pwsh when present, else
+`powershell`. Pre-push validation: YAML parses, all 20 run blocks parse under pwsh 7.4.6, file
+pure ASCII, largest run block 19,760 escaped chars (limit 21,000).
+
+**Dispatched, not waited on.**
+- shell probe `windows-node-ops.yml` run **46303173074** (sha `1298310f`) — returns
+  `$PSVersionTable.PSVersion` + the real process path, i.e. direct evidence the custom shell launches
+  on box 1.
+- release build `release-windows.yml` run **46303592611** (tag `build/1298310f`) — queued behind the
+  probe and CI `46303167776`'s windows job on the single-slot runner.
+- CI `46303167776` on the workflow change: `fmt + clippy` green, `secret-scan` green; the rest still
+  building.
+
+**Boxes:** none ticked — §5 is the gate for 315/318/319/320 and the 294 GPU venue is occupied by CI's
+own windows test job. Next run reads 46303173074 first (if the custom shell failed to launch, it fails
+in seconds, not 60 min), then 46303592611.
+
 ## 11:29 PT 0.3.87 — A0: windows rerun attempt 2 is BUILDING NODE; §3b tail is build-gated; 294's venue still occupied
 
 **A0.** HEAD `2495673d` docs-only ⇒ no run for that sha (expected). The release's windows run
