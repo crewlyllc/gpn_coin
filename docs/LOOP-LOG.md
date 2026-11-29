@@ -1,3 +1,53 @@
+## 11:20 PT 0.3.87 — box-1 `powershell.exe` denial is now MEASURED (a minifilter, not an ACL); run 46297618708 attempt 2 resumed with `rerun-failed-jobs`
+
+**A0.** HEAD `1bcc77fc` is docs-only ⇒ `total_count: 0` (expected). The build sha `f7145979`'s windows
+run **46297618708** (dispatched 18:51Z) came back `completed/failure` at **19:15:27Z**, on **step 11
+`prune old artifacts`** — not on the gate this time:
+
+```
+##[error]An error occurred trying to start process
+'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE' with working directory
+'C:\actions-runner\_work\gpn_coin\gpn_coin'. Access is denied.
+```
+
+Steps 1–10 were `success` (agent + node built); 12–23 `skipped`. So the same host fault that killed
+46293748060 at step 17 killed this one 23 min in, and the *build* was never the problem.
+
+**Root cause, measured instead of guessed (this is the new fact of the run).** From 19:22Z to 19:57Z
+box 1 refused to OPEN the 64-bit `powershell.exe`:
+
+- `[IO.File]::ReadAllBytes('C:\Windows\Sysnative\WindowsPowerShell\v1.0\powershell.exe')` ⇒
+  `Access to the path ... is denied` — i.e. the binary cannot be read, so `CreateProcess` returns
+  `Access is denied`. Not a launcher problem, not a token problem.
+- In the same seconds, from the same elevated user: `cmd.exe` (323,584 B), `notepad.exe`,
+  `wscript.exe`, `powershell_ise.exe` and the **32-bit** `SysWOW64\...\powershell.exe` (423,424 B)
+  all read AND ran (`Write-Output WOWOK`).
+- ACL is clean: `SYSTEM/Administrators/Users → Allow ReadAndExecute`, owner `TrustedInstaller`, no
+  deny ACE anywhere.
+- Sysinternals `handle64 -nobanner <path>` ⇒ **`No matching handles found`** — nobody holds it open.
+- `fltmc filters` shows Bitdefender's stack loaded: `atc` (320781), `trufos` (320770), `Gemma`,
+  `dbx`; `vsserv.exe` holding 1.0 GB, `bdredline` ×2, `bdagent`. **A deny at that layer is exactly
+  what leaves no handle and no ACL trace** — so: kernel minifilter (Bitdefender), not a Windows ACL
+  or policy. WDAC/Smart App Control are stock (`VerifiedAndReputablePolicyState=0`).
+- It lifted on its own at ~19:57Z: the identical read then returned 450,560 bytes and `powershell
+  -Command` answered again. Duration ~45 min, matching the 2026-11-25 outage window.
+
+**Action taken.** `POST /actions/runs/46297618708/rerun-failed-jobs` ⇒ **attempt 2 `in_progress`**
+(201). A rerun resumes at the failed step with the workspace intact — ~5 min to the gate instead of
+another 60-min re-dispatch, and it is the right tool for a fault that clears on its own. Not waited
+on; the handle is in `docs/releases/0.3.87.md` §5.
+
+**Also landed:** PowerShell **7.4.6** installed on box 1 (`C:\Program Files\PowerShell\7\pwsh.exe`,
+answers `7.4.6`, MSI rc 0). It is a *different binary* from the blocked one and a candidate step shell
+for `release-windows.yml` if the denial keeps eating builds — deliberately NOT switched this run,
+because a `shell: pwsh` change only takes effect once the runner service restarts (its PATH is the
+one captured at service start) and a mid-flight release should not also be a shell migration.
+
+**Rows:** no GPN-LIST row ticked. Item 294 was the first unticked box and its remaining live half
+needs box 1's GPU, which this pass found fully occupied by the operator's own ComfyUI/video pipeline
+(`python.exe C:\AI\ComfyUI_py310\main.py`, 12.2 GB of 16.3 GB, `utilization.gpu 100 %`) — not a state
+to measure a second miner in, and not mine to kill.
+
 ## 10:48 PT 0.3.87 — windows build 46293748060 FAILED at step 17: the runner could not spawn powershell.exe (environment, box 1); re-dispatched as 46297618708 [TRIAGE on 3rd repeat]
 
 **A0.** HEAD `51395223` is docs-only ⇒ `total_count: 0` for that sha (expected). But the **release run
