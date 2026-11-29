@@ -1,4 +1,26 @@
-## 13:52 PT 0.3.87 — windows build red diagnosed and re-dispatched (run 46314492171)
+## 14:1x PT 0.3.87 — box 315 ticked from the published artifact (measurement, not constant)
+
+**A0.** HEAD `5c1eadf6` is docs-only ⇒ `?head_sha=5c1eadf6…&per_page=5` `total_count: 0` (expected under
+`paths-ignore`). Code sha `ded996d1` has CI run **46314474740** `in_progress` (started 21:51Z); the
+windows build **46314492171** on tag `build/ded996d160f8` is `queued` at 22:08Z. Neither blocks a
+non-build box, so I worked the box.
+
+**Box ticked:** one — §3b **315** (pool availability must be a measurement).
+
+**315.** Proven from the released binary, not the tree: `GET /releases/tags/linux-latest` ⇒
+`gpn-linux.tar.gz` 354,123,996 B `sha256:80972ea3…ecc55`; local copy same digest; tarball's
+`./gpn-node --version` ⇒ `gpn-node 0.3.87`. Ran its `gpn_fleet` on `127.0.0.1:18099` with the shipped
+`pools.json` beside it ⇒ `GET /api/secondary` returned
+`pools_measurement {measured_at 2026-11-29T12:33:32Z, stale false, source /tmp/gpn315/pools.json}` and
+`unavailable_coins [alephium — all four alephium pool URLs listed dead]`. Process stopped, 18099 free,
+production `gpn_fleet` (pid 2891273) untouched. Live `:8099` is still 0.3.86 (`strings ~/.local/bin/gpn_fleet | grep -c pools_measurement` ⇒ 0), so those fields land there with §7's update.
+
+**Flagged for §5/§7:** `gpncoin.ai/releases.json` still serves `0.3.86` (`sha256:94fdb029…`) while the
+`linux-latest` asset is the 0.3.87 build — the manifest must be republished at cut.
+
+No [TRIAGE] items.
+
+
 
 **A0.** HEAD `26ff54c3` is docs-only ⇒ `?head_sha=26ff54c3…` `total_count: 0` (expected).
 
