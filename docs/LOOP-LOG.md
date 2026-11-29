@@ -29,6 +29,13 @@ prevent. Fixed in `2fd11760` by quoting the name; the guard now also reports unp
 `bad: [unclosed` ⇒ rc 1, restore ⇒ rc 0). This does confirm the class: an unparsable workflow = a
 zero-job failed run with no log.
 
+**Parse proof, without waiting for a build.** `actionlint 1.7.7` (downloaded to /tmp, `-shellcheck= -pyflakes=`)
+on both workflows after the fix: every workflow job/step/expression valid, and the only output is five
+pre-existing `label "gpu" is unknown` notes for `runs-on: [self-hosted, linux, gpu]` (that label is on the
+repo's own runner, which actionlint cannot see). No syntax, expression or `run:` errors.
+`ci.yml` run **46254427117** for `2fd11760` is `pending` with 0 jobs -- queued, not failed (the
+zero-job *failed* signature is `completed/failure` in the same second). Not waited on.
+
 **Release state, for the next run:** 0.3.86 §5–§9 are ticked and published, but `c97ef693` is a *code* change landed after that build — the row-319 log-cap fix is in `main` and in no artifact. It belongs to the next batch (policy: five fixes or one critical; a 536 MB log on every Windows box argues for critical).
 
 No blockers, no [TRIAGE] items.
