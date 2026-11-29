@@ -8,6 +8,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.87] - 2026-11-29
+
+Bumped from 0.3.86 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
+(owner, 2026-11-25): five fixes are ready and none is critical, so they ship together instead of
+costing five fleet-wide restarts. All five were measured on real machines on 2026-11-28/29; the
+code for every one of them is already in the tree and is what this build ships.
+
+### Added
+- **The second-coin picker now reads a measurement, not a hardcoded list** (row 315): the dashboard
+  offers a coin only when a pool for it actually answered, taken from a dated `pools.json` that a
+  6-hourly timer refreshes. A coin whose pools all fail disappears from the picker **with the
+  reason and the pool URLs** instead of vanishing quietly, and a coin whose pool comes back
+  re-appears with no code change. A measurement older than 14 days is not used silently — the
+  built-in list is used and the reason says so.
+
+### Changed
+- **Both release bundles now ship the Python helpers** (row 318): `gpn_provenance.py`,
+  `gpn_audio_mark.py`, `gpn_audio.py`, `gpn_diffuse.py`, `gpn_finetune.py` and `gpn_servemodel.py`
+  are in `gpn-linux.tar.gz` and `gpn-windows.zip`, so the provenance endpoints, image/audio
+  generation, diffusion, fine-tune and model serving can run on a downloaded node. The Linux
+  packager derives the list from the code (a new helper cannot be forgotten) and both packagers
+  refuse to build a bundle that is missing one.
+- **A log cap that cannot be enforced is no longer announced as enforced** (row 319): on a normal
+  Windows install the launcher's `>>` redirect holds the log open, so the supervisor's trim could
+  never write. The start line now says `NOT in force` with the OS reason, a failed trim is reported
+  once (and a recovery is reported too) instead of being swallowed, and installers rotate
+  `node.log` to `node.log.1` before the redirect takes the handle.
+
+### Fixed
+- **A plain or near-black background no longer defeats the provenance mark** (row 317): an ordinary
+  512 px render on a flat backdrop was refused by the publish gate. Decoding now has a second,
+  energy-weighted vote pass that runs only when the plain majority finds nothing, so textured
+  renders and the fast path are unchanged. A flat render now publishes and reads back after the
+  crop/resize/JPEG attack, and a sweeping 130-image unmarked negative set still decodes nothing.
+- **The second-coin panel says what the miner is actually doing** (row 294/320): a card that cannot
+  find its miner, a pool that refuses our address, and a stale pause marker left by a previous
+  supervisor are now three distinct reported states instead of a card that reads `mining` while
+  doing nothing. Address refusals are reported verbatim (`pool-refused: …`) and backed off for
+  60 s instead of being respawned every 5 s, and a stale pause marker is cleared and logged.
+
 ## [0.3.86] - 2026-11-28
 
 Bumped from 0.3.85 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy

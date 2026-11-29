@@ -1,6 +1,6 @@
 [package]
 name = "gpn-agent"
-version = "0.3.86"
+version = "0.3.87"
 edition = "2021"
 license = "Apache-2.0"
 description = "GPU Node Agent for GPN Network - manages mining, compute, and staking modes"
