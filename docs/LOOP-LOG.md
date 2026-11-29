@@ -1,3 +1,14 @@
+## 22:39 PT 0.3.86 — third run gated on CI 46221342357 (windows job in step 7, 35 min in; not stale)
+
+**A0.** `origin/main` reset to `3f5f1026` (docs: §5 attestation boxes). `GET /actions/runs?head_sha=3f5f1026afcb5a74dc2f0238ff21fa78da3dec60` ⇒ **total_count 0** — docs-only SHA, nothing to act on.
+
+**§7 cut — still gated, asked once, ended the run.** CI run **46221342357** (`58291b1`, the row-316 fix the bundles' gate walks back to) ⇒ `in_progress`. Job `Build + unit tests (windows, self-hosted)`: started 05:23:20Z, step 6 `Build + test gpn-node (release)` `success` 05:23:38→06:03:24Z (39m46s), step 7 `Build + test gpn-agent (release)` `in_progress` since 06:03:24Z (35 min at the check). Other jobs: secret-scan/fmt+clippy/linux `completed success`; macOS/audit/GPU `skipped`. Runner `DESKTOP-USBUADL` `busy=true online` — contention/legitimate build, not a fault.
+Elapsed 75 min < the 90-minute stale threshold, so **not cancelled and not waited on**, per the dispatch-and-end rule. `release-cut.sh` would abort again at 3/6 `refusing to sign an unverified build` — a second identical attempt with no new information is exactly what §11 forbids, so it was not re-run.
+
+**No other box workable.** §7/7b/7c/8–10 and filing are all downstream of the cut; §3b/§4/§5/§6 are fully ticked. `~/.gpn/release-in-flight` absent — lock clean.
+
+**Next run.** Ask once about 46221342357 → `completed/success` ⇒ run `scripts/release-cut.sh --version 0.3.86 --timeout 300` and continue §7. If it is still `in_progress` past 90 min of job time (i.e. after ~06:53Z) with step 7 unchanged, cancel 46221342357 and dispatch a fresh CI run for `58291b1`. No [TRIAGE] item.
+
 ## 22:20 PT 0.3.86 — §5 finally 7/7: both attestation boxes ticked (they carried the notes but were never ticked); cut still gated on CI 46221342357
 
 **A0.** `origin/main` reset to `c7a128a8` (docs). `GET /actions/runs?head_sha=c7a128a8…` ⇒ **total_count 0** — docs-only SHA,
