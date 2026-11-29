@@ -1,3 +1,18 @@
+## 00:55 PT 0.3.86 — §7c canary proof published: the fleet can update again
+
+**A0.** HEAD `97a057a4` (docs, loop log). `GET /actions/runs?head_sha=97a057a4…` ⇒ **total_count 0** — docs-only, expected. Last code sha `d565a1b8` ⇒ run **46242260257** `in_progress` at 08:47Z (19 min in) — noted, not waited on.
+
+**§7c boxes 1-3 ticked — the canary gate is lifted.** Before this run `https://gpncoin.ai/canary.json` still named **0.3.85** (`job_id 6609`), so every non-canary node was HELD by `update::canary_gate`.
+
+- Running process reports the version: JSON-RPC `system_version` on `:9944` ⇒ `0.3.86`, process `/home/jeremyg/.local/bin/gpn-node` pid 2891319 — so the canary host had already updated itself and was only waiting for a job.
+- Job served after the update: `POST :8092/v1/chat/completions {"model":"llama3.2:1b","mode":"onchain"}` ⇒ `job_id 6612`, content `canary ok`; `/jobs?from=6605` ⇒ `6612 5ENqSp5Q… Completed` (loopback provider, `http://127.0.0.1:8095/channel/job`). 6612 > the old proof's 6609, so it cannot be a stale pre-update row.
+- `scripts/canary-auto.sh --version 0.3.86` ⇒ `canary proof for 0.3.86 is green`, `committed fa7a9b06`, `published canary proof for 0.3.86` — the fleet may now update.
+- Live twice 10 s apart: `0.3.86 6612 True 1795942388` / `0.3.86 6612 True 1795942388`.
+
+**A real fault surfaced on the way.** Jobs 6610 (qwen2.5:0.5b) and 6611 (llama3.2:1b) both returned `[gpn error] ollama error 500 … llama-server process has terminated: exit status 0xc0000409 … CUDA error: the provided PTX was compiled with an unsupported toolchain`. Direct `:11434/api/generate` on the same model answered normally seconds later and the next job succeeded — transient llama-server reload on this host (RTX 4060, driver 580.178.04, ollama 0.34.3). Same signature as row **310** (box 2's crash loop); recorded there rather than as a new row. If it recurs it is a serve-path defect, not a one-off.
+
+**Next run.** §7c box 4 (a non-canary node updates unattended, from its own update log), then §8 verify-as-a-stranger, §9 deploy/confirm, §10 behaviour, filing, §10b. No [TRIAGE] item.
+
 ## 00:35 PT 0.3.86 — §7b capability box: proved ONE capability broken, fixed the packaging
 
 **A0.** HEAD `c9b5520b` (docs). `GET /actions/runs?head_sha=c9b5520b…` ⇒ **total_count 0** — docs-only.
