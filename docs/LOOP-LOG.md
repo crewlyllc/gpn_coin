@@ -1,3 +1,24 @@
+## 07:1x PT 0.3.87 §0e box 3 — lifecycle declared NOT RUN (no clean Windows venue, item 256); §0e closed 3/3
+
+- **CI (A0):** `head_sha=cbe834f6` (docs-only) ⇒ `total_count 0` — expected, `ci.yml`
+  `paths-ignore docs/**`. No red to act on. The release-open commit `2a2c36ac` does have a run,
+  **46270204126, in_progress since 13:59Z** (~70 min at write time): `fmt+clippy` success,
+  `secret-scan` success, `Build + unit tests (linux)` success (34 min, steps 4–33 green), Windows
+  self-hosted job still in step 7 `Build + test gpn-agent (release)`. Not blocked on it — this
+  run's box was documentation.
+- **Box worked:** `docs/releases/0.3.87.md` §0e box 3 — declare, in the checklist, that the
+  stranger lifecycle cannot be run this release and why. Ticked with the standing evidence from
+  box 1 (re-measured 2026-11-29 06:17 PT): box 4 unreachable (`ssh rc=255`, SOCKSv5 general
+  failure, `box4.sh` exit 3), box 3 live-node + `Microsoft-Hyper-V-All ⇒ Disabled`, box 1 is the
+  single-slot runner with only the Intel iGPU partition. Blocker = item 256 `AWAITING-OWNER`
+  (which clean GPU venue to use). §0e header renamed `DONE 2026-11-29 (3/3 — box 1
+  blocked-venue, item 256)`.
+- **Carried forward:** when §8 (verify as a stranger would) is worked, it must state the same
+  caveat — 0.3.87 is not stranger-verified end to end.
+- **Next run:** §1 box 1 (name the behaviour + the machine-observable proof) for the first §3b
+  item still open; §1/§2 are per-release process boxes, so pair them with item 273's first
+  measurable step. §0e was the last of the process preamble — §3b is now the substance.
+
 ## 06:52 PT 0.3.87 §0e box 2 — lifecycle failure messages proven actionable (16/16 Fail sites)
 
 - **CI (A0):** `head_sha=1a4e9a27…c01b` (docs-only) ⇒ `total_count 0` — expected, `ci.yml`
