@@ -19,6 +19,16 @@
 
 **Not proven here, and why:** a *push* to `main` cannot exercise `release-windows.yml` (it triggers on `workflow_dispatch` and `v*` tags only), and dispatching it would start a real 45-minute Windows build + publish. The proof available is the cap arithmetic plus the zero-job signature matching the previously-recorded incidents; the next Windows dispatch is the runtime proof.
 
+**Correction, same run — I broke ci.yml myself, and it proved the mechanism.** The guard step's
+`name:` was `workflow step-size guard (21,000-char run: limit)` — an unquoted `: ` inside a plain
+scalar. Pushed `7e300afd`, `ci.yml` run **46254329023** came back `completed/failure` with
+**`total_count: 0` jobs**, the identical signature as `46253227431`. I had run the new guard *before*
+editing `ci.yml` and never re-ran it after — a stale check, exactly the mistake this box exists to
+prevent. Fixed in `2fd11760` by quoting the name; the guard now also reports unparsable YAML as
+`YAML INVALID <file> (line, column)` and was verified with a negative control (append
+`bad: [unclosed` ⇒ rc 1, restore ⇒ rc 0). This does confirm the class: an unparsable workflow = a
+zero-job failed run with no log.
+
 **Release state, for the next run:** 0.3.86 §5–§9 are ticked and published, but `c97ef693` is a *code* change landed after that build — the row-319 log-cap fix is in `main` and in no artifact. It belongs to the next batch (policy: five fixes or one critical; a 536 MB log on every Windows box argues for critical).
 
 No blockers, no [TRIAGE] items.
