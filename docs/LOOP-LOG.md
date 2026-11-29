@@ -21,8 +21,9 @@ fixable or prove it is not a one-hour patch. It is the latter, and the reason is
   **content-dependent**: seed 11 still fails at 768 (quarter-pixel fracs fix that one) and 1024 fails at
   0/0.25/0.5/0.75 too.
 - **The scale is right**: sweeping 0.69→1.0 at 1024 peaks at 0.6992-0.70, so "search scales > 1" cannot help.
-- **The strength is not the limit**: STEP 60→150 (PSNR 49.4→41.7 dB) moves the margin 0.629→0.633 and never
-  satisfies the CRC, while 512 goes 0.963→1.0 at the same sweep.
+- **The strength is not the limit**: at 1024/seed11 STEP 60→150 (PSNR 49.4→41.7 dB) moves the margin only
+  0.629→0.631 and never satisfies the CRC (seed7: 0.628→0.633, and it decodes at 60 and stops decoding at 90),
+  while 512 goes 0.963→1.0 at the same sweep.
 - **Diagnosis**: `_assign_map` repeats the 48-bit payload over a 32x32-block tile (512 px period); a 70 % crop
   leaves the decoder's lattice offset from the mark's by a *fractional number of blocks* (1024: crop origin
   154 px = 9.6 blocks), and a 16-px phase search plus an integer bit-rotation cannot repair that. The fix is
