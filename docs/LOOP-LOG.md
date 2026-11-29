@@ -1,3 +1,34 @@
+## 08:3x PT 0.3.87 §5 windows still queued behind CI; linux artifact verified (sha, version, 6 helpers)
+
+- **CI (A0):** `head_sha=f63c0c2b…` (docs-only) ⇒ `total_count 0` — expected. Last code sha
+  `b419f222…` has CI `46283865026` `pending` with **0 jobs** yet (queued, no runner free) — noted,
+  not waited on. Nothing is `failure` anywhere, so this run had no red box.
+- **Runner contention, measured not assumed:** `GET /actions/runners` ⇒ `DESKTOP-USBUADL
+  online busy:true`; `GET /runs/46278934386/jobs` ⇒ "Build + unit tests (windows, self-hosted)"
+  `in_progress` on it since 15:32:01Z (59 min at the check), while linux fmt+clippy and linux build
+  were already `success`. So the release-windows dispatch (15:50:36Z) has been queued 41 min behind
+  a legitimate CI job — **not** the 90-minute stale-run case, so nothing was cancelled.
+- **§5 box 4 (same SHA) ticked.** Both release runs read from the API: `head_sha`
+  `9486555d0cde71045b5be1582ae05cecab771f42` on both, `head_branch=build/9486555d0cde`.
+- **§5 box 1 (per-item Windows evidence over SSH) ticked with live output**, not a dispatch:
+  `scripts/box1.sh` exit 0 at 08:31 PT ⇒ node running `C:\gpn\data\update\current\gpn-node.exe`,
+  `C:\gpn\bin\gpn-node.exe --version` ⇒ `gpn-node.exe 0.3.86`, `C:\gpn\node.log` =
+  **538,269,692 B** against the 8 MiB cap 0.3.86 advertised — row 319's defect re-measured on the
+  real install; tail shows `children=6 … best=#385109`. **Box 1 is reachable again** (it exited 3
+  at 06:17 PT), so the 273 soak note that calls it unreachable is stale.
+- **Linux artifact verified (feeds §6 + row 318):** downloaded the published asset through
+  `/releases/assets/809004031` (a private repo's `releases/download/` URL answers `Not Found` —
+  the asset API is the only working route), `sha256` **f40dacd9…efe48** = the checklist's recorded
+  value, 353,843,210 B. `tar tzf` lists **all six** Python helpers (`provenance`, `audio_mark`,
+  `audio`, `diffuse`, `finetune`, `servemodel`) in 79 entries. `./gpn-node --version` ⇒
+  `gpn-node 0.3.87`; `./gpn_node --version` ⇒ `gpn_node 0.3.87 (spec 55, 9486555)`.
+- **String scan (linux half):** `pool-refused`, `cleared a stale pause marker (supervisor is not
+  paused)`, `pools.json` all present in `gpn_node`; `cap is NOT in` absent because that path is
+  `#[cfg(windows)]` — the 319 literal can only be scanned in the zip. §6 boxes left unticked until
+  the Windows artifact exists, rather than ticking a per-platform claim on one platform.
+- **Not done:** the windows release run is still `queued`; nothing polled inside the run.
+- **No [TRIAGE]; no owner decision.**
+
 ## 08:2x PT row 294 live half — the card HASHES, and switching dual mining off does not stop it (fixed in tree)
 
 - **CI (A0):** `head_sha=2b270390…` (docs-only) ⇒ `total_count 0` — expected. The two §5 dispatch
