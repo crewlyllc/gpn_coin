@@ -1,3 +1,24 @@
+## 04:1x PT soak day 5 of 7 recorded — row 273 advanced, verdict regenerated, nothing else touched
+
+**A0.** `origin/main` HEAD `0aa240ca` (docs-only: 0.3.86 filing); `GET /actions/runs?head_sha=0aa240ca…`
+⇒ `total_count: 0` — expected for a docs SHA (`paths-ignore`), no failure to read, nothing waited on.
+
+**First IN-PROGRESS row = 273 (seven-day soak). Day 5 recorded.** `/usr/bin/python3 scripts/soak-record.py`
+⇒ `recorded day 5 at height 384127`; verdict regenerated with `--verdict --write-verdict`. Numbers:
+effective **15.70 s/block** over 3520 blocks / 15.35 h vs the 13.4 s baseline (drift, named not hidden),
+authored p50 **7.94 s** / p95 42.12 s, peers 3 (journal min 2, **0** lines at 0 peers), 3730 imports with a
+123 s longest gap, **1 termination / 0 unexplained**, 0 `Reason:`/ban lines, gate-6 counts `unfunded` 0 /
+`Incompatible pruning modes` 0 / `update declined` 0, jobs 256 attempted / 223 succeeded / 16 failed,
+updater `confirmed 0.3.86 is running` (20 fires in 24 h), box 1 peers 2 / height 384129.
+
+**Verdict (automated, not hand-written):** `GATE NOT MET YET — still measuring: test 3, test 6; outside the
+soak: test 1, test 4, test 5`. Test 2 **PASS** now covers **4** distinct versions confirmed (0.3.81, 0.3.83,
+0.3.85, 0.3.86; rollback still not exercised). Test 3 INCOMPLETE (day 5 of 7), test 6 INCOMPLETE (5/7 clean).
+Day 7 = 2026-12-02.
+
+**Nothing bundled.** Seven rows remain IN-PROGRESS (273, 294, 306, 310, 312, 313, 315) so C does not apply,
+and the batch rule (five fixes or one critical) is not met. Commit `ef6740e3`. No [TRIAGE], no owner decision.
+
 ## 03:5x PT 0.3.86 FILED — timing recorded (§10b), checklist archived, INDEX.md row added; release now fully closed
 
 **A0.** `origin/main` HEAD `28f36824` (docs-only); `GET /actions/runs?head_sha=28f36824…` ⇒ `total_count: 0`
