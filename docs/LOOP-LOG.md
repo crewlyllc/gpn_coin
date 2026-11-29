@@ -1,3 +1,27 @@
+## 12:11 PT 0.3.87 — §3b evidence re-derived against the SHIPPING linux artifact; 294 venue re-measured still occupied
+
+**A0.** HEAD `c45988fb` docs-only ⇒ `total_count: 0` (expected). Windows release run **46303592611**
+(`1298310f`) and the shell probe **46303173074** are both still `queued`; both runners report
+`busy: true` (the CI windows job on `1298310f` holds the single slot). Not waited on.
+
+**What was actually done, and why.** The first unticked §3b box is 294, and its venue is still absent,
+measured rather than assumed: box 1's RTX 5070 Ti `12,199 / 16,303 MiB, util 100 %`, compute apps =
+`pid 33224 C:\Python310\python.exe` (operator pipeline) + `pid 73172 …\versions\0.3.86\gpn-node.exe`;
+box 3 and this host are 8 GB and `secondary::coin_fits` refuses 8 GB by design. Recorded in the 294
+notes with the numbers.
+
+So the run spent itself on an evidence defect it could close: **317's tick and 318's linux half cited
+`f40dacd9…` — the 07:50 build that `linux-latest` no longer holds.** `linux-latest` now carries
+`gpn-linux.tar.gz` 354,123,996 B `sha256:80972ea3…ecc55` (18:02Z), which is what §5 already claims.
+Re-derived against it: local copy hash matches the API digest; `tar tzf` ⇒ same six Python helpers,
+79 entries; the shipped `gpn_provenance.py` is `sha256 3dc69b89…cd529`, byte-identical to HEAD;
+`test-provenance.py EmbedTest.test_a_plain_backdrop_render_publishes_at_every_size` with the shipped
+module ⇒ `Ran 1 test in 32.8s — OK`. Both notes updated in `docs/releases/0.3.87.md`.
+
+**Boxes ticked:** none (nothing became provable that was not already). **Evidence corrected:** two.
+**Blockers:** §5 windows build (in flight, queued) — it gates 315/318-windows/319/320; 294 waits on a
+free ≥12 GB card. No [TRIAGE].
+
 ## 12:08 PT AUDIT — clean, no faults (one housekeeping cleanup, 2.6 G)
 
 **Verdict: nothing to fix on the fleet.** A 0.3.87 release build is in flight (both runners `busy:
