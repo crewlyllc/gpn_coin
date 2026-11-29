@@ -1,3 +1,24 @@
+## 10:1x PT 0.3.87 — linux artifact verified from the fix commit; windows re-dispatched after another box-1 PS flake
+
+**A0.** HEAD `0e883376` (docs-only) ⇒ no CI run for that sha (`total_count: 0`, expected under
+paths-ignore); nothing to act on.
+
+**§5 linux — TICKED.** Run **46291882149** (`build/f7145979dd50`, contains `b419f222`) ⇒
+`completed/success` 18:03:05Z. Asset `gpn-linux.tar.gz` on `linux-latest`: 354,123,996 B,
+`sha256:80972ea3…cc55`. Downloaded via the API, recomputed hash matched byte-for-byte; extracted
+`./gpn-node --version` ⇒ `gpn-node 0.3.87`, `reorg=` present (row 294/320), and the three Python
+helpers in the tarball (row 318).
+
+**§5 windows — failed again, environment, re-dispatched.** Run **46291884736** died at 17:55:47Z,
+4.6 min in: step 3 `encoding guard` never ran —
+`##[error]An error occurred trying to start process 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE' … Access is denied.`
+Same line on step 11. Third box-1 occurrence of BOX1-PS-2026-11-28 (self-clearing). Confirmed the
+window closed: `scripts/box1.sh` rc 0 at 18:08Z (`5.1.22621.4249`). Re-dispatched 18:10:56Z as run
+**46293748060** on the same tag; `in_progress` at 18:11Z. Handle written into the box; run ended
+without waiting.
+
+No box needed Jeremy; no new items bundled (release in flight).
+
 ## 09:5x PT 0.3.87 — the build was on a SHA older than the fix it ships; both legs rebuilt from HEAD
 
 **A0.** `origin/main` HEAD `f7145979` (docs-only) ⇒ no run (paths-ignore, expected). But CI
