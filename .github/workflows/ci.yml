@@ -421,6 +421,12 @@ jobs:
       - name: Abuse policy page (permitted wording, intake, no overclaiming)
         run: node --test website/tests/abuse-policy.test.js
 
+      # Row 303: artifacts carry a job id, so the site must disclose the mark, say
+      # a job id is not an address, and name the restricted resolution path and
+      # the 12-month retention window (design design-provenance-watermark.md section 6.1).
+      - name: Artifact-mark disclosure (job id, no identity, retention)
+        run: node --test website/tests/provenance-disclosure.test.js
+
       # The Worker's /api/join path: proxies to the AP, keeps the always-200
       # JSON shape, and falls back to email only when nothing was stored.
       - name: Worker unit tests (/api/join + proxies)

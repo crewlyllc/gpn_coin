@@ -2259,6 +2259,60 @@ fn published_account(a: Option<&str>) -> Option<String> {
     Some(hex_to_ss58(s).unwrap_or_else(|| s.to_string()))
 }
 
+/// Row 303 (design `docs/design-provenance-watermark.md` §6.2 / §7.5): a job id
+/// is *public* — it rides inside every generated artifact's provenance mark — so
+/// the job→account mapping must not be readable by an anonymous caller. This is
+/// the one shape `GET /job/{id}` may publish: state and price to anyone, the
+/// requester only to an operator call (loopback, or a caller holding the AP
+/// token). `provider` stays public: it is a business identity already listed by
+/// `/providers`, not the person who asked.
+fn job_public_shape(
+    id: u64,
+    state: &str,
+    price_base: &str,
+    requestor: Option<&str>,
+    provider: Option<&str>,
+    privileged: bool,
+) -> Value {
+    let mut v = json!({
+        "id": id,
+        "state": state,
+        "price_base": price_base,
+        "provider": published_account(provider),
+    });
+    if privileged {
+        v["requestor"] = json!(published_account(requestor));
+    } else {
+        v["requestor"] = Value::Null;
+        v["identity_redacted"] = json!(
+            "the job-to-account mapping is restricted; retention and the resolution \
+             process are documented at https://gpncoin.ai/abuse"
+        );
+    }
+    v
+}
+
+/// Is this request an operator/administrator call — loopback, or bearing the
+/// access point's bearer token? Used by row 303's identity redaction.
+fn caller_is_privileged(
+    remote: Option<std::net::SocketAddr>,
+    headers: &[(String, String)],
+    ap_token: &str,
+) -> bool {
+    if remote.map(|a| a.ip().is_loopback()).unwrap_or(false) {
+        return true;
+    }
+    if ap_token.is_empty() {
+        return false;
+    }
+    headers.iter().any(|(k, v)| {
+        let k = k.to_ascii_lowercase();
+        let v = v.trim();
+        (k == "authorization" && v == format!("Bearer {ap_token}"))
+            || (k == "x-api-key" && v == ap_token)
+    })
+}
+
 /// The full job-type capability set a node serves *by design*. Used when a
 /// provider's `/status` omits `capabilities[]` (older heartbeat): assume it is
 /// equipped for everything rather than silently dropping its job types. Note
@@ -6218,6 +6272,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 return;
             }
 
+            // Row 303: whether this caller may see who asked for a job. Loopback
+            // and the AP bearer token are the operator path; anyone else is
+            // anonymous as far as `GET /job/{id}` is concerned.
+            let caller_privileged = caller_is_privileged(
+                req.remote_addr().copied(),
+                &req.headers()
+                    .iter()
+                    .map(|h| (h.field.as_str().to_string(), h.value.as_str().to_string()))
+                    .collect::<Vec<_>>(),
+                &ap_token,
+            );
+
             // Auth gate (non-loopback only).
             if !ap_token.is_empty() {
                 let is_loopback = req
@@ -9586,13 +9652,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     ) {
                         Some((state, price, req_, prov)) => {
                             clear_create_pending(idn);
-                            json!({
-                                "id":idn,
-                                "state":state,
-                                "price_base":price.to_string(),
-                                "requestor": published_account(req_.as_deref()),
-                                "provider": published_account(prov.as_deref())
-                            })
+                            job_public_shape(
+                                idn,
+                                &state,
+                                &price.to_string(),
+                                req_.as_deref(),
+                                prov.as_deref(),
+                                caller_privileged,
+                            )
                         }
                         // The create is in the pool but not yet in a block: report the
                         // real state instead of a confusing 404 (the caller got this id
@@ -11406,6 +11473,78 @@ mod tests {
         );
         assert_eq!(published_account(None), None);
         assert_eq!(published_account(Some("  ")), None);
+    }
+
+    /// Row 303 (design `docs/design-provenance-watermark.md` §6.2 / §7.5): a job
+    /// id is public — it rides inside every artifact's provenance mark — so an
+    /// anonymous caller must not be able to turn it into the account that asked.
+    #[test]
+    fn row_303_an_anonymous_caller_cannot_resolve_a_job_to_its_requester() {
+        let who = "5Ft5q2AViqtBrnaZmUp86KeQDuwczo2KHze5MR99892hVd9B";
+        let prov = "5FCwsMfVbPzvNqMeLDueTNTR8xmvr9VU3zNYrFPLgPSHP7Nx";
+
+        let anon = job_public_shape(6609, "Completed", "35023695", Some(who), Some(prov), false);
+        let text = anon.to_string();
+        assert!(
+            anon["requestor"].is_null(),
+            "an anonymous read must not carry the requester: {text}"
+        );
+        assert!(
+            !text.contains(who),
+            "the requester address must appear nowhere in a public shape: {text}"
+        );
+        assert!(
+            anon["identity_redacted"].is_string(),
+            "redaction must say so, not look like a missing field: {text}"
+        );
+        assert_eq!(
+            anon["provider"],
+            json!(prov),
+            "the provider is a public business identity, already listed by /providers"
+        );
+        assert_eq!(anon["state"], json!("Completed"));
+        assert_eq!(anon["price_base"], json!("35023695"));
+
+        let op = job_public_shape(6609, "Completed", "35023695", Some(who), Some(prov), true);
+        assert_eq!(
+            op["requestor"],
+            json!(who),
+            "an operator call still resolves it"
+        );
+        assert!(
+            op.get("identity_redacted").is_none(),
+            "no redaction note when there is no redaction"
+        );
+    }
+
+    /// Row 303: privilege is loopback or the AP bearer token — never "everyone"
+    /// (an empty token must not mean the gate is open).
+    #[test]
+    fn row_303_only_loopback_or_the_ap_token_is_an_operator_call() {
+        let tok = "s3cret";
+        let lan: std::net::SocketAddr = "192.168.1.20:5000".parse().unwrap();
+        let lo: std::net::SocketAddr = "127.0.0.1:5000".parse().unwrap();
+        assert!(caller_is_privileged(Some(lo), &[], tok));
+        assert!(!caller_is_privileged(Some(lan), &[], tok));
+        assert!(caller_is_privileged(
+            Some(lan),
+            &[("Authorization".to_string(), "Bearer s3cret".to_string())],
+            tok
+        ));
+        assert!(caller_is_privileged(
+            Some(lan),
+            &[("x-api-key".to_string(), "s3cret".to_string())],
+            tok
+        ));
+        assert!(!caller_is_privileged(
+            Some(lan),
+            &[("x-api-key".to_string(), "wrong".to_string())],
+            tok
+        ));
+        assert!(
+            !caller_is_privileged(Some(lan), &[], ""),
+            "no configured token means anonymous, not open"
+        );
     }
 
     #[test]

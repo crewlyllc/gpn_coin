@@ -28,6 +28,14 @@ fishing expeditions about accounts.
 **Retention: 12 months from job creation.** A job older than that has no registry entry; the artifact's
 mark still shows a GPN job produced it, but not who asked.
 
+**The mapping is not public.** A job id is written into the artifact's mark, so the public API must not
+turn one into an account: `GET /job/<id>` on an access point answers the job's `state` and `price_base`
+and sets `requestor` to `null` with an `identity_redacted` note for any caller that is not the operator
+(the access point's own host, or a holder of its API token). Only the abuse process in §3 resolves a job
+id to the account that requested it. Implemented 2026-11-28 (row 303); enforced by
+`row_303_an_anonymous_caller_cannot_resolve_a_job_to_its_requester` and
+`website/tests/provenance-disclosure.test.js`.
+
 ## 3. Who answers, and how fast
 
 - **Interim contact: the owner.** Reports go to the GPN contact address published on gpncoin.ai and

@@ -1,3 +1,32 @@
+## 17:0x PT 0.3.86 — §3b row 303: a job id can no longer be turned into the person who asked
+
+**A0.** `origin/main` HEAD after the reset was `692306dc` (row-300 code commit). Its CI run `46206118455` is
+`status: pending` (created 00:23Z) — noted, not waited on; this box is code+tests+docs that do not need it.
+
+**Box worked: §3b row 303** (registry lookup restricted). The leak was measured before anything was changed:
+
+- Anonymous `GET http://192.168.1.20:8092/job/6609` on the running 0.3.85 AP answered
+  `"requestor":"5Ft5q2AViqtBrnaZmUp86KeQDuwczo2KHze5MR99892hVd9B"` — and a job id is exactly what row 300's
+  provenance mark writes into every generated image. Any recipient of a marked image could resolve it to an account.
+- **Fix:** `job_public_shape()` is now the only shape `/job/{id}` publishes, and `caller_is_privileged()` decides
+  who sees the requester: loopback or the AP bearer token. Anonymous callers get `requestor: null` plus an
+  `identity_redacted` note pointing at `/abuse`; `provider` stays public (already listed by `/providers`).
+  An empty token config means anonymous, never "open".
+- **Evidence (scratch AP from this tree, `:18092`, production untouched, stopped after):** loopback => address;
+  LAN anonymous => null + note; LAN with the right token => address; LAN with a wrong token => null + note.
+  `cargo test --release --bin gpn_scheduler` => **122 passed, 0 failed** (2 new row_303 tests); fmt rc 0;
+  clippy `--release --bin gpn_scheduler` with CI's allow-list + `-D warnings` clean.
+- **Disclosure and retention:** `docs/ABUSE-POLICY.md` §2 now says the mapping is not public and repeats the
+  12-month window; new `website/ai.html#artifact-marks` section states the mark, "a job id is a number, not an
+  address", the operator-only resolution path and the retention; new `website/tests/provenance-disclosure.test.js`
+  (4 checks, incl. "never claims anonymity") wired into `ci.yml`; full site suite **42 passed, 0 failed**;
+  `scripts/check-workflow-ascii.sh` OK.
+- **Not claimed:** the deployed 0.3.85 AP still leaks. The redaction bites when a node runs 0.3.86 — §9/§10.
+
+**Next box:** §3b row 301 (audio provenance tag), or 273 when the soak reaches day 7 (2026-12-02). No [TRIAGE] items.
+
+---
+
 ## 16:5x PT 0.3.86 — §3b row 300: generated images now carry a verified invisible job-id mark
 
 **A0.** `origin/main` HEAD after the reset was `61e8c5e2` (row-315 docs commit): `GET /actions/runs?head_sha=61e8c5e2…`

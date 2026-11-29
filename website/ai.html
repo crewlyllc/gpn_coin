@@ -1183,7 +1183,32 @@ POST /api/v1/chat/completions {"model":"tuned-6527", …} → 200, answers in th
     </div>
   </section>
 
-  <!-- ============ ECONOMICS ============ -->
+  <!-- ============ ARTIFACT MARKS ============ -->
+  <section id="artifact-marks">
+    <div class="wrap">
+      <span class="kicker">Disclosure</span>
+      <h2>What every generated artifact carries</h2>
+      <p class="sub">Stated plainly because it touches your data: artifacts we produce are not anonymous.</p>
+      <div class="grid">
+        <div class="card plain">
+          <h3>A mark with the job id</h3>
+          <p class="muted">Every image generated through the access point carries an invisible mark holding
+            its own job id and the release version. It is designed to survive cropping, resizing and a JPEG
+            re-encode. Audio artifacts carry the equivalent tag when that path is live.</p>
+        </div>
+        <div class="card plain">
+          <h3>What the id does &mdash; and does not &mdash; reveal</h3>
+          <p class="muted">A job id is a number, not an address. The public API answers a job's state and
+            price (<code>GET /job/&lt;id&gt;</code>) but <b>not</b> who requested it: the requester field is
+            returned only to an operator call (the access point's own host, or a caller holding its token).
+            Resolving an artifact to a person is limited to the abuse and lawful-request process described
+            at <a href="abuse">Abuse and lawful-request policy</a>, where job records are kept for
+            <b>12 months</b> from job creation.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="economics">
     <div class="wrap">
       <span class="kicker">Economics</span>
