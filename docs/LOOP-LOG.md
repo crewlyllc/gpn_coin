@@ -1,3 +1,35 @@
+## 09:3x PT 0.3.87 — Windows build went red on the box-1 PowerShell flake; re-dispatched on the same SHA
+
+**A0.** `origin/main` HEAD `83aa4f42` (docs-only) ⇒ `GET /actions/runs?head_sha=83aa4f42f1a8…` `total_count 0`
+— expected under `paths-ignore`. CI `46283865026` (`b419f222`) `in_progress`, noted not waited on.
+
+**The red was this run's box — §5 windows.** `46280663562` (`release-windows.yml`, tag
+`build/9486555d0cde`, code sha `9486555d`) ended **`completed`/`failure` at 17:18:49Z**. Job
+`141401857335`: steps 1–16 green (encoding guard, deps, rust, build agent, build node, ollama
+pre-flight, retire legacy task, hidden launcher, deploy to `C:\gpn\bin`), step 17
+`verify the installed launcher` red, 18–23 skipped. The exact line:
+
+`##[error]An error occurred trying to start process 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE' with working directory 'C:\actions-runner\_work\gpn_coin\gpn_coin'. Access is denied.`
+
+- **Classified: environment (box 1), not our code and not our test.** The gate script never ran, so
+  no assertion failed — the runner could not spawn PowerShell. 14 other PowerShell steps in the same
+  job succeeded, including step 16 at 17:18:18Z, 24 s earlier. `scripts/box1.sh` at 17:29Z ⇒
+  `5.1.22621.4249`, `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, rc 0.
+  Third occurrence of the documented box-1 `Access is denied.` window (11-25 ~45 min, 11-28
+  11:07–11:40Z), root cause unknown, Bitdefender hypothesis, recorded as BOX1-PS-2026-11-28 in
+  `docs/NEEDS-TRIAGE.md`, self-cleared every time. Nothing here to change without touching the
+  owner's AV.
+- **Repair:** re-dispatched once the window had closed — `46289952981`, same tag
+  `build/9486555d0cde`, same `head_sha`, `204` at 09:30 PT, `in_progress` at 17:30:32Z. Handle
+  written into the §5 box. Not waited on (dispatch-and-end).
+- **Secondary, not the failure:** the same run's `upload` step logged `Failed to CreateArtifact:
+  Artifact storage quota has been hit` — account-level artifact storage, not this repo (12 artifacts,
+  0.2 MB here), and `continue-on-error: true` by design; step 18 packages from the workspace so the
+  publish path is unaffected.
+
+Tally unchanged at 26/62 (§5 1/7). No [TRIAGE]; the flake is an environment item already on file,
+not an owner decision.
+
 ## 09:1x PT Windows build in progress (80 min); nothing else tickable without the zip
 
 - **CI (A0):** `head_sha=e4ce8f0e…` (HEAD, docs-only) ⇒ `total_count 0` — expected under
