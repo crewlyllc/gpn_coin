@@ -1,3 +1,39 @@
+## 14:5x PT 0.3.87 — box 318 windows half: the SHIPPED zip has zero helpers; windows build failures diagnosed to the shell path
+
+**A0.** HEAD `ad4460ea` (docs-only) ⇒ `?head_sha=ad4460ea85943d364d705958506049bf4d4a6990` ⇒
+`total_count: 0` — correct under `paths-ignore`. No conclusion to act on.
+
+**Box worked:** §3b **318** (still cannot tick — windows half genuinely unshipped).
+
+**What I established (evidence, not inference):** downloaded the published `windows-latest`
+`gpn-windows.zip` (asset 807211874, 256,224,009 B, updated 2026-11-29 05:23Z, sha256 `dc69f7d7…864f`)
+and ran `Expand-Archive` on it: **73 files, all `.exe`/installers, zero `.py`**. That zip predates the
+packaging fix (`d565a1b8`), so the bundle users download today still cannot run the provenance
+endpoints — the row's original defect, confirmed on the real artifact. The linux zip is already
+proven good; only windows is owed, and it needs a windows build from this tree.
+
+**Windows builds red all day — cause found, not parked.** Run **46303592611** (tag `build/1298310f`,
+job 141473807543) failed at step 3/4. The log's exact line, immediately after the guard printed
+`encoding guard PASSED (all workflow files are pure ASCII)`:
+
+```
+##[error]The filename, directory name, or volume label syntax is incorrect. : 'C:\Python314\Scripts\"C:'
+```
+
+Classification: **environment/workflow, not our code** — the runner could not launch the custom shell
+`C:\Program Files\PowerShell\7\pwsh.exe -NoProfile -Command ". '{0}'"` because the program path contains
+spaces. The encoding guard itself passed, so the earlier ASCII theory was a red herring for this run.
+Fix is already committed (`ded996d1`, 8.3 short path) and I verified its precondition on box 1 over SSH:
+`Test-Path 'C:\PROGRA~1\POWERS~1\7\pwsh.exe'` ⇒ `True`, launching it returns `7.6.10`. Not yet proven:
+that a workflow step with that string actually starts — queued run **46314492171** is the test, still
+`queued` behind CI run 46314474740 at 22:50Z (59 min, under the 90-min cancel line).
+
+**Next run:** read 46314492171's conclusion. Success ⇒ its `Expand-Archive`/stage listing ticks 318's
+windows half, then 319's crash-loop test needs those same binaries deployed to box 1. Failure ⇒ read the
+new failing step (the shell fix will have moved past step 4 into the real build).
+
+No [TRIAGE] items.
+
 ## 14:3x PT 0.3.87 — box 318 progressed: deployed AP answers provenance from the published artifact
 
 **A0.** HEAD `a8a91bdc` (docs-only) ⇒ `?head_sha=a8a91bdc45b5c…&per_page=10` `total_count: 0` (expected
