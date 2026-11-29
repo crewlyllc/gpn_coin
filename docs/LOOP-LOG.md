@@ -1,3 +1,42 @@
+## 18:10 PT AUDIT — fixed 2 (disk cleanup) | chain/fleet healthy
+
+**Disk (measured first, per 6h cadence).** `df -h /` before: `/dev/sdb3 439G 351G 66G 85% /` (15% free).
+**<25% → cleaned immediately** (safe list §3b/§3c; `pgrep -x cargo/rustc` both empty first).
+- Deleted dead `/tmp` verification extracts, none held by any process (`lsof +D` empty):
+  `r085` 2.1G, `r085b` 1.4G, `solana-rel` 561M, `r295` 364M, `p8c2689` 92M, `p8c2690` 89M,
+  `p8c2688` 76M, `p8c2682` 13M, `p8c2681` 6.8M → ~5.0G.
+- Deleted `~/gpn-loop/gpn-agent/target/debug` 6.8G + `*/target/*/incremental` (no cargo/rustc running).
+- **Left deliberately:** `/tmp/soltest` (7.3G, held by live `solana-test-validator` pid 2031014),
+  `/tmp/solana-release` (561M, its binary is the running validator's exe), `~/.cache/huggingface` 53G
+  (models — never delete), `~/.ci-cache` 121G (owner 2026-11-25: stays; note 3,474 files >7d), `~/ollama` 8.1G.
+- **After:** `/dev/sdb3 439G 340G 78G 82% /` (18% free). Recovered ~11.8G. Still <20% but above the
+  10% fault line; remaining big tenants are models+ci-cache (owner-decided, not mine to touch).
+
+**Units.** `systemctl --user list-units 'gpn*' --all` — all enabled GPN units active/running
+(fleet, accesspoint, provider, heartbeat, diffusion, finetune, explorer, faucet, oracle,
+fleet-directive). `gpn-node.service` dead is expected (fleet supervisor owns the chain node).
+**Ports answer:** 9944 (gpn-node pid 2257057), 8092 (gpn_scheduler), 8093 (heartbeat, 404 on `/` =
+listening), 8099 (dashboard 200), 11434 (ollama).
+
+**Chain.** `system_chain` = "GPN Public Testnet", `system_version` = **0.3.85**, `system_health`
+peers 3 isSyncing false, header #381853 (`0x5d39d`) → advancing. GPU RTX 4060 1472/8188 MiB, 100% util.
+
+**Logs.** `journalctl --user -u gpn-fleet -n 300` — no panic/`Reason:` ban/`Incompatible pruning`/
+taskkill. Block import + consensus normal (`Imported #381854`). `~/.gpn/update/update-attempts.json`
+last entries `confirmed`. Release loop cron `feff1358` last 16 runs `status: ok` (older billing
+`deepseek` errors at ts≈1795850… are stale, not current).
+
+**Release record consistent.** `website/releases.json version` 0.3.85 == `docs/releases/INDEX.md` top
+row 0.3.85 == running node 0.3.85. `docs/releases/archive/0.3.85.md` present. HEAD `677e5479`.
+
+**Box 1 (SSH).** `gpn-node.exe` running from `C:\gpn\data\update\current\gpn-node.exe`, started
+2026-11-28 08:50 AM.
+
+**Mem.** 31Gi total, 24Gi available (ok); swap 2.0Gi/2.0Gi full — watched, not a fault.
+
+**Remains.** Disk at 18% free: next 6h run re-measures; if it drops under 10% the ci-cache/models
+decision escalates. No action needing an owner click this run.
+
 ## 18:1x PT 0.3.86 — §3b closed to one open box (294 code-complete→§10, 295 owner-click, 306 dead pools, 273 soak day 4/7)  [TRIAGE]
 
 **A0.** After `git reset --hard origin/main`: HEAD `a749d74b` (row 304 abuse-accountability). `GET
