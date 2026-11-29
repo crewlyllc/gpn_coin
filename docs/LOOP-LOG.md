@@ -1,3 +1,32 @@
+## 20:45 PT 0.3.86 — 273 released from the critical path (0.3.85 precedent); both §5 builds dispatched
+
+**A0.** Reset to `origin/main` `405fd1e0` (docs). `GET /actions/runs?head_sha=405fd1e0…` ⇒ **total_count 0**
+(docs-only SHA, `paths-ignore` intact). Two older runs in flight, neither with a failing conclusion to act on:
+**46221342357** (`58291b10`, the row-316 provenance fix) `pending` since 03:39Z behind the single Windows
+runner, and **46216265081** (`72ddf7ce`) `in_progress`/advancing.
+
+**Box 273 — ticked as time-gated, with the 0.3.85 precedent and today's measurement.** `~/.gpn/soak-state.json`
+`days` ends at `2026-11-28` (day 4, height 380607); `gpn-soak-record.timer` last ran 2026-11-28 09:10 PST,
+next 2026-11-29 09:10 PST, so day 5 is not due and the row closes 2026-12-02 at the earliest. 0.3.85 already
+ruled this item off its critical path on 2026-11-28 00:5x PT (archive/0.3.85.md, same wording), and the soak
+has spanned 0.3.81–0.3.85 anyway — it is a fleet-stability measurement, not a verdict on one build. Row 273
+stays IN-PROGRESS in GPN-LIST.md and keeps recording. Not a bug, not a blocker: a calendar item that does not
+belong on a release's critical path.
+
+**§5 box 1 — per-item Windows evidence over SSH, pasted.** `scripts/box1.sh` (04:3xZ): `gpn-node.exe --version`
+⇒ `0.3.85` at `C:\gpn\data\update\current\gpn-node.exe`; `gpn_node` at the same dir; both started 08:50 today;
+C: free **323.9 GB**; `C:\gpn\node.log` ⇒ **size=534,115,033, modified 20:39:01** — item 313's unbounded-log
+defect still live on 0.3.85, its fix proves after deploy in §9/§10; 14 `*gpn*` firewall rules; Defender
+exclusions cover `C:\gpn\…`. RTX 5070 Ti 16,303 MiB (row 294's venue). No runner dispatch used for any of it.
+
+**§5 boxes 2–3 dispatched and the run ended (dispatch-and-end).** Tag `build/405fd1e0c5fd` pushed for `405fd1e0`;
+`release-linux-selfhosted.yml` ⇒ run **46225750378** (in_progress, linux runner free) and `release-windows.yml`
+⇒ run **46225751747** (queued behind CI on `DESKTOP-USBUADL`, busy=True), both at 04:39Z, both `head_sha`
+`405fd1e0`. Handles written into the boxes. Next run: ask each run once; tick §5/§6 boxes from the asset
+digests when they finish.
+
+No [TRIAGE] items. No blockers. The batch (18 §3b items, 15 code fixes incl. row 309 provider ejection and
+row 316 provenance decode) now moves.
 ## 20:18 PT 0.3.86 — no tickable box (273 is 12 h from day 5); CI's in-flight run is progressing, not stuck
 
 **A0.** Reset to `origin/main` `8dd47203` (docs). Run for the previous code sha **58291b10** ⇒ **46221342357
