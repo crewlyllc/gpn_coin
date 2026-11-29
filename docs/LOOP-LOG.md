@@ -1,3 +1,22 @@
+## 21:20 PT 0.3.86 — same-SHA + attestation-ordering boxes ticked from the API and the workflow file
+
+**A0.** `origin/main` reset to `a3a37a55` (docs). `GET /actions/runs?head_sha=a3a37a55…` ⇒ **total_count 0** —
+docs-only SHA, `paths-ignore` intact.
+
+**§5 "Same SHA on both runs" — ticked.** GitHub API 05:20Z: linux run 46225750378 `head_sha=405fd1e0c5fd`
+(`completed/success`), windows run 46225751747 `head_sha=405fd1e0c5fd` (`in_progress`, now 41 min — still under
+the 90-minute stale threshold, so not cancelled, not waited on).
+
+**§5 attestation-ordering box — ticked (static evidence).** `GET /repos/jeremyzguo/gpn_coin` ⇒
+`"visibility":"private","private":true`, so the cosign path applies. In `.github/workflows/release-windows.yml`
+@ `a3a37a55`: step 718 visibility gate → 738 `cosign sign-blob` → **760 provenance gate (no `if:`; throws on a
+missing/<200-byte bundle or a non-zero `cosign verify-blob`)** → 788 publish. Gate precedes publish, so an
+unsigned artifact cannot be uploaded. The artifact-level proof (attestation for the published digest) is the
+next box and needs the windows run to finish.
+
+**Next box.** Ask once about run 46225751747; if `success`, verify the bundle against `releases.json`'s digest and
+tick; if still running, end the run again. No [TRIAGE] item.
+
 ## 20:57 PT 0.3.86 — §5 Linux build confirmed green; Windows build still running
 
 **A0.** `origin/main` at `c568d87c` (docs release commit). `GET /actions/runs?head_sha=c568d87c…` ⇒ **total_count 0**
