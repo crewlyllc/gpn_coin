@@ -1,3 +1,17 @@
+## 09:29Z 0.3.86 — §8 box 1: `--verify-published` exits 0, both assets match a stranger's view
+
+**A0.** HEAD `04e97011` (docs, loop log). `GET /actions/runs?head_sha=04e970111190a6e7bbf0a5612199f54a223ca679` ⇒ **total_count 0** — docs-only, expected. Nothing failing → not this run's box.
+
+**§8 box 1 ticked — verified the way a stranger would.** `scripts/release-cut.sh --verify-published --version 0.3.86` exit 0:
+- `linux: 'gpn-linux.tar.gz' downloaded anonymously, 353952620 bytes, sha256 94fdb029…f445961b matches the manifest`
+- `windows: 'gpn-windows.zip' downloaded anonymously, 256224009 bytes, sha256 dc69f7d7…d8cd8864f matches the manifest`
+- `PASS: both manifest assets are publicly downloadable by exact filename and match their sha256/size`
+- canary.json proves 0.3.86; releases.json serves 0.3.86 anonymously.
+
+The same command already performs the anonymous download and sha256/size comparison, so §8 boxes 2 and 3 are evidenced by this output; they are next run's ticks in order.
+
+**Next run.** §8 boxes 2–3 (tick against the output above if unchanged), then §9 deploy/confirm on Linux, §10 behaviour, filing, §10b. No [TRIAGE] item.
+
 ## 01:10 PT 0.3.86 — §7c box 4: a NON-canary node updated itself unattended
 
 **A0.** HEAD `00531926` (docs, loop log). No CI run for that sha (docs-only). Runs seen: `fa7a9b06` CI **46244724200 pending**, `d565a1b8` **46242260257 in_progress**, `a4460f23` **cancelled**, `a9faf633` **success**. Nothing failing → not this run's box.
