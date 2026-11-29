@@ -1,3 +1,15 @@
+## 10:10Z 0.3.86 — §9 boxes 1–4: box 1 updated itself unattended, running process is the installed `current` pointer
+
+**A0.** HEAD `7d14fa12` (docs, §8 boxes 2–3). `GET /actions/runs?head_sha=7d14fa12096ee1aba064f82b40334847486dac56` ⇒ 1 run (`CI` #1097, `status: pending`) — **in flight, not blocking**, so the box below (SSH evidence, no build) was worked anyway.
+
+**§9 ticked from live evidence on box 1 (Windows, NON-canary)** — `~/.openclaw/workspace/scripts/box1.sh`, 2026-11-29 10:08–10:09Z:
+- updater ran the whole cycle by itself, 0.3.85 → 0.3.86, no human step: `[00:56:40] GPN-Node stopped (forced)` → `[00:57:01] downloading 0.3.86 (windows/x86_64, layout=bundle, 256.2 MB)` → `installed … \versions\0.3.86` → `current -> versions/0.3.86   previous: 0.3.85` → `copied 62 binaries to C:\gpn\bin` → `[00:59:53] confirm: process=up rpc=yes 168s version=0.3.86` → `CONFIRMED… after 168 s` → `update cycle complete`.
+- running process is the *installed* image, not a stale `C:\gpn\bin` copy: `pid=58712 path=C:\gpn\data\update\current\gpn-node.exe`, and `gpn-node.exe --version` ⇒ `0.3.86`.
+- rollback target present: `versions` ⇒ `0.3.85,0.3.86`; `Test-Path …\versions\0.3.85\gpn-node.exe` ⇒ `True`.
+- the three scheduled checks after the swap (01:07:38, 01:55:49, 02:07:38) each end `-> up to date (0.3.86)` / `up to date - nothing to do (node NOT restarted)` — the no-op path leaves the node running.
+
+Next run: §10 (behaviour proof on a real machine + 5-minute peer hold), then §10b timing and filing. No [TRIAGE] item.
+
 ## 09:55Z 0.3.86 — §8 boxes 2–3: anonymous downloads from gpncoin.ai verified by sha256, stale downloads stamp fixed
 
 **A0.** HEAD `b67eb5cb` (docs, §8 box 1). `GET /actions/runs?head_sha=b67eb5cbea770894fe537dc2bc51cd186bdeadf8` ⇒ **total_count 0** — docs-only, expected, nothing failing.
