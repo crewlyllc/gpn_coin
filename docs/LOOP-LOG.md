@@ -1,3 +1,27 @@
+## 15:30 PT 0.3.87 — A0 clean (docs-only HEAD); §5 windows job left the queue and is compiling; shell-path fix proven to launch
+
+**A0.** HEAD `0817d557` (docs-only: `docs(0.3.87): box 318/§5 — windows build queue measured as healthy`)
+⇒ `GET /actions/runs?head_sha=0817d557e8e56db136244d6b6d39ca5bf39664a5` ⇒ `total_count: 0` (correct under
+`paths-ignore`). No conclusion to act on.
+
+**Box worked:** §3b **318** — still cannot tick; its last artifact is the 0.3.87 `gpn-windows.zip` listing
+(the six Python helpers), and that zip is what the §5 windows build produces.
+
+**What changed since 15:10 PT (measured).** `release-windows.yml` run **46314492171** is no longer `queued`:
+CI run **46314474740** (same sha `ded996d1`) finished `success` at 23:15:07Z, the runner freed, and job
+**141508160968** started **23:16:13Z**. Steps 1-9 all `success` — step 3 `encoding guard` in **1 s**
+(`PASSED (all workflow files are pure ASCII)`) and step 8 `build agent` in **5m43s** — so the 8.3
+short-path shell fix (`ded996d1`) **does** launch under the runner. That answers the open question from
+the last two runs: the all-day step-3 `'C:\Python314\Scripts\"C:'` failure was the spaced `Program Files`
+shell path, and it is gone. Step 10 `build node` in progress since 23:22:22Z; steps 11-23 pending.
+Runners API: `DESKTOP-USBUADL online busy=true`, `openclawassist online busy=false`.
+
+**No cancel, and why:** 90-min rule counted from job start — the job is 12 min in on a 60-75 min node
+build. Cancelling would discard a compiling build and restart the clock.
+
+**Handed to the next run:** the box note now carries the exact 4-step verification (asset digest →
+`Expand-Archive` → `find . -name '*.py'` must list all six → tick with the listing).
+
 ## 15:10 PT 0.3.87 — A0 clean (docs-only HEAD), queue health measured: the windows build is compiling, not stale
 
 **A0.** HEAD `54eb81ad` (docs-only: `docs(0.3.87): box 318 windows half …`) ⇒
