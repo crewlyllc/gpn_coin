@@ -1,3 +1,52 @@
+## 10:48 PT 0.3.87 — windows build 46293748060 FAILED at step 17: the runner could not spawn powershell.exe (environment, box 1); re-dispatched as 46297618708 [TRIAGE on 3rd repeat]
+
+**A0.** HEAD `51395223` is docs-only ⇒ `total_count: 0` for that sha (expected). But the **release run
+for the code sha `f7145979` had turned red**: run **46293748060** `completed/failure` 18:34:39Z.
+
+**The failure, quoted.** Build was fine — steps 1–16 all `success` (agent + node built; `deploy binaries
++ restart node` ran; box 1 now answers `gpn-node.exe 0.3.87`, `start-node.cmd` rewritten 10:34:08 PT).
+Step 17 `verify the installed launcher (gate before publish)` never ran:
+
+```
+##[error]An error occurred trying to start process
+'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE' with working directory
+'C:\actions-runner\_work\gpn_coin\gpn_coin'. Access is denied.
+```
+
+and one second earlier, inside step 16, the same denial on a child: `Program 'powershell.exe' failed to
+run: Access is denied` (`& powershell … -File 'install.ps1'`). Steps 18–23 `skipped`. So the *gate* was
+not what failed — process creation was denied for the last ~2 s of the job.
+
+**Classified: environment (box 1 runner host).** Nothing in our step script executed.
+Ruled out by measurement at 10:5x PT: runner `DESKTOP-USBUADL` online + `busy:false`; exactly one
+`Runner.Listener` (pid 32052 since 11/10); 10.2 GB free; 556 handles; no AppLocker
+`EXE and DLL` events; no `Security-Mitigations/KernelMode` events; no Defender operational events;
+`EnableControlledFolderAccess=0`; PS 5.1 answers over SSH rc 0; and **10/10 child `powershell.EXE`
+spawns from that same cwd succeeded** — so no ACL and no standing block.
+
+**Hypothesis (labelled as such, not a finding):** box 1 runs Bitdefender Antivirus Free
+(`bdredline` ×2, `vsserv`, `bdagent`), and the denial starts right after the deploy step copies 61
+binaries and rewrites `C:\gpn` — the signature of its ransomware-remediation lockdown, which writes
+nothing to the Windows event log. Unproven: no Bitdefender event log on this box, and its exclusions
+are GUI-only in the Free build, unreachable over SSH.
+
+**Also seen, tracked separately:** `Failed to CreateArtifact: Artifact storage quota has been hit` on
+step 12 `upload` — that step is `continue-on-error: true`, so it cannot fail the build; artifacts are
+not on the publish path.
+
+**Action:** re-dispatched **46297618708** at 18:51:52Z on tag `build/f7145979dd50` after verifying the
+runner idle. Not waited on. This is the **third** box-1 powershell-spawn failure today (17:55 `46291884736`,
+18:34 `46293748060`, plus the 17:0x attempt) — if 46297618708 dies at step 17 again, the fix is a
+Bitdefender exclusion for `C:\actions-runner` and `C:\gpn`, which needs a console on box 1.
+**[TRIAGE]** for the assistant: do we (a) keep re-dispatching and hope the heuristic window misses
+(~1 in 4 today), (b) have Jeremy add the two Bitdefender exclusions on box 1 in the GUI (5 minutes,
+permanent), or (c) move the publish path ahead of the deploy step (contradicts the "verify the installed
+launcher before publish" rule — not recommended)? Recommendation: **(b)**; it is the only one that
+removes the cause instead of retrying around it.
+
+**No code touched**; release in flight, so nothing new bundled and no unrelated commit. Box annotated
+with the full read and the dispatch handle; next run reads 46297618708's conclusion.
+
 ## 10:28 PT 0.3.87 — windows build 46293748060 is healthy mid-build (steps 1–9 green); no wait, no new code
 
 **A0.** HEAD `61a329e1` (docs-only) ⇒ no CI run for that sha (`total_count: 0`, expected under
