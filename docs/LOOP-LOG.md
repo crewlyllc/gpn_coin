@@ -35,7 +35,9 @@ multi-line literal `contains` = **false**, normalised ⇒ **true**, devnet count
   `CLIPPY_ALLOWS` + `-D warnings` ⇒ `Finished dev profile`, no lints.
 - CRLF simulation (`/tmp/crlfproof`) ⇒ `RESULT: PASS - assertion is newline-agnostic after normalisation`.
 
-**Pushed once** in one commit with this log entry; the resulting CI run is the verification and is not waited on.
+**Pushed once** in one commit with this log entry — `b0afa4ed..72ddf7ce`. The verification run is **46216265081**
+(sha `72ddf7ce`, `pending` at 02:5xZ); per the dispatch rule this run ends here and the next one reads that handle
+instead of polling.
 Because the change is test-only, the 0.3.86 artifact is unaffected — §3b stays at 20/21 with only **273** open
 (soak day 5 records 2026-11-29 09:10 PST, day-7 verdict 2026-12-02). No owner decision needed.
 
