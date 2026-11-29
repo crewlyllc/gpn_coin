@@ -1,3 +1,31 @@
+## 03:5x PT 0.3.86 FILED — timing recorded (§10b), checklist archived, INDEX.md row added; release now fully closed
+
+**A0.** `origin/main` HEAD `28f36824` (docs-only); `GET /actions/runs?head_sha=28f36824…` ⇒ `total_count: 0`
+— expected for a docs SHA (`paths-ignore`), no failure to read, nothing waited on.
+
+**§10b boxes 1-2 ticked.** `scripts/release-timing.py 0.3.86 --json docs/releases/timing/0.3.86.json`
+⇒ 71 of 77 boxes ticked, **total 15h11m** from checklist creation to last tick (54,697 s), and the table
+committed as `docs/releases/timing/0.3.86.md`. Slowest single step **1h31m on row 316** (provenance embed
+square sizes), then 1h00m on 273 and 47m on `release-cut.sh`. 316 was slow because it was *redone*: the
+first attempt resynced the decoder before anyone noticed the payload map itself was not a homomorphism
+(`((i%32)*32+(j%32)) mod 48`, 32·32 ≡ 16 mod 48). Next time: reproduce the failing sizes against the map's
+algebra first. `release-cut` is machine time and shortens only with a warm CI cache.
+
+**§0b filing boxes ticked.** `git mv docs/releases/0.3.86.md docs/releases/archive/0.3.86.md`, and
+`docs/releases/INDEX.md` now carries `0.3.86 | 2026-11-29 | 273 (still open), 294, 295, 300–305, 306–313,
+316 | archive/0.3.86.md`. Publish date taken from `releases.json` `published_at 2026-11-29T07:03:33Z`.
+
+**Rule B reached and already satisfied.** Every box in `archive/0.3.86.md` is ticked (`grep '^\s*- \[ \]'`
+⇒ no rows), `releases.json` serves `0.3.86`, and the running process reports it from its own RPC:
+`system_version` on `127.0.0.1:9944` ⇒ `"0.3.86"` (`gpn-node --version` ⇒ `gpn-node 0.3.86`). The bundled
+rows were closed by the previous run (11 COMPLETE, 6 kept open with dated debt), so nothing was re-marked.
+
+**Nothing bundled.** C does not apply: seven rows are still IN-PROGRESS (273, 294, 306, 310, 312, 313, 315),
+so a new version would be cut around unfinished work and the batch rule (five fixes or one critical) is not
+met in either direction.
+
+Commit `be536073`. No [TRIAGE], no owner decision needed.
+
 ## 03:4x PT 0.3.86 §10 box 3 ticked — eleven rows closed COMPLETE on live 0.3.86 evidence, six kept open with the exact debt named
 
 **A0.** `origin/main` HEAD `22a26de4` (docs-only); `GET /actions/runs?head_sha=22a26de4…` ⇒ `total_count: 0`
