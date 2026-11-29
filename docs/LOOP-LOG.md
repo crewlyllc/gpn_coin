@@ -1,3 +1,22 @@
+## 06:20 PT 0.3.87 §0e box 1 — stranger-lifecycle venue re-measured: still blocked (item 256, 7th carry)
+
+- **CI (A0):** `head_sha=346c873b` (docs commit) ⇒ `total_count 0` — expected for a docs-only SHA
+  (`ci.yml` `paths-ignore docs/**`). No red to act on.
+- **Box worked:** `docs/releases/0.3.87.md` §0e box 1 (stranger lifecycle on a clean Windows guest).
+  Ticked as **blocked, not passed: venue**, with this run's own measurements:
+  - `scripts/box4.sh 'Write-Output BOXFOUR'` ⇒ `unreachable over the tailnet (ssh rc=255) after 2
+    attempt(s)`, `SOCKSv5 error: General SOCKS server failure`, exit **3** → option E has no venue.
+  - `scripts/box3.sh` ⇒ `rc=0`, but it runs a LIVE node (`gpn_node` pid 9500, `gpn-node` pid 13840)
+    and `Microsoft-Hyper-V-All` ⇒ `Disabled` → not wipeable, not a Hyper-V host without rebooting
+    a live node.
+  - Box 1 is the single-slot release runner; GPN-209's only partition is the Intel iGPU
+    (`CurrentPartitionCompute 0`), measured 2026-11-25.
+- **Blocker:** item 256 in `docs/NEEDS-TRIAGE.md` — AWAITING-OWNER (GPU-capable clean guest: GPU-P of
+  box 1's 5070 Ti · power on + preserve-keystore box 4 · dedicated test box). No new workaround exists
+  that does not need his answer; loop spent the box, not the run, on it.
+- **Next run:** §0e box 2 (the failure-message code proof, `scripts/tests/test-lifecycle-fail-actions.py`)
+  — already closed on code in 0.3.86; re-prove and tick, then box 3.
+
 ## 06:1x PT AUDIT — [TRIAGE] fixed 1 (2187 stale /tmp dirs) · disk 22 % free · fleet healthy
 
 **Disk first (owner rule).** `df -h /` ⇒ `439G 319G 98G 77%` (**22.5 % free**, above the 20 % floor,
