@@ -1,3 +1,13 @@
+## 00:00 PT 0.3.86 — §7b box 3: site == GitHub == binary all report 0.3.86
+
+**A0.** `origin/main` reset to `a21fb847` (docs: §7b box 2). `GET /actions/runs?head_sha=a21fb847…` ⇒ **total_count 0** — docs-only, nothing to act on.
+
+**§7b box 3 ticked — the three version surfaces agree, measured in one run.** Site: `https://gpncoin.ai/releases.json` ⇒ `version 0.3.86`, `published_at 2026-11-29T07:03:33Z`. GitHub: `linux-latest`/`windows-latest` digests match the manifest (previous box) and `network.json` on origin/main ⇒ `latest_version: 0.3.86`. Binary: extracted `./gpn-node` from the **re-downloaded published asset** `~/.cache/gpn-release-cut/gpn-linux.tar.gz` (sha256 `94fdb029…961b`, equal to the manifest) ⇒ `gpn-node 0.3.86`.
+
+**Note.** Local reference node still runs `0.3.85` — that is §9's deploy box, unchanged.
+
+**Next run.** §7b capability-discoverability boxes, then 7c canary, §8 stranger verify, §9 deploy, §10, filing, §10b timing. No [TRIAGE] item.
+
 ## 23:47 PT 0.3.86 — §7b box 2: GitHub + mirror + manifest all carry 0.3.86
 
 **A0.** `origin/main` reset to `1dff12c1` (docs). `GET /actions/runs?head_sha=1dff12c1…` ⇒ **total_count 0** — docs-only, nothing to act on.
