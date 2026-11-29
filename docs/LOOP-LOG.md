@@ -1,3 +1,67 @@
+## 12:08 PT AUDIT — clean, no faults (one housekeeping cleanup, 2.6 G)
+
+**Verdict: nothing to fix on the fleet.** A 0.3.87 release build is in flight (both runners `busy:
+true`, release loop cron last run `ok` / 122 s), so no unit was restarted and nothing under
+`docs/releases/` was touched.
+
+**1. What should run vs what does.** `systemctl --user list-units 'gpn*' --all` ⇒ 31 units, the 11
+`enabled` service units all `active (running)`: accesspoint, diffusion, explorer, faucet, finetune,
+fleet-directive, fleet, oracle, provider-heartbeat, provider. Nothing enabled-but-dead.
+(`gpn-node.service` is `disabled`/`inactive` by design — the node runs inside `gpn-fleet`.)
+Ports, all OPEN via `/dev/tcp`: 9944, 8092, 8093, 8099, 11434.
+
+**2. Chain.** `chain_getHeader` four times 25 s apart ⇒ 385964 → 385966 → 385969 → 385970 (advancing;
+~20 s/block). `system_version` ⇒ `0.3.86`. `system_health` ⇒ `{"peers":2,"isSyncing":false}`.
+`GET :8092/v1/models` ⇒ 5 models (deepseek-r1:14b, deepseek-r1:7b, llama3.2:1b, qwen2.5:0.5b,
+qwen2.5:7b). `GET :8093/health` ⇒ `{"status":"ok"}`. `GET :8099/` ⇒ 200. `GET :8092/jobs` ⇒ 6357…
+Completed.
+
+**3. Logs, read.** `journalctl --user -u gpn-fleet -n 300` ⇒ block import/prepare/sealer lines only,
+`grep -Ei "panic|Reason:|banned|Incompatible pruning|update fail|taskkill|error"` over 6 h ⇒ **0
+lines**. Same grep over 6 h for accesspoint, provider, diffusion, finetune, oracle,
+provider-heartbeat, explorer, faucet ⇒ **0 each**. `~/.gpn/update/update-attempts.json` last entry:
+`{"version":"0.3.86","outcome":"confirmed","attempts":1,"reason":""}`. `openclaw cron runs --id
+feff1358…` ⇒ last run `status: ok`, 122 346 ms, `delivered: false` (no message needed).
+One standing observation, not new and not a fault: `finalized #0` in every idle line — it is `#0` in
+all 48 h of journal, so there is no finality gadget advancing on this chain, not a regression today.
+
+**4. Release record.** INDEX row `| 0.3.86 | 2026-11-29 | … | archive/0.3.86.md |` present;
+`docs/releases/archive/` holds 35 files incl. `0.3.86.md`; GPN-LIST rows 300–305 read `COMPLETE
+0.3.86`. `website/releases.json` ⇒ `0.3.86` (sha256 `94fdb029…`), site `https://gpncoin.ai/
+releases.json` ⇒ `0.3.86`, running node ⇒ `0.3.86`, box 1 ⇒ `0.3.86`. All four agree. No `0.3.87`
+row in INDEX and no 0.3.87 release — correct, that build is still open.
+
+**5. Box 1.** `Get-Process gpn-node` ⇒ `C:\gpn\data\update\current\gpn-node.exe`; its :9944
+`system_version` ⇒ `0.3.86`.
+
+**6. Disk (measured first, as required).** `df -h /` **111 G free / 439 G (74 %) → 113 G (73 %)**
+after cleanup. Free is above the 25 % line, so only the explicitly-safe class was touched:
+removed four duplicated release-verification extracts older than 12 h with no open handle
+(`lsof +D` ⇒ 0 lines each, no process argv mentioning them):
+`/tmp/lxverify` 1335 M, `/tmp/x86` 997 M, `/tmp/winverify` 245 M, `/tmp/v86chk` 104 M.
+Left alone deliberately: `/tmp/gpnchk` (997 M, 09:59 today) and `/tmp/b087` (997 M, 08:13 today) —
+they belong to the in-flight 0.3.87 attempt; `/tmp/gpn-linux-0.3.87.tar.gz`, `/tmp/gpn-linux.tar.gz`,
+`/tmp/anon-*` (<12 h).
+
+**Top five consumers, with age:** `~/.ci-cache` 73 G (owner: keep) · `~/.cache/huggingface` 53 G
+(models, owner: keep) · `~/.gpn` 24 G (chain/data, keep) · `/tmp` 16 G · `~/.openclaw/workspace`
+15 G (of which `shared` 15 G, keep). Also `~/ollama` 8.1 G (keep), `~/.openclaw/plugin-runtime-deps`
+1.5 G (keep). No `target/debug` blob present in a worktree this run — and `pgrep -x cargo` = 1 /
+`pgrep -x rustc` = 2, so target dirs would have been off-limits anyway.
+
+**7. Resources.** `free -h` ⇒ 8.3 Gi used, **22 Gi available** (fine) but **swap 2.0 Gi / 2.0 Gi used,
+948 Ki free** — worth watching; available RAM is healthy so this is stale swap, not pressure.
+Load 5.29/5.32/4.49 on the sealer+providers. GPU: RTX 4060, 1472/8188 MiB, utilization 100 %
+(sealer is searching templates; "GPU healthy, submit not yet attempted" lines are normal here).
+
+**8. Found but not mine to act on — for the record, not TRIAGE yet (disk is fine):**
+`/tmp/soltest` holds **11 G** and pid 2031014 `solana-test-validator --ledger /tmp/soltest/ledger
+--reset` has been up since 2026-11-28 02:29 (33 h, 1.1 G RSS) — the row-295 staking test rig. Killing
+it would free 11 G instantly; it is a test rig, not a fleet service, but a release job may still use
+it, so it was left running. If free space drops under 25 % on a later run, this is the first thing to
+ask about.
+
+**Remains:** none blocking. 0.3.87 attempt 3 outcome is the loop's business, not the audit's.
 ## 11:48 PT 0.3.87 — windows attempt 2 failed at step 17 the same way ⇒ replaced the shell, not the retry
 
 **A0.** HEAD `01b15fd7` docs-only ⇒ `total_count: 0` (expected). Release run **46297618708**
