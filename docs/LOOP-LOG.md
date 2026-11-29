@@ -1,3 +1,21 @@
+## 21:57 PT 0.3.86 — nothing tickable: the cut is still gated on CI 46221342357 (windows job legitimately building)
+
+**A0.** `origin/main` reset to `561349e5` (docs release commit). `GET /actions/runs?head_sha=561349e5b3cbbac3a106a1100778fc05f4c6d2b6` ⇒ **total_count 0** — docs-only SHA,
+`paths-ignore` intact, nothing to act on.
+
+**§7 cut box — asked GitHub once, still gated, ended the run.** Run **46221342357** (`58291b1`, the row-316 fix) is
+still `in_progress`: `secret-scan`/`fmt+clippy`/`linux` all `completed/success`, only
+`Build + unit tests (windows, self-hosted)` in progress — step 6 `Build + test gpn-node (release)` started 05:23:38Z
+(34 min in), step 7 `Build + test gpn-agent (release)` still pending. That is an actively building job queued behind
+the release Windows build, **not** a stale run (job started 34 min ago), so it was neither cancelled nor waited on.
+`release-cut.sh` would abort at 3/6 with the same `refusing to sign an unverified build` gate.
+
+**No box worked.** Every remaining box (§7 cut/publish, §7b surfaces, §7c canary, §8–§10, filing) is downstream of the
+cut. Lock absent (`~/.gpn/release-in-flight` not present).
+
+**Next run.** Ask once about 46221342357 → if `completed/success`, re-run `scripts/release-cut.sh --version 0.3.86 --timeout 300`
+and continue §7. No [TRIAGE] item.
+
 ## 21:47 PT 0.3.86 — §5 and §6 fully ticked from the published artifacts; §7 cut gated on CI 46221342357
 
 **A0.** `origin/main` reset to `f51c5db7` (docs). No CI run exists for that SHA — docs-only, `paths-ignore` intact.
