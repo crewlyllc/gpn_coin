@@ -1,3 +1,25 @@
+## 03:1x PT 0.3.86 §10 box 2 ticked — peers held 5m48s on the production node, zero bans in 24 h
+
+**A0.** `origin/main` HEAD `c199721110be5055132f3622525cf2ca94b478c7`; `GET /actions/runs?head_sha=<full>`
+⇒ `total_count: 0` — docs-only SHA (LOOP-LOG commits), paths-ignore working, nothing to wait on; not treated
+as a failure. No workflow change landed this run, so no code run was owed.
+
+**§10 box 2 (peers hold >5 min, no new `Reason:` bans, no unexpected `gpn-isolated`/`gpn-forked`) TICKED**
+with live output from the production node at `127.0.0.1:9944`:
+- 11:08:18Z and 11:14:06Z (5 m 48 s apart) `system_peers` returned the **same three AUTHORITY peers**
+  (`12D3KooW9w2nzqHV…`, `12D3KooW9xdvPNzc…`, `12D3KooWP1JAFqvE…`); `system_health` ⇒
+  `{"peers":3,"isSyncing":false,"shouldHavePeers":true}` at both samples.
+- Height moved 383861 → 383880 while the set held (`system_syncState` 383880/383880), so the peers
+  were live, not a frozen table. 19 blocks / ~390 s ≈ 20.5 s/block — slower than the 13.4 s baseline
+  but advancing; box 273 (soak) owns the cadence question, not this box.
+- `journalctl --user -u gpn-fleet.service` over 24 h ⇒ **0** matches for `Reason:|ban`, **0** for
+  `gpn-isolated|gpn-forked`; `systemctl --user show … -p NRestarts` ⇒ `NRestarts=0`.
+
+Remaining unticked in 0.3.86: §10 box 3 (mark the task row DONE with version/sha/evidence), §10b box 1
+(release timing json+md, `docs/releases/timing/`), §10b box 2 (name the slowest step), and the two §0b
+filing boxes (archive + INDEX row) — those last two only become true once the body is finished.
+No blockers, no [TRIAGE].
+
 ## 02:5x PT release-windows run 46253227431 failed with ZERO jobs — the deploy step crossed GitHub's 21,000-char `run:` cap; shrunk to 19,498 + a guard
 
 **A0.** HEAD `c97ef693`. `GET /actions/runs?head_sha=c97ef693ea8d1eabb2bff4afbd007886857855e3` ⇒ two runs:
