@@ -1,3 +1,37 @@
+## 03:4x PT 0.3.86 §10 box 3 ticked — eleven rows closed COMPLETE on live 0.3.86 evidence, six kept open with the exact debt named
+
+**A0.** `origin/main` HEAD `22a26de4` (docs-only); `GET /actions/runs?head_sha=22a26de4…` ⇒ `total_count: 0`
+— expected for a docs SHA (`paths-ignore`), not a failure, nothing to wait on.
+
+**§10 box 3 (mark the task rows DONE with version + sha + evidence) TICKED.** The box was done by
+measuring the deployed 0.3.86 surfaces rather than copying claims forward:
+
+- `system_version` on `127.0.0.1:9944` ⇒ **`0.3.86`**; `/providers` `git_sha` ⇒ **`405fd1e`** (the built sha).
+- **302/300/301** — `POST :8092/v1/provenance/image` with a 512 px image marked job 6612
+  (embed `ok:true`, psnr 50.1 dB, decodes after crop-to-70%+resize+JPEG Q80, margin 0.975) ⇒
+  `200 {verified:true, job_id:6612, gpn_version:"1"}` from loopback **and** anonymously from `192.168.1.20`;
+  `{"image":"!!!"}` ⇒ `400 image is not valid base64`.
+- **303** — `GET http://192.168.1.20:8092/job/6612` ⇒ `"requestor":null` + `identity_redacted`;
+  `GET 127.0.0.1:8092/job/6612` ⇒ `requestor 5Ft5q2AV…`. The 0.3.85 leak is gone.
+- **304** — `POST /v1/abuse/report` ⇒ `report_id 77bfb667b297ecd7, mark_verified:true, retention_days:365`;
+  `GET /abuse/evidence/<id>` from the LAN ⇒ **403** (operator-only), as designed.
+- **308** — `GET :8099/api/secondary` ⇒ `"vram_gb":7.99609375` (0.3.85 answered `0.0`).
+- **309** — `/providers` now publishes `standing`, `ejected`, `ejection_reason`, `consecutive_failures`,
+  `failures_in_window`, `attempts_in_window`.
+
+Rows closed `COMPLETE 0.3.86 (2026-11-29)`: **300, 301, 302, 303, 304, 305, 307, 308, 309, 311, 316**.
+Rows kept **IN-PROGRESS** with a dated note, not silently dropped: **273** (soak day 5+), **294** (live
+dual-mining on box 1 — venue now exists since box 1 runs 0.3.86; next run), **306** (all 8 Alephium pools
+still closed), **310/312** (box 2 unobservable — no SSH/RDP), **313** (its live cap **FAILED** on box 1:
+536 MB log against an announced 8 MiB cap; the fix is row 319 and rides the next build).
+
+Stated, not claimed: no image/audio **artifact** job has been served by this AP since the deploy, so the
+generator gate and the signed evidence export are proven on a scratch AP and in tests, not on the
+deployed registry.
+
+Remaining in 0.3.86: §10b (timing json+md, slowest step) and the two §0b filing boxes (archive + INDEX row).
+No blockers, no [TRIAGE].
+
 ## 03:1x PT 0.3.86 §10 box 2 ticked — peers held 5m48s on the production node, zero bans in 24 h
 
 **A0.** `origin/main` HEAD `c199721110be5055132f3622525cf2ca94b478c7`; `GET /actions/runs?head_sha=<full>`
