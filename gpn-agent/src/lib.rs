@@ -45,6 +45,9 @@ pub mod ollama;
 pub mod onboard;
 pub mod pricing;
 pub mod profitability;
+/// Row 302 — public provenance detection (design §5): payload extraction and the
+/// response mapping for `POST /v1/provenance/{image,audio}`.
+pub mod provenance;
 pub mod provider_health;
 pub mod provider_heartbeat;
 pub mod provider_policy;

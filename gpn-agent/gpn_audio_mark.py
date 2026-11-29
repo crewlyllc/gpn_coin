@@ -247,6 +247,10 @@ def verify_file(path):
         "margin": got["margin"],
         "job_id": (row or {}).get("job_id"),
         "in_table": row is not None,
+        # Row 302: the detection endpoint reports when this node marked it. The
+        # frame itself carries no timestamp, so this is present only when the
+        # tag is in this node's table — absent, never guessed.
+        "created_at": (row or {}).get("created_at"),
     }
 
 

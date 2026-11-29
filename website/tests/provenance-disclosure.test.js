@@ -54,8 +54,7 @@ test("the retention window and the policy link are on the disclosure", () => {
   assert.match(abuse, /12 months/i, "the policy page carries the same window");
 });
 
-test("the disclosure never claims artifacts are anonymous or untraceable", () => {
-  const page = squash(read("ai.html"));
+test("the disclosure never claims artifacts are anonymous or untraceable", () => {  const page = squash(read("ai.html"));
   assert.doesNotMatch(
     page,
     /artifacts? (?:are|is) (?:fully )?anonymous/i,
@@ -65,5 +64,26 @@ test("the disclosure never claims artifacts are anonymous or untraceable", () =>
     page,
     /cannot be traced/i,
     "the page must not claim artifacts cannot be traced"
+  );
+});
+
+test("the page documents the public verifier and what false really means (row 302)", () => {
+  const page = squash(read("ai.html"));
+  assert.match(page, /POST \/v1\/provenance\/image/, "the image verifier route must be named");
+  assert.match(page, /POST \/v1\/provenance\/audio/, "the audio verifier route must be named");
+  assert.match(
+    page,
+    /verified: false means the mark could not be read/i,
+    "the false verdict must be defined as an unreadable mark"
+  );
+  assert.match(
+    page,
+    /does ?not mean the artifact is not ours/i,
+    "the page must explicitly refuse the 'not ours' reading"
+  );
+  assert.doesNotMatch(
+    page,
+    /verified: false means (?:the artifact is |it is )?(?:not ours|fake)/i,
+    "a false verdict must never be presented as proof of fakery"
   );
 });

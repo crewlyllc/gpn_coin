@@ -6,9 +6,19 @@ embeds a 48-bit DWT-DCT-SVD mark (version 4 | job id 28 | CRC-16) in the green c
 crop-to-70% + resize + JPEG Q80; the provider rejects a result without a verified mark
 (`check_provenance` in `gpn_diffusion_provider.rs`). Measured: PSNR 49.0-49.5 dB, the mark
 survives the design attack on synthetic gradients, textured renders and real brand artwork,
-0 false accepts over 28 unmarked images. §4 (audio) and §5-§8 (detection, registry, abuse
-path) remain design only. Owner request: an invisible/unhearable mark carrying GPN attribution and
+0 false accepts over 28 unmarked images. §4 (audio) is implemented in the same release
+(`gpn_audio_mark.py`, a 16-bit tag that reads back after a 128 kbps MP3 re-encode). §5
+(detection) is **implemented** as of 0.3.86: `POST /v1/provenance/image` and
+`POST /v1/provenance/audio` on the access point, anonymous by design, answering
+`{verified, job_id, gpn_version, created_at}` from the same verifiers the embedding side uses
+(`gpn_agent::provenance`, route in `gpn_scheduler`). §6-§8 (registry, abuse path) remain design
+only. Owner request: an invisible/unhearable mark carrying GPN attribution and
 something that traces to the requesting user.
+
+**Known limit, measured 2026-11-28:** the embed self-check (`mark_and_verify`) refuses some square
+sizes. With content held constant, 512x512 published while 768x768 and 1024x1024 were refused — the
+crop-then-resize attack leaves a half-pixel grid phase (768: 4.5 px) that the integer offset search
+cannot follow. Filed as a list row; a 1024 render is refunded rather than published until it is fixed.
 
 Read this first: **no watermark survives a determined attacker.** A diffusion model can regenerate an
 image; a re-encode, a crop, or a 30-second re-record defeats most schemes. What a watermark gives us
@@ -108,6 +118,14 @@ POST /v1/provenance/audio   { audio } → same
   not be read*, which is also what a cropped or re-encoded file produces.
 - A public verifier is what makes the mark socially useful: anyone can check a suspect image without
   asking us.
+
+**Status (0.3.86): implemented.** Both routes are exempt from the caller token (a verifier that
+requires our key is not public), read-only, capped at 8 MiB decoded, admit at most two verifier
+processes at once (429 beyond that, so an anonymous route is not a free CPU sink), and answer
+**503 with an explicit reason** when the helper is not installed — never `verified:false`, which a
+reader would take as evidence about the file. The caller's bytes go to a private temp file that is
+removed before the response; the response carries a job id, never an address. Image answers take
+~3 s (unmarked) to ~10 s (verified, full resync search); audio is ~1 s.
 
 ## 6. The questions that are yours, not mine
 

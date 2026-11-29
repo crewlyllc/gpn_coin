@@ -1,3 +1,39 @@
+## 17:5x PT 0.3.86 — §3b row 302: public provenance detection endpoints, proven live
+
+**A0.** `origin/main` HEAD after the reset was `656cfd79` (row 301). `GET /actions/runs?head_sha=656cfd79acb08c8ef661e72e90adace277e90e86`
+=> **1 run, `46208946611`, status `pending`** (created 00:58Z) — noted, not waited on; this box is
+code+tests+docs, no build needed.
+
+**Box worked: §3b row 302** (detection endpoints, wording that never overclaims).
+
+- New `gpn-agent/src/provenance.rs` (payload extraction, base64/data-URI handling, 8 MiB cap, and the
+  helper-JSON → public-response mapping; 8 unit tests) plus two routes in `gpn_scheduler`:
+  `POST /v1/provenance/image` and `POST /v1/provenance/audio`. Both are **anonymous on purpose** —
+  a verifier that needs our key is not a public verifier — read-only, 2 concurrent processes max,
+  30 s per verification, and answers **503 with `verified:null`** (never `false`) when the helper is
+  missing, because `false` would read as evidence about the caller's file.
+- `gpn_audio_mark.py::verify_file` now also returns `created_at` from the rolling tag table (absent,
+  never guessed); `gpn_agent::provenance::interpret` reports it only when the tag resolves here.
+- **Evidence on a scratch AP from this tree** (`127.0.0.1:18093`, later `0.0.0.0:18093`,
+  `HOME=/tmp/aptest`, production :8092 untouched, killed by pid after): marked PNG ⇒
+  `{verified:true, job_id:777001, gpn_version:"1"}` (9.9 s); the same image cropped to 40 % ⇒
+  `{verified:false}`; unmarked brand PNG ⇒ `{verified:false}` (2.8 s); marked clip (tag 4711 → job 99)
+  ⇒ `{verified:true, job_id:99, resolved:true, created_at:"2026-11-28T20:00:00Z"}`; unmarked clip ⇒
+  `{verified:false}`. Anonymous POST **from 192.168.1.20** ⇒ 200 with the job id. `{}` ⇒ 400, bad
+  base64 ⇒ 400, three concurrent ⇒ `(200,200,429)`, helper forced to a missing path ⇒ 503.
+- Site: new "Check a file yourself" card on `website/ai.html#artifact-marks` stating that
+  `verified:false` means *the mark could not be read* and refusing the "not ours"/"fake" reading;
+  `website/tests/provenance-disclosure.test.js` ⇒ **5 passed, 0 failed** (one new check, already wired
+  into `ci.yml`). `cargo test --lib provenance::` ⇒ **8 passed**.
+
+**Filed (not fixed here): row 316.** While testing the image path, `gpn_provenance.publish_image()`
+refused 768x768 and 1024x1024 for content it accepted at 512x512 — the crop-then-resize attack leaves a
+**fractional** block-grid phase (768: 4.5 px) and the verifier searches integer offsets only. A 1024
+request is refunded before publish, which is the common SDXL size; the row carries the numbers and
+three fix directions. This is row 300's mechanism, not the new route's.
+
+**No [TRIAGE] item.**
+
 ## 17:1x PT 0.3.86 — §3b row 301: every generated clip carries a 16-bit tag that survives MP3
 
 **A0.** `origin/main` HEAD after the reset was `799f454a` (row-303 fix). `GET /actions/runs?head_sha=799f454a724cbfc4fe0f8798c6e9670a0318b2b3`

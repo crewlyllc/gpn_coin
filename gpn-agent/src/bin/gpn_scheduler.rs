@@ -30,6 +30,9 @@ use gpn_agent::routing::RttOverrides;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::Read;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tiny_http::{Header, Method, Response, Server};
@@ -4968,6 +4971,13 @@ const MAX_MEDIA_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 fn max_request_bytes(method: &Method, path: &[&str]) -> usize {
     if *method == Method::Post && path == ["v1", "audio", "speech"] {
         MAX_MEDIA_REQUEST_BYTES
+    } else if *method == Method::Post
+        && path.first() == Some(&"v1")
+        && path.get(1) == Some(&"provenance")
+    {
+        // Row 302: the caller sends the artifact itself as base64 (8 MiB cap ⇒
+        // ~10.7 MB encoded), plus the JSON envelope.
+        MAX_MEDIA_REQUEST_BYTES
     } else {
         MAX_REQUEST_BYTES
     }
@@ -5080,6 +5090,187 @@ fn provider_matches(record: &str, asked: &str) -> bool {
     match (canon(record), canon(asked)) {
         (Some(a), Some(b)) => a == b,
         _ => false,
+    }
+}
+
+// ── Row 302 — public provenance detection (design §5) ─────────────────────────
+//
+// `POST /v1/provenance/{image,audio}` are deliberately anonymous: anyone must be
+// able to check a suspect artifact WITHOUT asking us, which is what makes the
+// mark socially useful (design §5). They are read-only, they shell out to the
+// same Python verifiers the embedding side already uses, and the caller's bytes
+// go to a private temp file that is unlinked before the response is returned.
+//
+// The wording contract lives in `gpn_agent::provenance`: `verified:false` means
+// the mark could not be read, never "not ours".
+
+/// How many verifications may run at once. One detached `python3` costs ~2 s of
+/// a core; an anonymous route with no bound is a free CPU sink.
+const PROVENANCE_MAX_CONCURRENT: usize = 2;
+static PROVENANCE_INFLIGHT: AtomicUsize = AtomicUsize::new(0);
+
+/// Holds one concurrency slot; releasing it on drop is the only way `return`
+/// paths can leak the counter.
+struct ProvenanceSlot;
+
+impl ProvenanceSlot {
+    fn acquire() -> Option<Self> {
+        PROVENANCE_INFLIGHT
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+                (n < PROVENANCE_MAX_CONCURRENT).then_some(n + 1)
+            })
+            .ok()
+            .map(|_| ProvenanceSlot)
+    }
+}
+
+impl Drop for ProvenanceSlot {
+    fn drop(&mut self) {
+        PROVENANCE_INFLIGHT.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Where the verifier script lives: an explicit env var, else beside the running
+/// executable, else the working directory (the provider convention: the scripts
+/// are copied next to the binary by the installers).
+fn provenance_helper(kind: gpn_agent::provenance::Kind) -> PathBuf {
+    let env_key = match kind {
+        gpn_agent::provenance::Kind::Image => "GPN_PROVENANCE_SCRIPT",
+        gpn_agent::provenance::Kind::Audio => "GPN_AUDIO_MARK_SCRIPT",
+    };
+    if let Ok(p) = std::env::var(env_key) {
+        return PathBuf::from(p);
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let cand = dir.join(kind.helper());
+            if cand.exists() {
+                return cand;
+            }
+        }
+    }
+    PathBuf::from(kind.helper())
+}
+
+/// Run `python3 <script> verify <file>` and parse its JSON answer.
+///
+/// A wall-clock cap is enforced by polling: a helper that hangs (a corrupt file
+/// driving a long search) must not hold the concurrency slot forever.
+fn run_provenance_verify(
+    script: &std::path::Path,
+    file: &std::path::Path,
+    timeout: Duration,
+) -> Result<Value, String> {
+    let python = std::env::var("GPN_PROVENANCE_PYTHON").unwrap_or_else(|_| "python3".to_string());
+    let mut child = Command::new(&python)
+        .arg(script)
+        .arg("verify")
+        .arg(file)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("{python} could not be started: {e}"))?;
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) => {
+                if started.elapsed() > timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(format!(
+                        "the verifier did not answer within {} s",
+                        timeout.as_secs()
+                    ));
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Err(e) => return Err(format!("waiting for the verifier failed: {e}")),
+        }
+    }
+    let mut out = String::new();
+    if let Some(mut so) = child.stdout.take() {
+        so.read_to_string(&mut out)
+            .map_err(|e| format!("reading the verifier's output failed: {e}"))?;
+    }
+    let mut err = String::new();
+    if let Some(mut se) = child.stderr.take() {
+        let _ = se.read_to_string(&mut err);
+    }
+    let text = out.trim();
+    if text.is_empty() {
+        return Err(if err.trim().is_empty() {
+            "the verifier printed nothing".to_string()
+        } else {
+            format!("the verifier failed: {}", err.trim())
+        });
+    }
+    serde_json::from_str(text)
+        .map_err(|e| format!("the verifier's answer was not JSON ({e}): {text}"))
+}
+
+/// Answer one detection request. Returns `(status, body)`.
+///
+/// 400 — the body is not a request we can read (wrong field, bad base64) — this
+/// is *not* a verdict about the artifact. 413 — oversized. 429 — too many
+/// verifications in flight. 503 — the verifier is not installed/working here,
+/// which is our problem, never evidence about the caller's file.
+fn provenance_probe(body: &str, kind: gpn_agent::provenance::Kind) -> (u16, Value) {
+    use gpn_agent::provenance as prov;
+    let doc: Value = match serde_json::from_str(body) {
+        Ok(v) => v,
+        Err(e) => {
+            return (
+                400,
+                json!({"error": format!("the request body is not JSON: {e}")}),
+            )
+        }
+    };
+    let b64 = match prov::payload_b64(&doc, kind) {
+        Ok(s) => s,
+        Err(e) => return (400, json!({"error": e})),
+    };
+    let bytes = match prov::decode_media(&b64, kind) {
+        Ok(b) => b,
+        Err(e) => return (400, json!({"error": e})),
+    };
+    let _slot = match ProvenanceSlot::acquire() {
+        Some(s) => s,
+        None => {
+            return (
+                429,
+                json!({"error": "the verifier is busy; retry in a few seconds"}),
+            )
+        }
+    };
+    let script = provenance_helper(kind);
+    if !script.is_file() {
+        return (
+            503,
+            prov::unavailable(kind, &format!("{} is not installed", script.display())),
+        );
+    }
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let file = gpn_agent::utils::temp_dir().join(format!(
+        "gpn-provenance-{}-{stamp}.{}",
+        std::process::id(),
+        kind.ext()
+    ));
+    if let Err(e) = std::fs::write(&file, &bytes) {
+        return (
+            503,
+            prov::unavailable(kind, &format!("could not stage the artifact: {e}")),
+        );
+    }
+    let answer = run_provenance_verify(&script, &file, Duration::from_secs(30));
+    let _ = std::fs::remove_file(&file);
+    match answer {
+        Ok(v) => (200, prov::interpret(kind, &v)),
+        Err(e) => (503, prov::unavailable(kind, &e)),
     }
 }
 
@@ -6310,9 +6501,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let is_provider_heartbeat = method == Method::Post
                     && path.first() == Some(&"provider")
                     && path.get(1) == Some(&"heartbeat");
+                // `POST /v1/provenance/{image,audio}` is the PUBLIC verifier
+                // (row 302, design §5): the whole point is that anyone can check
+                // a suspect artifact without asking us, so it cannot require a
+                // caller token. It is read-only and cannot name a requester —
+                // the response is a job id (`job_id`) with no identity in it.
+                let is_provenance_post = method == Method::Post
+                    && path.first() == Some(&"v1")
+                    && path.get(1) == Some(&"provenance");
                 let protected = !is_result_post
                     && !is_report_post
                     && !is_provider_heartbeat
+                    && !is_provenance_post
                     && (method == Method::Post
                         || is_result_path
                         || path
@@ -7061,6 +7261,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 // ── Abuse & safety: report path + ban lists (item #22, step 4) ────
                 // Anyone may file a report; it is recorded content-free (target +
                 // category only — NEVER the prompt/response text, design §5).
+                // ── Row 302 — public provenance detection (design §5) ────────
+                // Anonymous by design; see `provenance_probe` for the status
+                // contract (400/413/429/503 are never a verdict about the file).
+                (Method::Post, ["v1", "provenance", "image"]) => {
+                    let (code, mut v) = provenance_probe(&body, gpn_agent::provenance::Kind::Image);
+                    v["_status"] = json!(code);
+                    v
+                }
+                (Method::Post, ["v1", "provenance", "audio"]) => {
+                    let (code, mut v) = provenance_probe(&body, gpn_agent::provenance::Kind::Audio);
+                    v["_status"] = json!(code);
+                    v
+                }
                 (Method::Post, ["report"]) => {
                     let v: Value = serde_json::from_str(&body).unwrap_or(json!({}));
                     let kind = v

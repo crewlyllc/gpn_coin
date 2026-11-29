@@ -1205,6 +1205,16 @@ POST /api/v1/chat/completions {"model":"tuned-6527", …} → 200, answers in th
             at <a href="abuse">Abuse and lawful-request policy</a>, where job records are kept for
             <b>12 months</b> from job creation.</p>
         </div>
+        <div class="card plain">
+          <h3>Check a file yourself</h3>
+          <p class="muted">Anyone can ask, without an account:
+            <code>POST /v1/provenance/image</code> and <code>POST /v1/provenance/audio</code> on any access
+            point, with the file as base64, answer <code>{verified, job_id, gpn_version, created_at}</code>.
+            Read the answer carefully: <b>verified: false means the mark could not be read</b> &mdash;
+            which is also what a crop, a re-encode or a lossy copy produces. It does not mean the artifact
+            is not ours and it does not mean it is fake. If the access point cannot run its verifier at
+            all, it says so explicitly instead of guessing.</p>
+        </div>
       </div>
     </div>
   </section>
