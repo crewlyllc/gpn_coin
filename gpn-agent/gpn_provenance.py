@@ -194,16 +194,33 @@ def embed_image(im: Image.Image, job_id: int, step: float | None = None) -> Imag
 
 # --- verify ------------------------------------------------------------------
 
-def _votes(ch, step: float):
+def _votes(ch, step: float, weighted: bool = False):
     Z = ch[:ch.shape[0] // (BS * 2) * (BS * 2), :ch.shape[1] // (BS * 2) * (BS * 2)]
     A = haar2(Z)
     hh, ww = A.shape[0] // 2, A.shape[1] // 2
     B, hb, wb = blocks_of(A[:hh, :ww])
-    S = np.linalg.svd(dct2(B), compute_uv=False)
+    _U, S, _Vt = np.linalg.svd(dct2(B))
     frac = (S[:, 0] / step) % 1.0
     d1 = np.minimum(np.abs(frac - 0.25), 1 - np.abs(frac - 0.25))
     d0 = np.minimum(np.abs(frac - 0.75), 1 - np.abs(frac - 0.75))
     bit = (d1 < d0).astype(int)
+    if weighted:
+        # Row 317: a plain-backdrop 512 px render was refused while 768/1024
+        # published. Measured cause: the wrong bits all came from the *busy*
+        # blocks (AC energy ~2x the image median — the region resampling and
+        # JPEG rebuild worst), while the smooth backdrop blocks carried the bit
+        # cleanly, and an unweighted majority let the busy blocks outvote the
+        # carriers. This weighting is conf * exp(-ac / 0.7*median(ac)), so a
+        # block on a bin boundary abstains and a textured block barely votes.
+        # It is a second pass only (see decode_channel): the majority vote stays
+        # the fast path, and this runs when that finds no payload.
+        ac = np.sqrt((S[:, 1:] ** 2).sum(axis=1))
+        med = float(np.median(ac)) + 1e-9
+        w = np.abs(d1 - d0) * np.exp(-ac / (0.7 * med))
+        amap = _assign_map(hb, wb)
+        v1 = np.bincount(amap, weights=w * bit, minlength=NBITS)
+        v0 = np.bincount(amap, weights=w * (1 - bit), minlength=NBITS)
+        return np.stack([v0, v1], axis=1)
     amap = _assign_map(hb, wb)
     v1 = np.bincount(amap, weights=bit, minlength=NBITS)
     v0 = np.bincount(amap, weights=1 - bit, minlength=NBITS)
@@ -245,66 +262,92 @@ def decode_channel(ch, step: float | None = None, scales=SCALES, offsets=None):
     two independent hypotheses agree** (or one is decisive on its own), which is what
     keeps a random image from producing a confident-looking id by coincidence.
     `evidence` explains a refusal.
+
+    Two vote schemes are tried, in order: an unweighted majority (the fast path,
+    which reads every textured render on its own) and — only if that finds no
+    payload — the confidence x inverse-texture weighting of `_votes(weighted=True)`,
+    which reads a render on a plain backdrop where the busy blocks outvote the
+    carriers (row 317). Each scheme still has to satisfy the CRC and the
+    agreement rule on its own, so the second pass cannot lower the bar for a
+    random image; it only gives a flat-backdrop render a second, independent look.
     """
     import collections
 
     step = STEP if step is None else step
     if offsets is None:
         offsets = range(0, BS * 2, OFFSET_STEP)
-    hits = collections.Counter()
-    best = {}
-    evidence = {"candidates": 0, "best_margin": 0.0}
-    for sc in scales:
-        if abs(sc - 1.0) < 1e-9:
-            arr = ch
-        else:
-            tmp = Image.fromarray(np.clip(ch, 0, 255).astype(np.uint8))
-            tmp = tmp.resize((max(64, int(ch.shape[1] * sc)), max(64, int(ch.shape[0] * sc))),
-                             Image.BICUBIC)
-            arr = np.array(tmp, dtype=np.float64)
-        for dx in offsets:
-            for dy in offsets:
-                v = _votes(arr[dy:, dx:], step)
-                tot = v.sum()
-                if tot == 0:
-                    continue
-                evidence["candidates"] += 1
-                margin = float(np.abs(v[:, 0] - v[:, 1]).sum() / tot)
-                evidence["best_margin"] = max(evidence["best_margin"], margin)
-                if margin < MIN_MARGIN:
-                    continue
-                bits = (v[:, 1] > v[:, 0]).astype(int)
-                per_bit = np.abs(v[:, 0] - v[:, 1]) / np.maximum(1, v[:, 0] + v[:, 1])
-                for r in range(NBITS):
-                    rb = np.roll(bits, -r)
-                    val = 0
-                    for b in rb:
-                        val = (val << 1) | int(b)
-                    parsed = unpack(val)
-                    if parsed is None:
-                        per_r = per_bit[(np.arange(NBITS) + r) % NBITS]
-                        weak = np.where(per_r <= WEAK_BIT)[0]
-                        if len(weak) == 0 or len(weak) > MAX_WEAK_BITS:
-                            continue
-                        parsed = _repair(val, per_r, weak)
+
+    def search(weighted: bool):
+        hits = collections.Counter()
+        best = {}
+        evidence = {"candidates": 0, "best_margin": 0.0}
+        for sc in scales:
+            if abs(sc - 1.0) < 1e-9:
+                arr = ch
+            else:
+                tmp = Image.fromarray(np.clip(ch, 0, 255).astype(np.uint8))
+                tmp = tmp.resize((max(64, int(ch.shape[1] * sc)), max(64, int(ch.shape[0] * sc))),
+                                 Image.BICUBIC)
+                arr = np.array(tmp, dtype=np.float64)
+            for dx in offsets:
+                for dy in offsets:
+                    v = _votes(arr[dy:, dx:], step, weighted)
+                    tot = v.sum()
+                    if tot == 0:
+                        continue
+                    evidence["candidates"] += 1
+                    margin = float(np.abs(v[:, 0] - v[:, 1]).sum() / tot)
+                    evidence["best_margin"] = max(evidence["best_margin"], margin)
+                    if margin < MIN_MARGIN:
+                        continue
+                    bits = (v[:, 1] > v[:, 0]).astype(int)
+                    per_bit = np.abs(v[:, 0] - v[:, 1]) / np.maximum(1, v[:, 0] + v[:, 1])
+                    for r in range(NBITS):
+                        rb = np.roll(bits, -r)
+                        val = 0
+                        for b in rb:
+                            val = (val << 1) | int(b)
+                        parsed = unpack(val)
                         if parsed is None:
-                            continue
-                    job_id = parsed[1]
-                    hits[job_id] += 1
-                    pbm = float(np.min(per_bit[(np.arange(NBITS) + r) % NBITS]))
-                    if margin > best.get(job_id, (0.0,))[0]:
-                        best[job_id] = (margin, pbm, sc, dx, dy, r, parsed[0])
-    if not hits:
+                            per_r = per_bit[(np.arange(NBITS) + r) % NBITS]
+                            weak = np.where(per_r <= WEAK_BIT)[0]
+                            if len(weak) == 0 or len(weak) > MAX_WEAK_BITS:
+                                continue
+                            parsed = _repair(val, per_r, weak)
+                            if parsed is None:
+                                continue
+                        job_id = parsed[1]
+                        hits[job_id] += 1
+                        pbm = float(np.min(per_bit[(np.arange(NBITS) + r) % NBITS]))
+                        if margin > best.get(job_id, (0.0,))[0]:
+                            best[job_id] = (margin, pbm, sc, dx, dy, r, parsed[0])
+        if not hits:
+            return None, evidence
+        need = 2 if evidence["candidates"] >= 64 else 1
+        job_id, count = hits.most_common(1)[0]
+        if count < need:
+            evidence["rejected"] = {"job_id": job_id, "agreeing_hypotheses": count,
+                                    "needed": need}
+            return None, evidence
+        margin, pbm, sc, dx, dy, r, version = best[job_id]
+        evidence.update({"margin": margin, "bit_margin": pbm, "rotation": r, "scale": sc,
+                         "phase": [dx, dy], "version": version,
+                         "agreeing_hypotheses": count})
+        return job_id, evidence
+
+    job_id, evidence = search(False)
+    if job_id is not None:
+        return job_id, evidence
+    weighted_job, weighted_ev = search(True)
+    if weighted_job is None:
+        # Report the first pass (the plain majority is the honest number unless
+        # the weighted pass got further).
+        if weighted_ev.get("best_margin", 0.0) > evidence.get("best_margin", 0.0):
+            weighted_ev["weighted_pass"] = True
+            return None, weighted_ev
         return None, evidence
-    need = 2 if evidence["candidates"] >= 64 else 1
-    job_id, count = hits.most_common(1)[0]
-    if count < need:
-        evidence["rejected"] = {"job_id": job_id, "agreeing_hypotheses": count, "needed": need}
-        return None, evidence
-    margin, pbm, sc, dx, dy, r, version = best[job_id]
-    evidence.update({"margin": margin, "bit_margin": pbm, "rotation": r, "scale": sc,
-                     "phase": [dx, dy], "version": version, "agreeing_hypotheses": count})
-    return job_id, evidence
+    weighted_ev["weighted_pass"] = True
+    return weighted_job, weighted_ev
 
 
 def decode_image(im: Image.Image, **kw):

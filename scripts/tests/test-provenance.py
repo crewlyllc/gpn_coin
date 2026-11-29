@@ -56,6 +56,14 @@ def synthetic(seed=0, size=512, kind="photo"):
     return Image.fromarray(np.clip(np.stack([r, g, b], -1), 0, 255).astype(np.uint8), "RGB")
 
 
+def flat_backdrop_asset(size=512):
+    """The render that actually failed (row 317): brand/x-idle-gpu-square.png on black."""
+    path = REPO / "brand" / "x-idle-gpu-square.png"
+    if not path.exists():
+        raise unittest.SkipTest(f"{path} is not in this checkout")
+    return Image.open(path).convert("RGB").resize((size, size), Image.LANCZOS)
+
+
 class PayloadTest(unittest.TestCase):
     def test_pack_unpack_round_trip(self):
         for job in (0, 1, 123456789, (1 << 28) - 1):
@@ -130,6 +138,29 @@ class EmbedTest(unittest.TestCase):
                 self.assertEqual(report["clean"]["job_id"], 987654)
                 self.assertEqual(report["after_crop_resize_jpeg"]["job_id"], 987654)
                 self.assertGreaterEqual(report["psnr_db"], 42.0, report)
+
+    def test_a_plain_backdrop_render_publishes_at_every_size(self):
+        """Row 317: a near-black backdrop made the 512 px publish gate refuse.
+
+        Measured 2026-11-28 on brand/x-idle-gpu-square.png: 512 x 512 was refused
+        (best_margin 0.43) while 768 and 1024 published. The votes were an unweighted
+        majority, so the *textured* blocks — the ones resampling and JPEG rebuild
+        worst — outvoted the smooth backdrop blocks that carried the bit cleanly.
+        The vote is now weighted by quantisation confidence and attenuated by AC
+        energy; this asserts the whole 512/768/1024 range on a flat backdrop, and
+        that an unmarked flat image still decodes nothing.
+        """
+        for size in (512, 768, 1024):
+            with self.subTest(size=size):
+                src = flat_backdrop_asset(size=size)
+                marked, report = prov.mark_and_verify(src, 6612)
+                self.assertTrue(report["ok"], report)
+                self.assertEqual(report["after_crop_resize_jpeg"]["job_id"], 6612)
+                self.assertGreaterEqual(report["psnr_db"], 42.0, report)
+        for value in (0, 16, 128, 240):
+            with self.subTest(unmarked_grey=value):
+                plain = Image.new("RGB", (512, 512), (value, value, value))
+                self.assertIsNone(prov.decode_image(plain)[0])
 
     def test_crop_to_70_then_resize_then_jpeg80_decodes_the_job_id(self):
         src = synthetic(seed=3)

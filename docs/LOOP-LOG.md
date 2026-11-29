@@ -1,3 +1,41 @@
+## 05:1x PT row 317 fixed in the tree — the flat-backdrop publish refusal, and its filed cause was backwards
+
+**A0.** `origin/main` HEAD `7159b8f9` (row 315, code) — `GET /actions/runs?head_sha=7159b8f9…` ⇒ one
+run, **`in_progress`**, CI #46263201136 created 12:36Z. Not waited on (the rule), and the box worked
+is Python + tests, which need no CI. Conclusion still unread at the end of the run; no failure to fix.
+
+**State.** 0.3.86 is published, `releases.json` serves it, this host's node answers `system_version`
+⇒ `0.3.86`, checklist archived with every box ticked, and the eleven closeable rows were already
+marked COMPLETE on 2026-11-29. So neither A (no unticked box) nor C (seven rows still IN-PROGRESS:
+273 soak, 294 live dual-mining, 306 alephium pools, 310/312 box 2, 313 box 2 + the carried 319, 315
+deployed proof) applies — the batch rule (five fixes, or one critical) does not open a version for one.
+
+**Box worked: row 317 — provenance mark on a flat background.** Reproduced the filed failure exactly
+on `brand/x-idle-gpu-square.png`: 512 px ⇒ `best_margin 0.442`, no CRC match, publish refused; 768
+and 1024 publish. Then measured *which* blocks lie, and the answer inverted the note: the wrong bits
+(5, 21, 37 at the best hypothesis) were carried by the **busy** blocks — AC energy ~2x the image
+median, the region resampling and JPEG rebuild worst — while the smooth near-black backdrop blocks
+carried the bit cleanly (S0 lands on 0.25/0.75 of the step). An unweighted majority let the busy
+blocks outvote the carriers. Additive fixes tried and rejected by measurement: bigger STEP (60→140
+never fixes 512), AC-only weighting (breaks 768: no candidate), confidence-only weighting and dual
+green+blue embedding (both break the flat case harder).
+
+**Fix (2 files).** `_votes()` gained an optional weighted pass, `conf * exp(-ac / 0.7*median(ac))`;
+`decode_channel` runs it **only when** the plain majority finds no payload, so the fast path and every
+textured render are unchanged and each pass must satisfy the CRC + the two-agreeing-hypotheses rule on
+its own. 512 ⇒ margin 0.442 → 0.906, 768 0.498 → same, 1024 0.759 → same.
+
+**Evidence.** `scripts/tests/test-provenance.py` **15 passed, 0 failed** (93 s); the new
+`test_a_plain_backdrop_render_publishes_at_every_size` **fails on the pre-change file** with
+`best_margin 0.44214876033057854` and passes after, and also asserts four unmarked flat fills decode
+nothing. Negative sweep: **130 images** (brand art, flat fills 0–255, linear gradients, at scales 1.0
+and 0.7) ⇒ **0 false positives**. Deployed path `~/.local/bin/gpn_provenance.py`: old file refuses the
+512 render `rc=1`, replaced with the fixed one ⇒ `rc=0`, `"ok": true`, `margin 0.906`,
+`"weighted_pass": true`, and `verify` on the written artifact reads `job_id 6612` (margin 0.996).
+
+**Not claimed:** no shipped artifact contains this yet — it rides the next batch. Row 317 stays `NEW`
+with the evidence appended. No [TRIAGE], no owner decision.
+
 ## 04:5x PT row 315 finished in the tree — the picker now follows the dated pool measurement, with a 6-hourly refresh; deployed proof rides the next batch
 
 **A0.** `origin/main` HEAD `002d050f` (docs-only: day-5 soak + verdict); `GET /actions/runs?head_sha=002d050f…`
