@@ -1,3 +1,32 @@
+## 21:47 PT 0.3.86 — §5 and §6 fully ticked from the published artifacts; §7 cut gated on CI 46221342357
+
+**A0.** `origin/main` reset to `f51c5db7` (docs). No CI run exists for that SHA — docs-only, `paths-ignore` intact.
+
+**§5 — finished (7/7).** Windows run 46225751747 asked once: `completed/success`, `head_sha=405fd1e0c5fd…`,
+04:39:21Z → 05:23:19Z. `windows-latest`: `gpn-windows.zip` 256,224,009 B, digest `sha256:dc69f7d7…8864f`,
+plus `gpn-windows.zip.bundle` 9,049 B at the same `updated_at`.
+Attestation boxes ticked on **re-downloaded published bytes**, both lanes: `sha256sum` == API digest, then
+`cosign verify-blob` against the workflow identity/OIDC issuer ⇒ **`Verified OK` rc 0** for the windows zip and
+for `gpn-linux.tar.gz` (`94fdb029…5961b`, bundle 9,229 B).
+
+**§6 — finished (2/2).** From the extracted published tarball: `gpn-node --version` ⇒ `gpn-node 0.3.86`,
+`gpn_node --version` ⇒ `gpn_node 0.3.86 (spec 55, 405fd1e)`, `gpn_update --version` ⇒ `gpn_update 0.3.86`.
+Literal scan: linux `gpn-node` ⇒ `reorg=` 1, `work ours=` 1, `gpn-forked` 2; linux `gpn_scheduler` ⇒
+`identity_redacted`, `operator: out of service`, `EJECTED from routing`, `gpn-evidence-v1`,
+`provenance verifier unavailable` all present (rows 303/304/309/310 ship in the binary). Windows
+`gpn-node.exe` from the zip carries the same three node literals.
+
+**§7 — cut attempted, refused for a real reason.** `scripts/release-cut.sh --version 0.3.86` got to 3/6 with
+both assets re-downloaded and sha256-verified, then: `no CI run for 405fd1e; its nearest verified ancestor
+58291b1 is 'in_progress:None' -- refusing to sign an unverified build`. Correct behaviour, not a script bug:
+the bundles are stamped `405fd1e` (docs-only, no CI), so the gate walks back to `58291b1` (row 316 fix) whose
+CI run **46221342357** is still running — fmt/clippy/secret-scan/linux all green, only
+`Build + unit tests (windows, self-hosted)` in progress (started 05:23:20Z, queued behind the release build).
+Handle written into the box; release lock taken and released (`~/.gpn/release-in-flight` absent).
+
+**Next run.** Ask once about CI 46221342357 → if `completed/success`, re-run the cut and continue §7/7b.
+No [TRIAGE] item.
+
 ## 21:20 PT 0.3.86 — same-SHA + attestation-ordering boxes ticked from the API and the workflow file
 
 **A0.** `origin/main` reset to `a3a37a55` (docs). `GET /actions/runs?head_sha=a3a37a55…` ⇒ **total_count 0** —
