@@ -14,6 +14,8 @@ Root cause, in the artifacts not the code: `tar tzf artifacts/0.3.82/gpn-linux.t
 
 **Filed:** row **318** (helpers absent from both bundles; installed AP must answer 200 with nothing hand-copied; installers must provision numpy/Pillow) — rides the next build.
 
+**Pushed** `d565a1b8`. Live after the Cloudflare deploy: `https://gpncoin.ai/docs/solana-staking` ⇒ **200**, and `/docs/` links `solana-staking`. CI for this SHA: run **46242260257** (pending at 00:40 PT) — a workflow + installer change, so it does build; handle recorded, not waited on.
+
 **Next run.** 7c canary (live `canary.json` still names **0.3.85**, so the fleet is held), then §8, §9, §10, filing, §10b. No [TRIAGE] item.
 
 ## 00:00 PT 0.3.86 — §7b box 3: site == GitHub == binary all report 0.3.86
