@@ -93,6 +93,13 @@ function Get-LauncherProblems([string]$text) {
   if ($text -notmatch 'IMAGENAME eq gpn_node\.exe') { $p.Add('no liveness check before exit') }
   if ($text -notmatch 'exit /b %(RC|FINALRC)%')     { $p.Add('does not propagate an exit code at the end') }
   if ($text -notmatch '79')               { $p.Add('a silent supervisor exit is not turned into a failure (79)') }
+  # 4. Row 317: the cap can only be applied before the redirect takes the
+  #    handle, so the rotation must be in the launcher, above the `>>` line.
+  $rot = $text.IndexOf('Move-Item -Force $p $o')
+  $redir = $text.IndexOf('gpn_node.exe" >> ')
+  if ($rot -lt 0) { $p.Add('does not rotate node.log (row 317: the supervisor cannot trim a file the redirect holds)') }
+  elseif ($redir -ge 0 -and $rot -gt $redir) { $p.Add('rotates node.log only after the `>>` redirect') }
+  if ($rot -ge 0 -and $text -notmatch '8388608') { $p.Add('rotation has no 8 MiB cap') }
   return $p
 }
 

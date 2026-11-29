@@ -500,6 +500,13 @@ REM  worker printed the error and carried on to exit 0. A cmd-side probe cannot
 REM  be trusted to fail.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $s = [IO.File]::Open('__LOG__', [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::None); $s.Close(); exit 0 } catch { exit 1 }" >nul 2>&1
 if errorlevel 1 goto :log_locked
+REM  Rotate HERE, before the `>> __LOG__` redirect takes the handle (row 317).
+REM  That redirect is opened with a share mode that denies write, so the
+REM  supervisor cannot trim the file it writes into -- measured on box 1
+REM  2026-11-29: 536 MB on disk against an 8 MiB cap, trim refused every minute.
+REM  The probe above just proved the file is free, so this is the one place a
+REM  rotation can happen. One previous file is kept (2 x cap on disk, not a disk).
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$c=8388608; $p='__LOG__'; if ((Test-Path $p) -and ((Get-Item $p).Length -gt $c)) { $o=$p+'.1'; if (Test-Path $o) { Remove-Item -Force $o }; Move-Item -Force $p $o }" >nul 2>&1
 
 REM --- per-machine node identity (a shared key makes boxes collide) ----------
 REM  NO cmd-side probing. `if not exist` reported a present, readable, unlocked

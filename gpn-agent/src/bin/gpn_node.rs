@@ -2627,12 +2627,54 @@ mod nodelog {
         Ok(len - keep.len() as u64)
     }
 
+    /// Can this process open the log for writing at all?
+    ///
+    /// The Windows launcher hands the supervisor its stdout through
+    /// `cmd /c … >> node.log`, and the handle cmd opened denies write sharing
+    /// for the whole life of the process. Measured on box 1, 2026-11-29
+    /// 02:28 PT (row 317): `OPEN_WRITE_FAIL: … being used by another process`
+    /// while the same file opened for read fine, with 536,189,180 bytes on disk
+    /// against an 8 MiB cap. So `trim_to_cap`/`normalize_file` can only ever
+    /// succeed when the supervisor is NOT started through that redirect.
+    pub fn writable(path: &Path) -> std::io::Result<()> {
+        let f = fs::OpenOptions::new().write(true).open(path)?;
+        drop(f);
+        Ok(())
+    }
+
+    /// The start-up line about the log. It must never claim a cap that is not
+    /// in force: the 0.3.86 line said "capped at 8388608 bytes" on box 1 while
+    /// the file was 536 MB and could not be opened for writing at all.
+    pub fn cap_line(path: &Path, cap: u64, probe: &std::io::Result<()>) -> String {
+        if cap == 0 {
+            return format!(
+                "{} is UTF-8 (no BOM); size cap disabled (GPN_NODE_LOG_MAX_BYTES=0)",
+                path.display()
+            );
+        }
+        match probe {
+            Ok(()) => format!(
+                "{} is UTF-8 (no BOM), repeated lines collapsed, capped at {cap} bytes \
+                 (GPN_NODE_LOG_MAX_BYTES)",
+                path.display()
+            ),
+            Err(e) => format!(
+                "{} is UTF-8 (no BOM), repeated lines collapsed; the {cap}-byte cap is NOT in \
+                 force: the supervisor cannot open the file for writing ({e}) — the launcher's \
+                 `>>` redirect owns the handle, so this run only shrinks at the next start \
+                 (start-node.cmd rotates it) ",
+                path.display()
+            ),
+        }
+    }
+
     /// Called once, after the config is known and before any child is spawned.
     /// Windows-only: on Linux the log sink is the journal, not `node.log`.
     #[cfg(windows)]
     pub fn prepare_and_watch(base_path: &Path) {
         let cap = max_bytes();
         let path = path_for(base_path, std::env::current_exe().ok().as_deref());
+        let probe = writable(&path);
         match normalize_file(&path, cap) {
             Ok(Some(note)) => crate::log_event("node", &note),
             Ok(None) => {}
@@ -2641,33 +2683,45 @@ mod nodelog {
                 &format!("could not normalize {}: {e}", path.display()),
             ),
         }
-        if cap == 0 {
-            crate::log_event(
-                "node",
-                &format!(
-                    "{} is UTF-8 (no BOM); size cap disabled (GPN_NODE_LOG_MAX_BYTES=0)",
-                    path.display()
-                ),
-            );
+        crate::log_event("node", &cap_line(&path, cap, &probe));
+        if cap == 0 || probe.is_err() {
+            // Nothing can be trimmed while the redirect owns the handle; saying
+            // so once is the whole point. Rotation happens at the next start.
             return;
         }
-        crate::log_event(
-            "node",
-            &format!(
-                "{} is UTF-8 (no BOM), repeated lines collapsed, capped at {cap} bytes \
-                 (GPN_NODE_LOG_MAX_BYTES)",
-                path.display()
-            ),
-        );
         let p = path.clone();
-        std::thread::spawn(move || loop {
-            std::thread::sleep(std::time::Duration::from_secs(60));
-            if let Ok(n) = trim_to_cap(&p, cap) {
-                if n > 0 {
-                    crate::log_event(
-                        "node",
-                        &format!("node.log trimmed {n} bytes from the front (cap {cap})"),
-                    );
+        std::thread::spawn(move || {
+            // One line per failure burst, and one line when it recovers — a
+            // silent `if let Ok(..)` is how 90 minutes of failed trimming went
+            // unreported on box 1.
+            let mut failing: Option<String> = None;
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(60));
+                match trim_to_cap(&p, cap) {
+                    Ok(n) => {
+                        if let Some(why) = failing.take() {
+                            crate::log_event(
+                                "node",
+                                &format!("node.log trim works again after: {why}"),
+                            );
+                        }
+                        if n > 0 {
+                            crate::log_event(
+                                "node",
+                                &format!("node.log trimmed {n} bytes from the front (cap {cap})"),
+                            );
+                        }
+                    }
+                    Err(e) => {
+                        let why = e.to_string();
+                        if failing.as_deref() != Some(why.as_str()) {
+                            crate::log_event(
+                                "node",
+                                &format!("node.log trim FAILED (cap {cap} not in force): {why}"),
+                            );
+                            failing = Some(why);
+                        }
+                    }
                 }
             }
         });
@@ -6511,6 +6565,60 @@ mod tests {
             nodelog::path_for(&base, Some(Path::new("/opt/gpn/target/release/gpn_node"))),
             base.join("node.log")
         );
+    }
+
+    /// Row 317, measured on box 1: the launcher's `>>` handle denies write, so
+    /// the cap cannot be applied for the whole run. The start-up line must say
+    /// that, not "capped at N bytes" while the file is 536 MB.
+    #[test]
+    fn a_cap_that_cannot_be_enforced_is_not_announced_as_enforced() {
+        let p = Path::new("C:\\gpn\\node.log");
+        let denied = std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "The process cannot access the file because it is being used by another process. \
+             (os error 32)",
+        );
+        let bad = nodelog::cap_line(
+            p,
+            8388608,
+            &Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "The process cannot access the file because it is being used by another process. \
+                 (os error 32)",
+            )),
+        );
+        assert!(
+            bad.contains("NOT in force"),
+            "must not claim the cap: {bad}"
+        );
+        assert!(!bad.contains("capped at"), "no false claim: {bad}");
+        assert!(bad.contains("os error 32"), "carries the OS reason: {bad}");
+
+        let good = nodelog::cap_line(p, 8388608, &Ok(()));
+        assert!(good.contains("capped at 8388608 bytes"), "{good}");
+        assert!(!good.contains("NOT in force"), "{good}");
+
+        let off = nodelog::cap_line(p, 0, &Err(denied));
+        assert!(off.contains("size cap disabled"), "{off}");
+    }
+
+    /// The probe has to distinguish "writable" from "held by the launcher".
+    #[test]
+    fn the_write_probe_reports_a_file_it_cannot_write() {
+        let b = td("logprobe");
+        std::fs::create_dir_all(&b).unwrap();
+        let p = b.join("node.log");
+        std::fs::write(&p, b"x\n").unwrap();
+        assert!(
+            nodelog::writable(&p).is_ok(),
+            "a plain file must be writable"
+        );
+        let missing = b.join("nope.log");
+        assert!(
+            nodelog::writable(&missing).is_err(),
+            "a missing log is not silently reported as writable"
+        );
+        let _ = std::fs::remove_dir_all(&b);
     }
 
     #[test]

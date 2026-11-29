@@ -1,3 +1,19 @@
+## 10:5xZ 0.3.86 — §10 box 1: the row-313 log cap is NOT in force on box 1 (536 MB vs 8 MiB) — cause found, fix in tree, row 319
+
+**A0.** HEAD `02541e3a` (docs). `GET /actions/runs?head_sha=02541e3adfb9737eeec12dad70c3fa73ec265db3` ⇒ **total_count 0** — docs-only, expected.
+
+**§10 box 1 worked and came back NEGATIVE.** box 1 runs 0.3.86 (`pid=58712`, path `C:\gpn\data\update\current\gpn-node.exe`), and its `C:\gpn\node.log` is **536,189,180 bytes** against the 8,388,608-byte cap the supervisor announced at start. Evidence:
+- `[supervisor 08:57:04] node: C:\gpn\node.log is UTF-8 (no BOM), repeated lines collapsed, capped at 8388608 bytes` sits directly beside `[supervisor 08:57:04] node: could not normalize C:\gpn\node.log: … (os error 32)`.
+- write probe from another process: `OPEN_WRITE_FAIL … being used by another process`; read probe on the same file: `OPEN_READ_OK`; `node.log trimmed` in the last 30,000 lines ⇒ **0** (the watcher's `if let Ok(n)` swallowed every failure).
+- cause, not guessed: `cmd /c "ping … >> C:\gpn\t-probe.log"` makes the same write-open fail ⇒ it is **cmd's `>>` redirect handle**, which denies write sharing, not orphaned providers.
+
+**Fix in the tree (unreleased, rides the next batch as row 319):**
+- `nodelog::cap_line` announces the cap **only when a write probe succeeds**; otherwise it says `NOT in force` with the OS reason. The 60 s watcher logs a failed trim once per distinct error and a recovery line. 2 new unit tests (`cargo test --release --bin gpn_node` ⇒ **43 passed, 0 failed**; was 41).
+- `install.ps1` + `release-windows.yml` rotate `node.log` → `node.log.1` at 8 MiB (previous `.1` deleted) **before** the redirect takes the handle — the only place rotation can happen. Proven on box 1 under Windows PowerShell **5.1.22621.4249**: 9,437,184 B log moved to `node.log.1`, no new `node.log`, second run with a 7-byte log a no-op.
+- contract test updated (`scripts/tests/test-start-node-fail-loudly.ps1` now requires rotation above the `>>` line): **10 checks, 0 failed**. `cargo fmt --check` clean; clippy with CI's exact allow-list + `-D warnings` clean.
+
+Box 1 is ticked **as a recorded failure**, not a pass; row 313 stays IN-PROGRESS. Next run: §10 box 2 (peer hold / bans), box 3 (task rows), then §10b timing and filing. No [TRIAGE] item.
+
 ## 10:10Z 0.3.86 — §9 boxes 1–4: box 1 updated itself unattended, running process is the installed `current` pointer
 
 **A0.** HEAD `7d14fa12` (docs, §8 boxes 2–3). `GET /actions/runs?head_sha=7d14fa12096ee1aba064f82b40334847486dac56` ⇒ 1 run (`CI` #1097, `status: pending`) — **in flight, not blocking**, so the box below (SSH evidence, no build) was worked anyway.

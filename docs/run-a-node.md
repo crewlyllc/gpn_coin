@@ -1516,6 +1516,19 @@ repeated line). The supervisor now, before it spawns anything:
 - trims a file over the cap to its last whole line, and a 60 s thread keeps it
   under the cap while the node runs — default **8 MiB**, `GPN_NODE_LOG_MAX_BYTES`
   (`0` disables the cap); `GPN_NODE_LOG` overrides the path;
+- **that in-run cap only works when the supervisor can open the file for
+  writing.** The shipped Windows launcher starts the supervisor as
+  `gpn_node.exe >> node.log`, and cmd's redirect handle denies write sharing, so
+  on a normal install the supervisor cannot trim the file it is appending to
+  (measured on box 1, 2026-11-29: 536,189,180 bytes against an 8 MiB cap,
+  `OPEN_WRITE_FAIL … being used by another process` while the same file opened
+  fine for read). The supervisor now says exactly that in its start line instead
+  of claiming a cap it cannot apply, reports a failed trim instead of ignoring
+  it, and `start-node.cmd`/`install.ps1` rotate the log **before** the redirect
+  takes the handle: a `node.log` over 8 MiB is moved to `node.log.1` (the
+  previous `.1` is deleted), so a crash loop can hold at most 2 × 8 MiB. In-run
+  capping becomes possible only when the launcher stops owning the handle; that
+  is tracked as row 317;
 - collapses consecutive **identical** child lines into one line plus
   `[previous line repeated N more times]`, so a crash loop costs one line, not
   a disk.

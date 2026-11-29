@@ -305,6 +305,14 @@ jobs:
           set "GPN_LOG=C:\gpn\node.log"
           powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $s = [IO.File]::Open('%GPN_LOG%', [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::None); $s.Close(); exit 0 } catch { exit 1 }" >nul 2>&1
           if errorlevel 1 goto :log_locked
+          REM -- rotate the log HERE, before the redirect takes the handle (row 317) --
+          REM  The `>>` below opens node.log with a share mode that denies write, so the
+          REM  supervisor can never trim the file it is writing into: measured on box 1
+          REM  2026-11-29, 536,189,180 bytes against a configured 8 MiB cap, with the
+          REM  supervisor's own trim thread refused every minute. Rotation works here
+          REM  because the probe above just proved the file is free. One previous file is
+          REM  kept so a crash loop can fill at most 2 x the cap, not the disk.
+          powershell -NoProfile -ExecutionPolicy Bypass -Command "$c=8388608; $p='%GPN_LOG%'; if ((Test-Path $p) -and ((Get-Item $p).Length -gt $c)) { $o=$p+'.1'; if (Test-Path $o) { Remove-Item -Force $o }; Move-Item -Force $p $o }" >nul 2>&1
           REM -- Money identity: create once, then NEVER replace --------------
           REM Fails loudly (and the node does not start) if the keystore is
           REM corrupt: silently generating a new one would move this node's
