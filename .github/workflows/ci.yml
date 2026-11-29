@@ -148,7 +148,7 @@ jobs:
       # escaped chars, over GitHub's 21,000 per-step cap. The push run was
       # registered as completed/failure with ZERO jobs -- no log, nothing to
       # read, and no Windows build at all. Catch the class of edit here.
-      - name: workflow step-size guard (21,000-char run: limit)
+      - name: "workflow step-size guard (21,000-char run: limit)"
         run: python3 scripts/check-workflow-run-size.py
 
       # 2026-11-03: the Windows release build broke on an unguarded

@@ -38,9 +38,20 @@ def main() -> int:
 
     bad = []
     biggest = (0, "")
+    unparsable = []
     for path in files:
+        rel = os.path.relpath(path, root)
         with open(path, encoding="utf-8") as fh:
-            doc = yaml.safe_load(fh)
+            try:
+                doc = yaml.safe_load(fh)
+            except yaml.YAMLError as exc:
+                # A workflow that does not parse registers as completed/failure
+                # with ZERO jobs -- no log, nothing to read. Say so in one line.
+                where = getattr(exc, "problem_mark", None)
+                spot = "" if where is None else " (line %d, column %d)" % (
+                    where.line + 1, where.column + 1)
+                unparsable.append((rel, "%s%s" % (getattr(exc, "problem", exc), spot)))
+                continue
         if not isinstance(doc, dict):
             continue
         for job_name, job in (doc.get("jobs") or {}).items():
@@ -62,10 +73,15 @@ def main() -> int:
                 if size > limit:
                     bad.append((size, label))
 
+    for rel, why in unparsable:
+        print("YAML INVALID  %s: %s" % (rel, why))
     for size, label in sorted(bad, reverse=True):
         print("TOO LONG  %6d > %d  %s" % (size, limit, label))
     print("largest step script: %d escaped chars (limit %d)  %s" % (
         biggest[0], limit, biggest[1]))
+    if unparsable:
+        print("FAIL: %d workflow file(s) are not valid YAML." % len(unparsable))
+        return 1
     if bad:
         print("FAIL: %d step script(s) over GitHub's per-step limit." % len(bad))
         return 1
