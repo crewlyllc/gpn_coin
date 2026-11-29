@@ -1,3 +1,21 @@
+## 10:28 PT 0.3.87 — windows build 46293748060 is healthy mid-build (steps 1–9 green); no wait, no new code
+
+**A0.** HEAD `61a329e1` (docs-only) ⇒ no CI run for that sha (`total_count: 0`, expected under
+paths-ignore); nothing to act on.
+
+**§5 windows — read once, not waited on.** Run **46293748060** (`build/f7145979dd50`, head
+`f7145979…`) `in_progress`, job `windows` started 18:10:59Z: steps 1–9 `success` — including
+**step 3 `encoding guard`**, which both earlier attempts never reached (their box-1
+`Access is denied.` spawn flake) — step 10 `build node` `in_progress` at 18:28Z. Handle and this
+read are written into the box; next run reads the conclusion. Nothing dispatched twice.
+
+**No code touched.** Release is in flight, so per the batch rule no new work is bundled and no
+unrelated commit is pushed. Rows 294/306/310/312/315/318/319/320 in §3b all need the artifact or a
+machine that is not reachable from here (box 2: no SSH per row 313/310) — they close on this build,
+not on code written now.
+
+**Blockers:** none new. No [TRIAGE] this run.
+
 ## 10:1x PT 0.3.87 — linux artifact verified from the fix commit; windows re-dispatched after another box-1 PS flake
 
 **A0.** HEAD `0e883376` (docs-only) ⇒ no CI run for that sha (`total_count: 0`, expected under
