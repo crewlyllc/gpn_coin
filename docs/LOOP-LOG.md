@@ -1,3 +1,33 @@
+## 05:57 PT 0.3.87 opened — the batch is full (five ready fixes, none critical)
+
+**A0.** `origin/main` HEAD `0de6b3d4` — `GET /actions/runs?head_sha=0de6b3d4…` ⇒ one run,
+**`pending`** (CI #46268409986, created 13:37Z). No conclusion, not waited on (the rule).
+
+**State read first.** 0.3.86 is published, `releases.json` serves it, this host answers
+`system_version` ⇒ `0.3.86`, and its checklist is archived with every box ticked — so there was no
+open checklist to work. Seven rows remain IN-PROGRESS for reasons outside this loop's reach today
+(273 soak day 6 is calendar, 294 needs a pool-accepted payout address, 306 all 8 Alephium pools
+closed, 310/312/313 need box 2 which has no SSH, 315 needs a build to prove deployment).
+
+**Batch decision (rule 0f).** Counted the fixes that are *ready* — code in the tree, measured on a
+real machine, proof pasted in the row: `315` (dated pool measurement replaces the constant, commit
+`7159b8f9`), `317` (flat-backdrop provenance, `9744dc41`), `318` (Python helpers in both bundles,
+`d565a1b8`), `319` (log cap announced only when enforceable + rotation, `c97ef693`), `320`
+(second-coin states said out loud, `0de6b3d4`). **Five**, none on the critical list ⇒ open the next
+version rather than restart the fleet five times.
+
+**Done.** `scripts/bump-version.py patch` ⇒ `0.3.86 -> 0.3.87`, 15 manifests + 14 lockfile entries
++ `network.json latest_version`; CHANGELOG `## [0.3.87] - 2026-11-29` written in user terms (no
+`_TODO_`); `scripts/make-release-checklist.py 0.3.87` ⇒ `docs/releases/0.3.87.md` (10 in-progress,
+5 blocked); rows 315/317/318/319/320 marked IN-PROGRESS with the bundle note. One commit
+`2a2c36ac`, pushed once.
+
+**Not claimed.** Nothing built, nothing deployed, nothing ticked COMPLETE. The five ticked boxes
+are the *bundle* marks, not proofs. Next run starts at box 1 of `docs/releases/0.3.87.md` and, when
+it reaches §5, dispatches the build and ends — it does not wait.
+
+**No [TRIAGE]; no owner decision.**
+
 ## 05:3x PT row 294 live half on box 1 — the dashboard half is proven; the card cannot hash, and that exposed three real defects (fixed in the tree)
 
 **A0.** `GET /actions/runs/46266297916` (HEAD's code parent `9744dc41`, row 317) ⇒ **pending**;
