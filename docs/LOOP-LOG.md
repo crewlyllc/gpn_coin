@@ -1,3 +1,15 @@
+## 23:30 PT 0.3.86 — §7b first box: two sites named 0.3.85; fixed, guard added
+
+**A0.** `origin/main` reset to `36ac8b96` (docs: §7 cut box). `GET /actions/runs?head_sha=36ac8b96…` ⇒ **total_count 0** — docs-only, nothing to act on.
+
+**§7b box 1 ticked — the site now says what it publishes.** The box named `download.html`, `docs/run-a-node`, `seeds.json`. Polling found real drift: `/download`'s `#current-release` **literal** (the text a crawler or a no-JS client reads — the JS only replaces it after a successful `fetch('releases.json')`) still said **0.3.85**, and the `docs/downloads` (0.3.85) and `docs/run-a-node` (0.3.79) "Verified against" stamps were older still. Fixed all three to 0.3.86 with facts re-read this run (`state_getRuntimeVersion` spec 55, `chain_getHeader` block 383,039). `seeds.json` carries no version field — verified live instead.
+
+**Class fix, not just the instance.** New `scripts/check-site-version.sh` polls every version-bearing surface (releases.json ×2 ten seconds apart, `/download` literal, `/docs/downloads` stamp, seeds.json liveness) and exits 1 on a mismatch. Run pre-push it failed on exactly the two stale lines; run after the Cloudflare deploy it exits 0. Commit `a4460f23`.
+
+**Note.** Local reference node still runs `gpn-node 0.3.85` — that is §9's box, not this one; flagging it now so the deploy step is not a surprise.
+
+**Next run.** §7b box 2 (GitHub + mirror assets, `network.json`), then 7c canary, §8 stranger verify, §9 deploy, §10, filing. No [TRIAGE] item.
+
 ## 23:05 PT 0.3.86 — **RELEASED**: cut 6/6 green, manifest signed and live
 
 **A0.** `origin/main` reset to `2d10c0e0` (docs). `GET /actions/runs?head_sha=2d10c0e0…` ⇒ total_count 0 (docs-only, paths-ignore intact). The gate run **46221342357** (`58291b1`) asked once ⇒ **`completed/success`** at 06:45:11Z (the windows job finished; the 90-min stale/cancel path was not needed).
