@@ -1,3 +1,23 @@
+## 13:4x PT 0.3.87 — box 312 ticked: the stored pruning mode is learned from the node's own error
+
+**A0.** HEAD `47809acc` is docs-only ⇒ `?head_sha=47809acc640a9ba46628f58fbd53202cee6cc576` returns
+`total_count: 0` (expected under `paths-ignore`). No run to read, no blocking.
+
+**Box ticked:** one — §3b **312** (startup must remediate `Incompatible pruning modes`).
+
+**312.** The fix is `bd8e0860` (shipped in 0.3.86, `git merge-base --is-ancestor bd8e0860 build/9486555d0cde`
+⇒ yes): the supervisor parses the stored mode out of the child's own stderr and the next spawn asks for
+`--state-pruning <mode> --blocks-pruning <mode>`; a start that holds 30 s logs the mode used. Evidence run
+this box: `cargo test --bin gpn_node -- a_failed_start_teaches the_output_pump` ⇒ **2 passed** (real box-2
+error text → `256/256`, no `archive`; the pump test drives a real child pipe and logged
+`node: the database reported Incompatible pruning modes: it stores 256 — the next start asks for
+--state-pruning 256 --blocks-pruning 256`); `cargo test --lib pruning` ⇒ **3 passed**. Shipped-artifact
+check: `strings -a ~/.local/bin/gpn_node` (the deployed 0.3.86 supervisor) contains
+`the database reported ` + `Incompatible pruning modes`: it stores ` and
+`the stored pruning mode was accepted`. The only open half is row 312's §9/§10 box-2 observation with
+its own DB (no SSH/RDP on box 2, row 310).
+
+**Next:** box 315 (second-coin pool availability must be a measurement).
 ## 13:15 PT 0.3.87 — box 310 ticked: box 2 taken out of service on the live AP (it was still advertising)
 
 **A0.** HEAD `df2c6be5` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected). The release runs are on
