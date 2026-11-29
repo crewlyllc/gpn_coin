@@ -1,3 +1,33 @@
+## 13:52 PT 0.3.87 — windows build red diagnosed and re-dispatched (run 46314492171)
+
+**A0.** HEAD `26ff54c3` is docs-only ⇒ `?head_sha=26ff54c3…` `total_count: 0` (expected).
+
+**Red that was mine to fix:** windows release run **46303592611** (`1298310f`) `completed/failure`
+21:16:10Z at **step 3 `encoding guard`, 11 s in** — verbatim
+`##[error]The filename, directory name, or volume label syntax is incorrect. : 'C:\Python314\Scripts\"C:'`.
+That is not the guard rejecting a file: the custom shell `"C:\Program Files\PowerShell\7\pwsh.exe" …`
+is split on the space in `Program Files` before pwsh is executed, so steps 4-23 were skipped
+(`prune old artifacts` failed for the same reason; nothing was uploaded, nothing published).
+Classified **our config**, fixed by naming the 8.3 short path `C:\PROGRA~1\POWERS~1\7\pwsh.exe`
+in all 17 custom-shell steps of `release-windows.yml` (14) and `windows-node-ops.yml` (3) —
+commit **`ded996d1`**, pushed, both files still 0 bytes >0x7F.
+
+Measured on box 1 over SSH *before* pushing (not asserted from the path alone): the short path is
+the same binary and runs a real script — `-NoProfile -File C:\gpn_t1.ps1` ⇒ `LAUNCHED_FROM_SCRIPT`
+`rc=0`; the full `-Command ". '<script>'"` form executed from a `.cmd` ⇒ `LAUNCHED_FROM_SCRIPT`
+`CMD_RC=0`.
+
+**Dispatched, not waited on:** `release-windows.yml` run **46314492171** on tag
+`build/ded996d160f8`. Next run reads its step-3 line: green ⇒ §6 verify → §7 cut; same error ⇒
+the shell is not the only problem and the runner's own command construction needs measuring.
+
+**Box 315 next** (first unticked §3b box): the released `gpn-linux.tar.gz` (0.3.87, sha256
+`80972ea3…ecc55`) contains `gpn_fleet` and `pools.json`, so the deployed proof
+(`GET :8099/api/secondary` ⇒ `pools_measurement.measured_at` + `unavailable_coins`) can be taken
+from the published artifact without a windows zip.
+
+No [TRIAGE] items.
+
 ## 13:4x PT 0.3.87 — box 312 ticked: the stored pruning mode is learned from the node's own error
 
 **A0.** HEAD `47809acc` is docs-only ⇒ `?head_sha=47809acc640a9ba46628f58fbd53202cee6cc576` returns
