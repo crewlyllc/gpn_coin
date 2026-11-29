@@ -1,3 +1,51 @@
+## 19:00 PT 0.3.86 — row 316 worked and deliberately NOT patched: the 1024 refusal is a bit-map defect, not a phase defect
+
+**A0.** Reset to `origin/main` `25734d41` (docs). `GET /actions/runs?head_sha=25734d41…` ⇒ **total_count 0**
+(expected: `paths-ignore` covers `docs/**`). The CRLF-fix verification run **46216265081** (`72ddf7ce`) is still
+`pending` (created 02:32Z, ~28 min) behind the two in-flight runs on the single-slot Windows runner — noted,
+not waited on. So there is no failing conclusion to act on.
+
+**§3b is at 20/21 with only 273 open, and 273 is a calendar gate**: `~/.gpn/soak-state.json` still ends at
+`2026-11-28`, `systemctl --user list-timers gpn-soak-record.timer` ⇒ next **2026-11-29 09:10:53 PST (14h)**.
+No day-5 number exists to record and writing one early would be inventing a measurement. The box stays open;
+nothing in §3b is tickable today and §5 may not be started ahead of it (§0 ordering).
+
+**Box worked instead: row 316 (the publish gate refuses 1024x1024 renders).** The 17:5x run filed it as a
+blocker on §7 — "0.3.86 publishes a gate that refuses the common SDXL size" — so the useful work was to make it
+fixable or prove it is not a one-hour patch. It is the latter, and the reason is more specific than the row said:
+
+- **Reproduced first** (`synthetic(seed=7)`): 512 ok (margin 0.955); **768 and 1024 refused**, best_margin
+  0.773 / 0.803 — strong votes, and the CRC still never matches.
+- **Half-pixel resync** (bilinear `_frac_shift`, offsets 0/0.5, 256 hypotheses) decodes 512/768/1024 for that
+  content and leaves unmarked 768/1024 at `verified:false` (0.196-0.286 margin, rejected on CRC) — but
+  **content-dependent**: seed 11 still fails at 768 (quarter-pixel fracs fix that one) and 1024 fails at
+  0/0.25/0.5/0.75 too.
+- **The scale is right**: sweeping 0.69→1.0 at 1024 peaks at 0.6992-0.70, so "search scales > 1" cannot help.
+- **The strength is not the limit**: STEP 60→150 (PSNR 49.4→41.7 dB) moves the margin 0.629→0.633 and never
+  satisfies the CRC, while 512 goes 0.963→1.0 at the same sweep.
+- **Diagnosis**: `_assign_map` repeats the 48-bit payload over a 32x32-block tile (512 px period); a 70 % crop
+  leaves the decoder's lattice offset from the mark's by a *fractional number of blocks* (1024: crop origin
+  154 px = 9.6 blocks), and a 16-px phase search plus an integer bit-rotation cannot repair that. The fix is
+  (a) two-level embedding / a lattice-independent code, not (b) a finer offset grid.
+
+**Nothing committed from the patch** — it was measured, then reverted, `git status` clean. A gate that works
+for some content and not other content is worse than one that refuses, and it would have gone into a release.
+
+**Scheduling decision (assistant-level, no owner input needed):** 0.3.86 does not cut until row 316 is fixed,
+and nothing is lost by that because the deploy is already held by 273 until the day-7 verdict on 2026-12-02.
+The next runs should spend the wait on row 316's mechanism (per-block payload repetition with block-index bit
+order, or ECC), not on re-measuring it.
+
+**Read-only Windows evidence collected for §5** (so the per-item box can be ticked the moment 273 closes), via
+`scripts/box1.sh`: `gpn-node.exe --version` ⇒ **0.3.85**; OS Windows 11 Pro 10.0.22621; C: 326.1 GB free;
+`Get-NetFirewallRule -DisplayName "GPN*"` ⇒ **168 rules (144 allow / 24 block, all inbound)**;
+`(Get-MpPreference).ExclusionPath` ⇒ **empty (count 0)** — expected here: the installer adds exclusions only
+with consent, and box 1 runs Bitdefender with Defender passive (row 209 proved that path on box 3), so an empty
+list is the operator's choice, not a defect. Second-miner scripts are **absent** from `C:\gpn\bin`, which
+matches row 294's note that row 294's live half is §10 work against the 0.3.86 build.
+
+**No [TRIAGE] item.**
+
 ## 18:4x PT 0.3.86 — CI red on the Windows runner diagnosed and fixed (test-only): CRLF broke a source-scan assertion
 
 **A0.** HEAD `b0afa4ed` is docs-only ⇒ `GET /actions/runs?head_sha=b0afa4edd420a695e80da12be427784bad89a61a`
