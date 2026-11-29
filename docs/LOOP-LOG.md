@@ -1,3 +1,42 @@
+## 12:57 PT 0.3.87 — [TRIAGE-clear] 306 UNBLOCKED: live Alephium pools found; box ticked blocked-on-build only
+
+**A0.** HEAD `deaecd2b` docs-only ⇒ `total_count: 0` (expected). No release-run conclusion to act on; the
+windows release build **46303592611** (`1298310f`) is still `queued` behind CI **46303167776**, which is
+*healthy and moving* — `Build + test gpn-node (release)` completed 20:31Z (39 min, normal for that box) and
+step 7 `Build + test gpn-agent (release)` started 20:31Z. Single-slot contention, not a fault; not waited on.
+
+**Box ticked:** one — §3b **306**, as `blocked — the code half needs a build`, and the reason is now a
+build, not the outside world.
+
+**306 — the 8-pool list was not the whole list.** Every earlier re-measure (01:5xZ, 09:0x, 12:33) probed
+the same 8 endpoints, so it kept concluding "external dependency". The official Alephium pool guide
+(`alephium/docs`, `mining/pool-mining-guide.md`) names pools we had never probed. Three answer a real
+Alephium stratum from this host today:
+`eu.alph.k1pool.com:1220` ⇒ subscribe `{"id":1,"result":true}`, authorize `true`,
+`mining.set_extranonce ["1a11"]`, `mining.set_difficulty [512]`, and `mining.notify` jobId `c77` with a
+full `headerBlob`+`targetBlob`; `pool.woolypooly.com:3106` ⇒ subscribe `"00000000"`, authorize `true`,
+extranonce `dca1`, two notify jobs (`008ab4be`/`008ab4bf`); `alephium.cedric-crispin.com:4084` accepts.
+Controls (`de.ergo.herominers.com:1180`, `rvn.2miners.com:6060`) were OPEN in the same minute.
+**Miner half measured, not assumed** — `C:\gpn\lolminer\1.98a\lolMiner.exe --list-algos` on box 1 (SSH)
+prints `ALEPH  Blake3-Alephium  0.75  false`; the only thing refusing Alephium is our own wrapper
+(`scripts/second-miner-lolminer.{sh,ps1}` `die … refuses --algo ALEPHIUM`).
+
+So the remaining work is ours and small, and it is written into the row: map `alephium`→`--algo ALEPH` in
+both wrappers, add the live pools to `Coin::Alephium.pools()`, refresh `docs/pools.json` via
+`scripts/verify-pool.py` (new hosts into its `POOLS`), flip `available()`'s fallback, update the tests
+asserting Alephium is never offered. DAG 0.4 GB ⇒ **box 3** can host the live proof.
+
+Why not done this run: it is a code change that must ship in a build, and 0.3.87's linux asset is already
+published (`80972ea3…`, 18:02Z) while the windows build is queued — a mid-cut code push would make the
+artifacts and the tree disagree, which is the one thing §5 exists to prevent. It carries to 0.3.88 as the
+first item of the next batch.
+
+**[TRIAGE] cleared, not raised.** The earlier `ROW-294-hardware` question stands on its own (a free
+≥12 GB card for the live Ergo proof); nothing here needs Jeremy.
+
+**Next run:** ask GitHub once about 46303592611 / 46303173074. If the windows build lands, §6 verify →
+§7 cut → then 315/318-windows/319/320 against the deployed 0.3.87.
+
 ## 12:45 PT 0.3.87 — [TRIAGE] 294 ticked blocked (no free >=12 GB card); 306 re-measured dead; windows build still queued
 
 **A0.** HEAD `09c0e51e` is docs-only ⇒ `GET /actions/runs?head_sha=09c0e51e…` `total_count: 0`
