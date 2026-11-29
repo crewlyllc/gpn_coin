@@ -1,3 +1,24 @@
+## 11:29 PT 0.3.87 — A0: windows rerun attempt 2 is BUILDING NODE; §3b tail is build-gated; 294's venue still occupied
+
+**A0.** HEAD `2495673d` docs-only ⇒ no run for that sha (expected). The release's windows run
+**46297618708** (windows `f7145979`) attempt 2 is `in_progress`: steps 1–9 `success` (encoding guard,
+deps, rust, agent built), **step 10 `build node` running**, 11–23 pending — dispatched 18:51Z,
+attempt 2 restarted 19:17Z, so ~12 min in and nowhere near the 90-min stale window. Not waited on.
+
+**No box ticked; the reason is measured, not assumed.**
+- **294** (first unticked) needs a free 16 GB card. Box 1's RTX 5070 Ti is at **100 % util, 12,263 of
+  16,303 MiB**, operator process holding ~9 GB (the ComfyUI/video pipeline) — same state as the 11:20
+  run, not mine to kill. Box 3 answers but carries an **8 GB 4060 at 99 %**, and row 294's own
+  measurement (`631a8beb`) says an 8 GB card is offered **no** second coin, so it cannot host this
+  test by design.
+- **306** is the external dependency (all 8 Alephium pools closed; re-checked 09:0x PT, controls open).
+- **310 / 312** need box 2, which has no SSH/RDP.
+- **315 / 318 / 319 / 320** all name the §5 build as their remaining proof (deployed `pools_measurement`
+  read-back, `Expand-Archive` helper listing, the Windows `node.log` cap, the second-coin dashboard) —
+  i.e. they unlock when 46297618708 finishes, not before.
+
+So the release is waiting on one thing: that build. Nothing committed outside the release itself.
+
 ## 11:20 PT 0.3.87 — box-1 `powershell.exe` denial is now MEASURED (a minifilter, not an ACL); run 46297618708 attempt 2 resumed with `rerun-failed-jobs`
 
 **A0.** HEAD `1bcc77fc` is docs-only ⇒ `total_count: 0` (expected). The build sha `f7145979`'s windows
