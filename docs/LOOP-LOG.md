@@ -36,6 +36,10 @@ and 0.7) ⇒ **0 false positives**. Deployed path `~/.local/bin/gpn_provenance.p
 **Not claimed:** no shipped artifact contains this yet — it rides the next batch. Row 317 stays `NEW`
 with the evidence appended. No [TRIAGE], no owner decision.
 
+**Handles (not polled):** pushed `9744dc41`; CI run **46266297916** queued 13:13Z behind row 315's
+**46263201136** (still `in_progress` at 13:20Z — single runner contention, not a fault). The next run
+reads both conclusions once; nothing was waited on here.
+
 ## 04:5x PT row 315 finished in the tree — the picker now follows the dated pool measurement, with a 6-hourly refresh; deployed proof rides the next batch
 
 **A0.** `origin/main` HEAD `002d050f` (docs-only: day-5 soak + verdict); `GET /actions/runs?head_sha=002d050f…`
