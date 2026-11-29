@@ -1,3 +1,27 @@
+## 07:5x PT 0.3.87 §3/§4 closed (4/4 each); §5 builds dispatched — linux 46280661492, windows 46280663562
+
+- **CI (A0):** `head_sha=56a11fdb…` (docs-only) ⇒ `total_count 0` — expected, `ci.yml`
+  `paths-ignore docs/**`. Run `46278934386` on the code sha `1bf306269d58…` was `in_progress`
+  (started 15:31:58Z, ~17 min old at the check): noted, **not waited on**. Earlier code sha
+  `2a2c36ac` ⇒ `success` (46270204126). No `failure` anywhere in the queue.
+- **§3 Bump and record 4/4:** `bump-version.py --check` ⇒ `lockstep: 15 manifest(s) and 14
+  lockfile entr(ies) agree`, `gpn version: 0.3.87`; CHANGELOG `## [0.3.87] - 2026-11-29` present
+  with Added/Changed/Fixed and 0 `_TODO_`; seed parity measured, not assumed — every embedding
+  file carries the identical pair (`/dns4/gpn-testnet.duckdns.org/…12D3KooWAFt…` ×7,
+  `/ip4/142.129.54.88/…` ×4+2 escaped, no third variant) and `test-launcher-identity.sh` ⇒ PASS,
+  `test-autostart-installers.sh` ⇒ all assertions passed.
+- **§4 Push 4/4:** docs push `9486555d` produced `total_count 0` (paths-ignore intact, observed
+  not assumed); everything this run in one commit.
+- **§5 dispatched, run ended (per the dispatch rule):** tag `build/9486555d0cde` pushed, then
+  `release-linux-selfhosted.yml` ⇒ run **46280661492**, `release-windows.yml` ⇒ run **46280663562**,
+  both `queued` at 15:50:3xZ on the same SHA. Handles written into the checklist; nothing polled.
+- **§3b 273 (soak):** in flight, day 5 of 7 — `docs/soak-2026-11-25.md` day-5 verdict: gates 3 and
+  6 INCOMPLETE, p50 12.03 s vs 13.4 s reference, 16 % of blocks >30 s (PoW tail, GPU healthy).
+  Box not tickable until 2026-12-02. Box 1 still unreachable (exit 3), recorded as unreachable.
+- **Next run:** read the two release runs' conclusions (do not wait); if both green ⇒ §6 artifact
+  scan (`--version`, helper strings in the bundles) then §7 `release-cut.sh`. If a run failed, quote
+  the failing step and fix the cause. §3b 318/319/320 deployed proofs then come from that build.
+
 ## 07:5x PT 0.3.87 §1/§2 — installers now name the missing Python module (row 318, installer half)
 
 - **CI (A0):** `head_sha=f46874ec` (docs-only) ⇒ `total_count 0` — expected, `ci.yml`
