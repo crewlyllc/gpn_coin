@@ -386,7 +386,12 @@ mod tests {
 
     #[test]
     fn the_binary_has_no_inline_copy_of_the_network_rule() {
-        let src = include_str!("gpn_stake.rs");
+        // Normalise line endings before scanning: on a Windows checkout git writes CRLF,
+        // so a multi-line literal never matches and this test failed on the Windows runner
+        // (run 46206729934) while passing on linux from the same sha. Single-line patterns
+        // matched there, which is what identified the cause as line endings, not the rule.
+        let src = include_str!("gpn_stake.rs").replace("\r\n", "\n");
+        let src = src.as_str();
         // One legitimate `devnet` test remains: the airdrop guard (devnet only).
         // Any second one is a re-implementation of the labelling rule.
         let pat = concat!("contains(", "\"devnet\")");

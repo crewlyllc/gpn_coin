@@ -1,0 +1,3 @@
+# Source-scan tests compare source text exactly; a Windows checkout must not
+# turn their multi-line literals into CRLF. Behaviour is unaffected, checkout is.
+*.rs text eol=lf

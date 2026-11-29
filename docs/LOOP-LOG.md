@@ -1,3 +1,44 @@
+## 18:4x PT 0.3.86 — CI red on the Windows runner diagnosed and fixed (test-only): CRLF broke a source-scan assertion
+
+**A0.** HEAD `b0afa4ed` is docs-only ⇒ `GET /actions/runs?head_sha=b0afa4edd420a695e80da12be427784bad89a61a`
+⇒ **total_count 0** (expected). The code sha `a749d74b` run **46211763088** is `in_progress` (noted, not waited on).
+
+**The red, read from the log, not guessed.** Run **46206729934** (`799f454a`) `completed/failure`; the only
+failing job is `Build + unit tests (windows, self-hosted)`, step 7 `Build + test gpn-agent (release)`, and the
+exact line is:
+
+```
+---- tests::the_binary_has_no_inline_copy_of_the_network_rule stdout ----
+thread 'tests::the_binary_has_no_inline_copy_of_the_network_rule' panicked at src\bin\gpn_stake.rs:398:9:
+network_label must delegate to StakeConfig::network()
+error: test failed, to rerun pass `--bin gpn_stake`
+```
+
+The **linux** job of the same run is `success` — same sha, same test, opposite verdict. That asymmetry is the
+diagnosis: the assertion compares a **multi-line** literal against `include_str!("gpn_stake.rs")`, and a Windows
+checkout writes CRLF (the repo has no `.gitattributes`), so `"...{\n    cfg.network()\n}"` can never match.
+The sibling `contains("devnet")` count *passed* on Windows because it is single-line — which is exactly why the
+failure landed on line 398 and not on the earlier assert. Reproduced in isolation: CRLF copy of the file ⇒
+multi-line literal `contains` = **false**, normalised ⇒ **true**, devnet count = 1 either way.
+
+**Classification:** our test (portability), not our code, not the runner.
+
+**Fix (test-only, no shipped behaviour changes):**
+- `gpn-agent/src/bin/gpn_stake.rs` — normalise `\r\n` → `\n` before the scan, with the reason in a comment.
+- `.gitattributes` (new) — `*.rs text eol=lf`, so a Windows checkout can never again turn a source-scan literal
+  into CRLF. Nothing in the tree is committed with CRLF (checked: `git grep -I -l $'\r' -- '*.rs'` ⇒ empty),
+  so the attribute renormalises nothing; it only pins future checkouts.
+
+**Narrowest proof, run here:**
+- `cargo test --bin gpn_stake` ⇒ **2 passed, 0 failed** (`the_binary_has_no_inline_copy_of_the_network_rule` ok).
+- `cargo fmt -- --check src/bin/gpn_stake.rs` ⇒ rc 0; `cargo clippy --bin gpn_stake` with CI's exact
+  `CLIPPY_ALLOWS` + `-D warnings` ⇒ `Finished dev profile`, no lints.
+- CRLF simulation (`/tmp/crlfproof`) ⇒ `RESULT: PASS - assertion is newline-agnostic after normalisation`.
+
+**Pushed once** in one commit with this log entry; the resulting CI run is the verification and is not waited on.
+Because the change is test-only, the 0.3.86 artifact is unaffected — §3b stays at 20/21 with only **273** open
+(soak day 5 records 2026-11-29 09:10 PST, day-7 verdict 2026-12-02). No owner decision needed.
+
 ## 18:2x PT 0.3.86 §4 — push verified (docs shas start no build), CI queue diagnosed as contention
 
 **A0.** HEAD `86a8c12b` is docs/audit ⇒ `GET /actions/runs?head_sha=86a8c12b5bbcb318db0ed6abea833db4e597c3af`
