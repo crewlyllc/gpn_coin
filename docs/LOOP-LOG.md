@@ -1,3 +1,20 @@
+## 01:10 PT 0.3.86 — §7c box 4: a NON-canary node updated itself unattended
+
+**A0.** HEAD `00531926` (docs, loop log). No CI run for that sha (docs-only). Runs seen: `fa7a9b06` CI **46244724200 pending**, `d565a1b8` **46242260257 in_progress**, `a4460f23` **cancelled**, `a9faf633` **success**. Nothing failing → not this run's box.
+
+**§7c box 4 ticked — the fleet actually updated.** Box 1 (Windows, non-canary; the canary is this Linux host) applied 0.3.86 with no human step in `C:\gpn\update.log`:
+
+- `[00:55:38] check: current 0.3.85` · `check: latest 0.3.86 published 2026-11-29T07:03:33Z` · `-> update available: 0.3.86`
+- `[00:55:38] update available - stopping GPN-Node before applying`
+- `[00:57:01] apply: downloading 0.3.86 (windows/x86_64, layout=bundle, 256.2 MB)` → `installed 0.3.86 at C:\gpn\data\update\versions\0.3.86` → `current -> versions/0.3.86   previous: 0.3.85`
+- `[00:57:04] start (after apply): schtasks ... node pid 55880`
+- `[00:59:53] CONFIRMED: 0.3.86 is running (rpc http://127.0.0.1:9944) after 168 s` → `update cycle complete`
+- `[01:07:44] check: -> up to date (0.3.86)`; running image `--version` ⇒ `gpn-node.exe 0.3.86`
+
+No `HELD here`: the canary gate opened once the proof was live and box 1 installed it 2 min later.
+
+**Next run.** §8 verify-as-a-stranger (`release-cut.sh --verify-published`), then §9 deploy/confirm on Linux, §10 behaviour, filing, §10b. No [TRIAGE] item.
+
 ## 00:55 PT 0.3.86 — §7c canary proof published: the fleet can update again
 
 **A0.** HEAD `97a057a4` (docs, loop log). `GET /actions/runs?head_sha=97a057a4…` ⇒ **total_count 0** — docs-only, expected. Last code sha `d565a1b8` ⇒ run **46242260257** `in_progress` at 08:47Z (19 min in) — noted, not waited on.
