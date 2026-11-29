@@ -33,9 +33,12 @@ Worked box by box in `docs/releases/0.3.86.md`.
 - **Abuse-response policy v0 published** (row 305): owner answers, 5 business days, signed export,
   12-month registry, providers not implicated — plus the explicit list of what the site may NOT
   claim, and the intake wired to the owner's address.
-- **Alephium mining** (row 306): an Alephium-capable miner supervised by the same wrapper contract
-  (one child per card, SIGSTOP/CONT duty cycle, status from the miner's own output), verified by a
-  real stratum authorise + job, with `--coin alephium` offered again in the panel.
+- **The second-coin panel offers only coins that can actually run** (rows 306/308): `gpn_fleet` now
+  reports the card's VRAM, so the panel offers a coin only when its DAG fits beside GPN and a model
+  (an 8 GB card is offered none; 12 GB+ is offered Ergo/Ravencoin). Alephium stays **off** in this
+  build: lolMiner 1.98a supports it (`ALEPH  Blake3-Alephium`) but all eight curated pools were
+  closed when re-checked on 2026-11-29, and offering a coin whose pool nobody can reach is worse
+  than not offering it. It returns when a curated pool answers.
 
 ### Changed
 - **The fleet dashboard's second-coin panel offers the right coin again** (row 308): `gpn_fleet`
@@ -94,15 +97,6 @@ feature requests, which open here and are worked box by box in `docs/releases/0.
 - **Solana staking — delegate the node's own SOL, keys local, no third party** (row 295). Stake
   account creation and delegation from the node's own keypair, validator commission and uptime
   shown, and the real lock stated (rewards per epoch, deactivation 1-3 days) instead of a spinner.
-
-### Added
-- _TODO_
-
-### Changed
-- _TODO_
-
-### Fixed
-- _TODO_
 
 ## [0.3.84] - 2026-11-27
 

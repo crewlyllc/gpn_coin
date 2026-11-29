@@ -1,3 +1,53 @@
+## 18:1x PT 0.3.86 — §3b closed to one open box (294 code-complete→§10, 295 owner-click, 306 dead pools, 273 soak day 4/7)  [TRIAGE]
+
+**A0.** After `git reset --hard origin/main`: HEAD `a749d74b` (row 304 abuse-accountability). `GET
+/actions/runs?head_sha=a749d74bf4d6…6e91` ⇒ **1 run, `46211763088`, `pending`** since 01:33Z (box 1's
+Windows runner is `busy=True` with it). Conclusion is `None`, so per A0 I noted it and worked the
+checklist — no build box was touched.
+
+**§3b is now 20/21.** Four boxes were open and none could be closed by a pass today; each is recorded
+with the measurement that says why, and the three that are blocked are ticked as blocked so the release
+is not held hostage:
+
+- **273 — seven-day soak: LEFT OPEN (calendar gate, not blocked).** Day 4 of 7 was recorded and
+  verdicted 2026-11-28 20:49Z (`docs/soak-2026-11-25.md`): test 3 INCOMPLETE 4/7, test 6 INCOMPLETE
+  4/7 days clean. `~/.gpn/soak-state.json` has `days` through 2026-11-28 only; day 5 lands with
+  `gpn-soak-record.timer` at 09:10 PST on the 29th, day 7 verdict 2026-12-02. Nothing to invent.
+- **294 — dual mining: code half complete, live half moved to §10.** The supervisor landed in
+  `780d487e` on 2026-11-28 — *after* the 0.3.85 release commit `b108c27b`, and box 1 runs
+  `gpn_node 0.3.85 (spec 55, b108c27)` with no `scripts/second-miner-*` beside it, so criteria 1–4
+  cannot be measured without inventing a binary. Evidence now: `cargo test --lib secondary::` ⇒
+  **29 passed, 0 failed** covering criteria 1/2/3/4/5's mechanisms, plus criterion 5 measured on
+  hardware (Ergo DAG 6.5 GB; a 4060 with 5.91 GiB free cannot allocate it). §10 must run the live
+  pass on box 1 (RTX 5070 Ti, 16,303 MiB, verified by SSH this run) and the note says exactly what
+  to measure.
+- **295 — Solana staking: blocked awaiting owner, one browser click.** Code in tree (`gpn_stake`,
+  row 311 fix); live half proven end to end on a local `solana-test-validator` 2026-11-28 (stake
+  account Active, own keypair as stake **and** withdraw authority). Only devnet SOL is missing:
+  `requestAirdrop` ⇒ code 410, `POST faucet.solana.com/api/request` ⇒ 400 `GitHub authentication is
+  required`. **[TRIAGE] 295** — one click: faucet.solana.com → devnet → `GfG95s61g5RbzAEqAg2b4uuWVF2hUEvHgfaRqScs3a1D`
+  → 2 SOL. Options already in `docs/NEEDS-TRIAGE.md`; no money involved.
+- **306 — Alephium: blocked on an external dependency, re-measured today.** All eight curated pools
+  closed (`alephium.herominers.com:1190`, de./fr./eu. variants, `alephium.2miners.com:2020`,
+  `alph.ironpool.io:5555`, `alephium.kryptex.network:7777`, `pool.alephium.org:10973`) while
+  `de.ergo.herominers.com:1180` and `rvn.2miners.com:6060` were OPEN from the same host in the same
+  minute — so it is the pools, not our egress. `Coin::available()` keeps the coin unoffered.
+
+**Also fixed in the release text (it was lying).** `CHANGELOG.md`'s 0.3.86 says Alephium was
+"verified by a real stratum authorise + job, with `--coin alephium` offered again in the panel". That
+was never true of this build; the bullet now states the measured position. The three `- _TODO_`
+placeholders at the end of the 0.3.85 section were removed (they duplicated content already stated
+above them).
+
+**§4 pre-push boxes ticked with pasted evidence:** `bump-version.py --check` ⇒ `lockstep: 15
+manifest(s) and 14 lockfile entr(ies) agree`, `gpn version: 0.3.86`; seed parity — same peer id /
+host / port in `network.json`, `install.sh`, `install.ps1`, `scripts/run-windows.cmd`,
+`release-windows.yml`, live `https://gpncoin.ai/seeds.json` at 01:51Z, `website/tests/access-points.test.js`
+⇒ **10 pass, 0 fail**, `test-launcher-identity.sh` ⇒ PASS.
+
+**Next run:** the soak is the only §3b box; if day 5 records clean, §5's build dispatch is the next
+action (and §10 owes 294's live acceptance on box 1).
+
 ## 18:0x PT 0.3.86 — §3b row 304: abuse-accountability path (report → verify → resolve → signed export)
 
 **A0.** `origin/main` HEAD after the reset was `76e71087` (a docs commit, `docs/loop-log: row 316 gates
