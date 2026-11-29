@@ -64,6 +64,10 @@ cp scripts/gpn-autostart.sh "$stage/scripts/"
 cp scripts/second-miner-lolminer.sh "$stage/scripts/"
 cp install.sh uninstall.sh install.ps1 install.cmd uninstall.ps1 "$stage/"
 cp gpn-node.example.toml README-FIRST-RUN.txt "$stage/"
+# Row 315: the dated pool measurement the dashboard reads beside the binary.
+# Without it the dashboard falls back to the compiled-in snapshot and says so
+# (still honest, but no longer refreshable without a rebuild).
+cp docs/pools.json "$stage/pools.json"
 
 # 3b. the Python helpers the shipped binaries exec at runtime. The list is
 #     derived from the source, not hand-kept: every helper named in a `"gpn_*.py"`
@@ -84,7 +88,7 @@ for f in gpn-node gpn_node gpn_update gpn_llm_provider gpn_finetune_provider gpn
          scripts/gpn-autostart.sh \
          scripts/install-ollama.sh scripts/install-ollama-amd.sh \
          scripts/second-miner-lolminer.sh \
-         gpn-node.example.toml README-FIRST-RUN.txt; do
+         gpn-node.example.toml README-FIRST-RUN.txt pools.json; do
   [ -s "$stage/$f" ] || { echo "ERROR: bundle is missing required file: $f" >&2; exit 1; }
 done
 # the provenance verifier is the one helper a stranger can test without a GPU

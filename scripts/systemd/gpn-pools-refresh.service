@@ -1,0 +1,13 @@
+[Unit]
+Description=GPN pool measurement refresh (row 315) — keeps docs/pools.json a dated measurement
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/jeremyg/gpn-loop
+ExecStart=/bin/bash /home/jeremyg/gpn-loop/scripts/refresh-pools-json.sh
+# exit 2 = the checker could not produce a document (network/DNS at the host);
+# logged in ~/.gpn/pools-refresh.log. A dead required pool is exit 0: that is a
+# measurement the dashboard must be able to show.
+SuccessExitStatus=0
+Nice=10
+TimeoutStartSec=900

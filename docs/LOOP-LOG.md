@@ -1,3 +1,37 @@
+## 04:5x PT row 315 finished in the tree — the picker now follows the dated pool measurement, with a 6-hourly refresh; deployed proof rides the next batch
+
+**A0.** `origin/main` HEAD `002d050f` (docs-only: day-5 soak + verdict); `GET /actions/runs?head_sha=002d050f…`
+⇒ `total_count: 0` — expected for a docs SHA (`paths-ignore`), no failure to read, nothing waited on.
+Soak day 5 was recorded by the previous pass; day 6 is due 2026-11-30, so nothing to do there this run.
+
+**Box worked: row 315, the remaining half (dashboard reads the measurement, refreshes on a schedule).**
+`secondary.rs` no longer answers availability from the constant: `CoinAvailability` / `pool_availability()` /
+`coin_availability()` read the dated `docs/pools.json` (`$GPN_POOLS_JSON` → beside the executable →
+`docs/pools.json` → `../docs/pools.json` → compiled-in snapshot) and refuse a measurement older than
+**14 days**. `available_coins()` and `validate_card` both use it, so the picker and the supervisor cannot
+disagree. `/api/secondary` now carries `unavailable_coins` (coin + the pool URLs that failed) and
+`pools_measurement` (timestamp/age/stale/source); the dashboard prints those reasons under the picker, so a
+dead coin is explained instead of vanishing. Staleness falls back to the built-in list **and says so**.
+
+**Evidence (code path, fails-before/passes-after class):** `cargo test --release --lib secondary` ⇒ **35
+passed** — dead-alephium disappears with its failed hosts named, a returning pool re-opens the coin with no
+code change, a stale and an undated file both fall back with a reason, and a measured-dead Ergo pool is
+refused by `validate_card_with`. Full `--lib` ⇒ **897 passed / 0 failed**; clippy with CI's exact allow-list
+and `-D warnings` ⇒ clean; `cargo fmt --check` ⇒ clean.
+
+**Refresh is a call site, not a promise:** new `scripts/refresh-pools-json.sh` + `scripts/systemd/
+gpn-pools-refresh.{service,timer}` (6-hourly, inside the 14-day limit). Installed and exercised through
+systemd: `systemctl --user show gpn-pools-refresh.service -p Result` ⇒ `Result=success`, log line
+`2026-11-29T12:33:32Z refreshed docs/pools.json — 3/7 pools answered`; `docs/pools.json` re-measured live
+(ergo herominers + woolypooly and ravencoin 2miners OK; all four alephium candidates dead again).
+Both packagers now ship `pools.json` beside the binaries; `scripts/tests/test-package-bundle-helpers.sh`
+⇒ 18/18.
+
+**Still open:** row 315 stays IN-PROGRESS — the deployed proof (a released binary answering
+`GET :8099/api/secondary` with `pools_measurement.measured_at` and `unavailable_coins`) needs the next
+batch build. Nothing bundled: three NEW rows (317/318/319) is under the five-fix rule, and rows
+273/294/306/310/312/313 remain IN-PROGRESS. No [TRIAGE], no owner decision.
+
 ## 04:1x PT soak day 5 of 7 recorded — row 273 advanced, verdict regenerated, nothing else touched
 
 **A0.** `origin/main` HEAD `0aa240ca` (docs-only: 0.3.86 filing); `GET /actions/runs?head_sha=0aa240ca…`

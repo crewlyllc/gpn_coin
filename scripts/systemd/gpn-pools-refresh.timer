@@ -1,0 +1,15 @@
+[Unit]
+Description=Refresh the GPN second-coin pool measurement every 6 hours
+
+[Timer]
+# Six-hourly, well inside the dashboard's 14-day freshness limit: a pool that
+# dies is visible the same day, and a pool that returns re-opens its coin
+# without a code change.
+OnCalendar=*-*-* 00,06,12,18:17:00
+RandomizedDelaySec=600
+AccuracySec=1min
+Persistent=true
+Unit=gpn-pools-refresh.service
+
+[Install]
+WantedBy=timers.target

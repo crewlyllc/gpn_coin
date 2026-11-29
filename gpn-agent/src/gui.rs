@@ -242,21 +242,52 @@ fn secondary_json(vram_gb: f64, now: u64, state_path: Option<&std::path::Path>) 
             })
         })
         .collect();
-    let coins: Vec<Value> = sec::available_coins(vram_gb)
-        .into_iter()
-        .map(|c| {
+    // Row 315: the picker follows the dated measurement in `docs/pools.json`,
+    // not the built-in constant. A coin whose measured pools all fail is listed
+    // in `unavailable_coins` with the reason, so it disappears from the picker
+    // without vanishing for no stated cause.
+    let availability = sec::pool_availability(vram_gb);
+    let coins: Vec<Value> = availability
+        .iter()
+        .filter(|a| a.available)
+        .map(|a| {
+            let c = a.coin;
             json!({
                 "coin": c.as_str(),
                 "dag_gb": c.dag_gb(),
                 "pools": c.pools().iter().map(|(n, u)| json!({"name": n, "url": u})).collect::<Vec<_>>(),
+                "measured_at": a.measured_at,
             })
         })
         .collect();
+    let unavailable: Vec<Value> = availability
+        .iter()
+        .filter(|a| !a.available)
+        .map(|a| {
+            json!({
+                "coin": a.coin.as_str(),
+                "reason": a.reason,
+                "measured_at": a.measured_at,
+                "stale": a.stale,
+                "source": a.source,
+            })
+        })
+        .collect();
+    let measurement = availability.first().map(|a| {
+        json!({
+            "measured_at": a.measured_at,
+            "age_secs": a.age_secs,
+            "stale": a.stale,
+            "source": a.source,
+        })
+    });
     json!({
         "enabled": state.enabled,
         "cards": state.cards,
         "vram_gb": vram_gb,
         "available_coins": coins,
+        "unavailable_coins": unavailable,
+        "pools_measurement": measurement,
         "min_intensity": sec::MIN_INTENSITY,
         "max_intensity": sec::MAX_INTENSITY,
         "default_intensity": sec::DEFAULT_INTENSITY,
@@ -1165,14 +1196,27 @@ mod tests {
         let r = handle("GET", "/api/secondary", "", &src, &o, 100);
         assert_eq!(r.code, 200);
         let body = r.body;
-        assert!(body.contains("\"ergo\""), "{body}");
+        let v: Value = serde_json::from_str(&body).unwrap();
+        let sec = &v["secondary"];
+        let offered: Vec<&str> = sec["available_coins"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["coin"].as_str().unwrap())
+            .collect();
+        assert_eq!(offered, vec!["ergo", "ravencoin"], "{body}");
+        // Row 315: alephium is not silently missing — it is listed with the
+        // measured reason, so an operator sees why the option is gone.
+        let unavail = sec["unavailable_coins"].as_array().unwrap();
+        let alpha = unavail
+            .iter()
+            .find(|c| c["coin"] == "alephium")
+            .expect("alephium must be named, with a reason");
+        let reason = alpha["reason"].as_str().unwrap();
+        assert!(reason.contains("herominers"), "{reason}");
         assert!(
-            !body.contains("\"alephium\""),
-            "an option with no live pool must not be offered: {body}"
-        );
-        assert!(
-            body.contains("\"ravencoin\""),
-            "a 12 GB card can hold GPN 2.0 + RVN 4.0 + a model 2.0: {body}"
+            sec["pools_measurement"]["measured_at"].is_string(),
+            "{body}"
         );
         assert!(body.contains("\"enabled\":false"), "{body}");
 
@@ -1182,12 +1226,19 @@ mod tests {
         let r = handle("GET", "/api/secondary", "", &small, &o, 100);
         assert_eq!(r.code, 200);
         let body = r.body;
-        for coin in ["ergo", "alephium", "ravencoin"] {
-            assert!(
-                !body.contains(&format!("\"{coin}\"")),
-                "8 GB must not be offered {coin}: {body}"
-            );
-        }
+        let v: Value = serde_json::from_str(&body).unwrap();
+        let sec = &v["secondary"];
+        assert_eq!(
+            sec["available_coins"].as_array().unwrap().len(),
+            0,
+            "{body}"
+        );
+        // Nothing *offered* at 8 GB (Ergo/RVN DAGs do not fit), but Alephium's
+        // 0.4 GB DAG does fit, so it is named in the unavailable list instead of
+        // vanishing with no explanation (row 315).
+        let un = sec["unavailable_coins"].as_array().unwrap();
+        assert_eq!(un.len(), 1, "{body}");
+        assert_eq!(un[0]["coin"], "alephium", "{body}");
 
         // An intensity outside the safe band is refused with a reason.
         let bad = json!({"enabled": true, "cards": [{

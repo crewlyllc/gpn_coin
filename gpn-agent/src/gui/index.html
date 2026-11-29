@@ -254,6 +254,7 @@
       <b>stops for every AI job</b>. The payout address is yours: these rewards never count as GPN
       earnings and never enter the airdrop record. Only coins whose DAG fits this card are listed.
     </p>
+    <p class="explain" id="secWhy" hidden></p>
     <div class="secgrid">
       <label class="row"><input type="checkbox" id="secEnable"> Enable concurrent mining</label>
       <label>Coin<select id="secCoin"></select></label>
@@ -637,18 +638,48 @@
   function renderSecondary(j) {
     secData = j;
     var box = $("secBox");
-    if (!j || !j.available_coins || j.available_coins.length === 0) {
+    var avail = (j && j.available_coins) || [];
+    var unavail = (j && j.unavailable_coins) || [];
+    if (avail.length === 0 && unavail.length === 0) {
       // No card that can hold a second DAG: do not offer what cannot fit.
       box.hidden = true;
       $("otherEarn").hidden = true;
       return;
     }
     box.hidden = false;
+
+    // Row 315: a coin the measurement says is unreachable is named here with the
+    // pool that failed, instead of silently missing from the picker.
+    var why = $("secWhy");
+    if (unavail.length === 0) {
+      why.hidden = true;
+      why.textContent = "";
+    } else {
+      why.hidden = false;
+      why.textContent = unavail.map(function (u) {
+        return "Not offered: " + u.coin + " — " + u.reason;
+      }).join(" ");
+    }
+
+    var m = j.pools_measurement || null;
+    if (m && m.stale) {
+      why.hidden = false;
+      why.textContent = (why.textContent ? why.textContent + " " : "") +
+        "Pool check is stale (" + (m.measured_at || "undated") + ") — using the built-in list.";
+    }
+
+    if (avail.length === 0) {
+      // Every coin that fits is measured dead: keep the panel open to show why,
+      // but there is nothing to configure.
+      $("secEnable").checked = false;
+      $("secCoin").innerHTML = "";
+      $("secPool").innerHTML = "";
+      return;
+    }
     var card = secCard();
     var coinSel = $("secCoin");
     coinSel.innerHTML = "";
-    j.available_coins.forEach(function (c) {
-      var o = document.createElement("option");
+    j.available_coins.forEach(function (c) {      var o = document.createElement("option");
       o.value = c.coin;
       o.textContent = c.coin.charAt(0).toUpperCase() + c.coin.slice(1) + "  (DAG " + c.dag_gb + " GB)";
       coinSel.appendChild(o);

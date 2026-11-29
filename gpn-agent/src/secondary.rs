@@ -154,6 +154,13 @@ impl Coin {
     /// `alephium.kryptex.network:7777`, `pool.alephium.org:10973` (refused).
     /// Shipping a coin whose pool nobody can reach is worse than not offering
     /// it, so it is off until a live pool is verified.
+    /// The **built-in** answer, used only when no fresh measurement exists.
+    ///
+    /// Row 315: this used to be *the* answer, which meant the dashboard could
+    /// never notice a pool dying or coming back without someone editing code.
+    /// The live answer is now [`coin_availability`], which reads the dated
+    /// `docs/pools.json` measurement; this constant is the fallback and its
+    /// caller always says so in the reason it returns.
     pub fn available(self) -> bool {
         match self {
             Coin::Ergo | Coin::Ravencoin => true,
@@ -256,18 +263,25 @@ impl SecondaryState {
 
 /// Validate one card's choice against the coin's own rules.
 pub fn validate_card(c: &CardConfig) -> Result<(), String> {
+    validate_card_with(c, &load_pools_report())
+}
+
+/// The same rule against an already-loaded pool measurement, so the dashboard
+/// and the supervisor cannot disagree about which coins exist (row 315).
+pub fn validate_card_with(c: &CardConfig, report: &PoolsReport) -> Result<(), String> {
     let coin = Coin::parse(&c.coin).ok_or_else(|| {
         format!(
             "`{}` is not a supported coin (ergo, alephium, ravencoin)",
             c.coin
         )
     })?;
-    if !coin.available() {
+    let availability = coin_availability_with(coin, report);
+    if !availability.available {
         return Err(format!(
-            "`{}` is not offered in this build: no curated pool for it answered when the \
-             list was verified (2026-11-28). The miner supports the coin — the pools do not \
-             answer. Choose ergo or ravencoin.",
-            coin.as_str()
+            "`{}` is not offered in this build: {}. The miner supports the coin — the pools do \
+             not answer. Choose a coin the measurement shows as reachable.",
+            coin.as_str(),
+            availability.reason
         ));
     }
     coin.validate_address(&c.address)?;
@@ -311,9 +325,344 @@ pub fn coin_fits(total_vram_gb: f64, coin: Coin) -> bool {
 
 /// The coins this card may be offered, in catalogue order.
 pub fn available_coins(total_vram_gb: f64) -> Vec<Coin> {
-    [Coin::Ergo, Coin::Alephium, Coin::Ravencoin]
+    available_coins_with(total_vram_gb, &load_pools_report())
+}
+
+/// Same rule against an already-loaded measurement (one file read per call).
+pub fn available_coins_with(total_vram_gb: f64, report: &PoolsReport) -> Vec<Coin> {
+    CATALOGUE
         .into_iter()
-        .filter(|c| c.available() && coin_fits(total_vram_gb, *c))
+        .filter(|c| coin_fits(total_vram_gb, *c) && coin_availability_with(*c, report).available)
+        .collect()
+}
+
+// ── pool availability as a measurement (row 315) ─────────────────────────────
+
+/// A measurement older than this is not believed: pools move, and a stale
+/// "ok" is the same lie as a hardcoded `true`.
+pub const POOLS_REPORT_MAX_AGE_SECS: u64 = 14 * 24 * 60 * 60;
+
+/// The catalogue, in the order the dashboard offers it.
+pub const CATALOGUE: [Coin; 3] = [Coin::Ergo, Coin::Alephium, Coin::Ravencoin];
+
+/// The dated measurement compiled into the binary. It is the last resort on a
+/// host where no `docs/pools.json` was installed beside the executable — still a
+/// real measurement with a real date, so the 14-day rule applies to it too.
+const COMPILED_POOLS: &str = include_str!("../../docs/pools.json");
+
+#[derive(Debug, Clone, Deserialize)]
+struct PoolsReportFile {
+    #[serde(default)]
+    checked_at: Option<String>,
+    #[serde(default)]
+    results: Vec<PoolsReportRow>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct PoolsReportRow {
+    coin: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    required: bool,
+    #[serde(default)]
+    ok: bool,
+}
+
+/// One pool as the measurement saw it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PoolCheck {
+    pub name: String,
+    pub url: String,
+    pub ok: bool,
+}
+
+/// Why a coin is (or is not) offered right now, and on what evidence.
+#[derive(Debug, Clone, Serialize)]
+pub struct CoinAvailability {
+    pub coin: Coin,
+    pub available: bool,
+    /// Empty when available; otherwise the operator-facing reason.
+    pub reason: String,
+    /// The measurement's own timestamp, verbatim.
+    pub measured_at: Option<String>,
+    /// Age of the measurement in seconds (None when it carried no timestamp).
+    pub age_secs: Option<u64>,
+    /// True when the measurement was too old to be believed.
+    pub stale: bool,
+    /// Which file answered (`GPN_POOLS_JSON`, a path beside the binary, the
+    /// compiled-in snapshot, or `built-in` when nothing could be read).
+    pub source: String,
+    pub pools: Vec<PoolCheck>,
+}
+
+/// A loaded (or absent) measurement, shared by every coin in one dashboard call.
+#[derive(Debug, Clone)]
+pub struct PoolsReport {
+    file: Option<PoolsReportFile>,
+    source: String,
+    age_secs: Option<u64>,
+    stale: bool,
+}
+
+impl PoolsReport {
+    /// Nothing readable: callers must fall back to the built-in list *and say so*.
+    fn none(reason: &str) -> PoolsReport {
+        PoolsReport {
+            file: None,
+            source: reason.to_string(),
+            age_secs: None,
+            stale: false,
+        }
+    }
+}
+
+/// Where a `pools.json` measurement may live, most specific first.
+pub fn pools_report_paths() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Some(p) = std::env::var_os("GPN_POOLS_JSON") {
+        if !p.is_empty() {
+            out.push(PathBuf::from(p));
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            out.push(dir.join("pools.json"));
+            out.push(dir.join("docs").join("pools.json"));
+        }
+    }
+    out.push(PathBuf::from("docs/pools.json"));
+    out.push(PathBuf::from("../docs/pools.json"));
+    out
+}
+
+/// `2026-11-28T23:57:51Z` (or with an offset / fractional seconds) → epoch secs.
+fn rfc3339_to_epoch(s: &str) -> Option<u64> {
+    let s = s.trim();
+    let bytes = s.as_bytes();
+    if bytes.len() < 20 {
+        return None;
+    }
+    let num = |r: std::ops::Range<usize>| -> Option<i64> { s.get(r)?.parse().ok() };
+    let (y, mo, d) = (num(0..4)?, num(5..7)?, num(8..10)?);
+    let (h, mi, sec) = (num(11..13)?, num(14..16)?, num(17..19)?);
+    if !(1..=12).contains(&mo) || !(1..=31).contains(&d) {
+        return None;
+    }
+    // Days since 1970-01-01 (Howard Hinnant's civil-from-days, inverted).
+    let y = if mo <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let doy = (153 * (if mo > 2 { mo - 3 } else { mo + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    let base = days * 86400 + h * 3600 + mi * 60 + sec;
+    if base < 0 {
+        return None;
+    }
+    // `Z` is UTC; a numeric offset is applied so "local time" cannot pass as now.
+    let off = match s.get(19..) {
+        Some(rest) if rest.starts_with('Z') || rest.starts_with('z') => 0,
+        Some(rest) if rest.starts_with('+') || rest.starts_with('-') => {
+            let sign = if rest.starts_with('-') { -1 } else { 1 };
+            let hh: i64 = rest.get(1..3)?.parse().ok()?;
+            let mm: i64 = rest.get(4..6)?.parse().ok()?;
+            sign * (hh * 3600 + mm * 60)
+        }
+        _ => 0,
+    };
+    let t = base - off;
+    u64::try_from(t).ok()
+}
+
+fn now_epoch() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Parse a measurement and judge its age. `source` names where the bytes came from.
+fn parse_report(text: &str, source: &str, now: u64) -> Option<PoolsReport> {
+    let file: PoolsReportFile = serde_json::from_str(text).ok()?;
+    let age_secs = file
+        .checked_at
+        .as_deref()
+        .and_then(rfc3339_to_epoch)
+        .map(|t| now.saturating_sub(t));
+    let stale = match age_secs {
+        // A file with no timestamp cannot be dated, so it cannot be trusted.
+        None => true,
+        Some(a) => a > POOLS_REPORT_MAX_AGE_SECS,
+    };
+    Some(PoolsReport {
+        file: Some(file),
+        source: source.to_string(),
+        age_secs,
+        stale,
+    })
+}
+
+/// Read the freshest user-supplied measurement, else the compiled-in one.
+pub fn load_pools_report() -> PoolsReport {
+    let now = now_epoch();
+    for path in pools_report_paths() {
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            if let Some(r) = parse_report(&text, &path.display().to_string(), now) {
+                return r;
+            }
+        }
+    }
+    parse_report(COMPILED_POOLS, "compiled-in snapshot", now)
+        .unwrap_or_else(|| PoolsReport::none("no readable pool measurement"))
+}
+
+/// Availability of one coin under one measurement.
+pub fn coin_availability_with(coin: Coin, report: &PoolsReport) -> CoinAvailability {
+    let pools: Vec<PoolCheck> = report
+        .file
+        .as_ref()
+        .map(|f| {
+            f.results
+                .iter()
+                .filter(|r| r.coin.eq_ignore_ascii_case(coin.as_str()))
+                .map(|r| PoolCheck {
+                    name: r.name.clone(),
+                    url: r.url.clone(),
+                    ok: r.ok,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let measured_at = report.file.as_ref().and_then(|f| f.checked_at.clone());
+
+    let why_not = |detail: String| CoinAvailability {
+        coin,
+        available: false,
+        reason: detail,
+        measured_at: measured_at.clone(),
+        age_secs: report.age_secs,
+        stale: report.stale,
+        source: report.source.clone(),
+        pools: pools.clone(),
+    };
+
+    if report.file.is_none() {
+        return if coin.available() {
+            CoinAvailability {
+                coin,
+                available: true,
+                reason: format!(
+                    "offered from the built-in list — {} (no measurement was readable)",
+                    report.source
+                ),
+                measured_at,
+                age_secs: report.age_secs,
+                stale: report.stale,
+                source: report.source.clone(),
+                pools,
+            }
+        } else {
+            why_not(format!(
+                "no curated pool for it could be read and the built-in list has none: {}",
+                report.source
+            ))
+        };
+    }
+
+    if report.stale {
+        // Fall back to the built-in answer, but never silently: the reason says
+        // exactly which measurement was too old and how old it was.
+        let age = report
+            .age_secs
+            .map(|a| format!("{:.1} days", a as f64 / 86400.0))
+            .unwrap_or_else(|| "no timestamp".into());
+        let note = format!(
+            "pool measurement {} is stale ({} old, limit {} days) — using the built-in list",
+            report.source,
+            age,
+            POOLS_REPORT_MAX_AGE_SECS / 86400
+        );
+        return if coin.available() {
+            CoinAvailability {
+                coin,
+                available: true,
+                reason: note,
+                measured_at,
+                age_secs: report.age_secs,
+                stale: true,
+                source: report.source.clone(),
+                pools,
+            }
+        } else {
+            why_not(format!("no curated pool for it answered and {note}"))
+        };
+    }
+
+    let file = report.file.as_ref().expect("checked above");
+    let mut required: Vec<PoolCheck> = Vec::new();
+    for row in file
+        .results
+        .iter()
+        .filter(|r| r.coin.eq_ignore_ascii_case(coin.as_str()) && r.required)
+    {
+        if let Some(p) = pools
+            .iter()
+            .find(|p| p.url == row.url && p.name == row.name)
+        {
+            required.push(p.clone());
+        }
+    }
+    if required.is_empty() {
+        // No `required` flag in this measurement: any pool answering is enough.
+        required = pools.clone();
+    }
+
+    if required.iter().any(|p| p.ok) {
+        return CoinAvailability {
+            coin,
+            available: true,
+            reason: String::new(),
+            measured_at,
+            age_secs: report.age_secs,
+            stale: false,
+            source: report.source.clone(),
+            pools,
+        };
+    }
+
+    let tried = if pools.is_empty() {
+        "the measurement lists no pool for it".to_string()
+    } else {
+        format!(
+            "every measured pool failed: {}",
+            pools
+                .iter()
+                .map(|p| format!("{} {}", p.name, p.url))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    why_not(format!(
+        "no curated pool for it answered in the measurement of {measured_at}. {tried}",
+        measured_at = measured_at.as_deref().unwrap_or("undated measurement")
+    ))
+}
+
+/// Availability of one coin, reading the measurement from disk.
+pub fn coin_availability(coin: Coin) -> CoinAvailability {
+    coin_availability_with(coin, &load_pools_report())
+}
+
+/// Every catalogue coin that fits this card, offered or not, each with its reason.
+pub fn pool_availability(total_vram_gb: f64) -> Vec<CoinAvailability> {
+    let report = load_pools_report();
+    CATALOGUE
+        .into_iter()
+        .filter(|c| coin_fits(total_vram_gb, *c))
+        .map(|c| coin_availability_with(c, &report))
         .collect()
 }
 
@@ -1518,5 +1867,167 @@ mod tests {
         write_status_at(&p, &st).unwrap();
         assert_eq!(read_status_at(&p), st);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // ── row 315: availability is a measurement, not a constant ────────────
+
+    fn report_json(checked: &str, rows: &[(&str, &str, &str, bool, bool)]) -> String {
+        let results: Vec<String> = rows
+            .iter()
+            .map(|(coin, name, url, required, ok)| {
+                format!(
+                    r#"{{"coin":"{coin}","name":"{name}","url":"{url}","required":{required},"ok":{ok}}}"#
+                )
+            })
+            .collect();
+        format!(
+            r#"{{"checked_at":"{checked}","results":[{}]}}"#,
+            results.join(",")
+        )
+    }
+
+    #[test]
+    fn rfc3339_timestamps_map_to_epoch_seconds() {
+        assert_eq!(rfc3339_to_epoch("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(rfc3339_to_epoch("2026-11-28T23:57:51Z"), Some(1795910271));
+        assert_eq!(
+            rfc3339_to_epoch("2026-11-28T23:57:51.070Z"),
+            Some(1795910271)
+        );
+        // +02:00 is two hours *earlier* in UTC.
+        assert_eq!(
+            rfc3339_to_epoch("2026-11-29T01:57:51+02:00"),
+            Some(1795910271)
+        );
+        assert_eq!(rfc3339_to_epoch("not a date"), None);
+    }
+
+    #[test]
+    fn a_coin_whose_pools_all_fail_disappears_with_the_reason() {
+        // The exact row-315 shape: alephium is in the catalogue, every measured
+        // pool is dead, so it must not be offered — and the reason must name a
+        // pool that failed rather than "unavailable".
+        let now = 1795996671u64;
+        let text = report_json(
+            "2026-11-28T23:57:51Z",
+            &[
+                (
+                    "ergo",
+                    "herominers",
+                    "de.ergo.herominers.com:1180",
+                    true,
+                    true,
+                ),
+                (
+                    "alephium",
+                    "herominers",
+                    "alephium.herominers.com:1190",
+                    false,
+                    false,
+                ),
+                (
+                    "alephium",
+                    "2miners",
+                    "alephium.2miners.com:2020",
+                    false,
+                    false,
+                ),
+            ],
+        );
+        let report = parse_report(&text, "test", now).unwrap();
+        assert!(!report.stale, "12 h old must be fresh");
+        let a = coin_availability_with(Coin::Alephium, &report);
+        assert!(!a.available, "{a:?}");
+        assert!(
+            a.reason.contains("alephium.herominers.com:1190"),
+            "{}",
+            a.reason
+        );
+        assert!(a.reason.contains("2miners"), "{}", a.reason);
+        let e = coin_availability_with(Coin::Ergo, &report);
+        assert!(e.available && e.reason.is_empty(), "{e:?}");
+        assert_eq!(e.measured_at.as_deref(), Some("2026-11-28T23:57:51Z"));
+    }
+
+    #[test]
+    fn a_coin_that_comes_back_is_offered_again_without_a_code_change() {
+        // The other half of row 315: an Alephium pool answering re-opens the
+        // coin from the measurement alone. Under the old constant this could
+        // never happen.
+        let now = 1795996671u64;
+        let text = report_json(
+            "2026-11-28T23:57:51Z",
+            &[(
+                "alephium",
+                "herominers",
+                "alephium.herominers.com:1190",
+                true,
+                true,
+            )],
+        );
+        let report = parse_report(&text, "test", now).unwrap();
+        let a = coin_availability_with(Coin::Alephium, &report);
+        assert!(a.available, "{a:?}");
+        assert!(available_coins_with(24.0, &report).contains(&Coin::Alephium));
+    }
+
+    #[test]
+    fn a_stale_measurement_falls_back_and_says_so() {
+        let now = 1795996671u64;
+        let text = report_json(
+            "2026-11-01T00:00:00Z",
+            &[(
+                "ergo",
+                "herominers",
+                "de.ergo.herominers.com:1180",
+                true,
+                false,
+            )],
+        );
+        let report = parse_report(&text, "test", now).unwrap();
+        assert!(report.stale);
+        assert!(report.age_secs.unwrap() > POOLS_REPORT_MAX_AGE_SECS);
+        let e = coin_availability_with(Coin::Ergo, &report);
+        // Fresh-vs-stale must not silently change the answer: built-in Ergo is
+        // offered, and the reason states the measurement was too old to use.
+        assert!(e.available, "{e:?}");
+        assert!(e.reason.contains("stale"), "{}", e.reason);
+        assert!(e.stale);
+    }
+
+    #[test]
+    fn an_undated_measurement_is_not_believed() {
+        let now = 1795996671u64;
+        let text = r#"{"results":[{"coin":"ergo","name":"x","url":"y","ok":true}]}"#;
+        let report = parse_report(text, "test", now).unwrap();
+        assert!(report.stale, "a file with no checked_at cannot be dated");
+    }
+
+    #[test]
+    fn a_measured_dead_ergo_pool_is_refused_by_validation() {
+        // validate_card must use the measurement too, or the supervisor would
+        // start a miner the dashboard no longer offers.
+        let now = 1795996671u64;
+        let text = report_json(
+            "2026-11-28T23:57:51Z",
+            &[(
+                "ergo",
+                "herominers",
+                "de.ergo.herominers.com:1180",
+                true,
+                false,
+            )],
+        );
+        let report = parse_report(&text, "test", now).unwrap();
+        let av = coin_availability_with(Coin::Ergo, &report);
+        assert!(!av.available, "{av:?}");
+        assert!(av.reason.contains("no curated pool"), "{}", av.reason);
+        // And the supervisor's own gate refuses the configuration: the dashboard
+        // hiding a coin while the supervisor still runs it would be a lie.
+        let mut card = ergo_card();
+        card.pool = "de.ergo.herominers.com:1180".into();
+        let err = validate_card_with(&card, &report).unwrap_err();
+        assert!(err.contains("not offered"), "{err}");
+        assert!(err.contains("herominers"), "{err}");
     }
 }
