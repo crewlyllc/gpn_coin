@@ -13,6 +13,10 @@
 #                                          both packages)
 #   scripts/install-ollama.sh, scripts/install-ollama-amd.sh
 #   gpn-node.example.toml, README-FIRST-RUN.txt
+#   gpn_*.py runtime helpers (provenance verify, audio/image helpers) - see
+#   step 3b; the scheduler resolves them BESIDE THE BINARY, so a bundle without
+#   them answers 503 "not installed" to every /v1/provenance/* request (row 302,
+#   found 2026-11-29: 0.3.82 through 0.3.86 shipped zero .py helpers).
 #
 # The installers are what make a downloaded node survive a reboot: the tarball
 # alone is just binaries with no unit, so nothing ever starts again.
@@ -60,6 +64,19 @@ cp scripts/gpn-autostart.sh "$stage/scripts/"
 cp scripts/second-miner-lolminer.sh "$stage/scripts/"
 cp install.sh uninstall.sh install.ps1 install.cmd uninstall.ps1 "$stage/"
 cp gpn-node.example.toml README-FIRST-RUN.txt "$stage/"
+
+# 3b. the Python helpers the shipped binaries exec at runtime. The list is
+#     derived from the source, not hand-kept: every helper named in a `"gpn_*.py"`
+#     literal under gpn-agent/src is a file the binary will look for beside
+#     itself. A missing one is a shipped feature that answers 503 forever.
+helpers=$(grep -rhoE '"gpn_[a-z0-9_]+\.py"' gpn-agent/src | tr -d '"' | sort -u)
+[ -n "$helpers" ] || { echo "ERROR: no .py helper literals found in gpn-agent/src" >&2; exit 1; }
+for h in $helpers; do
+  [ -f "gpn-agent/$h" ] || { echo "ERROR: gpn-agent/src names $h but gpn-agent/$h does not exist" >&2; exit 1; }
+  cp "gpn-agent/$h" "$stage/"
+  chmod +x "$stage/$h"
+done
+echo "bundled helpers: $(echo $helpers | tr '\n' ' ')"
 chmod +x "$stage"/gpn_* "$stage/scripts/"*.sh "$stage/install.sh" "$stage/uninstall.sh"
 
 for f in gpn-node gpn_node gpn_update gpn_llm_provider gpn_finetune_provider gpn_attest gpn_wallet \
@@ -70,6 +87,8 @@ for f in gpn-node gpn_node gpn_update gpn_llm_provider gpn_finetune_provider gpn
          gpn-node.example.toml README-FIRST-RUN.txt; do
   [ -s "$stage/$f" ] || { echo "ERROR: bundle is missing required file: $f" >&2; exit 1; }
 done
+# the provenance verifier is the one helper a stranger can test without a GPU
+[ -s "$stage/gpn_provenance.py" ] || { echo "ERROR: bundle is missing gpn_provenance.py" >&2; exit 1; }
 
 rm -f "$OUT"
 tar -czf "$OUT" -C "$stage" .

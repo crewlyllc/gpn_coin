@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Solana staking — GPN docs</title>
+<meta name="description" content="Delegate your own SOL from the node's own keypair: keys stay local, rewards are yours, nothing is staked by default." />
+<meta name="theme-color" content="#07090f" />
+<link rel="canonical" href="https://gpncoin.ai/docs/solana-staking" />
+<meta property="og:site_name" content="GPN" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://gpncoin.ai/docs/solana-staking" />
+<meta property="og:title" content="Solana staking — GPN docs" />
+<meta property="og:description" content="Delegate your own SOL from the node's own keypair: keys stay local, rewards are yours, nothing is staked by default." />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Solana staking — GPN docs" />
+<meta name="twitter:description" content="Delegate your own SOL from the node's own keypair: keys stay local, rewards are yours, nothing is staked by default." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c6cff'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2307090f'%3EG%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/style.css" />
+<link rel="stylesheet" href="../assets/docs.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href=".." aria-label="GPN home"><span class="dot" aria-hidden="true">G</span><span>GPN<br><small>GPU-NATIVE NETWORK</small></span></a>
+    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation">☰</button>
+    <nav class="nav-links" id="nav-links" aria-label="Primary">
+      <a href="..">Home</a>
+      <a href="../download">Download</a>
+      <a href="../deploy">Deploy</a>
+      <a href="../ai">AI</a>
+      <a href="../chat">Chat</a>
+      <a href="../access-points">Access Points</a>
+      <a href="../nodes">Nodes</a>
+      <a href="../buy">Buy GPN</a>
+      <a href="./" aria-current="page">Docs</a>
+      <a href="..#join">Join us</a>
+    </nav>
+    <div class="nav-actions"><button class="theme-toggle" id="theme-toggle" aria-pressed="false" title="Switch theme">☾</button></div>
+  </div>
+</header>
+
+<main id="main" class="doc-main">
+  <div class="wrap doc-wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Solana staking</span></nav>
+    <article class="prose">
+<h1>Solana staking</h1>
+<p><em>Verified against: release 0.3.86 — every command output below was produced by the shipped <code>gpn_stake</code> binary on 2026-11-29 (devnet RPC, Linux).</em></p>
+<p>Your node can delegate <strong>its own SOL</strong> to a Solana validator, from a keypair that lives on
+your machine. Nothing is staked by default, and no third party ever holds your key. GPN does not
+take a cut, does not route your stake, and the rewards are not GPN earnings.</p>
+<blockquote>
+<p><strong>Your SOL, your keys, your validator choice.</strong> The transaction is built and signed locally; the
+only thing that leaves the machine is the signed transaction you authorised being broadcast. The
+keypair file <em>is</em> the wallet for this stake — back it up.</p>
+</blockquote>
+
+<h2 id="1-what-it-does">1. What it does</h2>
+<ul>
+<li><strong>Off until you turn it on.</strong> The config defaults to <code>enabled: false</code>,
+  <code>amount: 0</code>, no validator. Nothing stakes until you name all three: amount, validator
+  vote account, RPC endpoint.</li>
+<li><strong>Devnet by default.</strong> The default JSON-RPC endpoint is <code>https://api.devnet.solana.com</code>,
+  so a first run costs nothing. Mainnet is an explicit endpoint change you make yourself.</li>
+<li><strong>Create + delegate in one signed transaction.</strong> <code>gpn_stake execute</code> creates the stake
+  account and delegates it to the validator you name; the stake account address is derived, not
+  random, so re-running is idempotent rather than duplicating your stake.</li>
+<li><strong>It shows the real lock, not a spinner.</strong> Rewards accrue per epoch. Deactivating takes
+  <strong>1–3 days</strong> and lands at an epoch boundary, so the dashboard prints the date rather than a
+  progress animation.</li>
+<li><strong>Commission and uptime are shown before you commit.</strong> <code>gpn_stake refresh</code> reads the
+  validator's own commission and uptime from the cluster.</li>
+</ul>
+
+<h2 id="2-from-the-dashboard">2. From the node dashboard</h2>
+<p>The dashboard has a <strong>Solana staking — your SOL, your keys</strong> panel. It carries a status pill
+(<code>off</code> until enabled), an <em>Enable Solana delegation</em> checkbox, the amount in SOL, the validator
+<strong>vote account</strong> (base58 — not the identity key), and the RPC endpoint. <em>Save</em> writes the same
+config file the CLI reads, so the two never disagree.</p>
+<p>While delegation is active, the <strong>Other earnings</strong> panel separates staking rewards from GPN
+earnings and from second-coin mining — they are deliberately never added together into one number.</p>
+
+<h2 id="3-from-the-command-line">3. From the command line</h2>
+<pre><code>$ gpn_stake --help
+gpn_stake is an operator tool, not a chain binary:
+
+  keygen  [--out ~/.gpn/solana-keypair.json]
+  address [--keypair PATH]
+
+  airdrop --sol N          (devnet only)
+
+  dry-run --amount SOL --validator VOTE_ACCOUNT
+  execute --amount SOL --validator VOTE_ACCOUNT
+
+  refresh [--status-file PATH]   what the supervisor's poller writes
+
+  status  [STAKE_ACCOUNT]
+</code></pre>
+<p>Create a keypair, then read its address — nothing is sent anywhere:</p>
+<pre><code>$ gpn_stake keygen
+wrote /home/you/.gpn/solana-keypair.json (0600)
+address: FBWBY7o3dtYYgnzJA9JCpR6zhFkPgDJbzcWsYhRK8oti
+this file IS the wallet for this stake — back it up; on mainnet it needs real SOL
+
+$ gpn_stake address
+FBWBY7o3dtYYgnzJA9JCpR6zhFkPgDJbzcWsYhRK8oti
+</code></pre>
+<p>Build and sign without sending (use this to check the amount and validator first):</p>
+<pre><code>$ gpn_stake dry-run --amount 0.05 --validator &lt;VOTE_ACCOUNT&gt;
+gpn_stake: this cluster's minimum delegation is 1 SOL (getStakeMinimumDelegation);
+0.05 SOL would be refused with StakeError 12 (InsufficientDelegation)
+</code></pre>
+<p>That refusal is the tool working: the cluster's minimum delegation is <strong>1 SOL</strong>, and the CLI
+tells you before you sign instead of letting the chain reject it. With a valid amount and a real
+vote account, <code>execute</code> builds, signs and sends; it then writes the stake account into the
+config so the supervisor can poll it.</p>
+<p>Nothing delegated yet? The read paths say so, plainly:</p>
+<pre><code>$ gpn_stake refresh
+gpn_stake: nothing to report: staking is off, or no stake account is delegated yet (run `execute` first)
+# exit 2
+
+$ gpn_stake status
+gpn_stake: usage: gpn_stake status STAKE_ACCOUNT (none delegated yet on this machine)
+# exit 1
+</code></pre>
+
+<h2 id="4-what-it-deliberately-does-not-do">4. What it deliberately does not do</h2>
+<ul>
+<li><strong>It does not stake your GPN.</strong> GPN's own staking tier is a separate on-chain thing; this
+  panel is about SOL.</li>
+<li><strong>It does not hold a pool, or an operator's keys.</strong> There is no custodial path: no server of
+  ours ever sees your keypair.</li>
+<li><strong>It does not choose a validator for you.</strong> You paste a vote account. We do not rank or
+  recommend validators — commission and uptime are displayed, the choice is yours.</li>
+<li><strong>It does not promise a yield.</strong> Rewards depend on the epoch, the validator and the network;
+  the page shows measured values, never an estimate dressed as a number.</li>
+</ul>
+
+<h2 id="5-current-state">5. Current state, honestly</h2>
+<p>The staking path is exercised end to end against a local <code>solana-test-validator</code> (create →
+delegate → <code>Active</code>, with the operator's keypair as both stake and withdraw authority, and
+<code>gpn_stake refresh</code> reporting commission and uptime). A <strong>public devnet</strong> delegation has not
+been made yet, because the devnet faucet requires a browser sign-in the release loop cannot do.
+<strong>Do not stake mainnet SOL on this page's word alone</strong> — start on devnet with 1 SOL, confirm
+<code>status</code> says <code>Active</code>, and only then decide about mainnet.</p>
+
+<h2 id="6-exit-codes">6. Exit codes</h2>
+<table>
+<thead>
+<tr><th>Code</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>0</code></td><td>success</td></tr>
+<tr><td><code>1</code></td><td>usage error (missing subcommand or argument)</td></tr>
+<tr><td><code>2</code></td><td>refused before signing — validation, minimum delegation, no keypair</td></tr>
+<tr><td><code>3</code></td><td>the chain rejected the transaction, or it did not land</td></tr>
+</tbody>
+</table>
+    </article>
+    <p class="doc-updated small muted">Last updated 2026-11-29 against release 0.3.86.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><a class="brand" href=".." style="margin-bottom:10px"><span class="dot" aria-hidden="true">G</span> <span>GPN</span></a><p class="muted" style="max-width:320px">A GPU-native network for mining and AI compute. <em>Get paid for the GPU time you're wasting.</em></p></div>
+      <div><h4>Product</h4><a href="../download">Download</a><a href="../deploy">Deploy</a><a href="../ai">Access the AI</a><a href="../access-points">Access Points</a><a href="../nodes">Live nodes</a></div>
+      <div><h4>Learn</h4><a href="./">Docs</a><a href="whitepaper">Whitepaper</a><a href="one-pager">One-pager</a><a href="technical-overview">Technical overview</a></div>
+      <div><h4>Project</h4><a href="https://github.com/crewlyllc/gpn_coin" rel="noopener">Source on GitHub</a><a href="run-a-node">Run a node</a><a href="wallet">Wallet</a><a href="../buy">Token &amp; purchasing</a><a href="..#join">Join the team</a></div>
+    </div>
+    <div class="foot-bottom">
+      <p class="small muted">© <span data-year>2026</span> GPN · Public testnet. Not investment advice.</p>
+      <p class="small muted">Testnet only — tokens here have no monetary value.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/app.js"></script>
+</body>
+</html>

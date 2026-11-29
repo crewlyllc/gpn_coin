@@ -3527,6 +3527,15 @@ Invoke-Step "create $BinDir and copy the release binaries" {
     Say 'binaries are already in place (installing from the archive) -- nothing to copy'
   } else {
     Copy-Item (Join-Path $Root '*.exe') $BinDir -Force
+    # The Python helpers the binaries exec beside themselves (provenance verify,
+    # image/audio generation). Copying only *.exe is why every install answered
+    # 503 'gpn_provenance.py is not installed' (row 318, found 2026-11-29).
+    foreach ($h in @('gpn_provenance.py','gpn_audio_mark.py','gpn_audio.py',
+                     'gpn_diffuse.py','gpn_finetune.py','gpn_servemodel.py')) {
+      $src = Join-Path $Root $h
+      if (Test-Path $src) { Copy-Item $src $BinDir -Force }
+      else { Warn "runtime helper $h is not in this package -- provenance and media jobs will report it missing" }
+    }
   }
 }
 Say "binaries installed in $BinDir"

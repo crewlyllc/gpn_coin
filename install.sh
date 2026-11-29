@@ -349,6 +349,20 @@ else
   done
 fi
 [ -x "$BIN_DIR/gpn_node" ] || die "gpn_node is missing from $BIN_DIR — the install cannot continue"
+# 4b ── the Python helpers the binaries exec BESIDE THEMSELVES (row 318).
+# gpn_scheduler resolves gpn_provenance.py next to its own executable; if the copy
+# above skipped it, every /v1/provenance/* request answers 503 'not installed' and
+# the image/audio providers cannot run. Say so here, not at the first job.
+missing_helpers=""
+for h in gpn_provenance.py gpn_audio_mark.py gpn_audio.py gpn_diffuse.py; do
+  [ -f "$BIN_DIR/$h" ] || missing_helpers="$missing_helpers $h"
+done
+if [ -n "$missing_helpers" ]; then
+  warn "runtime helpers missing from $BIN_DIR:$missing_helpers — provenance detection will answer 503 and media jobs will fail until they are in place"
+fi
+if ! python3 -c 'import numpy, PIL' >/dev/null 2>&1; then
+  warn "python3 cannot import numpy/PIL, so the provenance verifier and image helpers cannot run: install them with 'python3 -m pip install numpy pillow librosa'"
+fi
 # Same reason: without it the node cannot repair a forked chain by itself (#157).
 [ -x "$BIN_DIR/gpn_snapshot" ] || die "gpn_snapshot is missing from $BIN_DIR — the node could not self-heal a forked chain; reinstall from a full release bundle"
 

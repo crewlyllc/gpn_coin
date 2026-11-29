@@ -1,3 +1,21 @@
+## 00:35 PT 0.3.86 — §7b capability box: proved ONE capability broken, fixed the packaging
+
+**A0.** HEAD `c9b5520b` (docs). `GET /actions/runs?head_sha=c9b5520b…` ⇒ **total_count 0** — docs-only.
+
+**§7b capability-discoverability box — the box did its job: one of this bundle's headline capabilities did not work on any install.**
+`POST http://127.0.0.1:8092/v1/provenance/image` answered **503** `{"detail":"gpn_provenance.py is not installed","error":"provenance verifier unavailable on this access point"}`.
+Root cause, in the artifacts not the code: `tar tzf artifacts/0.3.82/gpn-linux.tar.gz` ⇒ 70 entries, **zero `.py`**; the Windows package step copied only `*.exe`; `install.ps1` copied only `*.exe` too. So `gpn_provenance.py` / `gpn_audio_mark.py` / `gpn_audio.py` / `gpn_diffuse.py` / `gpn_finetune.py` / `gpn_servemodel.py` — all resolved *beside the executable* — were never shipped, and rows 300-305, 202 and the media providers were code with no runtime.
+
+**Fixed in the tree (class, not instance):** `scripts/ci/package-linux-bundle.sh` now **derives** the helper list from the `"gpn_*.py"` literals in `gpn-agent/src` (a new helper cannot be forgotten) and hard-requires `gpn_provenance.py`; `release-windows.yml` copies all six and throws if one is missing; `install.ps1` copies them into `C:\gpn\bin`; `install.sh` warns when a helper or numpy/PIL is absent instead of staying silent. New guard `scripts/tests/test-package-bundle-helpers.sh` ⇒ **18 passed, 0 failed** (fails on a helper literal with no file, on a packager that drops it, and on non-ASCII in either packager).
+
+**Proof the path works once the helper is present:** copied `gpn_provenance.py` beside `~/.local/bin/gpn_scheduler`, embedded job `424242` with `gpn_provenance.py embed` (local read-back `verified:true`, `psnr 49.59 dB`, survives crop-to-70% + resize + JPEG Q80), then the live AP answered **200** `{"job_id":424242,"gpn_version":"1","verified":true}`.
+
+**Docs (same box):** new `website/docs/solana-staking.html` — Solana staking was named nowhere on the site while it shipped in this bundle (the 0.3.61 audio defect again). Every command output in it is real, including the cluster's 1 SOL minimum-delegation refusal. Card added to `website/docs/index.html`, entry in `website/sitemap.xml`.
+
+**Filed:** row **318** (helpers absent from both bundles; installed AP must answer 200 with nothing hand-copied; installers must provision numpy/Pillow) — rides the next build.
+
+**Next run.** 7c canary (live `canary.json` still names **0.3.85**, so the fleet is held), then §8, §9, §10, filing, §10b. No [TRIAGE] item.
+
 ## 00:00 PT 0.3.86 — §7b box 3: site == GitHub == binary all report 0.3.86
 
 **A0.** `origin/main` reset to `a21fb847` (docs: §7b box 2). `GET /actions/runs?head_sha=a21fb847…` ⇒ **total_count 0** — docs-only, nothing to act on.
