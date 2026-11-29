@@ -1,3 +1,13 @@
+## 23:05 PT 0.3.86 — **RELEASED**: cut 6/6 green, manifest signed and live
+
+**A0.** `origin/main` reset to `2d10c0e0` (docs). `GET /actions/runs?head_sha=2d10c0e0…` ⇒ total_count 0 (docs-only, paths-ignore intact). The gate run **46221342357** (`58291b1`) asked once ⇒ **`completed/success`** at 06:45:11Z (the windows job finished; the 90-min stale/cancel path was not needed).
+
+**§7 cut — done.** `scripts/release-cut.sh --version 0.3.86 --timeout 300` ran all 6 steps green: marker scan of both artifacts (5/5 markers each, `MAX_REORG_DEPTH = 288` const confirmed), mirror to `crewlyllc/gpn_coin` (linux 353,952,620 B `94fdb029…`, windows 256,224,009 B `dc69f7d7…`, renamed atomically), signed manifest (`sha256 dca9102d…`, key `78015fab…`, min_version 0.1.0), committed `a9faf633` and pushed, then anonymous stranger checks: `https://gpncoin.ai/releases.json` serves **0.3.86**, both assets GET 206 with matching digests. `release-lock: released (0.3.86)`.
+
+**Ticked.** §7 release-cut box (evidence inline), `network.json latest_version=0.3.86` on origin/main, `releases.json` polls 0.3.86 twice 10 s apart (`published_at 2026-11-29T07:03:33Z`). §7 now complete.
+
+**Next run.** §7b — every surface that names a version (download.html, run-a-node, seeds.json), then §7c canary, §8 stranger verify, §9 deploy/self-update, §10 behaviour, then filing (§0b: archive + INDEX row). No [TRIAGE] item.
+
 ## 22:39 PT 0.3.86 — third run gated on CI 46221342357 (windows job in step 7, 35 min in; not stale)
 
 **A0.** `origin/main` reset to `3f5f1026` (docs: §5 attestation boxes). `GET /actions/runs?head_sha=3f5f1026afcb5a74dc2f0238ff21fa78da3dec60` ⇒ **total_count 0** — docs-only SHA, nothing to act on.
