@@ -1,3 +1,40 @@
+## 12:45 PT 0.3.87 — [TRIAGE] 294 ticked blocked (no free >=12 GB card); 306 re-measured dead; windows build still queued
+
+**A0.** HEAD `09c0e51e` is docs-only ⇒ `GET /actions/runs?head_sha=09c0e51e…` `total_count: 0`
+(expected, `paths-ignore` intact). The live release run is an *older* sha: windows CI
+**46303167776** (`1298310f`) `in_progress` since 19:50Z — its job `Build + unit tests (windows,
+self-hosted)` has been in `Build + test gpn-node (release)` for ~45 min with `fmt+clippy`,
+`secret-scan` and linux already `success`. That job holds the single-slot box-1 runner, which is
+why the release builds **46303592611** (`Windows binaries`) and **46303173074** (`Windows node
+ops` shell probe) are both still `queued` at 20:28Z. Contention, not a fault — not waited on.
+
+**Boxes ticked:** one — §3b **294**, as `blocked — no free ≥ 12 GB card`, with the measurement inline.
+**Boxes not ticked:** 306 (external), 310/312 (box 2 has no SSH/RDP), 315/318-windows/319/320 (all
+need the deployed 0.3.87 build, i.e. §5 windows).
+
+**294 — venue measured, not assumed.** `scripts/box1.sh` (SSH, exit 0): `nvidia-smi` reads
+`12,231 MiB / 16,303 MiB, util 100 %` on two samples 3 s apart; compute apps = `pid 33224
+C:\Python310\python.exe` (operator's ComfyUI, actively rendering) + `pid 73172
+…\versions\0.3.86\gpn-node.exe`. ~4.1 GB free is below Ergo's 6.5 GB DAG, so criteria 1–4 cannot
+run on this fleet: box 3 and this host are 8 GB and `secondary::coin_fits` refuses them by design.
+Ticked blocked so the release is not held hostage — the code half is in the shipping linux tarball.
+
+**306 — re-measured 12:33 PT, unchanged.** All 8 Alephium endpoints CLOSED on a 6 s `/dev/tcp`
+connect (`alephium.herominers.com:1190`, `de./fr./eu.alephium…:1190`, `alephium.2miners.com:2020`,
+`alph.ironpool.io:5555`, `alephium.kryptex.network:7777`, `pool.alephium.org:10973`); both controls
+OPEN in the same minute (`de.ergo.herominers.com:1180`, `rvn.2miners.com:6060`). External
+dependency; no code change can close it.
+
+**[TRIAGE]** 294's live half needs a free ≥12 GB card; the only one is busy with the operator's own
+render pipeline. Question filed on the existing `ROW-294-hardware` entry in `docs/NEEDS-TRIAGE.md`:
+give a 30–60 min ComfyUI pause window, or accept the code-half proof for 0.3.87 and run the live
+four criteria in a later batch? Recommendation: the latter — nothing regresses, and this release is
+not gated on the owner's render queue.
+
+**Next run:** ask GitHub once about 46303592611 (and the probe 46303173074). If the probe shows the
+custom `pwsh.exe` shell launching, the build should clear the step-17 gate that killed three runs
+today; then §6 verify → §7 cut → 315/320 deployed proofs.
+
 ## 12:11 PT 0.3.87 — §3b evidence re-derived against the SHIPPING linux artifact; 294 venue re-measured still occupied
 
 **A0.** HEAD `c45988fb` docs-only ⇒ `total_count: 0` (expected). Windows release run **46303592611**
