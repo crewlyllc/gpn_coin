@@ -1,3 +1,38 @@
+## 13:15 PT 0.3.87 — box 310 ticked: box 2 taken out of service on the live AP (it was still advertising)
+
+**A0.** HEAD `df2c6be5` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected). The release runs are on
+`1298310f`: CI **46303167776** `in_progress` (box-1 build slot), windows **46303592611** `queued` behind it.
+Not waited on. **Three windows builds died before it** (46289952981 / 46293748060 / 46297618708) and both
+causes are already handled, not ignored:
+- step 17 could not START `powershell.exe` (`Access is denied`) at 19:41Z — the documented box-1
+  transient (11-25 ~45 min, 11-28 ~33 min); the fix is committed as `1298310f` (every Windows step now
+  names `C:\Program Files\PowerShell\7\pwsh.exe` by absolute path) and is what the queued run builds.
+  Measured this run over SSH from session 0: 10/10 nested `powershell.exe` launches succeeded, so the
+  deny is session/product-specific, not a broken box.
+- `Failed to CreateArtifact: Artifact storage quota has been hit` at 19:40:53Z — the 61-file windows
+  artifact was not uploaded. Live artifact inventory is 12 artifacts / 0.2 MB total, i.e. the accounting
+  is stale (GitHub recalculates every 6-12 h); nothing of value is held there.
+
+**Box ticked:** one — §3b **310** (box 2 ollama crash loop), as an operator action with live read-back.
+
+**310 — the recourse the code documents had never been used.** `apply_health` (row 310, shipped 0.3.86)
+ejects any provider on the operator denylist and refuses it every route; but at 13:11 PT the live AP still
+listed box 2 as a candidate (`5FCws… ejected=false, healthy=true`) — so the box that kills every job in
+`llama-server` was still being advertised. Applied `POST :8092/admin/ban {"kind":"provider","value":"5FCws…"}`
+⇒ `{"ok":true,"changed":true,"total_bans":2}`, journal `13:12:18 [abuse] ban provider=5FCws…`,
+`~/.gpn/denylist.json` carries it, and the read-back is `ejected: true / operator: out of service (denylist)`
+with `standing: ejected`. Routing measured in the same minute: `qwen2.5:7b` chat answered `pong`
+(job 1795986748596) and the journal shows `[route] handing job to 5ENqSp5Q65bx… — next in line (4
+provider(s) waiting)`; the banned box got nothing. Reversible with `{"action":"unban"}`.
+
+Box 2's own crash was **not** diagnosed and is not claimed: it has no SSH/RDP/WinRM and its ollama is
+loopback-bound. Row 310 stays IN-PROGRESS until 0.3.87 publishes and the box is fixed and unbanned.
+
+**Next run:** ask GitHub once about 46303592611. If it lands → §6 verify → §7 cut → 318-windows / 319 /
+320 / 315 against the deployed 0.3.87; box 312 is the next code box in §3b.
+
+No [TRIAGE] items.
+
 ## 12:57 PT 0.3.87 — [TRIAGE-clear] 306 UNBLOCKED: live Alephium pools found; box ticked blocked-on-build only
 
 **A0.** HEAD `deaecd2b` docs-only ⇒ `total_count: 0` (expected). No release-run conclusion to act on; the
