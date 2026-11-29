@@ -10,10 +10,17 @@ Reads a JSON request on argv[1]:
   "width": 512, "height": 512,
   "steps": 8, "seed": 123,
   "frames": 16, "fps": 8,             # video
-  "output": "/abs/path/out.png|.mp4"
+  "output": "/abs/path/out.png|.mp4",
+  "job_id": 123456789                 # optional; images only. When present the
+                                      # image is marked with an invisible job-id
+                                      # watermark (gpn_provenance.py) and the
+                                      # artifact is REFUSED unless that mark
+                                      # reads back after crop-to-70% + resize +
+                                      # JPEG Q80 (row 300).
 }
 Writes JSON to stdout on success:
-  {"ok": true, "artifact": "...", "media_type": "image/png", "sha256": "..."}
+  {"ok": true, "artifact": "...", "media_type": "image/png", "sha256": "...",
+   "provenance": {"ok": true, "job_id": 123456789, "psnr_db": 49.4, ...}}
 or {"ok": false, "error": "..."} on failure.
 
 Runs entirely on the local GPU via HuggingFace diffusers (CUDA).
@@ -68,8 +75,17 @@ def gen_image(req):
         guidance_scale=req.get("guidance", 0.0) if req.get("steps", 8) <= 8 else 7.5,
         generator=g,
     ).images[0]
-    img.save(req["output"])
-    return req["output"], "image/png"
+    # Row 300: every generated image carries an invisible provenance mark, and the
+    # artifact is only published when that mark reads back after the design's
+    # attack (crop-to-70% + resize + JPEG Q80). No job id in context = no mark
+    # (the operator's own local runs), which is why this is a branch and not a
+    # hard requirement of the helper itself.
+    if req.get("job_id") is None:
+        img.save(req["output"])
+        return req["output"], "image/png", None
+    from gpn_provenance import publish_image
+    report = publish_image(img, req["output"], int(req["job_id"]))
+    return req["output"], "image/png", report
 
 def _load_text_encoder_4bit(repo, dtype):
     """4-bit quantize the T5-XXL text encoder so LTX-Video fits a small box.
@@ -210,11 +226,15 @@ def main():
         req = json.load(f)
     try:
         out = req["output"]
+        provenance = None
         if req["kind"] == "image":
-            path, media = gen_image(req)
+            path, media, provenance = gen_image(req)
         else:
             path, media = gen_video(req)
-        print(json.dumps({"ok": True, "artifact": path, "media_type": media, "sha256": sha256_file(path)}))
+        out = {"ok": True, "artifact": path, "media_type": media, "sha256": sha256_file(path)}
+        if provenance is not None:
+            out["provenance"] = provenance
+        print(json.dumps(out))
     except Exception as e:
         print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"}))
         sys.exit(1)

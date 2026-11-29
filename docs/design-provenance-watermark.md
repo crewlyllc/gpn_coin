@@ -1,6 +1,13 @@
 # Design — provenance marking for generated images and audio (2026-11-27)
 
-**Status:** design only. Owner request: an invisible/unhearable mark carrying GPN attribution and
+**Status:** §3 (image path) is **implemented** as of 0.3.86 — `gpn-agent/gpn_provenance.py`
+embeds a 48-bit DWT-DCT-SVD mark (version 4 | job id 28 | CRC-16) in the green channel and
+`gpn_diffuse.py` refuses to publish an image whose mark does not read back after
+crop-to-70% + resize + JPEG Q80; the provider rejects a result without a verified mark
+(`check_provenance` in `gpn_diffusion_provider.rs`). Measured: PSNR 49.0-49.5 dB, the mark
+survives the design attack on synthetic gradients, textured renders and real brand artwork,
+0 false accepts over 28 unmarked images. §4 (audio) and §5-§8 (detection, registry, abuse
+path) remain design only. Owner request: an invisible/unhearable mark carrying GPN attribution and
 something that traces to the requesting user.
 
 Read this first: **no watermark survives a determined attacker.** A diffusion model can regenerate an

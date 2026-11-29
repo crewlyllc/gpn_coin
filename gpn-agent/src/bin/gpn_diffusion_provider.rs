@@ -486,6 +486,7 @@ fn render_image(
 ) -> Result<serde_json::Value, String> {
     let req_json = json!({
         "kind": "image",
+        "job_id": job_id,
         "model": model,
         "prompt": prompt,
         "width": gen.width,
@@ -525,6 +526,42 @@ fn render_image(
     };
     let _ = std::fs::remove_file(&req_file);
     res
+}
+
+/// Row 300: refuse to publish an image whose provenance mark was not verified.
+///
+/// The helper (`gpn_provenance.py`, called from `gpn_diffuse.py`) embeds an
+/// invisible job-id mark and proves it survives crop-to-70% + resize + JPEG Q80.
+/// This gate is the provider's half of that contract: a result that carries no
+/// `provenance` block, reports `ok:false`, names a different job, or was written
+/// below the 42 dB floor is treated as a failed render. That way replacing or
+/// regressing the helper cannot silently publish an unmarked artifact.
+fn check_provenance(v: &serde_json::Value, job_id: u64) -> Result<(), String> {
+    let p = v
+        .get("provenance")
+        .ok_or_else(|| "artifact carries no provenance mark".to_string())?;
+    if !p.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) {
+        return Err(format!(
+            "provenance mark could not be verified: {}",
+            p.get("error")
+                .and_then(|e| e.as_str())
+                .unwrap_or("no reason given")
+        ));
+    }
+    let got = p.get("job_id").and_then(|x| x.as_u64());
+    if got != Some(job_id) {
+        return Err(format!(
+            "provenance mark names job {got:?}, expected {job_id}"
+        ));
+    }
+    if let Some(psnr) = p.get("psnr_db").and_then(|x| x.as_f64()) {
+        if psnr < 42.0 {
+            return Err(format!(
+                "provenance mark is visible (PSNR {psnr} dB is below the 42 dB floor)"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// True when this box advertises the speech capability (item #202).
@@ -932,6 +969,12 @@ fn serve_channel_job(ctx: &ChannelCtx, body: &str) -> (u16, serde_json::Value) {
             match render_image(a.job_id, &a.model, &a.prompt, &gen, &out_path) {
                 Ok(v) if v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) => {
                     let path = v["artifact"].as_str().unwrap_or(&out_path).to_string();
+                    // Row 300: an artifact whose provenance mark the helper could not
+                    // verify must not be stored or published.
+                    if let Err(why) = check_provenance(&v, a.job_id) {
+                        let _ = std::fs::remove_file(&path);
+                        return refund(ctx, a.channel_id, a.job_id, &why);
+                    }
                     let media_type = v["media_type"].as_str().unwrap_or("image/png").to_string();
                     let sha256 = v["sha256"].as_str().unwrap_or("").to_string();
                     let bytes = std::fs::read(&path).map(|b| b.len() as u64).unwrap_or(0);
@@ -2297,6 +2340,48 @@ mod tests {
         let mut c = std::process::Command::new("sh");
         c.arg("-c").arg(script);
         c
+    }
+
+    #[test]
+    fn provenance_gate_accepts_a_verified_mark() {
+        let v = json!({
+            "ok": true,
+            "provenance": {"ok": true, "job_id": 4242, "psnr_db": 49.4, "gpn_version": "1"}
+        });
+        assert!(check_provenance(&v, 4242).is_ok());
+    }
+
+    #[test]
+    fn provenance_gate_refuses_an_unmarked_artifact() {
+        // This is the escape the row exists to prevent: the helper returned an
+        // image but no mark, so publishing it would ship an untraceable artifact.
+        let v = json!({"ok": true, "artifact": "chan_1.png"});
+        let err = check_provenance(&v, 1).expect_err("unmarked artifact must be refused");
+        assert!(err.contains("no provenance mark"), "got: {err}");
+    }
+
+    #[test]
+    fn provenance_gate_refuses_an_unverified_or_mismatched_mark() {
+        let unverified = json!({
+            "ok": true,
+            "provenance": {"ok": false, "job_id": 7, "error": "the mark could not be read back"}
+        });
+        let err = check_provenance(&unverified, 7).expect_err("unverified mark must be refused");
+        assert!(err.contains("could not be verified"), "got: {err}");
+
+        let wrong_job = json!({
+            "ok": true,
+            "provenance": {"ok": true, "job_id": 8, "psnr_db": 48.0}
+        });
+        let err = check_provenance(&wrong_job, 7).expect_err("wrong job id must be refused");
+        assert!(err.contains("names job Some(8)"), "got: {err}");
+
+        let visible = json!({
+            "ok": true,
+            "provenance": {"ok": true, "job_id": 7, "psnr_db": 30.0}
+        });
+        let err = check_provenance(&visible, 7).expect_err("visible mark must be refused");
+        assert!(err.contains("PSNR 30"), "got: {err}");
     }
 
     #[test]

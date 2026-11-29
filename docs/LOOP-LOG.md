@@ -1,3 +1,35 @@
+## 16:5x PT 0.3.86 — §3b row 300: generated images now carry a verified invisible job-id mark
+
+**A0.** `origin/main` HEAD after the reset was `61e8c5e2` (row-315 docs commit): `GET /actions/runs?head_sha=61e8c5e2…`
+=> `total_count: 0` — docs-only SHA, no build expected. Two code runs were still open (`46204095644` on `3fb6a152`
+pending, `46199070214` in progress); noted, not waited on.
+
+**Box worked: §3b row 300** (image provenance mark). Implemented rather than re-designed:
+
+- **`gpn-agent/gpn_provenance.py`** — one-level Haar DWT -> LL -> 8x8 block DCT -> SVD, bit by QIM on `S[0]`, in the
+  **green channel**. Green, because the obvious YCbCr path fails: PIL's YCbCr->RGB->YCbCr shifts luma by 1-2 levels,
+  which is larger than the quantisation step (measured: the clean decode collapsed to random bits).
+- Payload **48 bits = version(4) | job id(28) | CRC-16**; every 128-px tile carries the whole payload; the verifier
+  searches scale x 2-px block phase x the cyclic rotation the phase implies, and reports an id only when **two
+  independent hypotheses agree**.
+- **Publish gate wired end to end:** `gpn_diffuse.py` accepts `job_id`, calls `publish_image` (marks, verifies,
+  deletes the file and returns `ok:false` if the mark cannot be read back); `gpn_diffusion_provider.rs` sends `job_id`
+  and refunds any result that fails `check_provenance` (missing mark, `ok:false`, wrong id, PSNR < 42).
+  `windows-video-install.yml` / `-run.yml` copy the new module beside the helper.
+- **Evidence:** red first (`gpn_provenance.py` moved aside => `test-provenance.py` fails at import); green
+  **11 passed / 0 failed in 22 s** incl. the design attack on three image kinds, "a different image does not decode",
+  and the reject path leaving no file. Real artwork: `embed brand/x-idle-gpu.png 777001` => `ok:true`, PSNR **49.12 dB**,
+  attacked decode `job_id 777001` (6 agreeing hypotheses), `verify` => `verified:true` margin 0.99. False accepts **0/28**
+  unmarked images. Rust: `cargo test --release --bin gpn_diffusion_provider` => **22 passed** (3 new gate tests);
+  fmt applied; clippy with CI's exact allow-list + `-D warnings` => clean. New step in `ci.yml`.
+- **Side fix:** `ci.yml:320` had a non-ASCII em-dash from the row-315 commit, so `scripts/check-workflow-ascii.sh` was
+  **red on main**. Replaced with ASCII => OK.
+- Honest scope: no GPU render was run here (this host cannot run diffusers), so torch->PNG is unchanged and untested in
+  this box; everything downstream of the artifact is proven.
+
+Checklist now **12/73**, §3b 9/21. Row 273 (soak) is on day 4 of 7 and needs wall clock, not a run. No blockers,
+no [TRIAGE].
+
 ## 15:5x PT 0.3.86 — §3b row 305: the abuse policy is published, and its intake is an address a person answers
 
 **A0.** `origin/main` HEAD after the reset was `4f962993` — `GET /actions/runs?head_sha=4f96299303b5…`

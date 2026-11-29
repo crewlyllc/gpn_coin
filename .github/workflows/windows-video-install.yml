@@ -60,7 +60,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path 'C:\gpn' | Out-Null
           Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'gpn-agent\gpn_diffuse.py') 'C:\gpn\gpn_diffuse.py' -Force
-          Write-Host "copied gpn_diffuse.py -> C:\gpn\gpn_diffuse.py"
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'gpn-agent\gpn_provenance.py') 'C:\gpn\gpn_provenance.py' -Force
+          Write-Host "copied gpn_diffuse.py + gpn_provenance.py -> C:\gpn"
 
       - name: verify CUDA
         shell: powershell
