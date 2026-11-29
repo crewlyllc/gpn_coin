@@ -1,3 +1,63 @@
+## 06:1x PT AUDIT — [TRIAGE] fixed 1 (2187 stale /tmp dirs) · disk 22 % free · fleet healthy
+
+**Disk first (owner rule).** `df -h /` ⇒ `439G 319G 98G 77%` (**22.5 % free**, above the 20 % floor,
+below the 25 % clean-now line). It moved 99 G → 98 G *during* the audit because CI run 46270204126
+(0.3.87, `started 13:57Z`) is compiling into `~/.ci-cache/gpn-agent-target` right now — `pgrep -x cargo`
+⇒ pid 3100548 `cargo build --release` in `~/actions-runner/_work/gpn_coin/gpn_coin/gpn-agent`. So no
+target dir, no ci-cache prune and no service restart this run.
+
+**Cleaned (safe list only):** 2,187 `/tmp` scratch dirs older than 3 d matching
+`pm07-*|gpn-*|*-target|scan*|relscan*|verify*`, each checked against `lsof +D` first (freed ~1 MB —
+they were 4–8 K apiece) and `/tmp/*.log` >7 d. Free before/after: 98.1 GiB → 98.1 GiB. Honest
+answer: the cheap list is now empty; the space is elsewhere.
+
+**Top five consumers, measured, with age:**
+1. `~/.ci-cache` **94 G** (76 G `gpn-agent-target`, 18 G `gpn-node-target`) — hot: only **153 of 106,757
+   files** (0.1 GiB) are >7 d, so a prune buys nothing and costs a full rebuild. Owner decision: keep.
+2. `~/.cache/huggingface` **53 G** — XTTS/sd/sdxl/LTX models, used live. Never delete.
+3. `~/.openclaw` **17 G** (15 G `workspace/shared` = data; `agents/main/sessions` 448 M, 187 files
+   >30 d = 170 MiB — reported, not deleted; `cron/runs` 34 M; `plugin-runtime-deps` 1.5 G;
+   `state/bin-snapshots` 0 files >7 d). NB: the `projectmanager07` clone is **gone** from the workspace
+   as of today — nothing stale left there.
+4. `/tmp` **15 G** — of which **9.9 G is `/tmp/soltest`**, held open by an orphaned
+   `solana-test-validator --ledger /tmp/soltest/ledger --reset` (pid 2031014, ppid 1165 = `systemd --user`,
+   **up 1 d 03:36**, RSS 1.0 G). Not GPN, not mine to kill → `[TRIAGE]`, filed in NEEDS-TRIAGE.
+5. `~/gpn-loop` **11 G** (`gpn-agent/target` 6.3 G touched 00:08 today, `gpn-node/target` 3.9 G Nov 25) —
+   left alone while cargo is live.
+
+**Should be running vs is.** `systemctl --user list-units 'gpn*'` ⇒ 10 enabled services, **all active**,
+`list-units --state=failed` ⇒ `0 loaded units`. Ports: 9944 ✓ (405 on `/`), 8092 ✓ (404 on `/`,
+`GET /v1/models` returns 5 ollama models), 8093 ✓ (`{"status":"ok"}`), 8099 ✓ 200, 11434 ✓ 200.
+
+**Chain.** `system_version` ⇒ **0.3.86**; `system_peer` ⇒ **2 peers** (both AUTHORITY), `isSyncing false`;
+`chain_getHeader` 384560 → 384561 across 12 s. `system_health` peers 2.
+
+**Box 1 over SSH.** `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`;
+`:9944 system_version` ⇒ **0.3.86**. Matches this host.
+
+**Logs read.** `journalctl --user -u gpn-fleet --since '24 hours ago'` (300-line sample): **one**
+error-class line — `Nov 29 00:33:31 … [fleet] self-heal: divergence check: no verdict — cannot fetch the
+signed checkpoint (GET …/snapshot-latest/snapshot.json: error sending request)`. Counted over 7 days: **1**.
+Transient egress failure, self-heal retries; no `Reason:` bans, no panics, no pruning-mode lines.
+`~/.gpn/update/update-attempts.json` ⇒ `0.3.86 confirmed`, attempts 1, reason "" (last of a clean chain
+0.3.84 → 0.3.85 → 0.3.86). Release loop cron `feff1358` ⇒ last run `ok` (82.7 s), previous long run
+1,235 s also `ok` — no timeouts.
+
+**Release record.** site `releases.json` ⇒ **0.3.86** (published 2026-11-29T07:03:33Z) == running node
+0.3.86 == box 1 0.3.86. `docs/releases/INDEX.md` row 0.3.86 present (top row), `archive/0.3.86.md`
+present, `GPN-LIST.md` carries `COMPLETE 0.3.86 (2026-11-29)` rows (300/301/302 …). Three-of-three
+consistent. 0.3.87 is open in the tree (batch of five, loop 05:57 PT entry) — that is expected, not a gap.
+
+**Resources.** `free -h` available **23 GiB** (>4 GiB); load **5.55** (22-day uptime); GPU 0 RTX 4060
+**1,472 / 8,188 MiB**, 100 % util (mining as expected).
+
+**What remains / [TRIAGE].** (a) `/tmp/soltest` — 9.9 G of orphaned Solana ledger + its 28 h-old process;
+filed in NEEDS-TRIAGE, one `kill` + `rm -rf` recovers ~10 G. (b) `/tmp/lxverify` 1.4 G, `/tmp/x86` 997 M,
+`anon-linux.tar.gz` 338 M + `anon-windows.zip` 245 M, `/tmp/winverify` 245 M, `/tmp/v86chk` 104 M — release
+verification copies, all 6–9 h old, so under the 12 h rule they were kept; next run deletes the stale ones.
+(c) `~/.ci-cache` at 94 G is the single tenant that decides whether this box runs out of disk; it is the
+owner's protected cache, so the number is reported, not acted on.
+
 ## 05:57 PT 0.3.87 opened — the batch is full (five ready fixes, none critical)
 
 **A0.** `origin/main` HEAD `0de6b3d4` — `GET /actions/runs?head_sha=0de6b3d4…` ⇒ one run,
