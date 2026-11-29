@@ -1,4 +1,33 @@
-## 09:3x PT 0.3.87 — Windows build went red on the box-1 PowerShell flake; re-dispatched on the same SHA
+## 09:5x PT 0.3.87 — the build was on a SHA older than the fix it ships; both legs rebuilt from HEAD
+
+**A0.** `origin/main` HEAD `f7145979` (docs-only) ⇒ no run (paths-ignore, expected). But CI
+`46283865026` on `b419f222` ended **`completed`/`failure`**: job `141420505582`
+(`Build + unit tests (windows, self-hosted)`) died with the exact same line as the release build —
+`##[error]An error occurred trying to start process 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE' … Access is denied.`
+Classified **environment (box 1)** — the documented BOX1-PS-2026-11-28 window; `fmt+clippy` and
+`linux` jobs in the same run were green, and `scripts/box1.sh` answered rc 0 at 17:29Z. Not our code,
+nothing to push; the release build from `f7145979` (same code) is the compile proof on that runner.
+
+**The real defect this run found (sequencing, not the flake).** The 0.3.87 build was tagged
+`build/9486555d0cde` at `9486555d` = 07:50:24 PT. The off-switch fix for rows **294/320**
+(`b419f222`) landed at **08:24:43 PT — after the tag**. So the linux artifact already published
+(`46280661492`, success, `sha256:f40dacd9…`) and the in-flight windows build (`46289952981`) **do not
+contain the fix their own changelog claims**, and neither can close rows 294/320. A release built
+before the code it advertises is the exact §0 breach the checklist forbids.
+
+**Fix.** Tagged `build/f7145979dd50` at HEAD `f7145979` (contains `b419f222` + all docs) and
+re-dispatched both legs: linux **46291882149** (in_progress 17:51Z), windows **46291884736**
+(queued). Handles written into §5; the old linux tick is re-opened as `[ ]` — superseded. Not waited
+on (dispatch-and-end). Next run reads 46291884736/46291882149, not the `9486555d` runs.
+
+**306 re-check (read-only, unchanged).** All 8 Alephium pools CLOSED again while the two controls
+(`de.ergo.herominers.com:1180`, `rvn.2miners.com:6060`) OPEN in the same minute — external
+dependency, row stays IN-PROGRESS.
+
+**No [TRIAGE] items.** Blockers: 306 external (Alephium pools dead); 310 needs box 2 access
+(no SSH by design). Everything else is waiting on the rebuilt artifacts.
+
+
 
 **A0.** `origin/main` HEAD `83aa4f42` (docs-only) ⇒ `GET /actions/runs?head_sha=83aa4f42f1a8…` `total_count 0`
 — expected under `paths-ignore`. CI `46283865026` (`b419f222`) `in_progress`, noted not waited on.
