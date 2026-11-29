@@ -13,11 +13,18 @@ Pipeline
     green channel -> one-level Haar DWT -> LL quadrant -> 8x8 block DCT -> SVD
     bit b -> S[0] quantisation index modulation (`floor(S0/q) + 0.25 + 0.5*(1-b)`)
 
-The blocks tile the LL quadrant in 32-block tiles and every tile carries the whole
-40+8-bit payload, so a crop that keeps part of the image still sees complete copies.
-A verifier searches a small set of resync hypotheses (scale x block phase) and the
-cyclic bit rotation implied by the block phase, then accepts only a payload whose
-16-bit CRC matches *and* whose every bit was carried by a clear majority.
+The 40+8-bit payload is spread over the LL quadrant by a linear map of the block
+coordinates, `bit(i, j) = (16*i + 3*j) mod 48`, so every tile of 3x16 blocks carries
+the whole payload and a crop that keeps part of the image still sees complete copies.
+The map is linear over Z_48, so a shift of the block lattice by any (di, dj) is an
+*exact cyclic rotation* of the payload (`16*di + 3*dj mod 48`) and one rotation search
+covers it. (The earlier `(i % 32)*32 + (j % 32)` map looked equivalent but was not:
+32*32 = 1024 = 21*48 + 16, so crossing a tile boundary jumped the bit index by 16, and
+an image wider or taller than one 32-block tile mixed two different rotations — which
+is why 768x768 and 1024x1024 renders could not be read back at all.) A verifier
+searches a small set of resync hypotheses (scale x block phase) and that cyclic bit
+rotation, then accepts only a payload whose 16-bit CRC matches *and* whose every bit
+was carried by a clear majority.
 
 Payload: version(4) | job id(28) | CRC-16. The mark carries an id, never an address;
 resolving an id to a requester is the registry's job (row 303).
@@ -35,6 +42,7 @@ which is the reject path: an artifact whose mark cannot be decoded is not publis
 from __future__ import annotations
 
 import io
+import itertools
 import json
 import os
 import sys
@@ -46,7 +54,6 @@ VERSION = 1
 NBITS = 48
 STEP = 60.0
 BS = 8
-TILE_BLKS = 32
 MIN_MARGIN = 0.2          # aggregate vote margin required to accept a candidate
 OFFSET_STEP = 2           # resync phase granularity, in image pixels (block grid = 16 px)
 MIN_BIT_MARGIN = 0.5      # every individual bit must clear this too
@@ -139,9 +146,17 @@ def _bits(payload: int):
 # --- embed -------------------------------------------------------------------
 
 def _assign_map(hb, wb):
+    """bit index carried by each block.
+
+    Linear in the block coordinates, mod NBITS: any block-lattice shift is then an
+    exact rotation of the payload and a single rotation search decodes it at every
+    image size. Any (a, b) with gcd(a, NBITS) and gcd(b, NBITS) coprime to 16 covers
+    all 48 slots; (16, 3) gives a 3x16-block tile, i.e. a full copy of the payload in
+    a 48x256 px patch, which survives a 70% crop of even a 512 px render.
+    """
     bi = np.arange(hb)[:, None]
     bj = np.arange(wb)[None, :]
-    return (((bi % TILE_BLKS) * TILE_BLKS + (bj % TILE_BLKS)) % NBITS).astype(int).reshape(-1)
+    return ((bi * 16 + bj * 3) % NBITS).astype(int).reshape(-1)
 
 
 def embed_channel(ch, job_id: int, step: float | None = None, version: int = VERSION):
@@ -195,14 +210,41 @@ def _votes(ch, step: float):
     return np.stack([v0, v1], axis=1)
 
 
+WEAK_BIT = 0.35           # a block vote this even is not trusted
+MAX_WEAK_BITS = 3         # ... and only a candidate with this few of them is repaired
+MAX_FLIPS = 2
+
+
+def _repair(val: int, per, weak):
+    """Flip up to MAX_FLIPS of the least-confident bits and test the CRC. -> parsed or None
+
+    A flat region (a gradient render, a sky) leaves one or two bits' blocks straddling a
+    quantisation boundary; the payload is otherwise decisive (aggregate margin > 0.8) and
+    the 16-bit CRC still rejects everything else, so repairing the doubtful bits is what
+    turns "one flipped bit" into a published artifact instead of a refund.
+    """
+    idx = [int(weak[j]) for j in np.argsort(per[weak])]
+    for k in range(1, MAX_FLIPS + 1):
+        for comb in itertools.combinations(idx, k):
+            v = val
+            for i in comb:
+                v ^= 1 << (NBITS - 1 - i)
+            parsed = unpack(v)
+            if parsed is not None:
+                return parsed
+    return None
+
 def decode_channel(ch, step: float | None = None, scales=SCALES, offsets=None):
     """Return (job_id, evidence) or (None, evidence) when no mark can be read.
 
     A candidate is a resync hypothesis: a scale x block phase, then the cyclic bit
     rotation that phase implies. Candidates are accepted only when the 16-bit CRC
-    matches and the vote margin is clear; a job id is reported only when **at least
-    two independent hypotheses agree**, which is what keeps a random image from
-    producing a confident-looking id by coincidence. `evidence` explains a refusal.
+    matches and the vote margin is clear; a payload one or two doubtful bits away from
+    a CRC match is repaired (`_repair`), because a flat region can leave a single bit's
+    blocks straddling a quantisation boundary. A job id is reported only when **at least
+    two independent hypotheses agree** (or one is decisive on its own), which is what
+    keeps a random image from producing a confident-looking id by coincidence.
+    `evidence` explains a refusal.
     """
     import collections
 
@@ -234,12 +276,19 @@ def decode_channel(ch, step: float | None = None, scales=SCALES, offsets=None):
                 bits = (v[:, 1] > v[:, 0]).astype(int)
                 per_bit = np.abs(v[:, 0] - v[:, 1]) / np.maximum(1, v[:, 0] + v[:, 1])
                 for r in range(NBITS):
+                    rb = np.roll(bits, -r)
                     val = 0
-                    for b in np.roll(bits, -r):
+                    for b in rb:
                         val = (val << 1) | int(b)
                     parsed = unpack(val)
                     if parsed is None:
-                        continue
+                        per_r = per_bit[(np.arange(NBITS) + r) % NBITS]
+                        weak = np.where(per_r <= WEAK_BIT)[0]
+                        if len(weak) == 0 or len(weak) > MAX_WEAK_BITS:
+                            continue
+                        parsed = _repair(val, per_r, weak)
+                        if parsed is None:
+                            continue
                     job_id = parsed[1]
                     hits[job_id] += 1
                     pbm = float(np.min(per_bit[(np.arange(NBITS) + r) % NBITS]))

@@ -71,6 +71,36 @@ class PayloadTest(unittest.TestCase):
         self.assertIsNone(prov.unpack(val ^ 0x0000_0000_0001))
 
 
+class PayloadMapTest(unittest.TestCase):
+    """The bit map must be linear, so a block-lattice shift is an exact rotation.
+
+    The original map was `(i % 32)*32 + (j % 32) mod 48`; because 32*32 = 1024 is not a
+    multiple of 48, crossing a tile boundary jumped the bit index by 16 and a shift was
+    *not* a rotation. Any image larger than one tile then carried two rotations at once
+    and could not be decoded (row 316: 768x768 and 1024x1024 refused).
+    """
+
+    def test_a_block_shift_is_an_exact_rotation(self):
+        hb, wb = 40, 40
+        base = prov._assign_map(hb, wb).reshape(hb, wb)
+        for di, dj in ((1, 0), (0, 1), (9, 5), (31, 33), (44, 44)):
+            shifted = prov._assign_map(hb + di, wb + dj).reshape(hb + di, wb + dj)[di:, dj:]
+            expect = (base + 16 * di + 3 * dj) % prov.NBITS
+            self.assertTrue(np.array_equal(shifted, expect), (di, dj))
+
+    def test_repair_recovers_a_single_doubtful_bit(self):
+        job = 987654
+        bits = prov._bits(prov.pack(job)).astype(int)
+        per = np.ones(prov.NBITS)
+        per[29] = 0.25
+        bits[29] ^= 1
+        val = 0
+        for b in bits:
+            val = (val << 1) | int(b)
+        self.assertIsNone(prov.unpack(val))
+        self.assertEqual(prov._repair(val, per, np.where(per <= prov.WEAK_BIT)[0]), (prov.VERSION, job))
+
+
 class EmbedTest(unittest.TestCase):
     def test_mark_survives_the_design_attack_on_three_image_kinds(self):
         for kind in ("smooth", "photo", "gradient"):
@@ -81,6 +111,25 @@ class EmbedTest(unittest.TestCase):
                 self.assertGreaterEqual(report["psnr_db"], 42.0, report)
                 self.assertEqual(report["clean"]["job_id"], 987654)
                 self.assertEqual(report["after_crop_resize_jpeg"]["job_id"], 987654)
+
+    def test_common_square_render_sizes_publish_and_read_back(self):
+        """Row 316: 768 and 1024 square renders were refused by the publish gate.
+
+        The payload map used to be (i % 32)*32 + (j % 32) mod 48. 32*32 = 1024 is not a
+        multiple of 48, so crossing a tile boundary shifted the bit index by 16 and an
+        image wider than one 32-block tile carried two different rotations at once —
+        undecodable at 768 and 1024, while at 512 the decoded area was under one tile
+        and it worked. The map is now linear ((16*i + 3*j) mod 48), so a block-lattice
+        shift is an exact rotation at every size.
+        """
+        for size in (512, 768, 1024):
+            with self.subTest(size=size):
+                src = synthetic(seed=7, size=size)
+                marked, report = prov.mark_and_verify(src, 987654)
+                self.assertTrue(report["ok"], report)
+                self.assertEqual(report["clean"]["job_id"], 987654)
+                self.assertEqual(report["after_crop_resize_jpeg"]["job_id"], 987654)
+                self.assertGreaterEqual(report["psnr_db"], 42.0, report)
 
     def test_crop_to_70_then_resize_then_jpeg80_decodes_the_job_id(self):
         src = synthetic(seed=3)

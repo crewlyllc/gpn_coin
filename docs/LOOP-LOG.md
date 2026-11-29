@@ -1,3 +1,46 @@
+## 19:4x PT 0.3.86 — row 316 FIXED: the 1024x1024 refusal was a bit-map defect, and the fix is three lines of index arithmetic
+
+**A0.** Reset to `origin/main` `aa868c8d` (docs). `GET /actions/runs?head_sha=aa868c8d…` ⇒ **total_count 0**
+(`paths-ignore` covers `docs/**`, expected). The CRLF-fix run **46216265081** (`72ddf7ce`) is still `pending`
+behind `46211763088` (`in_progress`, created 01:33Z) on the single-slot Windows runner — noted, not waited on.
+No failing conclusion to act on.
+
+**Box worked: row 316** (the publish gate refunds a 1024x1024 render). The 19:00 run had measured the symptom
+thoroughly and concluded "the bit-to-block mapping, not the phase grid". That was right, and the defect is
+sharper than "the tile repeats every 32 blocks":
+
+- `_assign_map` was `((i % 32)*32 + (j % 32)) mod 48`. For a **shift** of the block lattice by (di, dj) to be a
+  single rotation, the map has to be linear over Z_48. It is not: 32*32 = 1024 = 21*48 + **16**, so every
+  crossing of a tile boundary jumped the bit index by 16. An image taller or wider than one 32-block tile
+  (512 px) therefore carried **two different rotations at once** and no single rotation search could decode it.
+  512 only ever worked because its decoded area (358 px after the crop) is smaller than one tile.
+- Fix: `bit(i, j) = (16*i + 3*j) mod 48`. Linear over Z_48 ⇒ any (di, dj) is the exact rotation
+  `16*di + 3*dj`, and the pattern's true period is a 3x16-block tile — a whole payload copy inside 48x256 px,
+  so a 70 % crop of even a 512 render still sees many copies.
+- One residue left: flat content can leave a single bit's blocks straddling a quantisation boundary (measured:
+  gradient/512, one bit at vote margin 0.25, aggregate margin 0.818). `_repair` now tries flipping at most 2
+  of the ≤3 bits whose vote margin is ≤ 0.35 and still requires a CRC match plus the 2-agreeing-hypotheses rule.
+
+**Evidence.** Failing first on the same `synthetic(seed=7)`: pre-fix ⇒ 512 ok (0.831), 768 refused (0.717),
+1024 refused (0.803). After ⇒ 512 ok (0.851), 768 ok (0.906), 1024 ok (0.995). Matrix of 3 sizes x 3 seeds x
+3 content kinds x 3 job ids ⇒ **81/81 publish**, PSNR 49.2-50.4 dB; **0 false accepts over 48 unmarked
+negatives** (noise, photo, smooth, gradient at 512/768/1024). `scripts/tests/test-provenance.py` ⇒ **14
+passed**, including a new invariant test (`f(i+di, j+dj) == f(i,j) + 16di + 3dj`) that the old map fails,
+the 512/768/1024 publish test, and a `_repair` unit test.
+
+**Filed rather than folded in — row 317.** A real brand asset on its black background (`brand/x-idle-gpu-square.png`,
+512) is still undecodable after the attack (best margin 0.43), and was before this change too. Cause: the bit lives
+in `S[0]` of each LL block, and in a flat region that is the DC level, which quantises into one bin everywhere —
+those blocks vote in bulk and swamp the informative ones. Prototyped "skip flat blocks at decode" (S0 < 0.5*STEP):
+**no effect** on the 512 case, so it is recorded as measured, not assumed. A plain-background render is an ordinary
+case, so this wants a real fix (mid-frequency coefficient pair, or vote weighting by AC energy) in a later batch.
+
+**Checklist.** §3b now 21/22, with 316 ticked; 273 stays open as the calendar gate (day-5 record lands
+2026-11-29 09:10 PST, day-7 verdict 2026-12-02). 0.3.86 may now cut once 273 closes — the §7 blocker this row
+represented is gone.
+
+**No [TRIAGE] item.**
+
 ## 19:00 PT 0.3.86 — row 316 worked and deliberately NOT patched: the 1024 refusal is a bit-map defect, not a phase defect
 
 **A0.** Reset to `origin/main` `25734d41` (docs). `GET /actions/runs?head_sha=25734d41…` ⇒ **total_count 0**

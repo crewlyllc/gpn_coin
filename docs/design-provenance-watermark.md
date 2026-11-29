@@ -15,10 +15,19 @@ survives the design attack on synthetic gradients, textured renders and real bra
 only. Owner request: an invisible/unhearable mark carrying GPN attribution and
 something that traces to the requesting user.
 
-**Known limit, measured 2026-11-28:** the embed self-check (`mark_and_verify`) refuses some square
-sizes. With content held constant, 512x512 published while 768x768 and 1024x1024 were refused — the
-crop-then-resize attack leaves a half-pixel grid phase (768: 4.5 px) that the integer offset search
-cannot follow. Filed as a list row; a 1024 render is refunded rather than published until it is fixed.
+**Square sizes: fixed 2026-11-28.** The embed self-check used to refuse 768x768 and 1024x1024 (a
+1024 render was refunded rather than published). The cause was not the half-pixel phase but the payload
+map: `(i % 32)*32 + (j % 32) mod 48` is not linear over Z_48 — 32*32 = 1024 ≡ 16 (mod 48) — so crossing
+a tile boundary shifted the bit index by 16 and any image larger than one 32-block tile (512 px) carried
+two rotations at once. The map is now `(16*i + 3*j) mod 48`, where every block-lattice shift is an exact
+rotation; 512/768/1024 all publish and read back after the design attack (81/81 size x seed x content x
+job-id combinations, PSNR 49.2-50.4 dB, 0 false accepts over 48 unmarked images).
+
+**Known limit, measured 2026-11-28 (row 317):** a large flat or near-black region defeats the mark — a
+brand asset on a black background is refused at 512 (best 0.43 margin) though the same content publishes
+at 768 and 1024. The bit lives in `S[0]` of each LL block, and in a flat region that value is just the DC
+level, which quantises to one bin everywhere; those blocks then vote in bulk and drown the informative
+ones. A plain-background render is an ordinary case, so this is unfinished work, not a caveat.
 
 Read this first: **no watermark survives a determined attacker.** A diffusion model can regenerate an
 image; a re-encode, a crop, or a 30-second re-record defeats most schemes. What a watermark gives us
