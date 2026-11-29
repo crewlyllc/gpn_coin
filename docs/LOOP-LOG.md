@@ -30,7 +30,9 @@ code+tests+docs, no build needed.
 refused 768x768 and 1024x1024 for content it accepted at 512x512 — the crop-then-resize attack leaves a
 **fractional** block-grid phase (768: 4.5 px) and the verifier searches integer offsets only. A 1024
 request is refunded before publish, which is the common SDXL size; the row carries the numbers and
-three fix directions. This is row 300's mechanism, not the new route's.
+three fix directions. This is row 300's mechanism, not the new route's. **§7 (cut) of 0.3.86 should not
+happen until row 316 is fixed or explicitly accepted**, because the release publishes a gate that
+refuses 1024x1024 renders.
 
 **No [TRIAGE] item.**
 
