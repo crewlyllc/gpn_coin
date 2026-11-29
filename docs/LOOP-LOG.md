@@ -1,3 +1,33 @@
+## 20:18 PT 0.3.86 — no tickable box (273 is 12 h from day 5); CI's in-flight run is progressing, not stuck
+
+**A0.** Reset to `origin/main` `8dd47203` (docs). Run for the previous code sha **58291b10** ⇒ **46221342357
+`pending`** (created 03:39Z, ~51 min queued behind the single Windows runner — contention, not a fault).
+The run actually holding that runner is **46216265081** (`72ddf7ce`, an ancestor of main): job
+`Build + unit tests (windows, self-hosted)` started 03:32Z, step 6 `Build + test gpn-node (release)`
+completed **success** at 04:12Z and step 7 `Build + test gpn-agent (release)` is **in_progress** (started
+04:12Z). So it is *advancing through its steps*, ~46 min — not the 108-minute hang a whole-run age would
+suggest; no cancel is warranted. Its Linux lanes are already green on the same sha: `Build + unit tests
+(linux)` completed success 04:03Z, including step 7 `Test gpn-agent (non-GPU)` (03:42Z) — i.e. the CRLF
+source-scan defect that reddened `a749d74b` is fixed and proven green on Linux — and step 17 `Image
+provenance mark` (crop+resize+JPEG round trip, 04:02Z). No failing conclusion to act on.
+
+**Box 273 — still a calendar gate, by 12 hours, not by choice.** `~/.gpn/soak-state.json` `day_last` ends
+at `2026-11-28` (height 380607, ts 1795898837); `systemctl --user list-timers gpn-soak-record.timer` ⇒
+NEXT **Sun 2026-11-29 09:10:53 PST** (LAST Sat 2026-11-28 09:10:18 PST). Day 5 needs that 09:10 run; day-7
+verdict is 2026-12-02. `docs/soak-2026-11-25.md` carries the day-1 written baseline with numbers, so the
+box's "with a written baseline" half is already satisfied — only the day count is open. Writing day 5 early
+would be inventing a measurement, so it stays unticked.
+
+**No other box.** §3b is 18 items, 17 ticked, and the only `[ ]` in the whole section is 273; the remaining
+`[ ]`s in the file are §5–§10, which follow the cut. With the release in flight, the standing rule forbids
+bundling new work or pushing unrelated commits, so this run adds no code: row 315's remainder (dashboard
+reads `docs/pools.json`) and row 317/323 (flat-background mark) are next-batch work, not 0.3.86 work.
+
+**No [TRIAGE] item.** Next run (20:4x PT or later) checks A0 again; if the day-5 record has landed by then
+it is still only 5/7, so §5 stays blocked on the wall clock until 2026-12-02 unless the owner decides the
+soak can be shortened. I am not asking that question without evidence that it costs something: the bundle
+is ~15 fixes already in the tree and the gate is the only open box.
+
 ## 20:01 PT 0.3.86 — no tickable box: §3b is down to the calendar gate; both CI runs still in flight, box 1 pre-flight confirmed
 
 **A0.** Reset to `origin/main` `58291b10`. Run for that sha **46221342357 = pending** (queued behind
