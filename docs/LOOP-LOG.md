@@ -1,3 +1,44 @@
+## 17:1x PT 0.3.86 — §3b row 301: every generated clip carries a 16-bit tag that survives MP3
+
+**A0.** `origin/main` HEAD after the reset was `799f454a` (row-303 fix). `GET /actions/runs?head_sha=799f454a724cbfc4fe0f8798c6e9670a0318b2b3`
+=> **1 run, `46206729934`, status `pending`** (created 00:30Z) — noted, not waited on; this box is
+code+tests+docs, no build needed.
+
+**Box worked: §3b row 301** (inaudible provenance mark on generated audio).
+
+- **AudioSeal was tried first and rejected on measurement, not taste.** `pip install audioseal` (0.2.1),
+  generator + detector checkpoints fetched (56 MB + 33 MB), run on this host: the detector returned
+  `prob 1.0` for every clip while its 16-bit **message decoded at 12/16 bits regardless of payload, clip
+  length (8 s, 20 s) or alpha (1, 3)**, per-bit soft values stuck around 0.5. A message channel that does
+  not work cannot back a "decode or do not publish" gate, so the mechanism changed and the goal stayed.
+- **`gpn-agent/gpn_audio_mark.py`** — DSSS: each bit spread by a pseudo-random chip sequence onto a
+  4 kHz carrier (2.5-5.5 kHz band, above most speech energy, inside a 128 kbps MP3 passband); 32-bit frame
+  = 16 data + 8 sync + 8 CRC-8 repeated for the clip's length; verifier tries both carrier phases and
+  searches sample offsets for the ~1.1k-sample MP3 encoder/decoder delay. Amplitude 10% of clip RMS
+  (~-20 dB); at 5% it does not survive (0/6) — stated, not hidden.
+- **Rolling table** (design §4): `AudioTagTable` at `~/.gpn/provenance/audio-tags.json`, 65536 entries,
+  0600, atomic write, newest wins on wrap.
+- **Publish gate wired end to end:** `gpn_audio.py` requires `job_id`, marks before `sf.write(...MP3)`,
+  re-reads the file it just wrote, deletes it and returns `ok:false` when the tag does not read back;
+  `gpn_diffusion_provider.rs` sends `job_id` and refunds via `check_provenance` (missing mark, `ok:false`,
+  or another job's id). Windows workflows copy the new module beside the helper.
+- **Evidence:** `scripts/tests/test-audio-mark.py` ⇒ `PASS: every audio-mark check held` — 6/6 clean at
+  5 s, 6/6 at 8 s, **6/6 after a real 128 kbps MP3 re-encode** (129 kbps measured), **6/6 after a further
+  10% tail cut**, **0/15 false accepts**, 16 kHz and 48 kHz decode, table persist/0600/rollover, and the
+  `gpn_audio.py` refuse path leaving no file. Red first: module moved aside ⇒ `ModuleNotFoundError:
+  gpn_audio_mark` at line 33. Rust `cargo test --release --bin gpn_diffusion_provider` ⇒ **23 passed**
+  (new audio-gate test); fmt rc 0; clippy `--release --all-targets` with CI's allow-list + `-D warnings`
+  clean. Wired into `ci.yml` (venv fallback installs numpy/soundfile/lameenc).
+- **Not claimed:** audibility (no ABX test; -20 dB in 2.5-5.5 kHz by construction) and the live AP path
+  until a provider runs 0.3.86 (§9/§10).
+
+Checklist now **23/73**, §3b 11/21. §1/§2 ticked with this item's evidence. No blockers, no [TRIAGE].
+
+**Next box:** §3b row 302 (provenance detection endpoints) — it reads the image mark and now the
+`AudioTagTable` this run created; or 273 when the soak reaches day 7 (2026-12-02).
+
+---
+
 ## 17:0x PT 0.3.86 — §3b row 303: a job id can no longer be turned into the person who asked
 
 **A0.** `origin/main` HEAD after the reset was `692306dc` (row-300 code commit). Its CI run `46206118455` is

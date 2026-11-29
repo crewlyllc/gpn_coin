@@ -331,6 +331,24 @@ jobs:
       - name: Image provenance mark (crop+resize+JPEG round trip, reject path)
         run: /usr/bin/python3 scripts/tests/test-provenance.py
 
+      # Audio provenance mark (row 301). The claim is not "a tag was embedded"
+      # but "the tag survives a real 128 kbps MP3 re-encode and a 10% truncation,
+      # unmarked audio never decodes, and a clip whose mark cannot be read back is
+      # not published". lameenc is the 128 kbps encoder the test needs; soundfile
+      # (bundled libsndfile) decodes. Keep scripts/*.ps1 ASCII-only rules in mind:
+      # this is a bash step, but the comments stay ASCII too.
+      - name: Audio provenance mark (128 kbps MP3 + 10% truncation, reject path)
+        run: |
+          PY=/home/jeremyg/tts-venv/bin/python
+          if [ ! -x "$PY" ]; then
+            PY=/tmp/gpn-audio-mark-venv/bin/python
+            if [ ! -x "$PY" ]; then
+              /usr/bin/python3 -m venv /tmp/gpn-audio-mark-venv
+              /tmp/gpn-audio-mark-venv/bin/pip install --quiet numpy soundfile lameenc
+            fi
+          fi
+          "$PY" scripts/tests/test-audio-mark.py
+
       # W170: the weekly snapshot job must refuse a STALE verifier before it
       # exports or swaps the published asset (2026-11-14: asset swapped, then
       # `verify` refused). Stubbed snapshot binary + RPC + curl, so the ordering

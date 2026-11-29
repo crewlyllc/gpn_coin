@@ -69,6 +69,34 @@ AudioSeal-style neural watermark (Meta's model is open) — 16-bit payload, desi
 rolling registry of the last N jobs. N = 65536 entries is months of jobs at current volume; retention
 policy applies (§6).
 
+**What shipped (row 301, 2026-11-28): a DSSS mark, not the neural model — and the measurement that
+decided it.** AudioSeal 2.0 was installed on this host (`pip install audioseal`, 0.2.1, generator +
+detector checkpoints fetched) and tested first. Its detector reported `prob 1.0` for every clip while the
+16-bit message decoded at **12/16 bits regardless of payload, clip length (8 s and 20 s) or watermark
+strength (alpha 1 and 3)**, with per-bit soft outputs stuck around 0.5. A model whose message channel
+does not work on this install cannot carry a "decode or do not publish" gate, so the design goal was kept
+(inaudible, 16-bit, survives MP3 + truncation) and the mechanism changed:
+
+- `gpn_audio_mark.py`: every bit is spread by a pseudo-random chip sequence onto a 4 kHz carrier
+  (2.5-5.5 kHz band, above most speech energy and inside a 128 kbps MP3 passband), 32-bit frame =
+  16 data + 8 sync + 8 CRC-8, repeated for the whole clip; the verifier tries both carrier phases (I/Q),
+  searches sample offsets (MP3 adds ~1.1k samples of encoder+decoder delay) and requires a CRC match.
+- Amplitude is 10% of clip RMS (about -20 dB); it does not survive at 5% (measured: 0/6), which is
+  recorded rather than hidden.
+- **Measured** (`scripts/tests/test-audio-mark.py`, wired into `ci.yml`): 6/6 clean decodes at 5 s and
+  6/6 at 8 s, **6/6 after a real 128 kbps MP3 re-encode**, **6/6 after a further 10% tail cut**, 0 false
+  accepts on 15 unmarked clips, 16 kHz and 48 kHz clips decode, and two tags never cross-decode.
+- The rolling table is `AudioTagTable` (`~/.gpn/provenance/audio-tags.json`, 65536 entries, mode 0600,
+  atomic write, newest wins when the 16-bit space wraps).
+- **The publish gate:** `gpn_audio.py` requires `job_id`, marks the waveform before the MP3 encode,
+  re-reads the encoded file, and on an unreadable/mismatched tag deletes the file and returns
+  `ok:false` — so an unmarked clip cannot be published. `gpn_diffusion_provider.rs` sends the job id and
+  refunds a result whose `provenance` is missing or names another job.
+
+Not claimed: a listening test (the mark is inaudible by construction at -20 dB and in the 2.5-5.5 kHz
+band, but no ABX test was run), and the live AP path until a provider runs 0.3.86 (§9/§10 of the
+checklist).
+
 ## 5. Detection
 
 ```

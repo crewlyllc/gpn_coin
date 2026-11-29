@@ -12,13 +12,16 @@ Request:
   "speaker_wav": "/abs/ref.wav",     # the reference clip, FETCHED PER JOB
   "language": "en",
   "consent": true,                   # attestation: "I have permission to clone this voice"
+  "job_id": 12345,                   # REQUIRED: the marked 16-bit tag indexes it
   "output": "/abs/path/out.mp3",
   "delete_reference": true           # default true: no retention, clip is removed after use
 }
 
 Response on success:
   {"ok": true, "artifact": "...", "media_type": "audio/mpeg", "sha256": "...",
-   "seconds": 10.35, "sample_rate": 24000, "engine": "xtts-v2"}
+   "seconds": 10.35, "sample_rate": 24000, "engine": "xtts-v2",
+   "provenance": {"ok": true, "tag": 4711, "job_id": 12345,
+                  "margin": 3.71, "table": "..."}}
 on failure:
   {"ok": false, "error": "TypeName: message"}  (exit 1)
 
@@ -29,6 +32,13 @@ Owner decisions this implements (2026-11-18):
   * delivery via /channel/artifact  -> the caller serves the file, we just write it
   * priced on actual output         -> `seconds` is the measured duration, the billing unit
   * per-job fetch, NO RETENTION     -> the clip is deleted after the render
+
+Row 301 (design-provenance-watermark.md section 4): every clip is marked with
+an inaudible 16-bit tag BEFORE it is encoded, the MP3 is decoded back and the
+tag re-read, and a clip whose tag cannot be recovered is NOT published (the
+file is deleted and the call fails). `gpn_audio_mark.py` holds the watermark
+and the rolling tag table; a `job_id` is required, because a mark that cannot
+be traced to a job protects nobody.
 """
 import hashlib
 import json
@@ -96,6 +106,12 @@ def gen_audio(req):
     from TTS.api import TTS
 
     text, ref = check_request(req)
+    job_id = req.get("job_id")
+    if not isinstance(job_id, int) or job_id <= 0:
+        raise Refused(
+            "job_id is required and must be a positive integer: every published "
+            "clip carries a 16-bit provenance tag that indexes the job"
+        )
     dur = ref_seconds(ref)
     if dur < MIN_REF_SECS or dur > MAX_REF_SECS:
         raise Refused(
@@ -114,15 +130,52 @@ def gen_audio(req):
 
     if isinstance(wav, list):
         wav = np.asarray(wav, dtype="float32")
+    wav = np.asarray(wav, dtype="float32").ravel()
     # XTTS-v2 emits 24 kHz mono.
     sr = 24000
     out = req["output"]
     os.makedirs(os.path.dirname(os.path.abspath(out)) or ".", exist_ok=True)
     import soundfile as sf
 
-    sf.write(out, wav, sr, format="MP3")
+    # Row 301: mark the waveform, then encode. The mark lives in the audio, not
+    # in the container, so it survives a re-encode by any player.
+    import gpn_audio_mark as mark
+
+    table = mark.AudioTagTable()
+    tag = table.assign(job_id, epoch=req.get("epoch"))
+    marked, _amp = mark.embed(wav, sr, tag)
+    sf.write(out, marked, sr, format="MP3")
+
+    # Publish only what can be verified: decode the MP3 we just wrote and read
+    # the tag back. A mark that does not survive the file we ship is a promise
+    # we cannot keep to a reporter.
+    try:
+        back, back_sr = mark.read_audio(out)
+        got = mark.decode(back, back_sr)
+    except Exception as e:  # noqa: BLE001 - any read failure means "not verifiable"
+        got = None
+        back_err = f"{type(e).__name__}: {e}"
+    else:
+        back_err = ""
+    if not got or got.get("tag") != tag:
+        try:
+            os.unlink(out)
+        except OSError:
+            pass
+        raise Refused(
+            "the provenance mark could not be read back from the encoded MP3, so "
+            f"the clip was not published ({back_err or got})"
+        )
+
     seconds = round(len(wav) / float(sr), 3)
-    return out, "audio/mpeg", seconds, sr
+    provenance = {
+        "ok": True,
+        "tag": tag,
+        "job_id": job_id,
+        "margin": got.get("margin"),
+        "table": table.path,
+    }
+    return out, "audio/mpeg", seconds, sr, provenance
 
 
 def main():
@@ -139,7 +192,7 @@ def main():
     try:
         if (req.get("kind") or "audio") != "audio":
             raise Refused(f"kind {req.get('kind')!r} is not served by gpn_audio")
-        path, media, seconds, sr = gen_audio(req)
+        path, media, seconds, sr, provenance = gen_audio(req)
         used_reference = True
         print(
             json.dumps(
@@ -151,6 +204,7 @@ def main():
                     "seconds": seconds,
                     "sample_rate": sr,
                     "engine": "xtts-v2",
+                    "provenance": provenance,
                 }
             )
         )

@@ -777,6 +777,7 @@ fn render_audio(
         "kind": "audio",
         "model": if a.model.is_empty() { "xtts-v2" } else { &a.model },
         "text": a.prompt,
+        "job_id": a.job_id,
         "speaker_wav": clip_path.to_string_lossy(),
         "language": if au.language.is_empty() { "en" } else { &au.language },
         "consent": true,
@@ -816,6 +817,10 @@ fn render_audio(
             .unwrap_or("audio generation failed")
             .to_string());
     }
+    // Row 301: no clip is published without a readable provenance tag. The
+    // helper embeds before encoding and re-reads the MP3, so this is the second
+    // pair of eyes: the tag it reports must name THIS job.
+    check_provenance(&v, a.job_id)?;
     let path = v["artifact"].as_str().unwrap_or(out_path).to_string();
     let media_type = v["media_type"].as_str().unwrap_or("audio/mpeg").to_string();
     let bytes = std::fs::read(&path).map_err(|e| format!("cannot read artifact: {e}"))?;
@@ -2382,6 +2387,25 @@ mod tests {
         });
         let err = check_provenance(&visible, 7).expect_err("visible mark must be refused");
         assert!(err.contains("PSNR 30"), "got: {err}");
+    }
+
+    #[test]
+    fn audio_gate_refuses_a_clip_whose_tag_names_another_job() {
+        // Row 301: the audio helper reports `{tag, job_id}` with no PSNR (the
+        // mark is inaudible by construction), so the same gate must accept it
+        // for the right job and refund it for the wrong one.
+        let good = json!({
+            "ok": true,
+            "provenance": {"ok": true, "tag": 4711, "job_id": 77, "margin": 3.7}
+        });
+        assert!(check_provenance(&good, 77).is_ok());
+        let wrong = json!({
+            "ok": true,
+            "provenance": {"ok": true, "tag": 4711, "job_id": 78, "margin": 3.7}
+        });
+        let err =
+            check_provenance(&wrong, 77).expect_err("a clip marked for another job must refund");
+        assert!(err.contains("names job Some(78)"), "got: {err}");
     }
 
     #[test]
