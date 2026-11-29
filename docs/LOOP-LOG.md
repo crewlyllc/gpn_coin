@@ -1,3 +1,15 @@
+## 06:52 PT 0.3.87 §0e box 2 — lifecycle failure messages proven actionable (16/16 Fail sites)
+
+- **CI (A0):** `head_sha=1a4e9a27…c01b` (docs-only) ⇒ `total_count 0` — expected, `ci.yml`
+  `paths-ignore docs/**`. No red to act on.
+- **Box worked:** `docs/releases/0.3.87.md` §0e box 2 (every step failure names a cause a stranger
+  can act on). Ticked with this run's own output: `scripts/tests/test-lifecycle-fail-actions.py` ⇒
+  `PASS: 16 Fail call site(s) all name a cause and an action to take`, exit 0. `Fail()` at
+  `scripts/stranger-lifecycle.ps1:89` emits `RESULT: FAILED at step N (name). Cause: … | What to do: …`
+  and degrades to an explicit "script defect" action if the fourth arg is missing.
+- **Next run:** §0e box 3 (say why the lifecycle cannot be run this release) — box 1 already carries
+  the blocked-venue reason; tick box 3 referencing it. Then §1/§3b.
+
 ## 06:20 PT 0.3.87 §0e box 1 — stranger-lifecycle venue re-measured: still blocked (item 256, 7th carry)
 
 - **CI (A0):** `head_sha=346c873b` (docs commit) ⇒ `total_count 0` — expected for a docs-only SHA
