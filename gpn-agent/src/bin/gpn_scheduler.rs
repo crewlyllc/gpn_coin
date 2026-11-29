@@ -4392,6 +4392,21 @@ fn run_image_record(ctx: &ImageCtx, rec: &ImageJob, index: u32, units: u128) -> 
             units.max(1),
         ) {
             Ok(out) => {
+                // Row 304: keep the accountability record for the job the mark
+                // will name. Hash only — the prompt text is never stored.
+                if let Err(e) = gpn_agent::abuse::record_job(
+                    &gpn_agent::abuse::registry_path(),
+                    &gpn_agent::abuse::JobRecord::new(
+                        out.job_id,
+                        "ImageGeneration",
+                        &route.provider_addr,
+                        &rec.model,
+                        &rec.prompt,
+                        gpn_agent::abuse::now_secs(),
+                    ),
+                ) {
+                    eprintln!("[abuse] job {} not recorded: {e}", out.job_id);
+                }
                 let parsed: Value = serde_json::from_str(&out.text).unwrap_or(json!({}));
                 let empty = vec![];
                 let metas = parsed
@@ -4676,6 +4691,20 @@ fn run_audio_record(
             units.max(1),
         ) {
             Ok(out) => {
+                // Row 304: the accountability record for the clip's job id.
+                if let Err(e) = gpn_agent::abuse::record_job(
+                    &gpn_agent::abuse::registry_path(),
+                    &gpn_agent::abuse::JobRecord::new(
+                        out.job_id,
+                        "AudioGeneration",
+                        &route.provider_addr,
+                        &rec.model,
+                        &rec.input,
+                        gpn_agent::abuse::now_secs(),
+                    ),
+                ) {
+                    eprintln!("[abuse] job {} not recorded: {e}", out.job_id);
+                }
                 let parsed: Value = serde_json::from_str(&out.text).unwrap_or(json!({}));
                 let empty = vec![];
                 let metas = parsed
@@ -5272,6 +5301,86 @@ fn provenance_probe(body: &str, kind: gpn_agent::provenance::Kind) -> (u16, Valu
         Ok(v) => (200, prov::interpret(kind, &v)),
         Err(e) => (503, prov::unavailable(kind, &e)),
     }
+}
+
+/// Row 304 — the accountability intake: verify the mark, record a report bound
+/// to the artifact's digest, and answer with a report id. Never an identity.
+fn abuse_intake(body: &str) -> (u16, Value) {
+    let doc: Value = match serde_json::from_str(body) {
+        Ok(v) => v,
+        Err(e) => {
+            return (
+                400,
+                json!({ "error": format!("the request body is not JSON: {e}") }),
+            )
+        }
+    };
+    let kind = if doc.get("image").is_some() {
+        gpn_agent::provenance::Kind::Image
+    } else if doc.get("audio").is_some() {
+        gpn_agent::provenance::Kind::Audio
+    } else {
+        return (
+            400,
+            json!({ "error": "send the reported artifact as a base64 \"image\" or \"audio\" field" }),
+        );
+    };
+    let (code, verdict) = provenance_probe(body, kind);
+    if code != 200 {
+        return (code, verdict);
+    }
+    // Bind the report to the exact bytes that were checked, not to the claim.
+    let digest = gpn_agent::provenance::payload_b64(&doc, kind)
+        .and_then(|b| gpn_agent::provenance::decode_media(&b, kind))
+        .ok()
+        .map(|bytes| gpn_agent::abuse::sha256_tag(&bytes))
+        .unwrap_or_else(|| "unavailable".to_string());
+    let verified = verdict.get("verified").and_then(|v| v.as_bool()) == Some(true);
+    let job_id = verdict.get("job_id").and_then(|v| v.as_u64());
+    let note = doc
+        .get("note")
+        .and_then(|v| v.as_str())
+        .map(|s| s.chars().take(500).collect::<String>());
+    let report = gpn_agent::abuse::ArtifactReport {
+        report_id: gpn_agent::abuse::new_report_id(),
+        ts: gpn_agent::abuse::now_secs(),
+        artifact_kind: match kind {
+            gpn_agent::provenance::Kind::Image => "image".to_string(),
+            gpn_agent::provenance::Kind::Audio => "audio".to_string(),
+        },
+        artifact_sha256: digest,
+        mark_verified: verified,
+        job_id: if verified { job_id } else { None },
+        note,
+    };
+    let recorded = gpn_agent::abuse::append_artifact_report(
+        &gpn_agent::abuse::artifact_reports_path(),
+        &report,
+    );
+    let known = report
+        .job_id
+        .map(|id| gpn_agent::abuse::lookup_job(&gpn_agent::abuse::registry_path(), id).is_some())
+        .unwrap_or(false);
+    println!(
+        "[abuse] report {} filed: {} mark verified={} job={:?} registry={}",
+        report.report_id, report.artifact_kind, verified, report.job_id, known
+    );
+    (
+        if recorded.is_ok() { 200 } else { 500 },
+        json!({
+            "report_id": report.report_id,
+            "received": recorded.is_ok(),
+            "mark_verified": verified,
+            "job_id": report.job_id,
+            "job_on_record": known,
+            "resolution": "an operator resolves a report under the published policy; \
+                           no identity is returned to a reporter",
+            "retention_days": gpn_agent::abuse::RETENTION_DAYS,
+            "response_deadline_business_days":
+                gpn_agent::abuse::RESPONSE_DEADLINE_BUSINESS_DAYS,
+            "policy": "https://gpncoin.ai/abuse",
+        }),
+    )
 }
 
 /// Max leases returned per `/assignments` response (the provider-side cap is
@@ -7273,6 +7382,102 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let (code, mut v) = provenance_probe(&body, gpn_agent::provenance::Kind::Audio);
                     v["_status"] = json!(code);
                     v
+                }
+                // ── Row 304 — the accountability intake (design §8.1) ─────────
+                // Anyone may report an artifact (§8.1: the intake is what makes
+                // the mark answerable). The reply carries a report id, the
+                // detection verdict and the job id when the mark verified —
+                // never an identity: resolution is the operator's, on /abuse/evidence.
+                (Method::Post, ["v1", "abuse", "report"]) => {
+                    let (code, mut v) = abuse_intake(&body);
+                    v["_status"] = json!(code);
+                    v
+                }
+
+                // Operator-only: the signed evidence package for a reported job.
+                // Resolution of identity lives here and nowhere else (design §8:
+                // admin-only, no public API exposes it).
+                (Method::Get, ["abuse", "evidence", id]) => {
+                    if !caller_privileged {
+                        json!({ "_status": 403,
+                            "error": "the job-to-account mapping is operator-only; see https://gpncoin.ai/abuse" })
+                    } else {
+                        let reports = gpn_agent::abuse::read_artifact_reports(
+                            &gpn_agent::abuse::artifact_reports_path(),
+                        );
+                        // `id` is either a report id or a job id.
+                        let job_id: Option<u64> = match gpn_agent::abuse::lookup_artifact_report(
+                            &gpn_agent::abuse::artifact_reports_path(),
+                            id,
+                        ) {
+                            Some(r) => r.job_id,
+                            None => id.parse::<u64>().ok(),
+                        };
+                        let report_ids: Vec<String> = reports
+                            .iter()
+                            .filter(|x| job_id.map(|j| x.job_id == Some(j)).unwrap_or(false))
+                            .map(|x| x.report_id.clone())
+                            .collect();
+                        match job_id.and_then(|j| {
+                            gpn_agent::abuse::lookup_job(&gpn_agent::abuse::registry_path(), j)
+                        }) {
+                            None => json!({ "_status": 404,
+                                "error": "no accountability record for that report or job id" }),
+                            Some(rec) => {
+                                let requestor = match chain_or_504!(
+                                    deadline,
+                                    &rt,
+                                    req,
+                                    hdr,
+                                    "chain JobState",
+                                    client.get_job_state(rec.job_id)
+                                ) {
+                                    Some((_, _, req_, _)) => req_,
+                                    None => None,
+                                };
+                                let mut pkg = gpn_agent::abuse::evidence_package(
+                                    &rec,
+                                    requestor.as_deref(),
+                                    env!("CARGO_PKG_VERSION"),
+                                    &report_ids,
+                                    gpn_agent::abuse::now_secs(),
+                                );
+                                // Signed with the GPN release key, so the export
+                                // verifies against the key every node trusts.
+                                let key_path = std::env::var("GPN_RELEASE_KEY_PATH")
+                                    .unwrap_or_else(|_| {
+                                        format!(
+                                            "{}/.openclaw/credentials/gpn-release-key.txt",
+                                            std::env::var("HOME").unwrap_or_else(|_| ".".into())
+                                        )
+                                    });
+                                let secret =
+                                    std::fs::read_to_string(&key_path).ok().and_then(|s| {
+                                        s.lines()
+                                            .map(|l| l.trim())
+                                            .find(|l| {
+                                                !l.is_empty()
+                                                    && !l.starts_with('#')
+                                                    && l.len() >= 64
+                                                    && l.chars().all(|c| c.is_ascii_hexdigit())
+                                            })
+                                            .map(|l| l.to_string())
+                                    });
+                                match secret {
+                                    None => json!({ "_status": 503,
+                                        "error": format!("the release key is not readable at {key_path}; nothing was signed"),
+                                        "package": pkg }),
+                                    Some(sk) => {
+                                        match gpn_agent::abuse::sign_evidence(&mut pkg, &sk) {
+                                            Ok(()) => json!(pkg),
+                                            Err(e) => json!({ "_status": 500,
+                                            "error": format!("could not sign the export: {e}") }),
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 (Method::Post, ["report"]) => {
                     let v: Value = serde_json::from_str(&body).unwrap_or(json!({}));

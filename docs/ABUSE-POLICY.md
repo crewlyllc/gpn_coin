@@ -26,7 +26,22 @@ fishing expeditions about accounts.
 | produce a signed export of the record, verifiable with the GPN release key | prevent future misuse — attribution is after the fact |
 
 **Retention: 12 months from job creation.** A job older than that has no registry entry; the artifact's
-mark still shows a GPN job produced it, but not who asked.
+mark still shows a GPN job produced it, but not who asked. The registry enforces this itself
+(`gpn_agent::abuse::RETENTION_DAYS = 365`; every append sweeps records older than the window), so the
+promise is a code path, not a sentence.
+
+**Implemented 2026-11-28 (row 304).** The registry keeps one record per created artifact job —
+requester (resolved from chain at export time), provider, model, the prompt's **SHA-256 digest** and
+its character count, and the creation time. The prompt text is never stored. Two routes on an access
+point make it usable:
+
+- `POST /v1/abuse/report` — the public intake. Send the artifact as base64 `image` or `audio`; the mark
+  is read, the report is bound to the artifact's own sha256, and the answer carries a `report_id`, the
+  verdict and the job id when the mark verified. It never returns an identity.
+- `GET /abuse/evidence/<report_id or job_id>` — operator only (the access point's host, or a holder of
+  its API token; anyone else gets `403`). It answers the evidence package described in §2, signed with
+  the GPN release key (`signing_key` = the key every node already trusts), so a recipient can verify
+  the record without trusting us. `prompt_stored` is always `false`.
 
 **The mapping is not public.** A job id is written into the artifact's mark, so the public API must not
 turn one into an account: `GET /job/<id>` on an access point answers the job's `state` and `price_base`

@@ -384,6 +384,356 @@ pub fn summarize(reports: &[Report], denylist: &Denylist) -> Summary {
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Row 304 — the accountability registry (design `docs/design-provenance-watermark.md`
+// §8). The mark on an artifact carries a job id; this registry is what turns that
+// id into an answerable record: requester, provider, model, a **prompt hash**
+// (never the prompt), and the time. Everything here is off-chain: no genesis, no
+// runtime, no `set_code`.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// How long a job record is kept. Pinned to the public promise on
+/// `https://gpncoin.ai/abuse` (12 months) — a registry that forgets sooner
+/// cannot answer a complaint filed in month two.
+pub const RETENTION_DAYS: u64 = 365;
+
+/// The stated answer deadline for a report, in business days (the same 5 days
+/// `https://gpncoin.ai/abuse` promises).
+pub const RESPONSE_DEADLINE_BUSINESS_DAYS: u32 = 5;
+
+/// One accountability record per created job. Content-free by construction:
+/// the prompt is stored as a SHA-256 digest **only**, never as text — a hash
+/// proves what was investigated without retaining possibly-unlawful content.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct JobRecord {
+    pub job_id: u64,
+    /// `ImageGeneration` / `AudioGeneration` / `LLMInference` / …
+    pub job_kind: String,
+    /// The provider that served it (ss58 or `0x` hex, as the AP knew it).
+    pub provider: String,
+    pub model: String,
+    /// `sha256:<64 hex>` of the prompt — never the prompt itself.
+    pub prompt_sha256: String,
+    /// Character count, so a hash can be matched against a known prompt.
+    pub prompt_chars: usize,
+    /// Unix seconds at job creation.
+    pub created_at: u64,
+}
+
+impl JobRecord {
+    /// Build a record, hashing the prompt and discarding its text.
+    pub fn new(
+        job_id: u64,
+        job_kind: &str,
+        provider: &str,
+        model: &str,
+        prompt: &str,
+        created_at: u64,
+    ) -> Self {
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        h.update(prompt.as_bytes());
+        Self {
+            job_id,
+            job_kind: job_kind.to_string(),
+            provider: provider.trim().to_string(),
+            model: model.trim().to_string(),
+            prompt_sha256: format!("sha256:{}", hex::encode(h.finalize())),
+            prompt_chars: prompt.chars().count(),
+            created_at,
+        }
+    }
+}
+
+/// A report filed against an artifact. Holds a digest of the artifact, the
+/// detection verdict and (when the mark verified) the job id it carried — never
+/// the artifact's bytes and never an identity.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ArtifactReport {
+    pub report_id: String,
+    pub ts: u64,
+    /// `image` or `audio`.
+    pub artifact_kind: String,
+    /// `sha256:<hex>` of the reported bytes, so a later export can prove the
+    /// reported artifact is the one that was investigated.
+    pub artifact_sha256: String,
+    /// The detection endpoint's verdict for this artifact.
+    pub mark_verified: bool,
+    /// The job id the mark decoded to, when it verified.
+    #[serde(default)]
+    pub job_id: Option<u64>,
+    /// Optional reporter note (operator-supplied; never artifact content).
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Default registry file: `GPN_ABUSE_REGISTRY` or `~/.gpn/abuse-registry.jsonl`.
+pub fn registry_path() -> PathBuf {
+    if let Ok(p) = std::env::var("GPN_ABUSE_REGISTRY") {
+        if !p.trim().is_empty() {
+            return PathBuf::from(p);
+        }
+    }
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    PathBuf::from(format!("{home}/.gpn/abuse-registry.jsonl"))
+}
+
+/// Default artifact-report file: `GPN_ABUSE_ARTIFACT_REPORTS` or
+/// `~/.gpn/abuse-artifact-reports.jsonl`.
+pub fn artifact_reports_path() -> PathBuf {
+    if let Ok(p) = std::env::var("GPN_ABUSE_ARTIFACT_REPORTS") {
+        if !p.trim().is_empty() {
+            return PathBuf::from(p);
+        }
+    }
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    PathBuf::from(format!("{home}/.gpn/abuse-artifact-reports.jsonl"))
+}
+
+fn append_line(path: &Path, line: &str) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    let mut opts = std::fs::OpenOptions::new();
+    opts.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut f = opts.open(path)?;
+    writeln!(f, "{line}")?;
+    Ok(())
+}
+
+/// Record one created job, then prune anything past the retention window.
+/// A failure to record is the caller's to log and to decide on; it must never
+/// silently vanish, so it is returned.
+pub fn record_job(path: &Path, rec: &JobRecord) -> std::io::Result<()> {
+    let line = serde_json::to_string(rec).unwrap_or_default();
+    append_line(path, &line)?;
+    let _ = prune_registry(path, now_secs(), RETENTION_DAYS);
+    Ok(())
+}
+
+/// Read every job record (oldest first). Malformed lines are skipped, not fatal.
+pub fn read_job_records(path: &Path) -> Vec<JobRecord> {
+    let Ok(s) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    s.lines()
+        .filter(|l| !l.trim().is_empty())
+        .filter_map(|l| serde_json::from_str::<JobRecord>(l).ok())
+        .collect()
+}
+
+/// Resolve a job id to its record. The last record for an id wins (a re-created
+/// or re-routed job supersedes the earlier row).
+pub fn lookup_job(path: &Path, job_id: u64) -> Option<JobRecord> {
+    read_job_records(path)
+        .into_iter()
+        .rev()
+        .find(|r| r.job_id == job_id)
+}
+
+/// Drop records older than `retention_days`, rewriting the file atomically.
+/// Returns how many were dropped. A missing file is zero, not an error.
+pub fn prune_registry(path: &Path, now: u64, retention_days: u64) -> std::io::Result<usize> {
+    let records = read_job_records(path);
+    if records.is_empty() {
+        return Ok(0);
+    }
+    let cutoff = now.saturating_sub(retention_days.saturating_mul(86_400));
+    let kept: Vec<&JobRecord> = records.iter().filter(|r| r.created_at >= cutoff).collect();
+    let dropped = records.len() - kept.len();
+    if dropped == 0 {
+        return Ok(0);
+    }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
+    let mut body = String::new();
+    for r in kept {
+        body.push_str(&serde_json::to_string(r).unwrap_or_default());
+        body.push('\n');
+    }
+    std::fs::write(&tmp, body)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+    }
+    std::fs::rename(&tmp, path)?;
+    Ok(dropped)
+}
+
+/// Append one artifact report.
+pub fn append_artifact_report(path: &Path, r: &ArtifactReport) -> std::io::Result<()> {
+    let line = serde_json::to_string(r).unwrap_or_default();
+    append_line(path, &line)
+}
+
+/// Read all artifact reports (oldest first).
+pub fn read_artifact_reports(path: &Path) -> Vec<ArtifactReport> {
+    let Ok(s) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    s.lines()
+        .filter(|l| !l.trim().is_empty())
+        .filter_map(|l| serde_json::from_str::<ArtifactReport>(l).ok())
+        .collect()
+}
+
+/// Look up one artifact report by its id.
+pub fn lookup_artifact_report(path: &Path, report_id: &str) -> Option<ArtifactReport> {
+    read_artifact_reports(path)
+        .into_iter()
+        .rev()
+        .find(|r| r.report_id == report_id)
+}
+
+/// `sha256:<hex>` of an artifact's bytes (used to bind a report to the file).
+pub fn sha256_tag(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(bytes);
+    format!("sha256:{}", hex::encode(h.finalize()))
+}
+
+/// The canonical text an evidence package is signed over. Fixed field order and
+/// label — never `serde_json`'s (unordered) map rendering.
+pub fn canonical_evidence_text(pkg: &serde_json::Value) -> String {
+    let s = |k: &str| -> String {
+        pkg.get(k)
+            .map(|v| match v {
+                serde_json::Value::String(x) => x.clone(),
+                serde_json::Value::Null => String::new(),
+                other => other.to_string(),
+            })
+            .unwrap_or_default()
+    };
+    let reports = pkg
+        .get("report_ids")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                .collect::<Vec<_>>()
+                .join(",")
+        })
+        .unwrap_or_default();
+    format!(
+        "gpn-evidence-v1\njob_id={}\njob_kind={}\nprovider={}\nrequestor={}\nmodel={}\nprompt_sha256={}\nprompt_chars={}\ncreated_at={}\nexported_at={}\ngpn_version={}\nreport_ids={}",
+        s("job_id"),
+        s("job_kind"),
+        s("provider"),
+        s("requestor"),
+        s("model"),
+        s("prompt_sha256"),
+        s("prompt_chars"),
+        s("created_at"),
+        s("exported_at"),
+        s("gpn_version"),
+        reports
+    )
+}
+
+/// Build an unsigned evidence package for one job.
+pub fn evidence_package(
+    rec: &JobRecord,
+    requestor: Option<&str>,
+    gpn_version: &str,
+    report_ids: &[String],
+    exported_at: u64,
+) -> serde_json::Value {
+    serde_json::json!({
+        "format": "gpn-evidence-v1",
+        "job_id": rec.job_id,
+        "job_kind": rec.job_kind,
+        "provider": rec.provider,
+        "requestor": requestor.unwrap_or(""),
+        "model": rec.model,
+        "prompt_sha256": rec.prompt_sha256,
+        "prompt_chars": rec.prompt_chars,
+        "prompt_stored": false,
+        "created_at": rec.created_at,
+        "exported_at": exported_at,
+        "gpn_version": gpn_version,
+        "report_ids": report_ids,
+        "retention_days": RETENTION_DAYS,
+        "identity_resolution": "operator only — https://gpncoin.ai/abuse",
+    })
+}
+
+/// Sign an evidence package with an ed25519 secret (hex, 32 or 64 bytes) and
+/// attach `signing_key` + `signature`. Production passes the GPN release key, so
+/// an export verifies against the same key a node already trusts.
+pub fn sign_evidence(pkg: &mut serde_json::Value, secret_hex: &str) -> Result<(), String> {
+    use ed25519_dalek::Signer;
+    let raw = hex::decode(secret_hex.trim().trim_start_matches("0x"))
+        .map_err(|e| format!("signing key is not hex: {e}"))?;
+    let sk = match raw.len() {
+        32 => {
+            let mut seed = [0u8; 32];
+            seed.copy_from_slice(&raw);
+            ed25519_dalek::SigningKey::from_bytes(&seed)
+        }
+        64 => {
+            let mut kp = [0u8; 64];
+            kp.copy_from_slice(&raw);
+            ed25519_dalek::SigningKey::from_keypair_bytes(&kp)
+                .map_err(|e| format!("signing key is malformed: {e}"))?
+        }
+        n => return Err(format!("signing key must be 32 or 64 bytes, got {n}")),
+    };
+    let text = canonical_evidence_text(pkg);
+    let sig = sk.sign(text.as_bytes());
+    pkg["signing_key"] = serde_json::json!(hex::encode(sk.verifying_key().to_bytes()));
+    pkg["signature"] = serde_json::json!(hex::encode(sig.to_bytes()));
+    Ok(())
+}
+
+/// Verify an evidence package against a public key. Returns false on any
+/// mismatch — a tampered field, a wrong key, a missing signature.
+pub fn verify_evidence(pkg: &serde_json::Value, pubkey_hex: &str) -> bool {
+    use ed25519_dalek::Verifier;
+    let key = pkg
+        .get("signing_key")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let sig_hex = pkg.get("signature").and_then(|v| v.as_str()).unwrap_or("");
+    let expect = pubkey_hex
+        .trim()
+        .trim_start_matches("0x")
+        .to_ascii_lowercase();
+    if key.is_empty() || sig_hex.is_empty() || key.to_ascii_lowercase() != expect {
+        return false;
+    }
+    let Ok(key_bytes) = hex::decode(key) else {
+        return false;
+    };
+    let Ok(key_arr) = <[u8; 32]>::try_from(key_bytes.as_slice()) else {
+        return false;
+    };
+    let Ok(vk) = ed25519_dalek::VerifyingKey::from_bytes(&key_arr) else {
+        return false;
+    };
+    let Ok(sig_bytes) = hex::decode(sig_hex) else {
+        return false;
+    };
+    let Ok(sig_arr) = <[u8; 64]>::try_from(sig_bytes.as_slice()) else {
+        return false;
+    };
+    let sig = ed25519_dalek::Signature::from_bytes(&sig_arr);
+    vk.verify(canonical_evidence_text(pkg).as_bytes(), &sig)
+        .is_ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -582,6 +932,79 @@ mod tests {
             vec!["a", "b"]
         );
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn row_304_a_job_record_keeps_a_prompt_hash_and_never_the_prompt() {
+        let rec = JobRecord::new(
+            7,
+            "ImageGeneration",
+            "5FCwsMfV",
+            "sdxl",
+            "a secret prompt",
+            1000,
+        );
+        assert_eq!(rec.prompt_chars, 15);
+        assert!(rec.prompt_sha256.starts_with("sha256:"));
+        assert_eq!(rec.prompt_sha256.len(), 7 + 64);
+        let line = serde_json::to_string(&rec).unwrap();
+        assert!(
+            !line.contains("secret"),
+            "the prompt text must not be stored: {line}"
+        );
+    }
+
+    #[test]
+    fn row_304_lookup_resolves_the_latest_record_and_prune_drops_expired() {
+        let path = tmp("registry-304");
+        let _ = std::fs::remove_file(&path);
+        // 400 days ago, then today for the same job id.
+        let old = now_secs().saturating_sub(400 * 86_400);
+        record_job(
+            &path,
+            &JobRecord::new(11, "AudioGeneration", "5ENqSp5Q", "qwen", "early", old),
+        )
+        .unwrap();
+        record_job(
+            &path,
+            &JobRecord::new(
+                11,
+                "AudioGeneration",
+                "5ENqSp5Q",
+                "qwen",
+                "later",
+                now_secs(),
+            ),
+        )
+        .unwrap();
+        let hit = lookup_job(&path, 11).unwrap();
+        assert!(hit.created_at >= old);
+        assert_eq!(hit.model, "qwen");
+        // The 400-day-old row was pruned by record_job's own retention sweep.
+        let dropped = prune_registry(&path, now_secs(), RETENTION_DAYS).unwrap();
+        assert_eq!(dropped, 0, "nothing older than the window should remain");
+        assert_eq!(read_job_records(&path).len(), 1);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn row_304_an_evidence_package_round_trips_and_detects_a_tampered_field() {
+        let sk_hex = "0548bf0977ec0a1c7048aafb82fc0a8d706024a72dec17dd6547f27609692ffd";
+        let rec = JobRecord::new(42, "ImageGeneration", "5FCwsMfV", "sdxl", "p", 1000);
+        let mut pkg = evidence_package(&rec, Some("5Ft5q2AV"), "0.3.86", &["r1".into()], 2000);
+        sign_evidence(&mut pkg, sk_hex).unwrap();
+        let pk = pkg["signing_key"].as_str().unwrap().to_string();
+        assert!(verify_evidence(&pkg, &pk), "a signed package must verify");
+        // Any changed field breaks the signature.
+        let mut tampered = pkg.clone();
+        tampered["requestor"] = serde_json::json!("5SomethingElse");
+        assert!(!verify_evidence(&tampered, &pk));
+        // A different key is refused even with a valid signature over the same text.
+        assert!(!verify_evidence(&pkg, &"00".repeat(32)));
+        // No identity leaks into the canonical text by default: an empty requestor
+        // renders as an empty value, not as null literal.
+        let bare = evidence_package(&rec, None, "0.3.86", &[], 2000);
+        assert!(canonical_evidence_text(&bare).contains("requestor=\n"));
     }
 
     #[test]

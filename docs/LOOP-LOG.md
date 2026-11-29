@@ -1,3 +1,37 @@
+## 18:0x PT 0.3.86 — §3b row 304: abuse-accountability path (report → verify → resolve → signed export)
+
+**A0.** `origin/main` HEAD after the reset was `76e71087` (a docs commit, `docs/loop-log: row 316 gates
+the 0.3.86 cut`). `GET /actions/runs?head_sha=76e710870b5d59fcb3f9d5f421f7350ae64f5e33` => **0 runs**, which
+is correct for a docs-only SHA (`ci.yml` paths-ignore). Nothing to wait on.
+
+**Box worked: §3b row 304.** The first unticked box, row 273 (seven-day soak), is at day 4 of 7 and
+cannot be closed today (`docs/soak-2026-11-25.md` day-4 section + verdict recorded 20:49Z); rows 294/295/306
+need a live second miner or owner-held SOL, so the next completable box was 304.
+
+- `gpn-agent/src/abuse.rs`: `JobRecord` (job id, kind, provider, model, **prompt sha256 + char count**,
+  created_at) — the prompt text is never stored. `RETENTION_DAYS = 365`, and every `record_job()` prunes
+  older rows, so the published 12-month retention is a code path. Records are written from the image and
+  audio job paths (`run_image_record`, `run_audio_record`), the two artifacts that carry a mark.
+- `POST /v1/abuse/report` — public intake: verifies the mark through the existing detection path, binds
+  the report to the artifact's own sha256, answers `report_id`, verdict, job id when verified, and the
+  stated deadline (5 business days) + retention (365 days). It returns **no identity**.
+- `GET /abuse/evidence/<report_id|job_id>` — operator-only (loopback or AP token; a LAN caller gets **403**).
+  The package carries the requester read from chain at export time and is **signed with the GPN release
+  key**, so a recipient verifies it against the key every node already trusts.
+- **Evidence, end to end on a scratch AP from this tree** (`0.0.0.0:18094`, `HOME=/tmp/aptest304`, prod :8092
+  untouched, killed by pid after): gradient 512x512 marked job 6609 (`psnr_db 49.64`) ⇒ report
+  `{report_id 6afa615fa16f7d26, mark_verified:true, job_id:6609, job_on_record:true}`; evidence (loopback)
+  ⇒ `200` with `requestor 0xa8d73283…c05079`, `prompt_stored:false`; the signature **verified independently**
+  (python `cryptography` over the canonical text) against `RELEASE_PUBKEY_HEX`, and a changed `requestor` or
+  a changed `prompt_sha256` is rejected; LAN anonymous ⇒ `403`. The release private key derives exactly the
+  compiled pubkey.
+- Tests: `cargo test --lib abuse::` ⇒ **16 passed** (3 new); `cargo test --release --bin gpn_scheduler` ⇒
+  **122 passed**; `cargo fmt --check` rc 0; clippy `--release --all-targets` with CI's allow-list + `-D warnings`
+  clean. `docs/ABUSE-POLICY.md` §2 documents the fields, hash-only storage, retention and both routes.
+
+**Next:** §3b still open — rows 273 (day 4/7), 294, 295, 306. Box 304 ticked with evidence; checklist 12→13/21
+of §3b.
+
 ## 17:5x PT 0.3.86 — §3b row 302: public provenance detection endpoints, proven live
 
 **A0.** `origin/main` HEAD after the reset was `656cfd79` (row 301). `GET /actions/runs?head_sha=656cfd79acb08c8ef661e72e90adace277e90e86`
