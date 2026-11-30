@@ -185,13 +185,20 @@ impl Coin {
     }
 
     /// Payout-address shape check, run **when typed** (design §7.2: a typo in a
-    /// payout address is unrecoverable money, and the pool is the only party
-    /// that can truly reject one).
+    /// payout address is unrecoverable money).
     ///
-    /// v1 checks the alphabet and the length window per coin. That catches a
-    /// paste of the wrong coin's address or a truncated one; it cannot catch a
-    /// single flipped base58 character, and it does not pretend to — the pool
-    /// rejects that, which is why the dashboard shows the pool's own answer.
+    /// v1 checked the alphabet and the length window per coin, which catches a
+    /// paste of the wrong coin's address or a truncated one. It could not catch
+    /// a single flipped base58 character — and on 2026-11-30 box 1 proved that
+    /// this is not a theoretical gap: the configured Ergo address
+    /// `9gmrKSEn7J1wcdUeEfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe` (one character off
+    /// the real payout address `…UeFf…`) passed every check, was written to
+    /// `secondary.json`, and then every pool refused it (`Worker not
+    /// authorized` / `authorize refused: [20, 'Invalid address']`) for hours
+    /// while the card sat idle. So the checksum is verified here now: Ergo's
+    /// blake2b-256 trailer and Ravencoin's double-SHA-256 trailer both name a
+    /// mistyped address at the moment it is typed, instead of leaving the pool
+    /// to refuse it silently every 60 s.
     pub fn validate_address(self, addr: &str) -> Result<(), String> {
         let a = addr.trim();
         if a.is_empty() {
@@ -221,7 +228,85 @@ impl Coin {
                 a.len()
             ));
         }
-        Ok(())
+        self.validate_checksum(a)
+    }
+
+    /// The per-coin checksum, which is the only part of an address that can
+    /// catch a single mistyped character. A pool is not a validator we can ask
+    /// at typing time: it answers `Worker not authorized` for a bad address
+    /// exactly as it does for a banned one, and the operator learns nothing.
+    fn validate_checksum(self, a: &str) -> Result<(), String> {
+        use crate::solana_stake::base58_decode;
+        let raw = base58_decode(a)
+            .ok_or_else(|| "this is not decodable base58 — check the paste".to_string())?;
+        let bad_checksum = || {
+            format!(
+                "the {} address checksum does not match — one mistyped character produces \
+                 exactly this, and every pool would refuse it (`Worker not authorized`). \
+                 Re-copy the address from your wallet.",
+                self.as_str()
+            )
+        };
+        match self {
+            Coin::Ergo => {
+                // 1-byte header (0x01 P2PK, 0x02 P2SH, 0x03 P2S) || body || 4-byte
+                // blake2b-256(body) trailer.
+                if raw.len() < 8 {
+                    return Err(format!("this is {} bytes, not an Ergo address", raw.len()));
+                }
+                let (body, ck) = raw.split_at(raw.len() - 4);
+                if !matches!(body[0], 0x01..=0x03) {
+                    return Err(format!(
+                        "header byte 0x{:02x} is not an Ergo address header (0x01, 0x02 or \
+                         0x03) — this is another chain's address",
+                        body[0]
+                    ));
+                }
+                let want = sp_core::blake2_256(body);
+                if ck != &want[..4] {
+                    return Err(bad_checksum());
+                }
+                Ok(())
+            }
+            Coin::Ravencoin => {
+                // Base58Check: 1-byte version (0x3c mainnet P2PKH) || 20-byte hash
+                // || 4-byte double-SHA-256 trailer.
+                if raw.len() != 25 {
+                    return Err(format!(
+                        "this decodes to {} bytes, not a Ravencoin address",
+                        raw.len()
+                    ));
+                }
+                if raw[0] != 0x3c {
+                    return Err(format!(
+                        "version byte 0x{:02x} is not Ravencoin's 0x3c — this is another \
+                         chain's address",
+                        raw[0]
+                    ));
+                }
+                let (body, ck) = raw.split_at(21);
+                use sha2::{Digest, Sha256};
+                let want = Sha256::digest(Sha256::digest(body));
+                if ck != &want[..4] {
+                    return Err(bad_checksum());
+                }
+                Ok(())
+            }
+            Coin::Alephium => {
+                // Alephium encodes a 33-byte payload (1 type byte + 32-byte hash)
+                // with no trailer we can verify from this crate, so the shape is
+                // all that is checked: a single-character typo stays undetectable
+                // here and is refused by the pool instead (row 306 will revisit
+                // when Alephium is offered again).
+                if raw.len() != 33 {
+                    return Err(format!(
+                        "this decodes to {} bytes, not an Alephium address (33 expected)",
+                        raw.len()
+                    ));
+                }
+                Ok(())
+            }
+        }
     }
 }
 
@@ -1741,7 +1826,7 @@ mod tests {
         CardConfig {
             device: 0,
             coin: "ergo".into(),
-            address: "9f4QF8Rn5wLhVvjP3g2Kp8sVnTq7YbWc1xZmAoE5rtyAbCdEfGh".into(),
+            address: "9gmrKSEn7J1wcdUeFfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe".into(),
             pool: "de.ergo.herominers.com:1180".into(),
             intensity_percent: 30,
         }
@@ -1764,9 +1849,36 @@ mod tests {
     }
 
     #[test]
+    fn a_single_mistyped_character_is_caught_by_the_checksum() {
+        // Measured on box 1, 2026-11-30: this is the address that was written to
+        // `~/.gpn/secondary.json`, one character off the real payout address
+        // (`…UeFf…` vs `…UeEf…`). It is 51 valid base58 characters, so the old
+        // shape check passed it and every pool then refused it for hours.
+        let typo = "9gmrKSEn7J1wcdUeEfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe";
+        let real = "9gmrKSEn7J1wcdUeFfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe";
+        assert_eq!(Coin::Ergo.validate_address(real), Ok(()));
+        let err = Coin::Ergo.validate_address(typo).unwrap_err();
+        assert!(err.contains("checksum"), "must name the checksum: {err}");
+        assert!(
+            err.contains("Worker not authorized"),
+            "must say what the pool would have answered: {err}"
+        );
+    }
+
+    #[test]
+    fn a_ravencoin_address_with_a_bad_checksum_is_refused() {
+        let good = "R9NXAVJezHiBnT3ijTpg3JUZre7PxhJWti";
+        assert_eq!(Coin::Ravencoin.validate_address(good), Ok(()));
+        // Same length, same version byte, last payload byte changed.
+        let bad = "R9NXAVJezHiBnT3ijTpg3JUZre7PxhJWtj";
+        let err = Coin::Ravencoin.validate_address(bad).unwrap_err();
+        assert!(err.contains("checksum"), "must name the checksum: {err}");
+    }
+
+    #[test]
     fn the_wrong_coins_address_is_refused_by_shape() {
         // A 34-char Ravencoin address is not a 51-char Ergo one.
-        let rvn = "RBiXWscC69f4RAH6h1BWMvcHqRxHr8nP6z";
+        let rvn = "R9NXAVJezHiBnT3ijTpg3JUZre7PxhJWti";
         assert_eq!(Coin::Ravencoin.validate_address(rvn), Ok(()));
         assert!(Coin::Ergo.validate_address(rvn).is_err());
     }
@@ -1811,7 +1923,7 @@ mod tests {
         let a = ergo_card();
         let mut b = a.clone();
         b.coin = "ravencoin".into();
-        b.address = "RTestAddrForDupCheck123456789abcde".into();
+        b.address = "R9NXAVJezHiBnT3ijTpg3JUZre7PxhJWti".into();
         b.pool = "rvn.2miners.com:6060".into();
         b.device = 0;
         let st = SecondaryState {
@@ -1964,7 +2076,7 @@ mod tests {
         for needle in [
             "--coin ergo",
             "--pool de.ergo.herominers.com:1180",
-            "--address 9f4QF8Rn5wLhVvjP3g2Kp8sVnTq7YbWc1xZmAoE5rtyAbCdEfGh",
+            "--address 9gmrKSEn7J1wcdUeFfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe",
             "--device 0",
             "--intensity-percent 30",
             "--status-file",

@@ -8,6 +8,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.88] - 2026-11-30
+
+Bumped from 0.3.87 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
+(owner, 2026-11-25): five fixes are ready and none is critical (no connect/AI rule applied), so
+they ship together. Four were measured on box 1 on 2026-11-30 while proving rows 306/320; the
+fifth (325) is the defect that measurement uncovered — a mistyped Ergo payout address that every
+check accepted and every pool refused.
+
+### Added
+- `Coin::validate_checksum` (row 325): the payout address is now checked by its **checksum**, not
+  only its alphabet and length — Ergo's blake2b-256 trailer plus its `0x01/0x02/0x03` header byte,
+  Ravencoin's Base58Check (`0x3c` version, double-SHA-256 trailer), Alephium's 33-byte payload
+  shape. A mistyped address is refused when it is typed, with a message that names the checksum
+  and quotes what the pool would have answered.
+
+### Changed
+- Second-coin card status files live in a directory the supervisor owns (`Supervisor::with_status_dir`,
+  row 324), so two supervisors in one process — or two nodes on one host — can never read each
+  other's pool verdict. Production default path is unchanged.
+- `scripts/pools.json` (row 315's measurement) now carries the 2026-11-30 Alephium pools
+  (`eu.alph.k1pool.com:1220`, `pool.woolypooly.com:3106`) as reachable.
+
+### Fixed
+- **Row 325** — an Ergo payout address one character off (`…UeEf…` for `…UeFf…`) passed validation,
+  was written to `secondary.json`, and every pool refused it for hours (`Worker not authorized` /
+  `authorize refused: [20, 'Invalid address']`) with the card idle. The checksum check above
+  catches it at typing time.
+- **Row 321** — a spawn failure other than "miner missing" is reported as `miner-launch-failed`
+  with the OS error in `detail`, so the dashboard no longer blames a missing miner when the
+  launcher was the thing that was refused (box 1's `powershell.exe` denial, os error 5).
+- **Row 322** — a card parked for its 60 s retry still appears in `secondary-status.json` as
+  `pool-refused` with the wrapper's own words, instead of vanishing from the panel (`cards: []`
+  while the log said `pool-refused` every minute).
+- **Row 324** — a transient `ETXTBSY`/`EAGAIN` at spawn is retried instead of being reported as a
+  launch failure, and the three flaky `secondary::` tests reach their assertion by state
+  (`tick_until_parked`) rather than by tick number: `cargo test --lib secondary::` 20/20 green in
+  parallel.
+- **Row 306** — Alephium is mineable again: the shipped `lolMiner` supports `--algo ALEPH` and both
+  wrappers now map the coin to it, with the two measured-live pools in `Coin::Alephium.pools()`.
+
 ## [0.3.87] - 2026-11-29
 
 Bumped from 0.3.86 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
