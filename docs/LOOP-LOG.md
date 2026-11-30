@@ -1,3 +1,35 @@
+## 01:4x PT row 323 — the "~1 share/s" premise is arithmetically impossible; a 75-min measurement dispatched on box 3
+
+**A0:** `origin/main` HEAD `79779c5c` is docs-only (`docs(list): row 294 …`) → `GET /actions/runs?head_sha=<40-char>` ⇒
+`total_count 0`. No CI to act on, no run waited for. Note for the next pass: the earlier "46375646674 in_progress"
+referenced a different (code) sha, not this one.
+
+**Batch unchanged.** Crate version `0.3.87`; `docs/releases/archive/0.3.87.md` has 67 ticks and **zero open boxes**, and
+`docs/releases/0.3.87.md` does not exist — so §A has no checklist box to take. Waiting rows: 273 (time gate,
+day 7 = 2026-12-02), 294 (needs a build carrying 321/322/backoff + a duty witness), 306 (blocked on 323).
+NEW count 3 (321, 322, 323) — under five, so no version opened. Worked the newest evidence row instead.
+
+- **Row 323's premise, checked for the first time instead of repeated.** The row says "at Diff 512 and 720 Mh/s,
+  ~1 share/s is expected". Measured on box 3 with the miner's own output (200 s, `--algo ALEPH --pool
+  eu.alph.k1pool.com:1220 --user 1B4nx1QZ…PP --devices 0`, log `C:\gpn\aleph-probe-nopass.log`, 22,884 bytes):
+  30 `New Alephium job with id 56d4…56f0`, **every one** `Target: 0000000001ffffff`, `Average speed (15s):
+  724.10 Mh/s`, and **zero lines matching `Share`**. So the miner is hashing and receiving work and never
+  submitting — the pool's `0.00 Mh/s` is pool-side hashrate derived from shares, so 0 is a consequence, not a
+  separate fault.
+- **The arithmetic the row never did:** `0x0000000001ffffff` = 33,554,431. Compared over the 64-bit window the
+  Alephium share target implies, mean hashes per share ≈ 2^64 / 33,554,431 ≈ **5.5×10^11 (2^39)**; at 724 Mh/s that
+  is **≈759 s ≈ 12.7 min per share**, i.e. ~0.0013 shares/s — three orders of magnitude below the row's claim.
+  Labelled hypothesis, not finding: the 256-bit reading of the same target would be astronomically impossible, so
+  the 64-bit reading is the only self-consistent one, and the dispatched run measures it directly.
+- **Dispatched, not waited on** (per the dispatch-and-end rule): scheduled task `GPN-AlephProbe` on box 3 started
+  09:36Z, script `C:\gpn\aleph-long.ps1` (sha256 `63962788…4fe2ac`, parse-checked `parse_errors=0`), two cases —
+  **25 min with `--pass d=16`** (if k1pool honours a password difficulty, expects ~24 s/share and a `Share
+  accepted` line, which would also give the fleet a workable share diff) then **50 min at the default 512**
+  (expects ~4 shares if the 759 s figure is right). Summary to `C:\gpn\aleph-long-summary.txt`, logs
+  `C:\gpn\aleph-long-{d16,default}.log`; ends ≈02:57 PT. Next pass reads the summary and ticks 323 either way.
+- Left box 3 running the probe only: no stray miner before the dispatch (count 0 at 09:31Z), node `gpn-node` pid
+  6536 alive.
+
 ## 01:2x PT row 294 duty witness measured on box 3 — and ALEPH hashes but the pool credits nothing (new row 323)
 
 **A0:** `origin/main` HEAD `ff6baf6c` is docs-only → 0 CI runs (correct). The last code commit
