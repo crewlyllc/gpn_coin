@@ -1,3 +1,28 @@
+## 06:16 PT release loop — no release open, batch 4/5, queued fixes re-verified green on merged HEAD
+
+**A0.** `origin/main` HEAD `42f82a3bb3dd3999f9c75d5607c3ac2736324aa6` (docs-only audit commit) ⇒
+`GET /actions/runs?head_sha=42f82a3b…` ⇒ `total_count 0` — expected under `paths-ignore`, nothing to act on.
+The two queued code runs are still on the single runner: **46427450907** (`303d0f9c`) `in_progress` since
+13:20:44Z (last update 13:24:53Z), **46432633728** (`c20802c5`) `pending` since 13:51:15Z. Neither is a
+build/publish step, so no cancel rule applies; noted, not waited on.
+
+**Release state (B conditions checked, nothing to do).** `docs/releases/archive/0.3.87.md` 66/66 ticked,
+`releases.json` `version 0.3.87 published_at 2026-11-30T04:23:14Z`, this host `system_version` ⇒ `"0.3.87"`,
+box 1 `C:\gpn\data\update\current\gpn-node.exe` ⇒ 0.3.87 (06:15 audit). Rows 310/312/315/317/318/319/320 all
+`COMPLETE 0.3.87` in GPN-LIST.md. No unbundled COMPLETE row, no active checklist file.
+
+**Batch rule: 4 fixes waiting, not 5 ⇒ no version opened.** NEW rows 321, 322, 324 (fixes in tree, need a
+build) + 306 (code half in tree: `Coin::Alephium.pools()` = woolypooly:3106 + k1pool:1220, `available()` true,
+both wrappers map `alephium` → `--algo ALEPH`). 294 is venue-blocked (no free ≥12 GB card), 273 time-gated
+(closes 2026-12-02, day 6 recorded). No fix is connect/AI critical.
+
+**Evidence work done this run** (merged-HEAD re-verification of the queued fixes, so the batch is ready the
+moment a fifth lands): `cargo test --lib secondary::` on HEAD `42f82a3b` ⇒ **42 passed; 0 failed; 0 ignored**
+(includes `disabling_stops_every_card`, `a_parked_card_still_appears_in_the_status_as_pool_refused`,
+`a_repeat_refusal_escalates_the_retry_window` — the three that were flaky before row 324's per-supervisor
+status dir).
+
+No blockers, no [TRIAGE].
 ## 06:15 PT AUDIT — fixed 2 (disk), chain and release record clean
 
 **Measurements (all commands run this pass, quote-to-reproduce):**
