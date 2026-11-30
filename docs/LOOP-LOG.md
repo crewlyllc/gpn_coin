@@ -1,3 +1,15 @@
+## 15:28 PT no open checklist — batch holds at 3 NEW; row 328's defect pinned to a code line
+
+**A0.** HEAD `86c89a7a` (docs: file 0.3.88) ⇒ `GET /actions/runs?head_sha=86c89a7aa84646ef24aa4b9461af49701b3c5689` ⇒ `total_count: 0` — docs-only commit, no build expected. Latest code run on `main`: `49ddad4a` ⇒ run **46530338148** `CI in_progress` (created 22:46:12Z, ~42 min at read time) — noted, not waited on. Five earlier runs (`46528493914`, `46529201308`, `46526665410`, `46525408143`, `46500020939`) ended `cancelled` on superseded pushes; the two runs before them are `success` (`5c9c8bea`, `750e3de4`).
+
+**Rule-B preconditions re-verified:** gpncoin.ai `releases.json` ⇒ `"version": "0.3.88"` (`published_at 2026-11-30T19:23:39Z`); this host's node `system_version` ⇒ `"0.3.88"`; `docs/releases/0.3.88.md` archived, INDEX row present, zero unticked boxes. **Rule C bundle NOT opened:** GPN-LIST.md holds **3 NEW** rows (326, 327, 328) — under the five-fix batch floor, and none falls in a critical class (peering/registration/dialability/discovery, or AI chat/images/audio/fine-tune/routing). The batch waits; no version bump, no code push.
+
+**First IN-PROGRESS row (273, seven-day soak):** day 6 recorded `### Day 6 — 2026-11-30 09:57 UTC`; verdict block regenerated ⇒ test 2 PASS (5 distinct versions confirmed), tests 3 and 6 INCOMPLETE (day 6 of 7), 1/4/5 NOT-COVERED. `gpn-soak-record.timer`: last 09:07:58 PST, next **2026-12-01 09:09:20 PST**. Day 7 is tomorrow — nothing to work today.
+
+**Evidence added to queued row 328** (no version bumped): the defect is `gpn-agent/src/secondary.rs:388-397` — `validate_card_with` compares `c.pool` against `coin.pools()` **urls** (`url == &c.pool`) and then reports the display **names** in the refusal, so a name the message calls acceptable is the value it rejects. Extra measured nuance this run: `POST :8099/api/secondary {"pool":"herominers","coin":"ergo","enabled":false}` on this host ⇒ `{"ok":true,…}` — the name is accepted when no card is enrolled, because validation runs per card; the refusal only fires once a card carries the pool. So the doc body silently stores a name the supervisor would hand to the miner unmodified.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 15:12 PT 0.3.88 — FILED: §10 complete, §10b timing recorded, checklist archived, index row written
 
 **A0.** HEAD `eb87792e` (docs: §10 peer-hold box ticked) ⇒ `GET /actions/runs?head_sha=eb87792e3ca643ec0cd2945f65b9984f7c146002` ⇒ `total_count: 0` — docs-only commit, `paths-ignore` working as intended, nothing to wait on.
