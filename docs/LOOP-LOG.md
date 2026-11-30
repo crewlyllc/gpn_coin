@@ -1,3 +1,34 @@
+## 21:30 PT 0.3.87 — §7b + §8 TICKED: site surfaces were a release behind, fixed at the cause
+
+**§7b (4/4) and §8 (4/4) TICKED. No new version opened. CI: no run exists for this SHA (docs-only, correct).**
+
+- **What was actually wrong:** `scripts/check-site-version.sh` on the published 0.3.87 failed twice —
+  `FAIL /download fallback literal 0.3.86 (expected 0.3.87)` and `FAIL /docs/downloads stamp 0.3.86`.
+  The release had stamped neither surface. Root cause was the known drift class: `website/docs/*.html`
+  was hand-edited to carry new stamps while `docs/*.md` kept old ones, so every regeneration regressed
+  the stamp — and `solana-staking.html` had no markdown source at all, so regenerating the docs
+  **deleted its index card** (caught in the diff before pushing).
+- **Fix (`af5cd089`):** stamps moved into `docs/downloads.md`, `docs/run-a-node.md`,
+  `docs/second-coin-mining.md` and the `website/download.html` literal; `docs/solana-staking.md`
+  created from the page's own HTML (structure verified: 6 h2 / 4 pre / 9 li / 1 table / 21 code
+  identical) and registered in `scripts/build-site-docs.py` so the card is generated, not hand-added.
+  After the Cloudflare deploy: `OK — every version-bearing surface serves 0.3.87` (exit 0, re-run after
+  each push).
+- **§7b evidence:** releases.json 0.3.87 twice 10 s apart; `/download` literal 0.3.87;
+  `/docs/downloads` stamp 0.3.87; seeds.json live. GitHub API: `linux-latest` 354,120,992 B and
+  `windows-latest` 264,002,640 B identical on `jeremyzguo/gpn_coin` and `crewlyllc/gpn_coin`;
+  `network.json` `latest_version` 0.3.87. Surface-vs-binary: the anonymously downloaded
+  `gpn-linux.tar.gz`'s own `gpn-node --version` ⇒ `gpn-node 0.3.87`.
+- **§8 evidence:** `release-cut.sh --verify-published --version 0.3.87` exit 0 with
+  `linux … 354120992 bytes sha256 7045cbf9…a379f`, `windows … 264002640 bytes sha256 adcace04…ef859f`,
+  `PASS: both manifest assets are publicly downloadable …`.
+- **§7b-4:** no capability added in this bundle (all §3b rows are fixes/measurements). The two
+  capability pages were re-stamped instead; `GET :8099/api/secondary` on the running 0.3.87 answers
+  the documented shape. The write example was deliberately not re-run on production — stated in the box.
+
+**Remaining in 0.3.87:** §10 (behaviour proof, peers >5 min), §10b (release timing), then the two
+filing boxes. Next run takes §10.
+
 ## 21:10 PT 0.3.87 canary proof published (1fc13677) → box 1 self-updated to 0.3.87 → item 320 PROVEN (4/4)
 
 **§7c TICKED (4/4), §9 TICKED (4/4), §3b row 320 TICKED.**
