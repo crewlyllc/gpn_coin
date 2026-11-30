@@ -1,3 +1,31 @@
+## 17:20 PT 0.3.87 — CI green on `9526585a` (the windows shell fix is PROVEN in CI); box 318's build 46326509606 started 01:17:58Z and is building; run ended by the dispatch rule
+
+**A0.** `origin/main` HEAD `f844c7f1` (docs-only) ⇒ `GET /actions/runs?head_sha=f844c7f16ee57555e695f463746d3687fc16d3d4` ⇒
+`total_count: 0` — correct under `paths-ignore`, no conclusion to act on. In-flight run **46325763616**
+(`main` `9526585a`) asked once during the run and finished **`completed success`** (fmt+clippy, secret-scan,
+linux build + all suites, windows build + unit tests), so this is a clean A0 → continue to A.
+
+**Box worked:** §3b **318** (first unticked, line 401). Its handle **46326509606** left `queued` and went
+`in_progress` at **01:17:58Z** — queued 75 min behind the CI windows job on box 1's single runner (contention
+the API shows, not a fault). Steps 1-8 all `success`, including:
+  - 3 `expose pwsh 7 on the job PATH` (the `shell: cmd` → `GITHUB_PATH` step), 1 s;
+  - 4 `encoding guard - workflow files must be pure ASCII` — **the all-day
+    `##[error]The filename, directory name, or volume label syntax is incorrect. : 'C:\Python314\Scripts\"C:'`
+    step-3 crash is gone**, and whereas run 46314492171's steps 11-23 "succeeded" in 0-1 s with no output
+    (the extension-less `.ps1` no-op), step 9 `build agent` **started 01:18:24Z** and is really running.
+    So commit `9526585a` (GITHUB_PATH + `shell: pwsh`) fixed the mechanism, measured.
+
+**Action: none further — dispatch rule.** What box 318 still owes (download `windows-latest`, `Expand-Archive`,
+`find . -name '*.py'` = six helpers) needs the published zip, which needs steps 9-24 (~60-75 min: agent build,
+polkadot-sdk pre-checkout, node build, deploy, attest, sign, publish). Waiting inside this run for that is the
+three-hour-timeout mistake. Run ended here with the handle written into the box.
+
+**Next run:** ask 46326509606 once. On `success`: `GET /releases/tags/windows-latest` → asset id/size/`digest`,
+download + `Expand-Archive -Force` under pwsh 7.4.6, `find . -name '*.py'` must list all six helpers
+(`gpn_provenance.py`, `gpn_audio_mark.py`, `gpn_audio.py`, `gpn_diffuse.py`, `gpn_finetune.py`, `gpn_servemodel.py`)
+→ tick 318 with that listing. On `failure`: the shell fix is already proven, so a failure now is our
+package/deploy code — read the failing step's log and fix it. No blockers, no [TRIAGE] items.
+
 ## 16:28 PT 0.3.87 — A0 clean (docs-only HEAD); box 318 build 46326509606 still `queued` behind a live CI run; run ended, nothing to wait for
 
 **A0.** `origin/main` HEAD `cf59a773` (docs-only) ⇒ `GET /actions/runs?head_sha=cf59a7734323deb0c261c5c97a8c2e10da096ade` ⇒ `total_count: 0` — correct under `paths-ignore`, no conclusion to act on.
