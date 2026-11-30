@@ -1,3 +1,81 @@
+## 00:1x PT AUDIT — fixed 1 (CI portability guard on main) + 2.7 GB /tmp reclaimed
+
+**Disk (measured first):** `/` 439 G, **94 G free (22 %)** at 00:04 PT → **97 G free (77 % used)** at
+00:20 PT. 94 G > 20 % so no emergency, but < 25 % ⇒ the safe clean ran (§3b order).
+
+**Units:** `systemctl --user list-units 'gpn*' --all` ⇒ 31 units; every *enabled* one is
+`active running` (accesspoint, fleet, provider, provider-heartbeat, diffusion, finetune, oracle,
+explorer, faucet, fleet-directive). `gpn-node` and `gpn-update` are `disabled` by design (fleet
+supervises the node; updater is timer-driven). **No enabled-but-dead unit.**
+
+**Ports:** 9944 `system_chain` = "GPN Public Testnet", `system_version` = **0.3.87**, peers **3**,
+block `0x5eead` → `0x5eeae` across a 20 s sample. 8092 `/v1/models` ⇒ 5 ollama models,
+`/providers` ⇒ 5 rows; 8093 `/status` ⇒ peer_id `12D3KooWAFt…`, gflops 824 (`attested-idle`),
+version 0.3.87; 8099 dashboard 200; 11434 ollama 200.
+
+**Box 1 (`scripts/box1.sh`):** `Get-Process gpn-node` ⇒ `pid=74336 path=C:\gpn\data\update\current\gpn-node.exe`;
+its `:9944 system_version` ⇒ **0.3.87**. Same version as this host.
+
+**FAULT FOUND (main was RED) — fixed.** CI run **46375646674** (a20c4118, fmt + clippy on
+openclawassist) failed at **step 6**, not clippy:
+`portability: platform-specific code outside a #[cfg(...)] gate: gpn-agent/src/secondary.rs:2051: [unix] use std::os::unix::fs::PermissionsExt;`.
+Two genuine sites in the row-294/321 test code:
+- `a_parked_card_still_appears_in_the_status_as_pool_refused` had **no** `#[cfg(unix)]` and
+  writes+chmods a `.sh` wrapper — it would not compile for Windows at release time.
+- `a_repeat_refusal_escalates_the_retry_window` is gated, but its long comment block pushes the
+  `use` past the guard's 12-line LOOKBACK window; the statement itself is now gated.
+Fix `2f2b9b69` pushed to main. Evidence: `scripts/check-portability.py` ⇒ "portability: OK";
+`cargo fmt -- --check` ⇒ clean; `cargo test --release --lib secondary::` ⇒ **42 passed, 0 failed**.
+*Observation, not fixed:* the first `secondary::` run gave `40 passed; 2 failed` and the immediate
+rerun gave 42/42 — the two failures are the millisecond-`sleep`-based backoff tests, flaky under
+load average 3.5. Worth deflaking, not a defect in the change.
+
+**Update ledger:** `~/.gpn/update/update-attempts.json` last entry 0.3.87, `outcome: confirmed`,
+`attempts: 1`, release `7045cbf9…`. Release loop cron `feff1358…`: last runs `status: ok`
+(976 entries), no timeouts.
+
+**Release-record consistency — 0.3.87 consistent on all five surfaces:** `docs/releases/INDEX.md`
+row 0.3.87 · `docs/releases/archive/0.3.87.md` exists · `GPN-LIST.md` rows marked
+`COMPLETE 0.3.87` · tree `Cargo.toml` 0.3.87 (node + agent) · site `releases.json` 0.3.87
+(`published_at 2026-11-30T04:23:14Z`) · running node 0.3.87 here **and** on box 1.
+
+**Logs:** `journalctl --user -u gpn-fleet -n 300` ⇒ 0 panic/error/Reason/taskkill lines. The only
+error clusters anywhere are **20:26–20:27Z**, the node-replacement window: `[route] could not read
+… account funding (no chain connection to ws://127.0.0.1:9944 (reconnect attempt failed))`,
+`gpn-oracle … Error: Rpc(… Connection refused (os error 111))` → `status=1/FAILURE`, all
+self-recovered (oracle `NRestarts=1`, `Result=success`; heartbeat now publishes peer_id + gflops 824).
+One later blip: `22:15:38 [heartbeat] push failed: no local libp2p identity yet` — recovered, not repeated.
+
+**Providers:** 5 rows, 2 `ejected: true` — both **deliberate**: `5FCwsMfV…` (box 2, 0.3.86, row 310
+operator ban) and `5Fh75o8N…` (this box's duplicate fine-tune identity, row 100, in
+`~/.gpn/denylist.json`). Routing proof: chat jobs 6358/6359 `Completed` on `5ENqSp5Q…`.
+
+**Disk cleanup done (each with size):** `/tmp/b087` 997 M, `/tmp/gpnchk` 997 M,
+`/tmp/gpn-linux.tar.gz` 338 M, `/tmp/gpn-linux-0.3.87.tar.gz` 338 M — duplicate 0.3.87 verification
+copies >12 h old, `lsof +D` empty on each, re-downloadable from GitHub. Plus 6 `/tmp/*.log` >7 d
+(~0.5 M). **Total 2.67 G.**
+
+**Top five consumers (all measured this run):**
+1. `~/.ci-cache/gpn-agent-target` **78 G** (mtime 2026-11-29 — hot; daily prune ran 04:20,
+   `reclaimed 7777 MiB; cache now 92 GiB`, `Result=success`)
+2. `~/.cache/huggingface` **53 G** — XTTS-v2 + sd/sdxl/LTX weights, owner-protected
+3. `~/.ci-cache/gpn-node-target` **18 G** (mtime 2026-11-24)
+4. `~/.openclaw` **17 G** (`workspace` 15 G, `agents/main/sessions` 450 M, `plugin-runtime-deps` 1.5 G)
+5. `/tmp` **9.3 G** after cleanup (largest remaining: `artq` 1.4 G, `win318` 1.3 G, extraction dirs
+   `ap318`/`l387`/`gpn315` ≈1 G each — all **< 12 h**, kept on purpose per the rule)
+
+**Left deliberately:** `~/.cache/huggingface` 53 G and `~/ollama/models` 8.1 G (owner decision);
+`~/.ci-cache` 96 G (hot + owner decision); `/tmp` verification copies < 12 h ≈ 5.5 G (may still be
+read by a live job); `~/.cache/gpn-release-cut` 590 M (used 20:16 PT, 4 h ago);
+`~/.gpn` chain data. **Lever if free drops below 20 %:** `~/gpn-loop/gpn-agent/target/debug`
+**6.0 G**, no `cargo`/`rustc` running — deliberately not taken at 22 %.
+
+**Resources:** mem available 23 Gi, swap **2.0 Gi used / 880 Ki free** (worth watching — swap is full
+while RAM has room; nothing failing). Load 3.51 / 3.68 / 2.80. GPU 1472 MiB / 8188 MiB, util 100 %
+(co-located workload, row 294's known GPU squatter).
+
+**Runners:** `DESKTOP-USBUADL` online **busy** (Windows `Build + test` of a20c4118 in progress),
+openclawassist online. No restart was performed, so the in-flight build was not disturbed.
 ## 00:0x PT pool refusals on box 1 were rate-limit-shaped, not an address ban — backoff now escalates
 
 **A0:** `origin/main` HEAD `c4191664` is docs-only → 0 runs (correct). The code commit `a20c4118`
