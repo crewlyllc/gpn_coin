@@ -1,3 +1,33 @@
+## 21:59 PT row 313 COMPLETE 0.3.87 — node.log is UTF-8, collapsed and rotating, proven on box 1; no version opened (batch at 3)
+
+**One box worked, and it closed: row 313 (node.log unusable/unbounded).** CI: no run exists for
+`origin/main` HEAD `960f44d6` — docs-only, correct (`paths-ignore`).
+
+- **UTF-8, no BOM, and the node says so itself:** box 1 runs `C:\gpn\data\update\current\gpn-node.exe`
+  = `gpn-node.exe 0.3.87`; start line `[supervisor 05:01:56] node: C:\gpn\node.log is UTF-8 (no BOM),
+  repeated lines collapsed; the 8388608-byte cap is NOT in force: … (os error 32) - the launcher's >>
+  redirect owns the handle, so this run only shrinks at the next start (start-node.cmd rotates it)`.
+  Raw first bytes `5b 73 75 70 65 72` = `[supervi` — no BOM, no NULs.
+- **Collapsing is live, with a count:** 4 markers in the same file, e.g. line 2218
+  `[provider] [previous line repeated 2 more times]`, line 2222 `repeated 1 more time`.
+- **Non-Windows reader:** the last 120 lines were pulled over SSH, base64-decoded on this Linux host,
+  and read as plain text (`file` ⇒ `ASCII text`, 119 lines, e.g. `[node] 2026-11-29 21:55:24 chain-work:
+  cumulative work 199671181635 at #388262`). Production file today: **374,446 B after ~17 h**, against
+  the 342 MB-in-7-minutes failure that opened the row.
+- **Rotation / bounded growth:** row 319's crash-loop measurement on the same 0.3.87 binaries — 40
+  restarts over 18 min ⇒ `node.log` 64,123 B + `node.log.1` 9,646,915 B = **57.9 % of 2 × cap**.
+- **Tests:** `cargo test --bin gpn_node -- node_log utf16le collapse trim_to_cap cap_that_cannot`
+  ⇒ **6 passed, 0 failed** (including `a_utf16le_node_log_from_the_old_powershell_launcher_reads_back_as_utf8`,
+  which decodes with `std::str::from_utf8` and asserts the pruning diagnostic is readable).
+- **Residual, stated not hidden:** the 8 MiB cap is not enforced *within* a run (cmd's `>>` handle,
+  os error 32). Rotation happens at every start and repeats are collapsed — the mechanism row 319 proved.
+
+**No version opened — the batch is at 3.** Waiting on a build: 294 (30 % duty cycle + lease pause on
+box 1), 306 (Alephium wrappers/pools), 321 (launcher-refusal state). 273 is a time gate (day 7 =
+2026-12-02). Three build-waiting fixes is under the five-or-one-critical rule, so per the owner policy
+the loop keeps collecting evidence instead of forcing a release. **Next run: row 294's live half on
+box 1's 0.3.87** (that build carries `secondary::tick()` and the wrapper's hashrate line), then 306.
+
 ## 21:55 PT 0.3.87 CLOSED — §10 + §10b ticked, seven rows COMPLETE, release filed (archive + INDEX)
 
 **0.3.87 is finished: checklist 66/66 (`checklist-status.py`), published, both machines reporting it.**
