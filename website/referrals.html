@@ -26,6 +26,8 @@
     border: 1px solid var(--line); border-radius: var(--radius-sm);
     padding: 14px 18px; display: inline-block; word-break: break-all; margin: 6px 0 4px;
   }
+  .ref-steps { margin: 12px 0 18px 22px; }
+  .ref-steps li { margin: 10px 0; line-height: 1.55; }
   .ref-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
   .ref-row .copy-btn { margin-left: 0; }
   .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 14px 0; }
@@ -151,9 +153,10 @@ print("GPN" + p + checksum(p))        # -&gt; GPNAX3RYC7CKV  (display: GPN-AX3R-
         <table class="ref-table">
           <thead><tr><th scope="col">It is</th><th scope="col">It is not</th></tr></thead>
           <tbody>
-            <tr><td class="ref-check">A record of who introduced a node</td>
-                <td class="ref-no">A discount, a payout split, or a reward of any kind — attribution only,
-                  and nothing is paid out on the testnet</td></tr>
+            <tr><td class="ref-check">A record of who introduced a node — the input the mainnet
+                airdrop reads when it credits referrers</td>
+                <td class="ref-no">Cash, or anything paid during the testnet. Nothing is paid out today;
+                  the record is what a future allocation is computed from</td></tr>
             <tr><td class="ref-check">Write-once per node: the first code a node records is kept</td>
                 <td class="ref-no">A tracking pixel, a cookie, or anything that follows a visitor around the web</td></tr>
             <tr><td class="ref-check">Verifiable: a code that does not derive from the presenting node's
@@ -165,6 +168,34 @@ print("GPN" + p + checksum(p))        # -&gt; GPNAX3RYC7CKV  (display: GPN-AX3R-
           </tbody>
         </table>
       </div>
+
+
+      <h2 style="margin-top:34px">Get a share of the airdrop for the nodes you bring</h2>
+      <p class="sub">Four steps, and the first one is the one people skip: <b>the code belongs to a
+        node you run</b> — not to an account you sign up for.</p>
+      <ol class="ref-steps">
+        <li><b>Install GPN on your own computer.</b> The node creates a wallet, and the code is derived
+          from that wallet — so it cannot be squatted, bought, or lost by us.</li>
+        <li><b>Open the dashboard</b> at <code>http://127.0.0.1:8099</code> and copy
+          <i>Your referral code</i>. No dashboard to hand? <code>gpn_node --referral</code> prints it.</li>
+        <li><b>Send your friends the join link</b> —
+          <code>https://gpncoin.ai/join?ref=YOUR-CODE</code>. They see what GPN is and install with your
+          code already filled in.</li>
+        <li><b>Their node records your code once</b>, on first sighting, and keeps it. When the mainnet
+          airdrop is allocated, the nodes that arrived through your code are part of how your share is
+          computed.</li>
+      </ol>
+      <div class="callout">
+        <p class="mb-0"><b>What "a share of the airdrop" means, precisely.</b> Your code is recorded
+          against each node that presents it; the export is a plain JSON file with a schema version and
+          a sha256, recomputable from the chain and this registry. The allocation weights testnet
+          participation — blocks authored and jobs served — so a referred node that never ran earns
+          nothing, for them or for you. No percentage is promised here because the number is set with
+          the genesis plan, and a number on a website is not a number in a treasury.</p>
+      </div>
+      <p class="small muted">Self-referral is rejected, a code that does not derive from the presenting
+        node's wallet is recorded as <code>invalid_for_address</code> and never credited, and one operator
+        reinstalling five times counts once — the record is keyed by address, not by install.</p>
 
       <h2 style="margin-top:34px">Share it as a link</h2>
       <p class="sub">The canonical form is a <b>join</b> link, not a download link:</p>
@@ -190,8 +221,7 @@ print("GPN" + p + checksum(p))        # -&gt; GPNAX3RYC7CKV  (display: GPN-AX3R-
 
 <footer class="site-footer">
   <div class="wrap">
-    <p class="small muted">GPN — GPU-native network. Referral codes record attribution only; no rewards
-      are live on testnet.</p>
+    <p class="small muted">GPN — GPU-native network. Referral codes record attribution; the mainnet airdrop reads that record. Nothing is paid on testnet.</p>
   </div>
 </footer>
 
