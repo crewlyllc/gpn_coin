@@ -85,9 +85,15 @@ Save a choice:
 curl -s -X POST http://127.0.0.1:8099/api/secondary \
   -H 'content-type: application/json' \
   -d '{"enabled":true,"cards":[{"device":0,"coin":"ergo",
-       "address":"9YOURERGOADDRESS...","pool":"herominers",
+       "address":"9YOURERGOADDRESS...","pool":"de.ergo.herominers.com:1180",
        "intensity_percent":30}]}'
 ```
+
+`pool` is the **url** from `available_coins[].pools` (e.g. `de.ergo.herominers.com:1180`,
+`pool.woolypooly.com:3100`, `rvn.2miners.com:6060`), not the display name: the validator compares
+it against the curated url list. Passing the name is refused with
+``"`herominers` is not a curated ergo pool (choose one of: herominers, woolypooly)"`` — a message
+that names the very value it rejected (measured on box 1, 2026-11-30).
 
 A bad value is refused *here*, by the same validator the supervisor uses, so the API can never
 accept what the miner would refuse to run. Measured the same day:

@@ -1,3 +1,28 @@
+## 11:15 PT release loop — 0.3.88 §5 row-321 Windows sign-off ticked: second miner reached `mining` on box 1
+**A0.** `HEAD 78a04ca8` (docs). `GET /actions/runs?head_sha=78a04ca8…` ⇒ run **46489568804**, `event=schedule`,
+`status=queued` — not a push, so `paths-ignore` is intact; left running, not waited on.
+
+**Box worked: §5 "the second miner actually starts on a Windows box before sign-off" (row 321).** Box 1
+(RTX 5070 Ti, `vram_gb 15.92`), SSH via `scripts/box1.sh`. `POST :8099/api/secondary` with a checksum-valid Ergo
+P2PK (`9fSgJ7Bm…FYPHjAV`), pool `de.ergo.herominers.com:1180`, intensity 30 ⇒ supervisor log `19:01:50Z starting
+ergo via C:\gpn\lolminer\1.98a\lolMiner.exe`, miner log `Authorized worker: 9fSgJ7Bm…` / `New job received: 1
+Height: 1928249` / `Start Mining...`, `secondary-status.json` `state: "mining", pid 69008`. **Pass.** Card disabled
+afterwards (`enabled:false, cards:[]`, `lolMiner` process count 0).
+
+**Correction to this checklist (a tick was wrong).** The §5 "Per-item Windows evidence" box claimed the box
+"reports 0.3.88 from the running process". It does not: `data\update\current` is a junction to `versions\0.3.87`,
+the processes started 08:34:56 local, and `--version` on `current` says `gpn_node 0.3.87 (spec 55, 9526585)`. The
+0.3.88 strings came from `C:\gpn\bin` (gpn_update's log: "lower than the install dir's 0.3.88"). Evidence line
+rewritten to say what was measured; the switch to 0.3.88 is §10's update proof.
+
+**New row 328 (NEW).** The documented `"pool":"herominers"` is refused by the validator, which compares the curated
+**url** and then lists display names in its refusal: `400 {"error":"`herominers` is not a curated ergo pool (choose
+one of: herominers, woolypooly)"}`. Dashboard unaffected (it sends `p.url`); docs example corrected in this commit,
+the code fix filed as row 328.
+
+**Checklist: 38/64.** Next unticked in order: §7 `release-cut.sh`, §7b surfaces, §7c canary, §8/§9, §0b filing.
+Site still serves 0.3.87; nothing red in CI.
+
 ## 10:42 PT release loop — 0.3.88 §3b 324 ticked (per-supervisor status files + ETXTBSY retry); 20/20 parallel green
 **A0.** `git fetch` ⇒ `origin/main` HEAD `7999e109` (docs commit); `GET /actions/runs?head_sha=7999e1096307…` ⇒
 `total_count 0` — docs-only, expected under `paths-ignore`. Code run **46449355767** (head `f601b621a0e6`, attempt 2)
