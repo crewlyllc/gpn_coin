@@ -1,3 +1,39 @@
+## 16:05 PT 0.3.87 — §5 "success" was a no-op: custom pwsh shell ran nothing; fixed with shell: pwsh + GITHUB_PATH, build dispatched 46326509606
+
+**A0.** HEAD `800213cb` (docs-only) ⇒ `total_count: 0` for the full sha — correct under `paths-ignore`.
+
+**Box worked:** §3b **318** — not ticked (the windows zip listing is still owed), but the reason it has
+been owed all day is now diagnosed and fixed.
+
+**What run 46314492171 actually did (measured, not assumed).** Build fine: step 8 `build agent` 5m43s,
+step 10 `build node` 17 min. Then steps 11-23 each `completed success` in **0-1 s with no output** —
+package 1 s, provenance gate 1 s, publish 0 s. Result: `GET /releases/tags/windows-latest` still serves
+asset 807211874, 256,224,009 B, sha256 `dc69f7d7…8864f`, updated `2026-11-29T05:23:12Z`; zero `.py`
+inside. Box 1 over SSH: `C:\gpn\bin\gpn-node.exe --version` => `0.3.87`, file written
+`2026-11-29T19:40:51Z` — hours before the job, so deploy did not run either. `success` was false.
+
+**Cause (runner's own log).** `Worker_20261129-231614-utc.log` → ProcessInvokerWrapper →
+`Arguments: '-NoProfile -Command ". 'C:\actions-runner\_work\_temp\59be6618-…''` — no extension. actions/runner
+2.338.2 only attaches `.ps1` for built-in shell keywords (`ScriptHandlerHelpers._extensions`); a custom shell
+string yields `""`, so the runner dot-sourced an extension-less file, which Windows will not execute.
+Reproduced on box 1 over SSH: same content, no extension ⇒ `The operation attempted is not supported`;
+as `<x>.ps1` ⇒ `EXT-RAN`. `ded996d1` removed the launch crash and introduced this silent no-op.
+`shell: pwsh` was not usable because Which("pwsh") fails in the runner process (`pwsh: command not found`),
+started 2026-11-10 before `C:\Program Files\PowerShell\7\` was in its PATH (machine PATH has it; `where pwsh`
+resolves from a fresh shell).
+
+**Fix, committed `9526585a`:** first step `shell: cmd` appends `C:\Program Files\PowerShell\7` to
+GITHUB_PATH (Which honours PrependPath), then all PowerShell steps use `shell: pwsh` — they get a real `.ps1`.
+Same change in `windows-node-ops.yml` (every ops job to date returned an empty success for this reason).
+Both files remain pure ASCII and parse.
+
+**Dispatched, then ended the run:** windows build **46326509606** on tag `build/9526585adea6`, 00:02Z.
+Its `encoding guard` step output is the proof the shell fix landed. The ops-job proof run 46325766481 never
+left `Set up job` (GitHub kept it `queued`, Runner.Worker idle-looping) and was cancelled (202, 23:59Z).
+
+**Next run:** read 46326509606; on success, download `windows-latest`, `Expand-Archive`, paste the
+`*.py` listing (must be six), then tick 318, then §5's windows box.
+
 ## 15:30 PT 0.3.87 — A0 clean (docs-only HEAD); §5 windows job left the queue and is compiling; shell-path fix proven to launch
 
 **A0.** HEAD `0817d557` (docs-only: `docs(0.3.87): box 318/§5 — windows build queue measured as healthy`)
