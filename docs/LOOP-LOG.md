@@ -1,3 +1,19 @@
+## 18:50 PT 0.3.87 — box 319 TICKED: crash loop 18 min, 40 restarts, 9.71 MB on disk (57.9 % of 2×cap), start line names the mechanism
+
+**A0.** `origin/main` HEAD `1f87b941` (docs-only) ⇒ `GET /actions/runs?head_sha=1f87b941e7017f6b2a7176e25e3c21069f389dad` ⇒ `total_count: 0` — expected under `paths-ignore`.
+
+**Box worked:** §3b **319** (first unticked) — now ticked, evidence inline. Proven by a scratch install on box 1 over SSH (no dispatch): `C:\gpn\t319` built from the 0.3.87 binaries CI had deployed to `C:\gpn\bin` (`version 0.3.87 · windows` banner), own keystore, the **chain node** as the failing child (`--chain …\nope-spec.json` ⇒ exit 1), launched by Task Scheduler as `cmd /c run.cmd` with the fixed launcher's rotation verbatim and `node.log` pre-seeded at 9,646,915 B.
+- rotation on start: `node.log` 9,646,915 B → `node.log.1`, new log from 0.
+- crash loop: **40** `restarting in 30000ms` cycles over 18 min.
+- final: `node.log` **64,123 B** + `node.log.1` **9,646,915 B** = **9,711,038 B = 57.9 % of 2 × cap**.
+- start line verbatim: `the 8388608-byte cap is NOT in force: the supervisor cannot open the file for writing (… os error 32) - the launcher's >> redirect owns the handle, so this run only shrinks at the next start (start-node.cmd rotates it)`.
+
+**Side finding (not a fault):** a `Start-Process`-launched loop dies with the SSH session (first attempt: 6 restarts, then gone) — detached Windows work belongs in Task Scheduler, which is also what production does.
+
+**Cleanup:** task `/End`+`/Delete`, test pids 0, scratch dir and stage scripts removed; production `gpn_node` 66272 / `gpn-node` 71908 untouched (both up since 17:42).
+
+**Next run:** first unticked box is **320** (second-coin dashboard state) — fix already in tree and covered by 900 lib tests; the deployed proof needs this build plus a pool that accepts the payout address. No blockers, no [TRIAGE].
+
 ## 18:15 PT AUDIT — fixed 1 (disk), otherwise clean
 
 **Disk first (free was the trigger).** `df -h /` before: `/dev/sdb3 439G 332G 85G 80%` ⇒ **19.4 % free**, below the 25 % action line, so cleanup ran before anything else. After: `319G used, 98G avail, 77%` ⇒ **22.3 % free**.
