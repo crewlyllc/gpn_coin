@@ -12,6 +12,8 @@
 
 **What row 323 still lacks, and why it is not ticked:** done-when (a) wants the pool's own worker hashrate, and every documented woolypooly route answers 404 from this host (`api.woolypooly.com/api/alph/{stats,miner,accounts}/…` ⇒ "Invalid or missing pool id"/"Invalid or missing data"). The 60-min run is still alive on box 3 (pid 15272, ends ~06:08 PT) writing `C:\gpn\aleph-wooly-summary.txt`; the next pass reads the pool dashboard for the address, or finds its real API path.
 
+**Pushed** `303d0f9c` (code: pool order + the row/log evidence) ⇒ CI run **46427450907** created, `pending` behind the 85-min `46414424797` on the single runner — not waited on; the next pass reads its conclusion first.
+
 No blockers, no [TRIAGE].
 
 ## 05:1x PT ALEPH 2 h verdict READ: 0 shares at 732 Mh/s over 123 min (p≈7e-5), pool has never seen a worker — woolypooly cross-check dispatched, not waited on
