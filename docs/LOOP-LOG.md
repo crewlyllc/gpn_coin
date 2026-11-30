@@ -1,3 +1,21 @@
+## 13:33 PT 0.3.88 — §8 TICKED (4/4): verified as a stranger would from the live public surfaces
+
+**A0.** HEAD `03522d9a` (docs-only) ⇒ `GET /actions/runs?head_sha=03522d9a82ab…` ⇒ `total_count: 0` — expected under `paths-ignore`, no CI to wait on.
+
+**Boxes worked:** §8 (4/4, now ticked).
+- `scripts/release-cut.sh --verify-published --version 0.3.88` ⇒ **exit 0**:
+  `linux: 'gpn-linux.tar.gz' 354432854 bytes sha256 4648654a9e77…a16183 matches the manifest`;
+  `windows: 'gpn-windows.zip' 264025279 bytes sha256 bd0f55a1d0b6…4bd43 matches the manifest`;
+  `PASS: both manifest assets are publicly downloadable by exact filename and match their sha256/size`.
+  Both fetched anonymously (no token, no cookie jar).
+- Live site polled, not the repo: `https://gpncoin.ai/download` (200 after redirect) serves `0.3.88`;
+  `https://gpncoin.ai/canary.json` ⇒ `{version: 0.3.88, ok: true, job_id: 6615}`.
+- **Gap found and fixed:** `docs/downloads.md` stamp was stale at `0.3.87`. Updated to `0.3.88` with
+  block 391,965 read live from local RPC `chain_getHeader`, and the anonymous sha256/size evidence line.
+- Next: §9 (deploy/self-update confirmation — box 1 already showed 0.3.87→0.3.88 on 11-30 per §7c
+  evidence; verify the running process `(Get-Process gpn-node).Path` over SSH before ticking).
+- No [TRIAGE].
+
 ## 12:58 PT §7b box 4 ticked — dual mining is now discoverable from the miner page
 
 - A0: HEAD `760b079c` (docs) ⇒ `GET /actions/runs?head_sha=760b079c…` ⇒ `total_count 0` — docs-only, no CI run to wait on.
