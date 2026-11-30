@@ -1,3 +1,23 @@
+## 10:16 PT release loop — 0.3.88 §3b 322 ticked (a parked card shows the pool's refusal); code CI for f601b621 is fully green
+
+**A0.** `origin/main` HEAD `e8edd462` ⇒ `GET /actions/runs?head_sha=e8edd4627f47…` ⇒ `total_count 0` — docs-only,
+expected under `paths-ignore`. The code run **46449355767** (head `f601b621a0e6`, attempt 2) has now **completed
+`success`** (18:10:01Z): `Build + unit tests (linux)` success, `Build + unit tests (windows, self-hosted)` success,
+`fmt + clippy` success, `secret-scan` success; cargo-audit / GPU testnet / macos skipped by their own gates. No red
+to diagnose — the cut is no longer gated by an in-flight build.
+
+**Box worked: §3b item 322 — a refused card must say why, not vanish.** Code+tests were already in tree from
+`23eff4ff`; this pass re-ran the proof on the shipped tree rather than trusting the commit message.
+`cargo test --release --lib secondary::` at HEAD `e8edd462` ⇒ **`44 passed; 0 failed`** (876 filtered out),
+including `a_parked_card_still_appears_in_the_status_as_pool_refused ... ok`. Red-before is in the row: removing the
+render loop ⇒ `0 passed; 1 failed`. `Supervisor::retry_note` + `status()` now emit a parked card as
+`pool-refused` / `miner-not-installed` with the wrapper's own line in `detail`, cleared on respawn and on disable.
+The dashboard-visible half (real Windows card on a published build) needs this build and is §10, same as 325.
+
+**Checklist: §3b 322 ticked (36/64 overall).** Remaining unticked: 324 (code+tests in tree, same pattern — next run),
+§5's row-321 Windows card box, then §7/§7b/§7c/§8/§9 publish-and-verify, §0b filing.
+
+**No [TRIAGE].** Nothing needs a decision; `release-cut` is unblocked by CI now.
 ## 09:58 PT release loop — 0.3.88 §3b 321 ticked (refused launcher is its own state, OS error kept); CI attempt 2 windows job rebuilding, cut still gated
 
 **A0.** `origin/main` HEAD `29b1b3f1` ⇒ `GET /actions/runs?head_sha=29b1b3f1a0c9…412c` ⇒ `total_count 0` — docs-only commit,
