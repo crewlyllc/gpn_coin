@@ -1,3 +1,15 @@
+## 14:56 PT 0.3.88 — §10 TICKED (2/3): peers held across two samples 5m49s apart, no bans
+
+**A0.** HEAD `49ddad4a` (nodes: list only what can take work) ⇒ `GET /actions/runs?head_sha=49ddad4aeb2945da216d74bafd487acb45ee0f19` ⇒ `total_count: 1`, run **46530338148** `CI pending` (created 22:46:12Z). Not waited on; this run's box is evidence only.
+
+**Boxes worked:** §10 box 2/3 ("Peers hold >5 minutes; no new `Reason:` bans; no unexpected `gpn-isolated`/`gpn-forked`").
+- Local `gpn-fleet.service` (pid 110229, 0.3.88): `system_peers` ⇒ identical set of 3 peer IDs at 22:49:01Z and 22:54:50Z (`W9xdvPNzc…`, `W9w2nzqHV…`, `WP1JAFqvE…`); `system_health` `{peers:3,isSyncing:false}`.
+- box 1 (Windows, `C:\gpn\data\update\current\gpn-node.exe`, 0.3.88) at 22:55Z ⇒ `{peers:3}`; two of the three peers are the same IDs the local node holds.
+- 24 h `journalctl --user -u gpn-fleet`: `Reason:`/`gpn-isolated`/`gpn-forked` matches **0**; peer histogram: 0 peers never, 1 peer 15 samples (all ≤6 s in restart windows), 2 peers 4,929, 3 peers 12,317. box 1 `C:\gpn\node.log` last 6,000 lines: 0 matches.
+- Remaining §10 box: "Mark the task row DONE (date)" — next run. Then §10b timing (2 boxes).
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 14:35 PT 0.3.88 — §10 TICKED (1/3): the dual-mining change observed on a real machine
 
 **A0.** HEAD `a90daeb7` (site hero text) ⇒ `GET /actions/runs?head_sha=a90daeb70ac61a23800a4f897718f6a66a5a7463` ⇒ `total_count: 1`, run **46526665410** `CI pending` (created 22:23:54Z). Not waited on; this run's box was docs/evidence only.
