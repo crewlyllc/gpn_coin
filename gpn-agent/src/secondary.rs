@@ -2099,6 +2099,7 @@ mod tests {
         let dir = tmpdir("sup-escalate");
         let miner = dir.join("refusing-miner.sh");
         std::fs::write(&miner, "#!/bin/sh\nexit 5\n").unwrap();
+        #[cfg(unix)]
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
 
@@ -2135,6 +2136,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_parked_card_still_appears_in_the_status_as_pool_refused() {
         // Box 1, 2026-11-30: while the pool refused the address the wrapper was
