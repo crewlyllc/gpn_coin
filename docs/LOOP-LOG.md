@@ -1,6 +1,7 @@
 ## 22:50 PT row 294 live half — the card hashes through the shipped wrapper (share accepted); pools then refused the address; fixed a dashboard-silence defect (row 322)
 
-**CI:** no run for `origin/main` HEAD `5e1e5dae` (docs-only, correct). **No version opened — batch at 4**
+**CI:** no run for `origin/main` HEAD `5e1e5dae` (docs-only, correct); this run's own commit
+`23eff4ff` IS a code change, so CI run **46368864644** was queued at 22:52 PT — dispatched, not waited on. **No version opened — batch at 4**
 (321 launcher refusal, 322 below, plus 294/306 build-waiting).
 
 - **Real hashing through the wrapper, proven by the pool, box 1 (RTX 5070 Ti, 0.3.87):** `POST
