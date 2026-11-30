@@ -90,10 +90,10 @@ curl -s -X POST http://127.0.0.1:8099/api/secondary \
 ```
 
 `pool` is the **url** from `available_coins[].pools` (e.g. `de.ergo.herominers.com:1180`,
-`pool.woolypooly.com:3100`, `rvn.2miners.com:6060`), not the display name: the validator compares
-it against the curated url list. Passing the name is refused with
-``"`herominers` is not a curated ergo pool (choose one of: herominers, woolypooly)"`` — a message
-that names the very value it rejected (measured on box 1, 2026-11-30).
+`pool.woolypooly.com:3100`, `rvn.2miners.com:6060`). The display name (`herominers`,
+`woolypooly`, `k1pool`) is also accepted and is stored as its url — the supervisor hands `pool`
+to the miner verbatim, so only a url can reach the miner (row 328, fixed 2026-11-30; before that
+the name was refused by a message that named it as acceptable).
 
 A bad value is refused *here*, by the same validator the supervisor uses, so the API can never
 accept what the miner would refuse to run. Measured the same day:

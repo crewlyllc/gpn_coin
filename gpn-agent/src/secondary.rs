@@ -158,6 +158,27 @@ impl Coin {
         }
     }
 
+    /// Resolve an operator-supplied `pool` to the curated url, accepting either
+    /// the url itself or its display name (row 328).
+    ///
+    /// Measured on box 1, 2026-11-30: `validate_card_with` compared `c.pool`
+    /// against the curated **urls** while its refusal listed the display
+    /// **names**, so the documented body (`"pool":"herominers"`) was refused by
+    /// a message that named `herominers` as acceptable. And with no card
+    /// enrolled the name was accepted and written to disk, where the supervisor
+    /// hands `c.pool` to the miner verbatim — a stored name never connects.
+    /// So both forms are accepted here and the url is what gets stored.
+    pub fn normalize_pool(self, s: &str) -> Option<&'static str> {
+        let want = s.trim();
+        if want.is_empty() {
+            return None;
+        }
+        self.pools()
+            .iter()
+            .find(|(name, url)| want.eq_ignore_ascii_case(name) || want.eq_ignore_ascii_case(url))
+            .map(|(_, url)| *url)
+    }
+
     /// Can a miner in this build actually mine this coin?
     ///
     /// The curated list must only offer coins that can run: an option that can
@@ -360,6 +381,19 @@ impl SecondaryState {
         }
         Ok(())
     }
+
+    /// Rewrite every card's `pool` to the curated **url**, accepting a display
+    /// name too (row 328). The supervisor passes `c.pool` straight to the
+    /// miner, so the url — never the name — is what may reach disk.
+    pub fn normalize_pools(&mut self) {
+        for c in &mut self.cards {
+            if let Some(coin) = Coin::parse(&c.coin) {
+                if let Some(url) = coin.normalize_pool(&c.pool) {
+                    c.pool = url.to_string();
+                }
+            }
+        }
+    }
 }
 
 /// Validate one card's choice against the coin's own rules.
@@ -386,14 +420,17 @@ pub fn validate_card_with(c: &CardConfig, report: &PoolsReport) -> Result<(), St
         ));
     }
     coin.validate_address(&c.address)?;
-    if !coin.pools().iter().any(|(_, url)| url == &c.pool) {
+    if coin.normalize_pool(&c.pool).is_none() {
+        // Name the value that is actually stored and handed to the miner (the
+        // url), with its display name beside it — the old message listed only
+        // the names, i.e. it rejected the value it said was acceptable (row 328).
         return Err(format!(
             "`{}` is not a curated {} pool (choose one of: {})",
             c.pool,
             coin.as_str(),
             coin.pools()
                 .iter()
-                .map(|(n, _)| *n)
+                .map(|(n, u)| format!("{u} ({n})"))
                 .collect::<Vec<_>>()
                 .join(", ")
         ));
@@ -823,7 +860,14 @@ pub fn status_path() -> PathBuf {
 /// config stopped parsing must be told, or they are mining the wrong coin).
 pub fn read_state_at(path: &Path) -> Result<SecondaryState, String> {
     match std::fs::read_to_string(path) {
-        Ok(s) => serde_json::from_str(&s)
+        // A file written by an older build may still hold a display name; the
+        // supervisor hands `pool` to the miner verbatim, so normalise on the way
+        // in as well as on the way out (row 328).
+        Ok(s) => serde_json::from_str::<SecondaryState>(&s)
+            .map(|mut st| {
+                st.normalize_pools();
+                st
+            })
             .map_err(|e| format!("{} is not valid secondary-mining JSON: {e}", path.display())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(SecondaryState::default()),
         Err(e) => Err(format!("cannot read {}: {e}", path.display())),
@@ -874,6 +918,11 @@ pub fn is_off(st: &SecondaryState) -> bool {
 
 /// Write the operator state atomically (stage + rename), 0600.
 pub fn write_state_at(path: &Path, st: &SecondaryState) -> Result<(), String> {
+    // Store urls, never display names (row 328): normalise first, so a caller
+    // that passed `"herominers"` cannot leave a name for the miner.
+    let mut st = st.clone();
+    st.normalize_pools();
+    let st = &st;
     st.validate()?;
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -1830,6 +1879,42 @@ mod tests {
             pool: "de.ergo.herominers.com:1180".into(),
             intensity_percent: 30,
         }
+    }
+
+    #[test]
+    fn a_pool_display_name_resolves_to_its_url() {
+        // Row 328: the validator compared urls and named names; both forms now
+        // resolve to the url the miner is actually given.
+        assert_eq!(
+            Coin::Ergo.normalize_pool("herominers"),
+            Some("de.ergo.herominers.com:1180")
+        );
+        assert_eq!(
+            Coin::Ergo.normalize_pool(" de.ergo.herominers.com:1180 "),
+            Some("de.ergo.herominers.com:1180")
+        );
+        assert_eq!(
+            Coin::Ergo.normalize_pool("woolypooly"),
+            Some("pool.woolypooly.com:3100")
+        );
+        assert_eq!(Coin::Ergo.normalize_pool("pool.woolypooly.com:3106"), None);
+        assert_eq!(Coin::Ergo.normalize_pool(""), None);
+        assert_eq!(
+            Coin::Alephium.normalize_pool("k1pool"),
+            Some("eu.alph.k1pool.com:1220")
+        );
+
+        // A legacy file holding a name is normalised on read, so the supervisor
+        // never hands a name to the miner.
+        let mut st = SecondaryState {
+            enabled: true,
+            cards: vec![CardConfig {
+                pool: "herominers".into(),
+                ..ergo_card()
+            }],
+        };
+        st.normalize_pools();
+        assert_eq!(st.cards[0].pool, "de.ergo.herominers.com:1180");
     }
 
     #[test]

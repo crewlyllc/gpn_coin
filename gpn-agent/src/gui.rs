@@ -1266,6 +1266,35 @@ mod tests {
         let saved = std::fs::read_to_string(dir.join("secondary.json")).unwrap();
         assert!(saved.contains("de.ergo.herominers.com:1180"), "{saved}");
 
+        // Row 328: the documented body uses the pool's display name. It must be
+        // accepted AND stored as the url, because the supervisor hands `pool`
+        // to the miner verbatim — a stored name never connects.
+        let named = json!({"enabled": true, "cards": [{
+            "device": 0, "coin": "ergo",
+            "address": "9gmrKSEn7J1wcdUeFfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe",
+            "pool": "herominers", "intensity_percent": 30
+        }]})
+        .to_string();
+        let r = handle("POST", "/api/secondary", &named, &src, &o, 100);
+        assert_eq!(
+            r.code, 200,
+            "the documented body must be accepted: {}",
+            r.body
+        );
+        let saved = std::fs::read_to_string(dir.join("secondary.json")).unwrap();
+        assert!(
+            saved.contains("\"pool\": \"de.ergo.herominers.com:1180\""),
+            "the display name must be stored as its url: {saved}"
+        );
+        assert!(!saved.contains("\"pool\": \"herominers\""), "{saved}");
+
+        // An unknown value is still refused, and the message names the urls it
+        // compares (the old one rejected the names it offered).
+        let bogus = named.replace("\"herominers\"", "\"not-a-pool\"");
+        let r = handle("POST", "/api/secondary", &bogus, &src, &o, 100);
+        assert_eq!(r.code, 400, "{}", r.body);
+        assert!(r.body.contains("de.ergo.herominers.com:1180"), "{}", r.body);
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 

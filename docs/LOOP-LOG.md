@@ -1,3 +1,21 @@
+## 16:0x PT 0.3.88 filed — row 328 FIXED IN TREE (name-or-url accepted, url stored); batch at 3 NEW
+
+**A0.** `origin/main` HEAD `9e628130` (docs: loop log 15:28) ⇒ `GET /actions/runs?head_sha=9e62813008b606d1e71b2d9aaf64344f105f7ee5` ⇒ `total_count: 0` — docs-only commit, `paths-ignore` working, nothing to wait on.
+
+**Rule B re-verified this run:** `https://gpncoin.ai/releases.json` ⇒ `"version": "0.3.88"` (`published_at 2026-11-30T19:23:39Z`); this host's node `system_version` ⇒ `"0.3.88"`; `docs/releases/archive/0.3.88.md` has zero unticked boxes; INDEX row present. No release in flight.
+
+**Row 273 (seven-day soak, the only IN-PROGRESS row):** day 6 of 7 recorded; day 7 is 2026-12-01 (soak timer next fire 2026-12-01 09:09 PST). Nothing to work today.
+
+**Rule C bundle NOT opened:** GPN-LIST holds **3 NEW** rows (326, 327, 328) — under the five-fix batch floor, and none is a critical class (peering/registration/dialability/discovery, or AI chat/images/audio/fine-tune/routing). No version bump.
+
+**Work done instead — row 328 fixed in the tree** (queued fix, not shipped):
+- `gpn-agent/src/secondary.rs`: new `Coin::normalize_pool` resolves a display **name** *or* a **url** to the curated url; `SecondaryState::normalize_pools` runs before `write_state_at` serialises (a name can never be stored) and on `read_state_at` (a legacy file holding a name heals, instead of the supervisor handing it to the miner verbatim); `validate_card_with` accepts both forms, and an unknown value is refused by a message that lists the **urls it compares** plus their names.
+- Tests: `cargo test --release --lib secondary::` ⇒ **45 passed / 0 failed** (new `a_pool_display_name_resolves_to_its_url` incl. legacy-file normalise); `gui::tests::second_coin_can_be_enabled_from_the_dashboard_and_is_validated` now POSTs the documented `"pool":"herominers"` body ⇒ **200**, on-disk `"pool": "de.ergo.herominers.com:1180"`, and no `"herominers"` value stored; unknown value ⇒ 400 naming the urls.
+- `cargo fmt --check` clean; `cargo clippy --release --all-targets` with CI's allow-list `-D warnings` clean.
+- `docs/second-coin-mining.md` updated: both forms accepted, stored as url. Red-before evidence is the box-1 measurement in the row (400 whose message names `herominers`).
+
+**Blockers:** none. **TRIAGE:** none. Next run: A0, then row 273 day 7 (2026-12-01); rows 326/327 are box-2 reports and box 2 has no SSH/RDP/WinRM (archive 0.3.87 §310: `5FCws…` unadministrable), so their evidence has to come from a box we can reach — the next productive box is reproducing 326/327's `Access is denied (os error 5)` on box 1 or box 3.
+
 ## 15:28 PT no open checklist — batch holds at 3 NEW; row 328's defect pinned to a code line
 
 **A0.** HEAD `86c89a7a` (docs: file 0.3.88) ⇒ `GET /actions/runs?head_sha=86c89a7aa84646ef24aa4b9461af49701b3c5689` ⇒ `total_count: 0` — docs-only commit, no build expected. Latest code run on `main`: `49ddad4a` ⇒ run **46530338148** `CI in_progress` (created 22:46:12Z, ~42 min at read time) — noted, not waited on. Five earlier runs (`46528493914`, `46529201308`, `46526665410`, `46525408143`, `46500020939`) ended `cancelled` on superseded pushes; the two runs before them are `success` (`5c9c8bea`, `750e3de4`).
