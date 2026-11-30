@@ -1,3 +1,23 @@
+## 03:56 PT A0 — CI red on `2f2b9b69` (windows + linux `gpn-agent`): stale gui test still asserted Alephium unavailable; fixed, 904 lib tests green
+
+**A0:** `origin/main` HEAD `270ab1ab` is docs-only → `GET /actions/runs?head_sha=270ab1ab…` ⇒ `total_count 0` (paths-ignore, nothing to act on). But the last code SHA on main, `2f2b9b69`, has run **46379056049 = failure** on **two** jobs: *Build + unit tests (windows, self-hosted)* step 7 and *Build + unit tests (linux)* step 7. Both are the same test:
+
+```
+thread 'gui::tests::second_coin_can_be_enabled_from_the_dashboard_and_is_validated' panicked at src/gui.rs:1207:9:
+assertion `left == right` failed
+  left: ["ergo", "alephium", "ravencoin"]
+ right: ["ergo", "ravencoin"]
+test result: FAILED. 903 passed; 1 failed
+```
+
+**Classified: our test (stale), not our code.** `75adcde5` (row 306 code half) made Alephium available again on the measured pools (`docs/pools.json` at HEAD: k1pool + woolypooly both `ok:true`) but only ran `cargo test --lib secondary::`, so the dashboard test's expectation, written when Alephium had no live pool (row 294), was left behind. The 8 GB block was stale the same way (it expected `available_coins == []` and Alephium named unavailable; with a 0.4 GB DAG Alephium is the one coin that fits 8 GB). Reproduced locally first: same assertion, same left/right at HEAD.
+
+**Fix:** `gpn-agent/src/gui.rs` test now expects `["ergo","alephium","ravencoin"]` at 12 GB, keeps the row-315 guarantee in a form that cannot go stale (any entry in `unavailable_coins` must carry a non-empty reason), and expects `["alephium"]` at 8 GB. **Evidence:** `cargo test --release --lib gui::tests::second_coin_can_be_enabled_from_the_dashboard_and_is_validated` ⇒ `1 passed` (was FAILED at HEAD); full `cargo test --release --lib` ⇒ **904 passed, 0 failed, 14 ignored**; `cargo fmt --check` clean; `cargo clippy --release --all-targets -- <CI allow-list> -D warnings` clean.
+
+**Release state unchanged:** 0.3.87 archived with 0 open boxes, `releases.json` serves it, this host's `gpn-node --version` ⇒ 0.3.87. NEW count 3 < 5 ⇒ no version opened (batch policy). Rows 273/294/306/321/322/323 carry their deferred reasons; the 2 h ALEPH run (box 3, pid 10760) ends ~05:04 PT — next pass reads `C:\gpn\aleph-long2.log` first.
+
+**No blockers, no [TRIAGE].**
+
 ## 03:42 PT 0.3.87 record verified incl. canary 6613; ALEPH 2 h run alive at 34 min (0 shares, not decisive yet); 1.2 G stale scratch removed
 
 **A0:** `origin/main` HEAD `e95f6b9a` (docs-only) → `GET /actions/runs?head_sha=e95f6b9a806ab5cb9b4de8bfb9a228d4d120908a` ⇒ **`total_count 0`** — paths-ignore, nothing to act on, nothing waited for.

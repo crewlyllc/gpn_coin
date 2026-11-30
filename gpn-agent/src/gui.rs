@@ -1190,9 +1190,9 @@ mod tests {
         };
         let src = || json!({"peers": 3, "gpu_vram_gb": 12.0});
 
-        // Off by default, and a 12 GB card is offered ergo + ravencoin:
-        // Alephium has no live curated pool (row 294), and Ravencoin's 4 GB DAG
-        // fits 12 GB but not 8 GB.
+        // Off by default, and a 12 GB card is offered all three coins: Ergo and
+        // Ravencoin fit, and Alephium has live measured pools again (row 306
+        // code half: k1pool + woolypooly, docs/pools.json).
         let r = handle("GET", "/api/secondary", "", &src, &o, 100);
         assert_eq!(r.code, 200);
         let body = r.body;
@@ -1204,41 +1204,43 @@ mod tests {
             .iter()
             .map(|c| c["coin"].as_str().unwrap())
             .collect();
-        assert_eq!(offered, vec!["ergo", "ravencoin"], "{body}");
-        // Row 315: alephium is not silently missing — it is listed with the
-        // measured reason, so an operator sees why the option is gone.
+        assert_eq!(offered, vec!["ergo", "alephium", "ravencoin"], "{body}");
+        // Row 315: nothing is silently missing — every coin whose measured
+        // pools all fail must be named here with its reason. With all three
+        // pools passing there is nothing to explain, but the field must exist
+        // and any entry must carry a non-empty reason.
         let unavail = sec["unavailable_coins"].as_array().unwrap();
-        let alpha = unavail
-            .iter()
-            .find(|c| c["coin"] == "alephium")
-            .expect("alephium must be named, with a reason");
-        let reason = alpha["reason"].as_str().unwrap();
-        assert!(reason.contains("herominers"), "{reason}");
+        for c in unavail {
+            let reason = c["reason"].as_str().unwrap_or_default();
+            assert!(
+                !reason.is_empty(),
+                "unavailable coin without a reason: {body}"
+            );
+        }
         assert!(
             sec["pools_measurement"]["measured_at"].is_string(),
             "{body}"
         );
         assert!(body.contains("\"enabled\":false"), "{body}");
 
-        // The measured card — 8 GB — is offered nothing at all: Ergo's DAG is
-        // > 5.9 GB (2026-11-28) and does not fit beside the node and a model.
+        // The measured card — 8 GB — cannot fit Ergo's > 5.9 GB DAG beside the
+        // node and a model (2026-11-28), so only Alephium is offered there.
         let small = || json!({"peers": 3, "gpu_vram_gb": 8.0});
         let r = handle("GET", "/api/secondary", "", &small, &o, 100);
         assert_eq!(r.code, 200);
         let body = r.body;
         let v: Value = serde_json::from_str(&body).unwrap();
         let sec = &v["secondary"];
-        assert_eq!(
-            sec["available_coins"].as_array().unwrap().len(),
-            0,
-            "{body}"
-        );
-        // Nothing *offered* at 8 GB (Ergo/RVN DAGs do not fit), but Alephium's
-        // 0.4 GB DAG does fit, so it is named in the unavailable list instead of
-        // vanishing with no explanation (row 315).
-        let un = sec["unavailable_coins"].as_array().unwrap();
-        assert_eq!(un.len(), 1, "{body}");
-        assert_eq!(un[0]["coin"], "alephium", "{body}");
+        // At 8 GB the Ergo and Ravencoin DAGs do not fit and are dropped from
+        // the catalogue entirely; Alephium's 0.4 GB DAG does fit and is offered
+        // (measured hashing on the 4060, row 294/306).
+        let offered_small: Vec<&str> = sec["available_coins"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["coin"].as_str().unwrap())
+            .collect();
+        assert_eq!(offered_small, vec!["alephium"], "{body}");
 
         // An intensity outside the safe band is refused with a reason.
         let bad = json!({"enabled": true, "cards": [{
