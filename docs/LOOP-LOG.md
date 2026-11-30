@@ -1,4 +1,18 @@
-## 03:1x PT row 323 — the miner DOES submit: proven against a fake pool handing out an easy target; 2-hour k1pool run dispatched
+## 03:16 PT row 273 — verdict block was a day stale; regenerated for day 6 (test 2 PASS on 5 versions); 2 h ALEPH run alive, 0 shares at 8 min
+
+**A0:** repo reset to `origin/main` `9794163f` (docs-only) → `GET /actions/runs?head_sha=9794163fca19069dada89cf4ad7dc949b3fb662d` ⇒ **`total_count 0`** — paths-ignore, nothing to act on, nothing waited for.
+
+**Release state:** crate `0.3.87`; `docs/releases/archive/0.3.87.md` = 66 ticks, 0 open ⇒ §A has no box; `releases.json` serves `0.3.87` (published 2026-11-30T04:23:14Z), `INDEX.md` row present, running `gpn-node --version` ⇒ `0.3.87`. Rows 273/294/306/321/322/323 carry deferred reasons; NEW count 3 < 5 ⇒ no version opened (batch policy).
+
+**Box worked — row 273 (first IN-PROGRESS in file order), stale evidence repaired.** The `## Verdict` block in `docs/soak-2026-11-25.md` still read `day 5 of 7 / 2026-11-29 12:08 UTC` although Day 6 was recorded 2026-11-30 09:57 UTC — the loop pass that added Day 6 ran `soak-record.py` without `--write-verdict`, so the doc's verdict and its days disagreed. Re-ran `/usr/bin/python3 scripts/soak-record.py --verdict --write-verdict` ⇒ block now `## Verdict — 2026-11-30 11:17 UTC (day 6 of 7)`, **test 2 PASS on 5 distinct confirmed versions** (0.3.81/83/85/86/87), test 3 INCOMPLETE (day 6 of 7), test 6 INCOMPLETE (6 of 7 days clean), tests 1/4/5 NOT-COVERED (not counted as passes). Timer healthy: `gpn-soak-record.timer` last Sun 2026-11-29 09:08 PST, next Mon 2026-11-30 09:07 PST. Day 7 (final) = 2026-12-02.
+
+**Row 323 / 306 thread — the 2 h run dispatched last pass is alive, nothing to conclude yet.** box 3 over SSH: `lolMiner` pid **10760** alive, `C:\gpn\aleph-long2.log` **177,956 B**, `accepted=0`, last GPU rows `GPU 0 RTX 4060 726.25 / 724.68 / 714.28 Mh/s, 0/0/0` — i.e. ~8 min of the 120 min at 100 %, inside the ~12.7 min/share interval the pool's own `0000000001ffffff` target implies (~14 shares expected by 05:10 PT). The 26 `Share` matches in the log are status-table headers (`Shares A/S/Hw`), not shares — checked line by line, not counted as evidence. Next pass reads this log first: ≥1 accepted share closes 323 (and 306's live half); 0 shares in 2 h ⇒ p≈1e-6 ⇒ a real pool-side discard fault.
+
+**Disk:** `/` 321 G used / **96 G avail (21.9 %)** — inside the audit's action line, no deletion done this run; the two owner-protected tenants (`~/.ci-cache` 96 G, `~/.cache/huggingface` 53 G) remain the owner's call.
+
+**Committed:** regenerated verdict block only. No blockers, no [TRIAGE].
+
+: proven against a fake pool handing out an easy target; 2-hour k1pool run dispatched
 
 **A0:** `origin/main` HEAD after the reset is `f13fe7f9` (docs-only, `docs: row 323 — k1pool ignores password difficulty…`) →
 `GET /actions/runs?head_sha=f13fe7f9c56509d7e85aa50279c9ae50d593ac24` ⇒ **`total_count 0`**. No CI to act on, nothing waited for.
