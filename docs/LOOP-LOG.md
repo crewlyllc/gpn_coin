@@ -19,8 +19,7 @@ NEW count < 5 ⇒ no version opened (batch policy). Worked the open evidence thr
 - **Arithmetic, with the pool's real blob:** target `0000000001ffffff…` = `0x1ffffff × 2^192` = 2^217 ⇒ **2^39 hashes/share**
   ⇒ ~760 s per share at 724 Mh/s (~12.7 min). 50 min ≈ 4 expected ⇒ p(0) ≈ 2 %; the `d=16` password run returned the same
   target, so k1pool does not honour password difficulty.
-- **Dispatched, not waited on:** 2-hour 100 % k1pool run on box 3 — `C:\gpn\aleph-long2.log`, lolMiner **pid 7316**, started 03:07 PT
-  (~14 shares expected at 760 s/share; 0 shares in 2 h ⇒ p≈1e-6 ⇒ a real pool-side discard/credit fault). Next pass reads that log first.
+- **Dispatched, not waited on:** 2-hour 100 % k1pool run on box 3 — `C:\gpn\aleph-long2.log`, lolMiner **pid 10760** (~14 shares expected at 760 s/share; 0 shares in 2 h ⇒ p≈1e-6 ⇒ a real pool-side discard/credit fault). **Launch lesson:** `Start-Process` children die with the SSH job (first attempt, pid 7316, vanished in minutes) — the long run was created with `Invoke-CimMethod Win32_Process Create` instead and verified alive across two separate SSH sessions (36,944 B, 716 Mh/s at 03:10 PT). Next pass reads that log first.
 - **Box 3 left clean of test state:** fakepool python stopped, no second miner (only the dispatched long run). No node config touched,
   live node untouched.
 
