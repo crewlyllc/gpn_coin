@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-11-30T07:04:09Z",
+ "checked_at": "2026-11-30T08:18:49Z",
  "method": "verify-pool.py \u2014 dns, tcp, stratum subscribe, optional authorize+notify",
  "note": "presence in this file is a measurement, not a promise; re-run to refresh",
  "results": [
@@ -8,7 +8,7 @@
    "name": "herominers",
    "url": "de.ergo.herominers.com:1180",
    "required": true,
-   "checked_at": "2026-11-30T07:03:39Z",
+   "checked_at": "2026-11-30T08:18:09Z",
    "dns": {
     "ok": true,
     "addresses": [
@@ -21,7 +21,7 @@
    "stratum": {
     "subscribe": {
      "ok": true,
-     "extranonce1": "7d3b"
+     "extranonce1": "d5ad"
     },
     "work": null
    },
@@ -32,7 +32,7 @@
    "name": "woolypooly",
    "url": "pool.woolypooly.com:3100",
    "required": true,
-   "checked_at": "2026-11-30T07:03:40Z",
+   "checked_at": "2026-11-30T08:18:10Z",
    "dns": {
     "ok": true,
     "addresses": [
@@ -45,7 +45,7 @@
    "stratum": {
     "subscribe": {
      "ok": true,
-     "extranonce1": "250d"
+     "extranonce1": "2505"
     },
     "work": null
    },
@@ -56,7 +56,7 @@
    "name": "2miners",
    "url": "rvn.2miners.com:6060",
    "required": true,
-   "checked_at": "2026-11-30T07:03:42Z",
+   "checked_at": "2026-11-30T08:18:11Z",
    "dns": {
     "ok": true,
     "addresses": [
@@ -72,7 +72,7 @@
    "stratum": {
     "subscribe": {
      "ok": true,
-     "extranonce1": "b6"
+     "extranonce1": "7e"
     },
     "work": null
    },
@@ -83,7 +83,7 @@
    "name": "herominers",
    "url": "alephium.herominers.com:1190",
    "required": false,
-   "checked_at": "2026-11-30T07:03:42Z",
+   "checked_at": "2026-11-30T08:18:12Z",
    "dns": {
     "ok": true,
     "addresses": [
@@ -108,7 +108,7 @@
    "name": "2miners",
    "url": "alephium.2miners.com:2020",
    "required": false,
-   "checked_at": "2026-11-30T07:03:50Z",
+   "checked_at": "2026-11-30T08:18:20Z",
    "dns": {
     "ok": false,
     "error": "gaierror: [Errno -2] Name or service not known"
@@ -131,7 +131,7 @@
    "name": "ironpool",
    "url": "alph.ironpool.io:5555",
    "required": false,
-   "checked_at": "2026-11-30T07:04:06Z",
+   "checked_at": "2026-11-30T08:18:36Z",
    "dns": {
     "ok": false,
     "error": "gaierror: [Errno -2] Name or service not known"
@@ -154,7 +154,7 @@
    "name": "kryptex",
    "url": "alephium.kryptex.network:7777",
    "required": false,
-   "checked_at": "2026-11-30T07:04:06Z",
+   "checked_at": "2026-11-30T08:18:41Z",
    "dns": {
     "ok": false,
     "error": "gaierror: [Errno -2] Name or service not known"
@@ -177,7 +177,7 @@
    "name": "k1pool",
    "url": "eu.alph.k1pool.com:1220",
    "required": true,
-   "checked_at": "2026-11-30T07:04:07Z",
+   "checked_at": "2026-11-30T08:18:46Z",
    "dns": {
     "ok": true,
     "addresses": [
@@ -190,13 +190,10 @@
    "stratum": {
     "subscribe": {
      "ok": true,
-     "extranonce1": "0815",
+     "extranonce1": null,
      "note": "accepted; extranonce is sent separately"
     },
-    "work": {
-     "ok": true,
-     "first_message": "mining.set_difficulty"
-    }
+    "work": null
    },
    "ok": true
   },
@@ -205,7 +202,7 @@
    "name": "woolypooly",
    "url": "pool.woolypooly.com:3106",
    "required": true,
-   "checked_at": "2026-11-30T07:04:08Z",
+   "checked_at": "2026-11-30T08:18:47Z",
    "dns": {
     "ok": true,
     "addresses": [
@@ -218,12 +215,9 @@
    "stratum": {
     "subscribe": {
      "ok": true,
-     "extranonce1": "ddcb"
+     "extranonce1": "00000000"
     },
-    "work": {
-     "ok": true,
-     "first_message": "mining.notify"
-    }
+    "work": null
    },
    "ok": true
   }

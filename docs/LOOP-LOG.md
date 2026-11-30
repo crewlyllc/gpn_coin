@@ -1,3 +1,47 @@
+## 01:2x PT row 294 duty witness measured on box 3 — and ALEPH hashes but the pool credits nothing (new row 323)
+
+**A0:** `origin/main` HEAD `ff6baf6c` is docs-only → 0 CI runs (correct). The last code commit
+`a20c4118` still has run **46375646674** `in_progress` since 07:41Z — noted, **not waited on**
+(38 min at the time of this pass, below the 90-minute stale threshold).
+
+**Batch unchanged (3 ready: 321, 322, 306-code). 273 is time-gated to 2026-12-02.** No version opened.
+
+- **Venue found where the row said there was none.** Box 3 is back on the tailnet
+  (`scripts/box3.sh` answers) with an **RTX 4060 8 GB** running node 0.3.87 + its providers. Box 1's
+  GPU is held by the owner's ComfyUI (`C:\Python310\python.exe C:\AI\ComfyUI_py310\main.py`, started
+  11-26 16:02, **10.5 of 16.3 GiB**) — that is the "co-located python workload" the row blamed on
+  11-29, now named.
+- **Ergo on an 8 GB card: the fit rule was right, and the failure mode is now observed.** `coin_fits`
+  excludes it (6.5 + 2.0 + 2.0 = 10.5 GB > 8 × 0.95 = 7.6). Forced anyway with the wrapper's argv it
+  printed `GPU 0: error in allocating memory 0` and hashed **0.00 Mh/s for 16 min at 30 %** — the OOM
+  the rule exists to prevent, seen once.
+- **Alephium fits (DAG 0.4 GB) and hashes through the shipped wrapper** — algo `ALEPH`, `Authorized
+  worker: 1B4nx1…PP`, `New Alephium job … Target 0000000001ffffff`, `Mining: Blake3-Alephium`.
+- **Duty-cycle witness, first quantitative one (row 294):** same card, same hour — median Speed
+  **235.1 Mh/s at intensity 30** (n=9, 209.5–250.5) vs **722.6 Mh/s at intensity 100** (n=4,
+  720.8–724.9) ⇒ ratio **0.325 vs declared 0.30** (8 % relative error). Caveat stated in the row: it
+  uses lolMiner's own speed column (stable across every sample here), where the box-1 attempt had
+  shown `-nan(ind)` and swings; it is a witness, not a proof.
+- **New row 323 — the coin hashes but pays nothing:** `Pool 0.00 Mh/s, Shares 0/0/0` in every sample
+  of both runs (10 min at 30 %, 7 min at 100 %) at **Diff 512**, where ~1 share/s is expected at
+  720 Mh/s; reproduced with a `.rig01` worker suffix (the pool echoes the bare address). So row 306's
+  remaining box is *not* closed: ALEPH is proven to reach a Blake3-Alephium miner and to receive work,
+  not to earn. Re-entry written into 323 (accepted share, or a corrected argv, or "this miner cannot
+  do it — mark the coin unavailable again").
+- **Also verified while there:** `interpreter_prefix` in `secondary.rs` already passes
+  `-ExecutionPolicy Bypass` — box 3's default policy is `Restricted`, so a hand-run `& script.ps1`
+  fails (`running scripts is disabled`) while the supervisor's spawn does not. Not a defect; checked
+  rather than assumed.
+- **Health this pass:** node 0.3.87, peers 3, blocks `0x5eee2→0x5eee3` in 20 s; a live chat job
+  completed in 7.5 s (`job_id 1796026772936`, channel 11, charged 0.0172 GPN); 0 error/panic lines in
+  70 min across accesspoint/fleet/provider; disk 97 G free (22 %); swap 2047/2047 MB used — measured
+  and attributed: the swap pages are Brave renderers + cinnamon + gateway (idle desktop pages over 23
+  days uptime), RAM available 24 GiB, nothing failing. **Box 3 left clean** (`Get-Process lolMiner`
+  empty at 09:18:06Z).
+- **`docs/pools.json` carried an uncommitted refresh from the scheduled verify job** (`checked_at
+  2026-11-30T08:18:49Z`; k1pool + woolypooly still `required`/DNS+TCP ok, the four 11-28 candidates
+  still down). Committed with this log so the next run's `reset --hard` does not discard the
+  measurement.
 ## 00:1x PT AUDIT — fixed 1 (CI portability guard on main) + 2.7 GB /tmp reclaimed
 
 **Disk (measured first):** `/` 439 G, **94 G free (22 %)** at 00:04 PT → **97 G free (77 % used)** at
