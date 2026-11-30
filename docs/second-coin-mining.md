@@ -139,6 +139,7 @@ ls "$(dirname "$(command -v gpn_node)")/scripts/second-miner-lolminer.sh"
 | Symptom | Cause and fix |
 |---|---|
 | `miner-not-installed` | lolMiner (or the wrapper) is not where the node looks: beside the binary (`scripts/…`, then `…`), then `PATH`. Install lolMiner and keep the wrapper beside `gpn_node`. |
+| `miner-launch-failed` | the wrapper exists but the OS refused to start it — the `detail` carries the OS error (e.g. `cannot start powershell.exe: Access is denied. (os error 5)`). On Windows this is usually an antivirus/EDR decision about a process spawned by an unsigned binary: add an exclusion for the node's install directory, or start the node once more (box 1 measured on 0.3.87, 2026-11-30: the denial cleared on a supervisor restart). It is **not** a missing miner, so do not reinstall lolMiner for it. |
 | `pool-disconnected` | the miner's own status file says it cannot reach the pool. Check the pool name is one of the curated ones and that outbound TCP to that port works. |
 | No coins offered (`"vram_gb":0.0`) | this node's status does not report `gpu_vram_gb` — the fit rule cannot run, so nothing is offered. Fixed on `main` (0.3.85's fleet dashboard omitted the field); use a build that carries the fix. |
 | Second miner keeps stopping | that is the AI-job pause or Idle mode. Both log the transition (`paused (ai-job)` / `paused (idle)`); a job always wins. |

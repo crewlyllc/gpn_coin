@@ -1021,9 +1021,13 @@ struct Run {
 pub struct Supervisor {
     pub miner: PathBuf,
     runs: std::collections::BTreeMap<u32, Run>,
-    /// Last spawn failure per device, so a missing miner is reported once per
-    /// state change and not re-logged every tick.
-    pub failed: std::collections::BTreeMap<u32, String>,
+    /// Last spawn failure per device as `(state, detail)`, so a failure is
+    /// reported once per state change and not re-logged every tick. The state
+    /// is stored, not re-derived from the text at render time: a launcher the
+    /// OS refused is not a missing miner (row 321, box 1 2026-11-30 —
+    /// `Access is denied. (os error 5)` from `powershell.exe` was shown as
+    /// `miner-not-installed` while `lolMiner.exe` existed).
+    pub failed: std::collections::BTreeMap<u32, (String, String)>,
     /// Don't respawn a card before this unix time. A wrapper that exits 3
     /// (miner not installed) or 5 (the pool refused us) will do so again in
     /// a second, and respawning every 5 s hammered the pool ~700 times/hour
@@ -1148,8 +1152,9 @@ impl Supervisor {
                         ));
                     }
                     Err(e) => {
-                        let first = self.failed.get(&card.device) != Some(&e);
-                        self.failed.insert(card.device, e.clone());
+                        let entry = (spawn_failure_state(&e), e.clone());
+                        let first = self.failed.get(&card.device) != Some(&entry);
+                        self.failed.insert(card.device, entry);
                         if first {
                             out.push(format!(
                                 "secondary: device {} not running — {e}",
@@ -1219,7 +1224,8 @@ impl Supervisor {
                         ));
                     }
                     Err(e) => {
-                        self.failed.insert(card.device, e.clone());
+                        self.failed
+                            .insert(card.device, (spawn_failure_state(&e), e.clone()));
                         out.push(format!(
                             "secondary: device {} not running — {e}",
                             card.device
@@ -1339,12 +1345,12 @@ impl Supervisor {
                 detail: r.detail.clone(),
             })
             .collect();
-        for (d, why) in &self.failed {
+        for (d, (state, why)) in &self.failed {
             if cards.iter().all(|c| c.device != *d) {
                 cards.push(CardStatus {
                     device: *d,
                     coin: String::new(),
-                    state: "miner-not-installed".into(),
+                    state: state.clone(),
                     pid: 0,
                     intensity_percent: 0,
                     since: now,
@@ -1393,17 +1399,34 @@ fn classified_state(tail: &str, current: &str) -> String {
     let low = tail.to_ascii_lowercase();
     if low.contains("miner-not-installed") {
         "miner-not-installed".into()
+    } else if low.contains("miner-launch-failed") {
+        "miner-launch-failed".into()
     } else if low.contains("pool-refused") {
         "pool-refused".into()
     } else if low.contains("pool-disconnected") {
         "pool-disconnected".into()
     } else if current == "pool-disconnected"
         || current == "miner-not-installed"
+        || current == "miner-launch-failed"
         || current == "pool-refused"
     {
         "mining".into()
     } else {
         current.to_string()
+    }
+}
+
+/// The state a spawn failure deserves. A missing miner and a launcher the OS
+/// refused are different problems with different fixes: the first says install
+/// lolMiner, the second says a security product denied spawning the wrapper
+/// (row 321 — box 1, 2026-11-30: `cannot start powershell.exe: Access is
+/// denied. (os error 5)` while `lolMiner.exe` and the 64-bit `powershell.exe`
+/// both worked from an SSH shell).
+fn spawn_failure_state(err: &str) -> String {
+    if err.starts_with("miner not installed") {
+        "miner-not-installed".into()
+    } else {
+        "miner-launch-failed".into()
     }
 }
 
@@ -1674,31 +1697,32 @@ mod tests {
     }
 
     #[test]
-    fn an_8gb_card_is_offered_no_coin_because_ergo_dag_no_longer_fits() {
+    fn an_8gb_card_is_offered_a_coin_because_ergo_dag_no_longer_fits() {
         // Row 294 criterion 5, measured on the 4060 on 2026-11-28: with the GPN
         // node resident (5.91 GiB free) Autolykos v2 fails to allocate
         // (`error in allocating memory 0` / `Unrecoverable memory error`), while
         // an independent torch allocation of 5.5 GiB succeeds on the same card.
         // So Ergo's DAG is > 5.9 GB and an 8 GB card must not be offered it.
+        // Alephium's DAG is small enough: row 306 made it mineable again
+        // (k1pool + woolypooly verified 2026-11-30), so the 8 GB card is offered
+        // Alephium alone — Ergo stays out.
         let coins = available_coins(8.0);
-        assert!(
-            coins.is_empty(),
-            "8 GB cannot hold Ergo's ~6.5 GB DAG plus GPN plus a model: {coins:?}"
-        );
+        assert_eq!(coins, vec![Coin::Alephium], "8 GB: {coins:?}");
     }
 
     #[test]
-    fn a_12gb_card_is_offered_ergo_and_ravencoin() {
+    fn a_12gb_card_is_offered_ergo_alephium_and_ravencoin() {
         let coins = available_coins(12.0);
-        assert_eq!(coins.len(), 2, "{coins:?}");
+        assert_eq!(coins.len(), 3, "{coins:?}");
         assert!(coins.contains(&Coin::Ergo));
+        assert!(coins.contains(&Coin::Alephium));
         assert!(coins.contains(&Coin::Ravencoin));
     }
 
     #[test]
-    fn a_16gb_card_is_offered_ergo_and_ravencoin() {
+    fn a_16gb_card_is_offered_ergo_alephium_and_ravencoin() {
         let coins = available_coins(16.0);
-        assert_eq!(coins.len(), 2, "{coins:?}");
+        assert_eq!(coins.len(), 3, "{coins:?}");
     }
 
     #[test]
@@ -2176,6 +2200,39 @@ mod tests {
         assert_eq!(s.cards[0].state, "miner-not-installed");
         // Second tick: the same failure is not re-logged every 5 s.
         assert!(sup.reconcile(&st, None, 105).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A launcher the OS refuses must not be reported as a missing miner.
+    /// Row 321: box 1 told the operator to install lolMiner while the real
+    /// failure was `powershell.exe` being denied at launch by a security
+    /// product. The file exists here, so `spawn` gets past the existence
+    /// check and the exec is refused — the state must say so.
+    #[cfg(unix)]
+    #[test]
+    fn an_unexecutable_launcher_is_miner_launch_failed_not_miner_not_installed() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tmpdir("sup-launchfail");
+        let wrapper = dir.join("poweshell-not-a-miner");
+        std::fs::write(&wrapper, "#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let mut sup = Supervisor::new(wrapper);
+        let st = SecondaryState {
+            enabled: true,
+            cards: vec![ergo_card()],
+        };
+        let lines = sup.reconcile(&st, None, 100);
+        assert!(lines.iter().any(|l| l.contains("not running")), "{lines:?}");
+        let s = sup.status(101);
+        assert_eq!(s.cards.len(), 1);
+        assert_eq!(
+            s.cards[0].state, "miner-launch-failed",
+            "a refused launcher must not be blamed on the miner: {s:?}"
+        );
+        assert!(
+            s.cards[0].detail.contains("os error"),
+            "the OS error must survive into the detail: {s:?}"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

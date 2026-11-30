@@ -256,6 +256,12 @@ Two different jobs use Windows, and they must not be confused (owner question, 2
 
 - [ ] Per-item Windows evidence was collected **over SSH** (paste the PowerShell output), not by
       dispatching the runner for each iteration.
+- [ ] **The second miner actually starts on a Windows box before sign-off** (row 321): enable one
+      card, then read `secondary-status.json`. `mining` is the pass; `miner-launch-failed` means the
+      OS refused to spawn the wrapper (usually an antivirus/EDR decision about a child of an
+      unsigned binary) — record the exclusion or restart the supervisor, and never sign the
+      release while a box that ships the second-coin feature reports that state. `miner-not-installed`
+      here means something different: the wrapper is genuinely absent from the install directory.
 - [ ] `release-linux-selfhosted.yml` → `gpn-linux.tar.gz` on `linux-latest`
 - [ ] `release-windows.yml` on box 1's runner → `gpn-windows.zip` on `windows-latest`
 - [ ] **Same SHA on both runs.** macOS is not required and is not in the manifest.

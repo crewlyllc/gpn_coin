@@ -1,3 +1,30 @@
+## 23:5x PT row 321 fixed in tree (launcher refusal is its own state) — and the 3 tests 75adcde5 broke are green again
+
+**A0:** `origin/main` HEAD `8f9f2ab6` was docs-only (0 runs, correct). The code commit `75adcde5`
+has CI run **46371111123**, `pending` since 07:05Z — noted, **not waited on**. No run for this run's
+own sha yet (it is created by this push).
+
+**Row 321 (first actionable non-time-gated row; batch still 4 — 321/322/294/306):** the dashboard
+blamed the miner for a launcher the OS refused. `Supervisor::failed` now stores `(state, detail)`;
+`spawn_failure_state` maps `miner not installed…` → `miner-not-installed` and everything else →
+**`miner-launch-failed`** with the OS error in `detail`; `status()` no longer hardcodes
+`miner-not-installed`, and `classified_state` recognises the new state from a wrapper's own line.
+Test `an_unexecutable_launcher_is_miner_launch_failed_not_miner_not_installed` uses a real
+existing-but-0644 file so `spawn` gets past the existence check: **red before** (`spawn_failure_state`
+forced to `miner-not-installed` ⇒ `0 passed; 1 failed`), **green after** ⇒ `--lib secondary::`
+**41 passed, 0 failed**; clippy with CI's allow-list + `-D warnings` clean; `fmt --check` clean.
+Docs halves: `docs/second-coin-mining.md` §6 gained the `miner-launch-failed` row (EDR exclusion or
+supervisor restart — not a reinstall) and `docs/UPDATE-CHECKLIST.md` gained a Windows sign-off box
+that forbids signing a release while a second-coin box reports that state.
+
+**Found while testing, and fixed:** `75adcde5` made Alephium available but left three coin-offer
+tests asserting the old catalogue — `a_12gb_card_is_offered_ergo_and_ravencoin`,
+`a_16gb_card…`, and `an_8gb_card_is_offered_no_coin…` failed at HEAD (`left: 3 right: 2`;
+8 GB offered `[Alephium]`). That is what run 46371111123 would have gone red on. Tests now assert
+the real catalogue: 8 GB ⇒ `[Alephium]`, 12/16 GB ⇒ 3 coins.
+
+**No version opened — batch at 4** (321, 322, 294/306). 273 is time-gated to 2026-12-02.
+
 ## 23:16 PT 0.3.87 closed out verified; row 306 code re-checked green (build-waiting)
 
 **A0:** `origin/main` HEAD `8f9f2ab6` is docs-only → 0 runs (correct). The code commit `75adcde5`
