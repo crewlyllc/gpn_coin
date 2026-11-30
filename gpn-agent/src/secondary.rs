@@ -138,9 +138,21 @@ impl Coin {
             // from this host — `mining.subscribe` true, `mining.authorize` true
             // for a mainnet payout address, then `mining.notify` with a job at
             // the current height (`jobId 1174` / `008d0f77`).
+            //
+            // Order is a measurement, not a preference: this list is what the
+            // dashboard offers and the first entry is the one an operator takes
+            // by default, so the first entry must be the pool that CREDITS work.
+            // Row 323, box 3 (RTX 4060, lolMiner 1.98a, same address):
+            //   k1pool  eu.alph.k1pool.com:1220 — 123 min at 732 Mh/s, 10,060
+            //           jobs, `share_lines=0` (≈9.6 expected at its fixed
+            //           Diff-512 target, p≈7e-5) and k1pool's own API still
+            //           reports `workersTotal:0, lastShare:0` for the address.
+            //   woolypooly pool.woolypooly.com:3106 — 4 shares found and 4
+            //           accepted in 11 min at ~710 Mh/s, vardiff targets
+            //           00000000fb512335 → 0000000001c25c26 → 00000000001203af.
             Coin::Alephium => &[
-                ("k1pool", "eu.alph.k1pool.com:1220"),
                 ("woolypooly", "pool.woolypooly.com:3106"),
+                ("k1pool", "eu.alph.k1pool.com:1220"),
             ],
             Coin::Ravencoin => &[("2miners", "rvn.2miners.com:6060")],
         }

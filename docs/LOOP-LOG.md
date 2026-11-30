@@ -1,3 +1,19 @@
+## 05:2x PT Row 323 ANSWERED: woolypooly credited 4/4 shares in 11 min while k1pool credited 0 in 123 — k1pool-specific, so the default Alephium pool is now woolypooly (code in tree)
+
+**A0.** `origin/main` HEAD `f41f8e57` is docs-only ⇒ `total_count 0` (paths-ignore). The in-flight code run **46414424797** (`d3ac289c`, the gui-test fix from 03:56) is still `in_progress` at 13:2xZ, ~85 min in — noted, not waited on, and it is a CI run not a build/publish step, so the 90-minute cancel rule does not apply to it.
+**Release state unchanged:** 0.3.87 closed (67/67 archived), `releases.json` serves it, this host answers `system_version` 0.3.87. No version opened — batch rule: 3 rows NEW (321/322/323), none connect/AI critical, so 5-or-critical is not met. Rows 273 (day 6 of 7, day 7 lands 2026-12-02), 294 and 306 stay IN-PROGRESS with their deferred reasons.
+
+**Box worked — row 323 (first queued evidence with a pre-registered verdict, so no judgement call):** the woolypooly cross-check the previous pass dispatched at 05:07:56 PT was read at 05:19 PT, 11 min in:
+- `C:\gpn\aleph-wooly.log` **1,390 lines**, `Average speed (15s): 706–722 Mh/s`, **`Found a share` = 4 and `Share accepted` = 4** (lines 286/288, 687/688, 1255/1256, 1272/1273), each accepted in **35–38 ms** — against **0 shares in 123 min** on k1pool at the same hashrate (p≈7e-5).
+- The rule fixed before the result says ≥1 share on wooly ⇒ **k1pool-specific**. So it is: the shipped lolMiner 1.98a submits correctly and a live pool credits it. The row's "k1pool is the only live Alephium pool" line is retired by the same reading.
+- **Woolypooly runs vardiff** (`Target:` `00000000fb512335` → `0000000001c25c26` → `00000000001203af`, its hardest ~16× k1pool's fixed Diff-512) and shares still landed, so "target too hard for an 8 GB card" is dead as an explanation for k1pool's zero.
+
+**Fix in tree (this is the direct consequence of the verdict, not new scope):** `Coin::Alephium.pools()` listed k1pool **first** — the option an operator takes by default was the pool measured at zero credit for two hours. Woolypooly is now first, with the measurement recorded in the comment. `cargo test --lib secondary::` ⇒ **42 passed**; `cargo test --lib gui::` ⇒ **19 passed**; `cargo fmt --check` clean; `cargo clippy --release --all-targets` with CI's allow-list ⇒ finished clean.
+
+**What row 323 still lacks, and why it is not ticked:** done-when (a) wants the pool's own worker hashrate, and every documented woolypooly route answers 404 from this host (`api.woolypooly.com/api/alph/{stats,miner,accounts}/…` ⇒ "Invalid or missing pool id"/"Invalid or missing data"). The 60-min run is still alive on box 3 (pid 15272, ends ~06:08 PT) writing `C:\gpn\aleph-wooly-summary.txt`; the next pass reads the pool dashboard for the address, or finds its real API path.
+
+No blockers, no [TRIAGE].
+
 ## 05:1x PT ALEPH 2 h verdict READ: 0 shares at 732 Mh/s over 123 min (p≈7e-5), pool has never seen a worker — woolypooly cross-check dispatched, not waited on
 
 **A0.** `origin/main` HEAD `972c3cf6` is docs-only ⇒ `total_count 0` (paths-ignore). The only code SHA in flight, `d3ac289c` (gui test fix from 03:56), is run **46414424797 = in_progress** at 12:01Z still — noted, not waited on, no conclusion to act on.
