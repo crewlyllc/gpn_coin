@@ -1,3 +1,34 @@
+## 21:10 PT 0.3.87 canary proof published (1fc13677) → box 1 self-updated to 0.3.87 → item 320 PROVEN (4/4)
+
+**§7c TICKED (4/4), §9 TICKED (4/4), §3b row 320 TICKED.**
+
+- **Canary (§7c):** this host was already on 0.3.87 but the proof was blocked on a job — the timer
+  said `no loopback provider has a job Completed after #6612`. Sent one onchain job to `:8092`
+  (`stories260K:latest`) ⇒ job **#6613** for the loopback provider `5ENqSp5Q…`, `Pending` → `Completed`
+  in ~45 s; `scripts/canary-auto.sh` then printed `canary proof: 0.3.87 confirmed by the running node`,
+  committed **`1fc13677`** and `https://gpncoin.ai/canary.json` served `0.3.87 / ok / 6613` twice, 10 s
+  apart.
+- **Fleet unblocked (§9):** box 1 at 20:34 had logged `HELD here: … canary proof is for 0.3.86 not
+  0.3.87`; after the proof went live the GPN-Update task installed it unattended —
+  `downloading 0.3.87 … installed … current -> versions/0.3.87 previous: 0.3.86 … copied 68 binaries`
+  and `20:43:01 CONFIRMED: 0.3.87 is running (rpc …) after 124 s`. `versions/` keeps both 0.3.86 and 0.3.87.
+- **Row 320 PROVEN on 0.3.87 (all four clauses, SSH over box 1, no dispatch):**
+  (a) `LOLMINER` deleted from Machine+User scope ⇒ wrapper still found `C:\gpn\lolminer\1.98a\lolMiner.exe`;
+  (b) pool refusal ⇒ `state: pool-refused`, `Authorization problem on all configured pools`, respawn spacing
+  66/69/61 s (`retry in 60 s after exit 5`), no 5 s loop;
+  (c) a valid-format Ergo address reached `state: mining, pid 61128` (lolMiner 73000, 21:05:22), and
+  `enabled:false` at 21:06:39 gave `stopped - disabled`, `cards: []`, lolMiner count 0 by 21:06:59;
+  (d) a hand-written stale `secondary-0.log.pause` was gone in 30 s with a new
+  `device 0 cleared a stale pause marker (supervisor is not paused)` line (count 2 → 3).
+- **Filed row 321 (NEW):** while proving (a) the card reported `miner-not-installed` though lolMiner was
+  present — the real cause was `cannot start powershell.exe: Access is denied. (os error 5)` (box 1's
+  Bitdefender/ATD filters; same class as the 2026-11-25 outage). It cleared on a fresh supervisor start.
+  The diagnostic is what needs fixing: a launcher refusal must not be reported as a missing miner.
+- **Housekeeping:** box 1's tree was left under the canonical GPN-Node task (Running, pids 63444/74336/65420,
+  started 21:09:14), `secondary.json` back to `{ "enabled": false, "cards": [] }`, temp scheduled tasks
+  deleted. Machine-scope `LOLMINER` left unset on purpose so the fleet exercises the fix.
+- No [TRIAGE] item this run.
+
 ## 20:33 PT 0.3.87 PUBLISHED — live `releases.json` serves 0.3.87 twice; this host self-updated to 0.3.87; canary proof waiting on a job
 
 **§6 TICKED (2/2), §7 TICKED (4/4).** §6 evidence is in the 20:17 entry. §7:
