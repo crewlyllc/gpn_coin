@@ -1,3 +1,12 @@
+## 12:25 PT §7b boxes 2+3 ticked — GitHub/mirror assets are the 0.3.88 manifest artifacts
+
+- A0: HEAD `c7a299d3` (docs) ⇒ `GET /actions/runs?head_sha=c7a299d38cdd…` ⇒ `total_count 0` — docs-only, no CI run to wait on.
+- Box §7b "GitHub carries the same version" — TICKED: `jeremyzguo` linux-latest 418873465 / windows-latest 411990874, mirror `crewlyllc` linux-latest 419964692 / windows-latest 419967506, same filenames + byte counts (354,432,854 / 264,025,279) and digests `4648654a…` / `bd0f55a1…` equal to `releases.json`; `network.json:25 latest_version 0.3.88`.
+- Box §7b "Both surfaces agree" — TICKED: site `releases.json version 0.3.88` + digest-equal assets; running process pid 110229 `~/.local/bin/gpn-node` answers `system_version` ⇒ `0.3.88`.
+- Note: release *bodies* name the publishing `GITHUB_SHA` (linux `3102142`, windows `6c3dd06`), not a version — build metadata, per `scripts/ci/publish-release-asset.py:81`, not a contradicting version surface.
+- Next: §7b box 4 (capabilities discoverable) then §7c canary verification (live `canary.json` already proves 0.3.88, job 6615).
+- No [TRIAGE].
+
 ## 12:02 PT §7b box 1 ticked — every version-bearing surface serves 0.3.88
 
 - Box: `0.3.88` §7b "gpncoin.ai serves the new version" — TICKED.
