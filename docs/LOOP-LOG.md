@@ -1,3 +1,27 @@
+## 17:36 PT 0.3.87 — box 318's windows build 46326509606 is mid-flight (step 11 `build node` since 01:24:41Z); box 1's deploy would race any other Windows test, so the run ended by the dispatch rule
+
+**A0.** `origin/main` HEAD `87601b52` (docs-only) ⇒ `GET /actions/runs?head_sha=87601b525165ca7fdd396003c023294498b5d4e5` ⇒
+`total_count: 0` — expected under `paths-ignore`; the last code sha `9526585a` already finished
+`completed success` (run 46325763616). Clean A0, nothing to act on.
+
+**Box worked:** §3b **318** (first unticked, line 401). Its handle **46326509606** (`build/9526585adea6`,
+job 141546435700) is `in_progress`, started **01:17:58Z**. Measured from the jobs API:
+`build agent` 01:18:24Z→01:24:12Z `success` (6m), `pre-checkout polkadot-sdk` 01:24:12Z→01:24:41Z `success`,
+and **step 11 `build node` in progress since 01:24:41Z**; steps 12-24 (prune, upload, ollama pre-flight,
+retire legacy, launcher, deploy, verify, package, attest, sign, provenance gate, publish) pending.
+~12 min into a 60-75 min node build, so the 90-minute stale-run rule does not apply — not a stall,
+nothing to cancel, and steps 1-8 being real (not the 0-1 s no-ops of run 46314492171) is the shell fix
+`9526585a` holding.
+
+**Why nothing else advanced:** 319 (node.log cap on a real Windows install) and 320 (dashboard state)
+both need box 1, and §5's ordering rule says SSH verification yields while a release job is in flight —
+that job ends by replacing `C:\gpn\bin`, so a crash-loop or install test now would race the deploy.
+
+**NEXT RUN** (once this job reports `conclusion: success`): (1) `GET /releases/tags/windows-latest` →
+asset id/size/`digest`; (2) download + `Expand-Archive -Force` under pwsh 7.4.6; (3) `find . -name '*.py'`
+must list all six helpers; (4) tick 318 with that listing plus the linux-bundle and deployed-AP evidence
+already recorded. If it reports `failure`, read the failing step's log and quote the line.
+
 ## 17:20 PT 0.3.87 — CI green on `9526585a` (the windows shell fix is PROVEN in CI); box 318's build 46326509606 started 01:17:58Z and is building; run ended by the dispatch rule
 
 **A0.** `origin/main` HEAD `f844c7f1` (docs-only) ⇒ `GET /actions/runs?head_sha=f844c7f16ee57555e695f463746d3687fc16d3d4` ⇒
