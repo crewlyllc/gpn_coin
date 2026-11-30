@@ -1,3 +1,17 @@
+## 19:35 PT 0.3.87 — §5 windows TICKED (run 46326509606, zip digest adcace04, contains row-320 strings); linux rebuilt on the same sha; box 1 still RUNS 0.3.86
+
+**A0.** `origin/main` HEAD `28e428b8` (docs-only) ⇒ `total_count: 0` — expected under `paths-ignore`.
+
+**Box worked:** §5 **windows build** — ticked with evidence inline. The artifact that is actually shipped is run **46326509606** (tag `build/9526585adea6`, sha `9526585a`): `completed/success` 01:43:54Z, 23 steps green, asset `gpn-windows.zip` id 810649675, 264,002,640 B, `sha256:adcace042e…f859f` — downloaded and re-hashed here (identical). Inside: `gpn_node.exe` 14,561,280 B with build id `0.3.87 sha=9526585` and the row-320 strings (`pool-refused`, `retry in 60 s`, `stale pause marker`), `gpn-node.exe` with `reorg=`, the current `second-miner-lolminer.ps1`, six python helpers. CI's own gate printed `bundle version: gpn_node 0.3.87 (spec 55, 9526585)` + `gate passed`.
+
+**Two corrections made in the file, both from measurement:**
+1. **"Same SHA on both runs" re-opened** — windows is now `9526585a`, linux `linux-latest` is still the `f7145979` build. Code identical (workflows-only commit), but one release must name one commit. Linux rebuild dispatched on tag `build/9526585adea6` ⇒ run **46346902482** (`in_progress`, 03:24:45Z). Not waited on.
+2. **Deployed ≠ running.** The deploy step put 0.3.87 in `C:\gpn\bin` (14,561,280 B @17:24) but the supervisor that restarted at 17:42:18 runs `data\update\current\gpn_node.exe` → `versions\0.3.86\gpn_node.exe` (14,505,472 B, 11/28 21:01); `update-state.json` still says `latest_version: 0.3.86`. So §9/§10 must wait for the *process* to report 0.3.87, not for the deploy step to be green.
+
+**Box 320 measured on the old binary (before side):** enabling one Ergo card spawned the wrapper at once and found lolMiner in `C:\gpn\lolminer\1.98a` with no `LOLMINER` var; writing `{"enabled":false,"cards":[]}` left `secondary-status.json` at `state: mining` with a live pid and lolMiner running 60+ s later — cause (c) reproduced live. Config restored to off (backup `~/.gpn/secondary.json.bak-20261129191722`), leftover lolMiner stopped by hand, production chain untouched. Proof of the fix deferred to after §9 (needs 0.3.87 actually running) — noted in the box.
+
+**Next run:** read 46346902482's conclusion, then §6 (artifact verification/attestation) or the §7 cut.
+
 ## 18:50 PT 0.3.87 — box 319 TICKED: crash loop 18 min, 40 restarts, 9.71 MB on disk (57.9 % of 2×cap), start line names the mechanism
 
 **A0.** `origin/main` HEAD `1f87b941` (docs-only) ⇒ `GET /actions/runs?head_sha=1f87b941e7017f6b2a7176e25e3c21069f389dad` ⇒ `total_count: 0` — expected under `paths-ignore`.
