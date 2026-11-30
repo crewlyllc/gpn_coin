@@ -47,7 +47,7 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Run a GPN node — mine and serve AI on one GPU</span></nav>
     <article class="prose">
 <h1>Run a node (single command)</h1>
-<p><em>Verified against: chain spec 55 / release 0.3.86 — version, spec and live block height checked 2026-11-29T07:18Z at block 383,039; the steps below were last run end-to-end against 0.3.79.</em></p>
+<p><em>Verified against: chain spec 55 / release 0.3.87 — version, spec and live block height checked 2026-11-30 05:17Z at block 388,141; the steps below were last run end-to-end against 0.3.79.</em></p>
 <p>GPN ships a <strong>single-node supervisor</strong>, <code>gpn_node</code>, so an operator runs <strong>one
 command</strong> and gets <strong>one node</strong> — the chain node/miner, the provider heartbeat,
 and the provider loop(s) — started, logged (one prefixed stream), monitored
@@ -1699,6 +1699,35 @@ minutes</strong> — an endless crash loop is its own silent failure. On <strong
 clear <code>gpn-node</code> line and, only when a desktop session exists
 (<code>XDG_SESSION_ID</code> / <code>DISPLAY</code> / <code>WAYLAND_DISPLAY</code>), fires <code>notify-send</code>. It
 never fails on a headless box.</p>
+<p><strong><code>node.log</code> is UTF-8 without a BOM, on every Windows start.</strong> Until 0.3.86 an
+older launcher wrote it as UTF-16LE (PowerShell 5.1 <code>Tee-Object</code>), so PowerShell's
+default ANSI read showed Latin-1 mojibake and hid the one line that mattered;
+and nothing capped the file (box 2 reached 342 MB in seven minutes of one
+repeated line). The supervisor now, before it spawns anything:</p>
+<ul>
+<li>transcodes a UTF-16LE <code>node.log</code> to UTF-8 (no BOM) and says so in its first
+  log line, so <code>Get-Content C:\gpn\node.log -Encoding UTF8</code> (or any editor,
+  <code>less</code>, <code>tail</code>) shows the real text;</li>
+<li>trims a file over the cap to its last whole line, and a 60 s thread keeps it
+  under the cap while the node runs — default <strong>8 MiB</strong>, <code>GPN_NODE_LOG_MAX_BYTES</code>
+  (<code>0</code> disables the cap); <code>GPN_NODE_LOG</code> overrides the path;</li>
+<li><strong>that in-run cap only works when the supervisor can open the file for
+  writing.</strong> The shipped Windows launcher starts the supervisor as
+  <code>gpn_node.exe &gt;&gt; node.log</code>, and cmd's redirect handle denies write sharing, so
+  on a normal install the supervisor cannot trim the file it is appending to
+  (measured on box 1, 2026-11-29: 536,189,180 bytes against an 8 MiB cap,
+  <code>OPEN_WRITE_FAIL … being used by another process</code> while the same file opened
+  fine for read). The supervisor now says exactly that in its start line instead
+  of claiming a cap it cannot apply, reports a failed trim instead of ignoring
+  it, and <code>start-node.cmd</code>/<code>install.ps1</code> rotate the log <strong>before</strong> the redirect
+  takes the handle: a <code>node.log</code> over 8 MiB is moved to <code>node.log.1</code> (the
+  previous <code>.1</code> is deleted), so a crash loop can hold at most 2 × 8 MiB. In-run
+  capping becomes possible only when the launcher stops owning the handle; that
+  is tracked as row 317;</li>
+<li>collapses consecutive <strong>identical</strong> child lines into one line plus
+  <code>[previous line repeated N more times]</code>, so a crash loop costs one line, not
+  a disk.</li>
+</ul>
 <h2 id="ollama-is-a-required-component-bundled-installer-hard-gate">Ollama is a REQUIRED component (bundled installer + hard gate)</h2>
 <p>A GPN node is <strong>always miner AND AI provider</strong>. Ollama is therefore a
 <strong>first-class, required component</strong>, not an optional extra:</p>
@@ -3029,7 +3058,7 @@ crash, an OOM in the AI stack, or a wedged inference never takes the chain node
 down — the supervisor restarts just that child. Folding everything into one
 binary is tracked separately (task #26, deferred).</p>
     </article>
-    <p class="doc-updated small muted">Last generated 2026-11-28 from the project documentation set.</p>
+    <p class="doc-updated small muted">Last generated 2026-11-30 from the project documentation set.</p>
   </div>
 </main>
 

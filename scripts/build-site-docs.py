@@ -116,6 +116,13 @@ PAGES = {
         "address and intensity, paused for every AI job.",
         None,
     ),
+    "solana-staking": (
+        "solana-staking.md",
+        "Solana staking",
+        "Delegate your own SOL to a Solana validator from the node's own keypair — keys local, "
+        "nothing staked by default, devnet first.",
+        None,
+    ),
 }
 
 # The site serves clean URLs: /docs/<slug>, /download, /ai, … (see commit 6980e71,
@@ -323,6 +330,7 @@ def write_index():
         "node-gui-and-idle": ("Node dashboard + Idle mode", "Pause the GPU without leaving the network."),
         "provider-address-and-models": ("Provider address and models", "Dialable address, VRAM gating, model catalogue."),
         "second-coin-mining": ("Second-coin mining", "Mine a second coin on the same card, paused for every AI job."),
+        "solana-staking": ("Solana staking", "Delegate your own SOL from the node's own keypair — keys local, nothing staked by default."),
     }
     for slug, (label, blurb) in meta.items():
         _src, _title, _desc, _notice = PAGES[slug]
