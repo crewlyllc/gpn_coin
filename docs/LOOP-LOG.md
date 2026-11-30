@@ -1,3 +1,14 @@
+## 12:58 PT §7b box 4 ticked — dual mining is now discoverable from the miner page
+
+- A0: HEAD `760b079c` (docs) ⇒ `GET /actions/runs?head_sha=760b079c…` ⇒ `total_count 0` — docs-only, no CI run to wait on.
+- Box §7b "every capability added in this bundle is discoverable from gpncoin.ai" — TICKED for the one capability in this bundle (dual mining, Ergo/Alephium per card):
+  - live `GET :8099/api/secondary` ⇒ `ok:true`, `available_coins:[alephium…]`, `enabled:false`, `vram_gb:7.996` (running 0.3.88 fleet dashboard);
+  - the page's POST example with an invalid address ⇒ `{"error":"`-` is not a base58 character — this is not a ergo address","ok":false}` — row 325's checksum refusal, observed live, no mining state changed;
+  - `/docs/second-coin-mining` ⇒ 200, sitemap + docs-index card link it.
+- Gap found and fixed: `gpu-mining.html` (the miner-facing page) never named the capability — commit `5c9c8bea` added a paragraph + `docs/second-coin-mining` link; live `https://gpncoin.ai/gpu-mining` serves it (polled until the Cloudflare build landed). THAT commit is a website change, so it starts a CI run — noted, not waited on.
+- Next: §7c canary proof boxes (live `canary.json` already names 0.3.88 per the 12:25 entry — verify and tick).
+- No [TRIAGE].
+
 ## 12:25 PT §7b boxes 2+3 ticked — GitHub/mirror assets are the 0.3.88 manifest artifacts
 
 - A0: HEAD `c7a299d3` (docs) ⇒ `GET /actions/runs?head_sha=c7a299d38cdd…` ⇒ `total_count 0` — docs-only, no CI run to wait on.
