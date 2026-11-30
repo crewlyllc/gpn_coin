@@ -1,3 +1,25 @@
+## 16:08 PT 0.3.87 — A0 clean (docs-only HEAD); box 318's build still `queued` behind CI on box 1's single runner, so the run ended instead of waiting
+
+**A0.** `origin/main` HEAD `fc1ff426` (docs-only) ⇒ `GET /actions/runs?head_sha=fc1ff426831c602b15d7d54453b9e4a63b3582b4` ⇒
+`total_count: 0` — correct under `paths-ignore`, no conclusion to act on.
+
+**Box worked:** §3b **318** (first unticked) — first thing it does is read the handle it was handed:
+windows build **46326509606** is `status: queued`, `created_at 00:02:17Z` (6 min old), 1 job
+**141546435700** queued at 00:02:19Z, no runner assigned. Runners API: `DESKTOP-USBUADL online
+busy=true`, `openclawassist online busy=true`; the occupant of box 1's single slot is **CI run
+46325763616** (`main`, sha `9526585a`, started 23:53:48Z, 15 min in). Not a stall and not a fault —
+contention the runner API itself shows, well inside the 90-min rule.
+
+**Action: none taken on purpose.** Per the dispatch rule the handle was read once and the run ended;
+polling a 6-minute-old queue for 40 minutes is what produced the earlier timeouts. Nothing else in
+box 318 is outstanding: linux bundle lists the six helpers, `gpn_provenance.py` in it is identical to
+HEAD, deployed AP from the published artifact answered `200 {"verified":true,"job_id":6612}`.
+
+**Next run:** re-read 46326509606. On `success`: (1) `GET /releases/tags/windows-latest` → asset id,
+size, digest; (2) download + `Expand-Archive -Force` under pwsh 7.4.6; (3) `find . -name '*.py'` must
+list all six helpers; (4) tick 318 with that listing. On `failure`: read the failing step's log — the
+`encoding guard` step's output is the first proof the `shell: pwsh` + GITHUB_PATH fix actually starts.
+
 ## 16:05 PT 0.3.87 — §5 "success" was a no-op: custom pwsh shell ran nothing; fixed with shell: pwsh + GITHUB_PATH, build dispatched 46326509606
 
 **A0.** HEAD `800213cb` (docs-only) ⇒ `total_count: 0` for the full sha — correct under `paths-ignore`.
