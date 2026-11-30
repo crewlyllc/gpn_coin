@@ -1,3 +1,24 @@
+## 01:5x PT row 273 — soak day 6 of 7 recorded; 0.3.87 confirmed published and running (batch unchanged, no new version)
+
+**A0:** `origin/main` HEAD `8f246472` is docs-only (`docs(list): row 323 premise checked …`) →
+`GET /actions/runs?head_sha=8f246472…` ⇒ `total_count 0`. No CI to act on, nothing waited for.
+
+**Release state:** crate `0.3.87`; `docs/releases/archive/0.3.87.md` fully ticked (67 ticks, no open box);
+`releases.json` serves `version 0.3.87` (published 2026-11-30T04:23:14Z); running node `:9944 system_version` ⇒
+**`0.3.87`**. So the 0.3.87 bundle is done — its COMPLETE rows (310/312/315/317/318/319/320) were already
+marked on GPN-LIST.md; rows 273/294/306 stay IN-PROGRESS by their own deferred reasons. No new version opened
+(fewer than five ready fixes; batch policy).
+
+- **Row 273 (soak, first IN-PROGRESS row) — day 6 of 7 recorded** via `scripts/soak-record.py` (idempotent,
+  replaced today's section): height **389234**; effective **15.32 s/block** over 3954 blocks / 16.82 h (baseline
+  13.4 s — drift, named); authored p50 **8.14 s** / p95 45.08 s / last 200 blocks; peers 3, journal min 1 / max 3,
+  0 lines at 0 peers; 3832 imports, longest gap 142 s; 1 termination, **0 unexplained**; 0 ban/`Reason:` lines;
+  gate-6 `unfunded` 0 / `Incompatible pruning modes` 0 / `update declined` 0; jobs 256 attempted / 223 ok / 16
+  failed; updater confirmed **0.3.87** running; box 1 reachable (peers 2, height 389235). Day 7 (final) = 2026-12-02.
+  Evidence written to `docs/soak-2026-11-25.md` §Day 6 and the row-273 evidence cell.
+- **Remaining IN-PROGRESS:** 273 (time-gate → 2026-12-02), 294 (needs a free ≥12 GB card — venue), 306 (now
+  fully unblocked but needs a build; the pools + `--algo ALEPH` wrapper mapping land in the next batch).
+
 ## 01:4x PT row 323 — the "~1 share/s" premise is arithmetically impossible; a 75-min measurement dispatched on box 3
 
 **A0:** `origin/main` HEAD `79779c5c` is docs-only (`docs(list): row 294 …`) → `GET /actions/runs?head_sha=<40-char>` ⇒
