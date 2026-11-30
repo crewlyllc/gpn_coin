@@ -1,3 +1,33 @@
+## 09:05 PT release loop — 0.3.88: §5 windows per-item evidence collected over SSH and ticked; second-miner test deferred by the yield rule (runner busy); cut still gated on CI attempt 2
+
+**A0.** `origin/main` HEAD `29acf06d` ⇒ `GET /actions/runs?head_sha=29acf06d3463…1d5d` ⇒ `total_count 0`
+— docs-only commit, expected under `paths-ignore`.
+
+**The gate that matters:** code CI run **46449355767** (head `f601b621a0e6`, attempt 2 from 16:47:07Z) is
+still `in_progress`: `Build + unit tests (linux)` and `Build + unit tests (windows, self-hosted)` both
+started 16:47:06Z. `fmt + clippy` and `secret-scan` are green on this attempt. A cut is refused while this
+is in flight (`release-cut.sh` refuses `in_progress`), so the cut waits for the next run — not waited on here.
+
+**Box worked: §5 "per-item Windows evidence over SSH" — ticked.**
+Runner was `busy=True` (CI attempt 2 on that box), so only read-only checks, which the §5 ordering rule
+allows. `scripts/box1.sh` output, pasted in the checklist:
+`(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe` (pid 71148);
+`gpn-node.exe --version` ⇒ `gpn-node.exe 0.3.88`; `gpn_node.exe --version` ⇒ `gpn_node 0.3.88 (spec 55, f601b62)`.
+Second-coin wrapper `C:\gpn\data\update\current\scripts\second-miner-lolminer.ps1` 15,805 B (11/29 05:59),
+same size in `versions\0.3.87`; the 13,278 B copy at `C:\gpn\` root is stale/inert (loaded from version dir).
+Firewall rules `gpn-node`, `gpn_provider_status` enabled (Allow + Block inbound variants present).
+`(Get-MpPreference).ExclusionPath` ⇒ **empty** — no Defender exclusions on box 1; relevant to row 321's
+AV-refuses-child class, no spawn failure observed. Task `GPN-Node` ⇒ `Running`.
+
+**Box deferred, not parked: §5 "second miner actually starts on a Windows box" (row 321).**
+This step writes `secondary.json` and spawns a child miner — a *mutating* SSH step. Box 1's runner is
+`busy=True` compiling the windows CI job right now, and the §5 ordering rule says mutating SSH work yields
+while a job is in flight. Also measured: box 1 currently has **no** `secondary*.json` anywhere under
+`C:\gpn`, so the test starts from a clean config. Next run: after the runner goes idle, write the ergo
+test-key address + a live pool, enable one card, read `secondary-status.json` for `mining`.
+
+**Checklist 31/64.** No blockers, no [TRIAGE].
+
 ## 08:50 PT release loop — 0.3.88: windows artifact built, signed and verified by hand; CI attempt 1 red for two environmental reasons, attempt 2 running, cut waits
 
 **A0.** `origin/main` HEAD `9766f677` ⇒ `GET /actions/runs?head_sha=9766f6777152f711ff33893924fbe794896dcd43` ⇒
