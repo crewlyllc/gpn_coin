@@ -1,3 +1,30 @@
+## 18:15 PT AUDIT — fixed 1 (disk), otherwise clean
+
+**Disk first (free was the trigger).** `df -h /` before: `/dev/sdb3 439G 332G 85G 80%` ⇒ **19.4 % free**, below the 25 % action line, so cleanup ran before anything else. After: `319G used, 98G avail, 77%` ⇒ **22.3 % free**.
+
+Deleted (each checked with `lsof +D` first; no cargo/rustc running, both runners `busy:false`):
+- `/tmp/soltest` **13 G** — ledger of an **orphaned `solana-test-validator`** (pid 2031014, started Sat 28 Nov 02:29, 1 d 15 h, parent `systemd --user`, cgroup `openclaw-gateway.service` — left over from a release-loop Solana check). It had no unit, no client connections (`ss -tn` on 8899/8900/9900 empty) and a 7.1 GB `validator-1795861764197.log`; killed the pid, then removed the ledger.
+- `/tmp/pylibs` 75 M, `/tmp/p8` 73 M, `/tmp/p8c2692` 91 M (probe scratch, 23–50 h old).
+- `/tmp/anon-linux.tar.gz` 338 M + `/tmp/anon-windows.zip` 245 M (16 h-old duplicate verification copies, re-downloadable).
+
+Left deliberately: `/tmp/gpn315`, `/tmp/ap318`, `/tmp/gpnchk`, `/tmp/b087`, `/tmp/gpn-linux*.tar.gz`, `/tmp/gpn-win318.zip` (< 12 h, a job may still read them); `~/.cache/huggingface` 53 G, `~/ollama/models` 8.1 G, `~/.ci-cache` 96 G, `~/.openclaw/workspace/shared` — owner decision, reported not deleted.
+
+**Top five consumers now:** `~/.ci-cache` **96 G** (gpn-agent-target 78 G, gpn-node-target 18 G) · `~/.cache/huggingface` **53 G** · `~/.openclaw` **17 G** (workspace 15 G) · `/tmp` **7.1 G** · `~/ollama` **8.1 G**. Plus `~/gpn-loop/gpn-agent/target/debug` **5.7 G** (deletable per §3c, left while a release may build).
+
+**Units / ports.** `systemctl --user list-units 'gpn*' --all` — every `enabled` unit active: gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive, gpn-provider-heartbeat. No enabled-but-dead unit. Ports 9944/8092/8093/8099/11434 all listening; `:8093/health` 200, `:8099/` 200, `:11434/api/tags` 200, `:8092/v1/models` lists 5 models.
+
+**Chain.** `chain_getHeader` number `0x5e93e` (387390) advancing each poll; `system_version` specVersion **55**; `system_peers` **3**; fleet log last 300 lines contain **zero** matches for panic/`Reason:`/restart loop/`Incompatible pruning`/taskkill — tail is block import at 18:10:02 (`Imported #387391`, 3 peers).
+
+**Updater.** `~/.gpn/update/update-attempts.json` last four: 0.3.83/0.3.84/0.3.85/**0.3.86** all `"outcome":"confirmed"`, `attempts:1`, no `reason`.
+
+**Release record.** `website/releases.json` **0.3.86** == `docs/releases/INDEX.md` row 0.3.86 == `docs/releases/archive/0.3.86.md` == `GPN-LIST.md` `COMPLETE 0.3.86` == running node `gpn-node --version` **0.3.86** == box 1 `system_version` **0.3.86** (`C:\gpn\data\update\current\gpn-node.exe`). Site `canary.json` now `{"version":"0.3.86","ok":true,"job_served":true,"job_id":6612}` — the 0.3.85 hold noted at 17:58 has cleared.
+
+**Release loop.** `openclaw cron runs --id feff1358…` latest run `status: ok`, 363 s, plus 318 ticked at 17:58; 962 runs recorded, no timeout/error in the head.
+
+**Resources.** `free -h` available **22 Gi**; load **3.16**; `nvidia-smi` RTX 4060 **1472/8188 MiB, 100 % util** (a provider job in flight). Swap 2.0/2.0 Gi used — noted, not a fault at 22 Gi available.
+
+**Remaining / [TRIAGE]:** free is 22.3 % — above 10 %, but the two owner-protected tenants (`~/.ci-cache` 96 G + huggingface 53 G) are 34 % of the whole disk between them; that decision (prune CI targets beyond 7 d, or add a disk) is still the owner's. Nothing else outstanding.
+
 ## 17:58 PT 0.3.87 — box 318 TICKED: windows build 46326509606 published a zip that carries all six helpers
 
 **A0.** `origin/main` HEAD `1fbc840a` (docs-only) ⇒ `GET /actions/runs?head_sha=1fbc840af96014d6658f7115ad476b774c162ad2` ⇒ `total_count: 0` — expected under `paths-ignore`, nothing to act on. The in-flight build from last run finished `completed success` at 01:43:54Z.
