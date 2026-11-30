@@ -1,3 +1,31 @@
+## 20:33 PT 0.3.87 PUBLISHED — live `releases.json` serves 0.3.87 twice; this host self-updated to 0.3.87; canary proof waiting on a job
+
+**§6 TICKED (2/2), §7 TICKED (4/4).** §6 evidence is in the 20:17 entry. §7:
+- cut run 1 did steps 1→5 clean (detect, download+digest, in-artifact scan, mirror digest-verified
+  for both assets and the bundle, manifest signed `3b3dd080…` with key `78015fab…`) and then **failed
+  at 6/6 on its own guard** — `REFUSED: the index contains paths you did not name:
+  docs/releases/0.3.87.md` — because *my* checklist edit was staged. Exit 3, lock released. My fault,
+  not a release defect; the guard did exactly its job.
+- the signed manifest then went out inside the next docs commit `7bae0e34`, and cut run 2 at 20:24
+  answered `already released 0.3.87 — nothing to do` (exit 0).
+- live `https://gpncoin.ai/releases.json` polled **twice, 10 s apart, 20:26 PT** ⇒ `0.3.87`,
+  `published_at 2026-11-30T04:23:14Z`, assets `7045cbf97e86…` (354,120,992 B) and `adcace042ebb…`
+  (264,002,640 B). The 20:25 poll still said 0.3.86 — deploy lag, exactly why the box wants two polls.
+- `network.json` `latest_version` = `0.3.87` on `main`. It 404s on the site by design (repo-root file).
+
+**This host is now a canary running 0.3.87** — `systemctl --user start gpn-update.service` at 20:25
+did check → stop → download → swap → start and logged `confirmed 0.3.87 is running` at 20:27:23;
+`system_version` RPC answers `0.3.87`.
+
+**§7c is waiting, and that is the gate that blocks §8:** `release-cut --verify-published` correctly
+ABORTs — `the fleet is HELD — https://gpncoin.ai/canary.json proves 0.3.86, not 0.3.87`. The
+`gpn-canary-auto.timer` fires every 10 min and needs one job **Completed after #6612** on a loopback
+provider; at 20:33 it answered `no loopback provider has a job Completed after #6612`. Next run: send
+a `"mode":"onchain"` job at the access point, confirm `/jobs` shows it Completed, re-run
+`scripts/canary-auto.sh --version 0.3.87`, then §8/§9/§10 and §3b item 320.
+
+**Lesson for the log:** a staged path in the index will make `release-cut` refuse to publish *after*
+it has mirrored and signed — commit or unstage before cutting, never leave the checklist staged.
 ## 09:3xZ (01:3x PT) — A0 clean-but-in-flight; §3b 294 acceptance environment built on box 1 (lolMiner 1.98a)
 
 **A0.** `origin/main` HEAD `aae985c5` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected, `paths-ignore`). The
