@@ -1,3 +1,30 @@
+## 08:05 PT release loop — 0.3.88: §0e closed (3/3, blocked-venue) + linux build landed and verified by hand; windows build is queued behind a live CI job, not waited on
+
+**A0.** `origin/main` HEAD `632c14ad` ⇒ `GET /actions/runs?head_sha=632c14ad3678c4f6afa5e5395996fea7815af9c2`
+⇒ `total_count 0` — docs-only commit, expected under `paths-ignore`. Nothing failing to act on.
+
+**Boxes worked (5):**
+- **§0e 3/3.** Venue re-measured this run: box 4 unreachable (`ssh rc=255`, `SOCKSv5 error: General SOCKS
+  server failure`, `box4.sh` exit 3), box 3 answers `rc=0` but runs LIVE pids (`gpn_node` 5156,
+  `gpn-node` 6536) so it is not wipeable, box 1 is the single-slot release runner. Item **256** is still
+  AWAITING-OWNER (8th carry) — lifecycle box ticked as *blocked-venue*, not passed, per the rule that
+  says declare it rather than fake it. Box 2 re-proved on the released tree:
+  `test-lifecycle-fail-actions.py` ⇒ `PASS: 16 Fail call site(s) all name a cause and an action`, exit 0.
+- **§5 linux build** `46449559661` `completed/success` 15:36:21Z, asset 354,432,854 B,
+  `sha256 4648654a…16183` — and I re-downloaded the published asset via the API and re-hashed it by hand
+  to the same digest, then extracted it: `gpn_node --version` ⇒ `gpn_node 0.3.88 (spec 55, f601b62)`,
+  `gpn-node --version` ⇒ `gpn-node 0.3.88`.
+- **§5 same-SHA** both release runs carry `f601b621a0e6…`; the macOS lane is skipped by design.
+
+**Why the windows build is still queued (measured, not assumed).** Box 1's runner is `busy=True` running
+the *old* **CI run 46432633728** (`c20802c5`) job `Build + unit tests (windows, self-hosted)`, step 7
+since 14:47Z. Over SSH it is genuinely compiling (`cargo` 72448, `rustc` 75868/70316, 105 s CPU, started
+07:50 PT) ⇒ **contention on a single-slot runner, not a wedged job**. Release run `46449569769` stays
+queued behind it; no cancel, no wait.
+
+**Next run:** windows artifact ⇒ §5 boxes 2-5 (§6 scan re-run on the windows zip), then §6/§7.
+Checklist now **23/64**.
+
 ## 07:29 PT release loop — 0.3.88: §4 ticked, builds in flight (7 min), run ended without waiting
 
 **A0.** `origin/main` HEAD `56fbcd2b` ⇒ `git show --stat` ⇒ docs/LOOP-LOG.md + docs/releases/0.3.88.md only;
