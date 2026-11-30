@@ -1,3 +1,18 @@
+## 04:16 PT 0.3.87 closed — row 323 evidence: k1pool's own API says our address has never had a share (0/20,078 pool shares, 76 min at 713 Mh/s)
+
+**A0.** `origin/main` HEAD `84e96221` is docs-only ⇒ `total_count 0` (paths-ignore). The code SHA behind it, `d3ac289c` (the gui-test fix from 03:56), has run **46414424797 = in_progress** at 04:20 PT — noted, not waited on. No failure to act on.
+
+**Release state:** the 0.3.87 checklist (`archive/0.3.87.md`) is **67/67 ticked, 0 unticked**; `https://gpncoin.ai/releases.json` serves 0.3.87 (published 2026-11-30T04:23:14Z), `canary.json` proves it (job 6613, ok/job_served true), this host's RPC `system_version` ⇒ `0.3.87`, and rows 310/312/315/317/318/319/320 already read `COMPLETE 0.3.87` in GPN-LIST.md. Nothing left to tick, nothing to mark.
+
+**No new version opened** — batch rule (5 fixes or one critical): 3 rows are NEW (321, 322, 323) and none is a connect/AI critical. Rows 273 (soak, day 6 recorded 2026-11-30 09:57Z, timer next fires 09:07 PT) and 294/306 are IN-PROGRESS but not bundle-eligible.
+
+**Box worked — row 323 (first actionable IN-PROGRESS/queued evidence): the Alephium zero-share question.** Two new measurements, one of them better than anything the row had:
+- **Pool-side accounting exists and is empty for us.** The k1pool coin slug is `alph`: `GET https://k1pool.com/api/miner/alph/1B4nx1QZe4jfVmyhc1GVVgYufm6MSD1FA6HqEE9tbAMPP` ⇒ `workersTotal:0, workersOnline:0, curHashrate:0, lastShare:0`, while pool-wide `GET /api/stats/alph` ⇒ `nShares:20078, minersTotal:142, poolHashrate 226.749 TH/s`. The pool counts shares and has none from this address — the `0.00 Mh/s` dashboard was real, not stale.
+- **The share difficulty was never "~1 share/s".** A live `mining.subscribe`/`authorize` to `eu.alph.k1pool.com:1220` returned `targetBlob` = 64 hex digits `0000000001ffffffffffffffffffffffffffffffffffffffffffffffffffffff` at `mining.set_difficulty [512]` ⇒ prob/hash 1.819e-12 ⇒ **771 s (12.9 min) per share at 713 Mh/s**, so the original premise was ~3,000× off.
+- **The dispatched 2 h run is 76 min in and still at zero:** pid 10760, started 03:04:28, `C:\gpn\aleph-long2.log` 1,026,112 B / 9,396 lines at 04:20:01, last `Average speed (15s): 712.95 Mh/s`, `Found a share` **0**. Expected 5.9 by then ⇒ p(0)=0.27 %; the 2 h verdict (~14 expected, p≈8e-7) lands ~05:05 PT. **Not waited on** — the handle is written into row 323; the next pass reads the log and the pool API together.
+
+Row 323 stays IN-PROGRESS with that evidence appended; no note anywhere claims Alephium mines. No blockers, no [TRIAGE].
+
 ## 03:56 PT A0 — CI red on `2f2b9b69` (windows + linux `gpn-agent`): stale gui test still asserted Alephium unavailable; fixed, 904 lib tests green
 
 **A0:** `origin/main` HEAD `270ab1ab` is docs-only → `GET /actions/runs?head_sha=270ab1ab…` ⇒ `total_count 0` (paths-ignore, nothing to act on). But the last code SHA on main, `2f2b9b69`, has run **46379056049 = failure** on **two** jobs: *Build + unit tests (windows, self-hosted)* step 7 and *Build + unit tests (linux)* step 7. Both are the same test:
