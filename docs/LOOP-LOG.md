@@ -23,6 +23,9 @@ tests asserting the old catalogue — `a_12gb_card_is_offered_ergo_and_ravencoin
 8 GB offered `[Alephium]`). That is what run 46371111123 would have gone red on. Tests now assert
 the real catalogue: 8 GB ⇒ `[Alephium]`, 12/16 GB ⇒ 3 coins.
 
+Pushed as **`a20c4118`** (`44adb2bf..a20c4118` on `main`); the runs API had no run for that sha
+at 07:5xZ, so the next pass reads the handle from the API rather than waiting here.
+
 **No version opened — batch at 4** (321, 322, 294/306). 273 is time-gated to 2026-12-02.
 
 ## 23:16 PT 0.3.87 closed out verified; row 306 code re-checked green (build-waiting)
