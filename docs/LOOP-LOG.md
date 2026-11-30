@@ -1,3 +1,15 @@
+## 16:28 PT 0.3.87 — A0 clean (docs-only HEAD); box 318 build 46326509606 still `queued` behind a live CI run; run ended, nothing to wait for
+
+**A0.** `origin/main` HEAD `cf59a773` (docs-only) ⇒ `GET /actions/runs?head_sha=cf59a7734323deb0c261c5c97a8c2e10da096ade` ⇒ `total_count: 0` — correct under `paths-ignore`, no conclusion to act on.
+
+**Reset.** `git fetch && git reset --hard origin/main` ⇒ HEAD `cf59a773`, tree clean (two new commits since last run: `9526585a` ci(windows) shell fix, `fc1ff426` docs).
+
+**Box worked:** §3b **318** (first unticked, line 401). Read the handle it was handed: windows build **46326509606** (`windows binaries`, sha `9526585a`) is still `status: queued`, `created_at 00:02:17Z` (26 min), job **141546435700** queued at 00:02:19Z, no steps started. Runners API: `DESKTOP-USBUADL online busy=true`, `openclawassist online busy=false`; box 1's single slot is held by **CI run 46325763616** (`main`, sha `9526585a`, started 23:53:48Z, 35 min in) — contention the API itself shows, 26 min into the queue, far inside the 90-min stale-run rule.
+
+**Action: none, on purpose.** The dispatch rule says read the handle once and end the run; polling a 26-minute queue is exactly what produced the earlier three-hour timeouts. Nothing else in box 318 is outstanding (§1/§2 installer half already done and recorded at lines 403-407).
+
+**Next run:** re-read 46326509606. On `success`: `GET /releases/tags/windows-latest` → asset id/size/digest; download + `Expand-Archive -Force` under pwsh 7.4.6; `find . -name '*.py'` must list all six helpers; tick 318 with that listing. On `failure`: read the failing step's log, first proof of interest is the `encoding guard` step's output (it shows the `shell: pwsh` + GITHUB_PATH fix actually starts a real .ps1).
+
 ## 16:08 PT 0.3.87 — A0 clean (docs-only HEAD); box 318's build still `queued` behind CI on box 1's single runner, so the run ended instead of waiting
 
 **A0.** `origin/main` HEAD `fc1ff426` (docs-only) ⇒ `GET /actions/runs?head_sha=fc1ff426831c602b15d7d54453b9e4a63b3582b4` ⇒
