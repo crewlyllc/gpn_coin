@@ -1,3 +1,30 @@
+## 07:29 PT release loop — 0.3.88: §4 ticked, builds in flight (7 min), run ended without waiting
+
+**A0.** `origin/main` HEAD `56fbcd2b` ⇒ `git show --stat` ⇒ docs/LOOP-LOG.md + docs/releases/0.3.88.md only;
+`GET /actions/runs?head_sha=56fbcd2b70aa144432f317558fb263d07bf28a29` ⇒ `total_count 0` — expected under
+`paths-ignore`. No failing run to act on.
+
+**Builds already dispatched by the previous run (read the handles, did not wait).** Asked GitHub once at
+15:29Z: `release-linux-selfhosted.yml` run **46449559661** `in_progress` (started 15:22:27Z),
+`release-windows.yml` run **46449569769** `queued` (box 1 single-slot, build-priority), code CI on
+`f601b621` run **46449355767** `pending`. All 7 minutes old — far under the 90-min stale threshold, so
+no cancel, no poll, no wait.
+
+**Box worked: §4 Push (once) — 4/4 ticked with evidence.** Docs-only SHA has no run (quoted above);
+release commit `a2e4dba0` + fixture fix `f601b621` each landed as one commit; CI observed once not waited
+on; the sha that matters is recorded as the full 40-char `f601b621a0e6f272380e5f0cadea9eb1e878c294` and
+its CI must reach `success` before `release-cut.sh`.
+
+**Checklist now 18/64.** §1/§2/§3/§4 DONE; §3b 1/7 (325 ticked, its §10 machine proof owed after the
+build); §5–§10 open and gated on the two build runs above.
+
+**Next run** reads the three run ids once, then on `success` ticks §5 (same-SHA check, attestation gate
+for the repo's visibility), §6 (strings scan + `--version`), and runs `scripts/release-cut.sh`.
+
+No blockers, no [TRIAGE].
+
+
+
 ## 07:1x PT release loop — batch opened: 0.3.88 cut with FIVE fixes (the fifth found this run: an invalid Ergo payout address)
 
 **A0.** `origin/main` HEAD `eb82a56a` (docs-only loop-log commit) ⇒ `GET /actions/runs?head_sha=eb82a56ac033cd0c78cf1f5e51a7697bb757c7ad` ⇒ `total_count 0` — expected under `paths-ignore`, nothing to act on. Header of this run was `eb82a56a` after the mandated `git fetch && git reset --hard origin/main` (was `55b145d6`).
