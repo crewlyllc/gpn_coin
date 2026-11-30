@@ -1,3 +1,18 @@
+## 19:40 PT 0.3.87 — §5 attestation chain VERIFIED end-to-end (cosign `Verified OK`); linux rebuild still in flight
+
+**A0.** `origin/main` HEAD `6f9c65cd` (docs-only) ⇒ `GET /actions/runs?head_sha=6f9c65cd…` ⇒ `total_count: 0` — expected under `paths-ignore`.
+
+**Box worked: §5 attestation (the three unticked attestation boxes, one chain).** The repo is `visibility: private` so the cosign path applies, and it was checked against the bytes that are actually on the rolling release, not against a claim:
+- **ordering/gate** — `.github/workflows/release-windows.yml`: `Provenance gate - refuse to publish an unsigned artifact` (line 769) has **no `if:`** and precedes `publish GitHub Release` (line 797); it throws if the bundle is missing or `cosign verify-blob` exits non-zero (lines 786-792). Visibility probe returned `private: true`, so the `method == 'cosign'` sign step (line 748) was the one taken.
+- **bundle exists beside the zip** — `GET /releases/tags/windows-latest`: asset 810651221 `gpn-windows.zip.bundle` 9,033 B (`sha256:0a36b8fb…`) beside asset 810649675 `gpn-windows.zip` 264,002,640 B `sha256:adcace042ebbe60ad17ae9f41e240a32ab11dc07e1a59ca688b1ffa1b3ef859f`. `attestations/sha256:adcace04…` ⇒ 404 (expected — user-owned private repo).
+- **verification** — downloaded the zip from the API and re-hashed: `adcace04…1b3ef859f`, byte-identical. Then `cosign verify-blob --bundle gpn-windows.zip.bundle --certificate-identity-regexp '^https://github\.com/jeremyzguo/gpn_coin/\.github/workflows/release-windows\.yml@.*$' --certificate-oidc-issuer https://token.actions.githubusercontent.com gpn-win-387.zip` ⇒ **`Verified OK`**.
+
+**Also measured (not yet ticked):** the windows zip's own contents — `gpn_node.exe` 14,561,280 B with `gpn-build-v1 version=0.3.87 sha=9526585` and the row-320 literals (`pool-refused`, `retry in 60 s`, `stale pause marker`), `cap is NOT in` present in `gpn_node.exe` only (the `#[cfg(windows)]` path, so that is correct), `reorg=` / `work ours=` / `gpn-forked` in `gpn-node.exe`, six python helpers, `scripts/second-miner-lolminer.ps1`. This is §6's windows half; §6 stays unticked until the linux rebuild publishes so both halves describe the shipped assets.
+
+**In flight, not waited on:** linux rebuild run **46346902482** (tag `build/9526585adea6`, `in_progress` since 03:24:45Z) — it closes §5's "same SHA on both runs" box when it publishes.
+
+**Next run:** read 46346902482's conclusion → tick §5 same-SHA, then §6 (linux scan + version on the new asset, windows half already measured), then §7's cut (attestation precondition is now satisfied).
+
 ## 19:35 PT 0.3.87 — §5 windows TICKED (run 46326509606, zip digest adcace04, contains row-320 strings); linux rebuilt on the same sha; box 1 still RUNS 0.3.86
 
 **A0.** `origin/main` HEAD `28e428b8` (docs-only) ⇒ `total_count: 0` — expected under `paths-ignore`.
