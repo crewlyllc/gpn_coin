@@ -1,3 +1,22 @@
+## 02:2x PT row 323 — k1pool ignores a password-supplied difficulty for ALEPH; zero shares in the 25-min d=16 case
+
+**A0:** `origin/main` HEAD `9ef791eb` is docs-only (`docs(loop-log): 01:5x PT …`) → `GET /actions/runs?head_sha=9ef791eb71cf0d44b87e0f1a3990b32880ffa899` ⇒ `total_count 0`. No CI to act on, nothing waited for.
+
+**Release state unchanged:** crate `0.3.87`; `docs/releases/archive/0.3.87.md` = 66 ticks, 0 open boxes (no live checklist file, so §A has no box to take);
+`releases.json` serves `0.3.87` (published 2026-11-30T04:23:14Z) and this host's RPC `system_version` ⇒ `0.3.87`. Nothing new bundled.
+
+- **Row 323 (the live thread under 306/294):** read the long probe's case 1 instead of re-theorising. `C:\gpn\aleph-long-summary.txt`:
+  `CASE d16 : argv=--algo ALEPH --pool eu.alph.k1pool.com:1220 … --pass d=16`, `case wall seconds: 1503.11`, `lines=129`,
+  **`share lines: 0`**, `targets seen: 0000000001ffffff...` — one target value for the whole 25 min, i.e. k1pool did not apply
+  the password difficulty; speeds 575 / 718.60 / 714.34 Mh/s.
+- **Pool reachability re-measured from this host (10:22Z):** `eu.alph.k1pool.com:1220` OPEN; `de.alephium.herominers.com:1190`,
+  `alephium.herominers.com:1190`, `pool.alephium.org:1190`, `alph.pool.gnt.co.uk:1190` all closed. k1pool remains the only live
+  Alephium pool, so "use a pool that honours a low diff" is not an option today.
+- **Case 2** (50 min at default Diff 512, `C:\gpn\aleph-long-default.log`, jobs at 6704, 155,770 bytes) is **still running**, ends
+  ~02:56 PT. The next pass reads it: 0 shares in ~3000 s is p≈1.8 % under the 64-bit reading ⇒ miner is not submitting;
+  ≥1 share flips the row to "measurement-window artefact" with a ≥3× window rule. Row stays IN-PROGRESS either way until read.
+- No claim changed publicly: Alephium is offered-but-unproven; no release note may say it mines.
+
 ## 01:5x PT row 273 — soak day 6 of 7 recorded; 0.3.87 confirmed published and running (batch unchanged, no new version)
 
 **A0:** `origin/main` HEAD `8f246472` is docs-only (`docs(list): row 323 premise checked …`) →
