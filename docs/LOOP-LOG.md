@@ -14,6 +14,8 @@ Three causes, each fixed at the cause rather than by retrying the test:
 
 **Evidence:** `cargo test --lib secondary::` **20/20 green** after (was 3/16, 4/20, 1/20 failing before); `cargo test --lib` **904 passed / 0 failed / 14 ignored**; `cargo fmt -- --check` clean; `cargo clippy --all-targets` with CI's `CLIPPY_ALLOWS -D warnings` clean. Row 324 filed with that evidence; the fix needs a build to ship, so it joins the next batch (now 4 NEW: 321, 322, 323, 324).
 
+**Pushed** `c20802c5` (secondary.rs + row 324 + this log) ⇒ CI run **46432633728** created 13:51Z, `pending` behind `46427450907` on the single runner. Not waited on; the next pass reads both conclusions first.
+
 No blockers, no [TRIAGE].
 
 ## 05:2x PT Row 323 ANSWERED: woolypooly credited 4/4 shares in 11 min while k1pool credited 0 in 123 — k1pool-specific, so the default Alephium pool is now woolypooly (code in tree)
