@@ -1,3 +1,11 @@
+## 12:02 PT §7b box 1 ticked — every version-bearing surface serves 0.3.88
+
+- Box: `0.3.88` §7b "gpncoin.ai serves the new version" — TICKED.
+- Fixed three stale `0.3.87` literals (download.html `#current-release`, downloads.html + run-a-node.html stamps) in `750e3de4`; `bash scripts/check-site-version.sh 0.3.88` ⇒ exit 0, 5/5 OK.
+- Facts measured: specVersion 55, block 391,577; both release assets fetch anonymously at manifest size (354,432,854 / 264,025,279 B).
+- A0: CI run 46500020939 on `e3edf820` was `pending` at 19:56Z — noted, not waited on.
+- Next: §7b box 2 (GitHub carries the same version).
+
 ## 11:39 PT release loop — 0.3.88 §7 live-manifest boxes ticked (network.json + releases.json x2)
 **A0.** HEAD `f020d4f5` (docs) ⇒ `GET /actions/runs?head_sha=f020d4f5…` ⇒ `total_count 0` — docs-only, expected; no CI run to wait on.
 
