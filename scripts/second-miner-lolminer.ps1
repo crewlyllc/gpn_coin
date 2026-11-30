@@ -244,11 +244,13 @@ if (-not $Intensity) { $Intensity = '30' }
 if ($Intensity -notmatch '^[0-9]+$') { Die "intensity ``$Intensity`` is not a number" 2 }
 if ([int]$Intensity -lt 1 -or [int]$Intensity -gt 100) { Die "intensity $Intensity outside 1..100" 2 }
 
-# Only algorithms this miner really has (row 294/306, measured 2026-11-28:
-# lolMiner 1.98a answers `Error: --algo option "ALEPHIUM" is not supported`).
+# Only algorithms this miner really has (row 294/306, measured 2026-11-28 on
+# box 1: `lolMiner.exe --list-algos` prints `ALEPH  Blake3-Alephium  0.75`).
+# ALEPH is the algorithm name; ALEPHIUM is the name the miner answers
+# `not supported` to, which is what made the wrapper refuse a mineable coin.
 switch ($Coin) {
   'ergo'      { $Algo = 'AUTOLYKOS2' }
-  'alephium'  { Die 'miner-not-supported: lolMiner has no Alephium algorithm (it refuses --algo ALEPHIUM); Alephium needs a different miner binary' 4 }
+  'alephium'  { $Algo = 'ALEPH' }
   'ravencoin' { $Algo = 'KAWPOW' }
   default     { Die "unsupported coin ``$Coin``" 2 }
 }

@@ -132,8 +132,16 @@ impl Coin {
                 ("herominers", "de.ergo.herominers.com:1180"),
                 ("woolypooly", "pool.woolypooly.com:3100"),
             ],
-            // No live Alephium pool survived the 2026-11-28 check.
-            Coin::Alephium => &[],
+            // Re-measured 2026-11-30 (row 306): the 2026-11-28 list was not the
+            // whole list. The official Alephium pool guide names pools we had
+            // never probed, and both of these answer a real Alephium stratum
+            // from this host — `mining.subscribe` true, `mining.authorize` true
+            // for a mainnet payout address, then `mining.notify` with a job at
+            // the current height (`jobId 1174` / `008d0f77`).
+            Coin::Alephium => &[
+                ("k1pool", "eu.alph.k1pool.com:1220"),
+                ("woolypooly", "pool.woolypooly.com:3106"),
+            ],
             Coin::Ravencoin => &[("2miners", "rvn.2miners.com:6060")],
         }
     }
@@ -144,16 +152,13 @@ impl Coin {
     /// never produce a share is worse than no option, because the operator
     /// configures it, restarts, and gets silence.
     ///
-    /// Alephium is unavailable for a **pool** reason, not a miner one. lolMiner
-    /// 1.98a does support the coin — `--list-algos` prints
-    /// `ALEPH  Blake3-Alephium`. The earlier note that it refused Alephium came
-    /// from passing the wrong name (`--algo ALEPHIUM` ⇒ `not supported`). What
-    /// is missing is a reachable curated pool: on 2026-11-28 every candidate
-    /// was dead — `alephium.herominers.com:1190`, `de.` and `fr.` variants
-    /// (refused), `alephium.2miners.com:2020` (NXDOMAIN), `alph.ironpool.io:5555`,
-    /// `alephium.kryptex.network:7777`, `pool.alephium.org:10973` (refused).
-    /// Shipping a coin whose pool nobody can reach is worse than not offering
-    /// it, so it is off until a live pool is verified.
+    /// Alephium is offered again (row 306, 2026-11-30) on a **measurement**, not a
+    /// promise: the miner supports it — lolMiner 1.98a's `--list-algos` prints
+    /// `ALEPH  Blake3-Alephium` (the earlier "refused" note came from passing
+    /// `--algo ALEPHIUM`, a name it does not have) — and two curated pools now
+    /// authorise a real payout address and hand out a job at the current height.
+    /// The built-in answer stays conservative for any coin whose measurement is
+    /// missing or stale; [`coin_availability`] is the live answer either way.
     /// The **built-in** answer, used only when no fresh measurement exists.
     ///
     /// Row 315: this used to be *the* answer, which meant the dashboard could
@@ -163,8 +168,7 @@ impl Coin {
     /// caller always says so in the reason it returns.
     pub fn available(self) -> bool {
         match self {
-            Coin::Ergo | Coin::Ravencoin => true,
-            Coin::Alephium => false,
+            Coin::Ergo | Coin::Alephium | Coin::Ravencoin => true,
         }
     }
 
@@ -1606,16 +1610,38 @@ mod tests {
     }
 
     #[test]
-    fn alephium_is_refused_because_no_curated_pool_answers() {
+    fn alephium_accepts_a_live_curated_pool_and_refuses_a_dead_one() {
+        // Row 306: Alephium is offered again because two curated pools were
+        // measured alive on 2026-11-30, not because the code stopped checking.
+        // Judged against a fixed measurement, never the file on disk.
+        let now = 1796023300u64;
+        let text = report_json(
+            "2026-11-30T06:41:40Z",
+            &[
+                ("alephium", "k1pool", "eu.alph.k1pool.com:1220", true, true),
+                (
+                    "alephium",
+                    "woolypooly",
+                    "pool.woolypooly.com:3106",
+                    true,
+                    true,
+                ),
+            ],
+        );
+        let report = parse_report(&text, "test", now).unwrap();
         let mut c = ergo_card();
         c.coin = "alephium".into();
-        c.address = "1DrEeC9Y7dGVaFhKnmPqRsTuVwXyZaBcDeFgH".into();
+        c.address = "1B4nx1QZe4jfVmyhc1GVVgYufm6MSD1FA6HqEE9tbAMPP".into();
+        c.pool = "eu.alph.k1pool.com:1220".into();
+        validate_card_with(&c, &report).expect("a measured-live Alephium pool must be accepted");
+        assert!(available_coins_with(24.0, &report).contains(&Coin::Alephium));
+
+        // A pool that is not curated is still refused, and the refusal names
+        // the curated list rather than blaming the miner.
         c.pool = "de.alephium.herominers.com:1190".into();
-        let err = validate_card(&c).unwrap_err();
-        assert!(err.contains("no curated pool"), "{err}");
-        // The miner does support it (`ALEPH`); the message must not blame lolMiner.
-        assert!(!err.contains("no second-coin miner"), "{err}");
-        assert!(!available_coins(24.0).contains(&Coin::Alephium));
+        let err = validate_card_with(&c, &report).unwrap_err();
+        assert!(err.contains("not a curated alephium pool"), "{err}");
+        assert!(err.contains("k1pool"), "{err}");
     }
 
     #[test]
@@ -1623,9 +1649,13 @@ mod tests {
         // Row 294: the list is what the dashboard offers, so an empty coin list
         // here means "we advertise a coin nobody can mine".
         for coin in [Coin::Ergo, Coin::Alephium, Coin::Ravencoin] {
-            assert_eq!(coin.pools().is_empty(), !coin.available(), "{coin:?}");
+            assert!(
+                !coin.pools().is_empty(),
+                "{coin:?} is offered with no curated pool"
+            );
         }
         assert_eq!(Coin::Ergo.pools().len(), 2);
+        assert_eq!(Coin::Alephium.pools().len(), 2);
     }
 
     #[test]

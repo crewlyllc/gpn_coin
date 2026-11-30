@@ -119,12 +119,14 @@ INTENSITY=${INTENSITY:-30}
 case "$INTENSITY" in ''|*[!0-9]*) die "intensity \`$INTENSITY\` is not a number" 2;; esac
 [ "$INTENSITY" -ge 1 ] && [ "$INTENSITY" -le 100 ] || die "intensity $INTENSITY outside 1..100" 2
 
-# Only algorithms this miner really has (row 294, measured 2026-11-28: lolMiner
-# 1.98a answers `Error: --algo option "ALEPHIUM" is not supported`, so Alephium
-# gets its own refusal instead of a miner that exits the moment it starts).
+# Only algorithms this miner really has (row 294/306, measured 2026-11-28 on
+# box 1: `lolMiner.exe --list-algos` prints `ALEPH  Blake3-Alephium  0.75`.
+# The coin's algorithm name is ALEPH — ALEPHIUM is what the miner answers
+# `not supported` to, and that name is what made 0.3.85/0.3.86/0.3.87 refuse
+# a coin the binary can actually mine).
 case "$COIN" in
   ergo)       ALGO=AUTOLYKOS2 ;;
-  alephium)   die "miner-not-supported: lolMiner has no Alephium algorithm (it refuses --algo ALEPHIUM); Alephium needs a different miner binary" 4 ;;
+  alephium)   ALGO=ALEPH ;;
   ravencoin)  ALGO=KAWPOW ;;
   *)          die "unsupported coin \`$COIN\`" 2 ;;
 esac

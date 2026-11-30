@@ -1,3 +1,32 @@
+## 07:10 PT row 306 code half DONE (build-waiting) — two Alephium pools authorise and hand out jobs; our pool checker was rejecting them
+
+**CI:** `origin/main` HEAD `3b4baf3a` is docs-only (no run, correct). The previous code commit
+`23eff4ff` has run **46368864644**, status queued/in_progress at 06:47Z — noted, **not waited on**.
+**No version opened — batch at 4** (321, 322, 294/306).
+
+- **Pool half, measured this run from this host:** `eu.alph.k1pool.com:1220` and
+  `pool.woolypooly.com:3106` both answer `mining.subscribe`, **authorize a mainnet Alephium payout
+  address** (`1B4nx1QZe4jfVmyhc1GVVgYufm6MSD1FA6HqEE9tbAMPP`, an address taken from a coinbase tx's
+  own output — no wallet of ours), and return work at the current height (`jobId 1174`,
+  `008d0f77`, full headerBlob+targetBlob). `alephium.cedric-crispin.com:4084`, named as accepting on
+  2026-11-29, is closed now, so it is not in the curated list.
+- **The tool was also wrong, and that is the finding:** `scripts/verify-pool.py` accepted only the
+  Eth-style subscribe reply `[[subs], extranonce, n]`. k1pool answers `{"result":true}` and sends
+  the extranonce later in `mining.set_extranonce`; woolypooly answers a bare string. Both working
+  pools were scored **FAIL "result carried no extranonce"** — i.e. the gate would have kept
+  Alephium off even after a pool came back. Fixed for all three shapes (with a fake-pool mode for
+  each), `scripts/tests/test-verify-pool.py` ⇒ **36 checks, 0 failed**.
+- **`docs/pools.json` refreshed** — `checked_at 2026-11-30T07:04:09Z`: k1pool and woolypooly
+  `required: true`, PASS with `work.ok`; the four 11-28 candidates stay `required: false` and down
+  (monitoring, never a gate). `verify-pool.py` exits 0 ("all required pools pass").
+- **Code half:** `Coin::Alephium.pools()` now `k1pool` + `woolypooly`; `available()` true; both
+  wrappers map `alephium` → `--algo ALEPH` (the miner's own name — `ALEPHIUM` is the name 1.98a
+  answers `not supported` to, which is what made the wrapper refuse a mineable coin).
+  `cargo test --lib secondary::` ⇒ **40 passed / 0 failed**; clippy with CI's allow-list +
+  `-D warnings` clean; `fmt --check` clean; `bash -n` and pwsh `Parser::ParseFile` OK.
+- **What is NOT proven, stated plainly:** no card has mined ALEPH for a live pool yet. That needs
+  the 0.3.88 build (this is code) and a GPU venue — box 3. Row 306 stays IN-PROGRESS on that box.
+
 ## 22:50 PT row 294 live half — the card hashes through the shipped wrapper (share accepted); pools then refused the address; fixed a dashboard-silence defect (row 322)
 
 **CI:** no run for `origin/main` HEAD `5e1e5dae` (docs-only, correct); this run's own commit

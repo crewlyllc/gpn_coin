@@ -84,11 +84,18 @@ class FakePool(threading.Thread):
                     if msg.get("method") == "mining.subscribe":
                         if self.mode == "nosub":
                             conn.sendall(b'{"id":1,"error":[20,"Not supported"]}\n')
+                        elif self.mode == "k1":
+                            # k1pool answers `true` and sends the extranonce later.
+                            conn.sendall(b'{"id":1,"result":true,"error":null}\n')
+                            conn.sendall(b'{"id":null,"method":"mining.set_extranonce","params":["1a11"]}\n')
+                        elif self.mode == "wooly":
+                            # woolypooly answers the extranonce as a bare string.
+                            conn.sendall(b'{"id":1,"result":"dca1","error":null}\n')
                         else:
                             conn.sendall(b'{"id":1,"result":[[], "abcd1234", 4], "error":null}\n')
                     elif msg.get("method") == "mining.authorize":
                         conn.sendall(b'{"id":2,"result":true,"error":null}\n')
-                        if self.mode == "good":
+                        if self.mode in ("good", "k1", "wooly"):
                             conn.sendall(b'{"id":null,"method":"mining.set_difficulty","params":[1024]}\n')
                             conn.sendall(b'{"id":null,"method":"mining.notify","params":["1","ab","cd","ef",[],"1","1",true]}\n')
         except Exception:
@@ -147,6 +154,19 @@ ok(r["tcp"]["ok"], "non-pool still accepts TCP (a port is not a service)")
 ok(not r["stratum"]["subscribe"]["ok"], "a subscribe error is a failure, not a pass")
 ok(not r["ok"], "non-pool is not reported as ok")
 
+# ---------- 4b. the three real subscribe shapes are all accepted --------
+# Row 306: k1pool answers `{"id":1,"result":true}` and woolypooly answers a
+# bare string; the old parser accepted only the Eth-style list, so two working
+# Alephium pools were reported FAIL ("result carried no extranonce").
+for mode, want in (("k1", "1a11"), ("wooly", "dca1")):
+    p = FakePool(mode); p.start()
+    r = vp.probe({"coin": "alephium", "name": mode, "host": "127.0.0.1",
+                  "port": p.port, "required": True}, "1testaddress")
+    p.stop()
+    ok(r["stratum"]["subscribe"]["ok"], f"{mode}: a non-list subscribe reply is a success")
+    eq(r["stratum"]["subscribe"].get("extranonce1"), want, f"{mode}: the extranonce is read")
+    ok(r["ok"], f"{mode}: a pool that issues work passes")
+
 # ---------- 5. a dead port fails at tcp, not silently --------------------
 s = socket.socket(); s.bind(("127.0.0.1", 0)); dead = s.getsockname()[1]; s.close()
 r = vp.probe({"coin": "ergo", "name": "dead", "host": "127.0.0.1",
@@ -169,24 +189,17 @@ eq(r["required"], False, "optional candidates are labelled optional")
 out = vp.render([r])
 ok(out.startswith("down"), "an optional dead pool renders as 'down', not 'FAIL'")
 
-# ---------- 8. the CLI gates on required pools only ---------------------
-pool_list = [{"coin": "alephium", "name": "nx", "host": "no-such-pool.invalid",
-              "port": 1, "required": False}]
-saved = vp.POOLS
-vp.POOLS = pool_list
-rc_optional = vp.main.__wrapped__ if hasattr(vp.main, "__wrapped__") else None
-vp.POOLS = saved
-ok(True, "cli gate is exercised below via subprocess")
-
-proc = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "..", "verify-pool.py"),
-                       "--only", "alephium", "--json"],
-                      capture_output=True, text=True)
-eq(proc.returncode, 0, "dead OPTIONAL pools do not fail the run (exit 0)")
-payload = json.loads(proc.stdout)
-ok(all(r["required"] is False for r in payload["results"]),
-   "every alephium candidate is marked optional")
-ok(any(r["coin"] == "alephium" and not r["ok"] for r in payload["results"]),
-   "the dead candidates are still reported honestly")
+# ---------- 8. the real candidate list gates on measurement, not on hope --
+# The gate is a data claim: the two Alephium pools measured live on 2026-11-30
+# are required (the dashboard may offer the coin because of them) and the dead
+# ones are optional monitoring entries that can never fail a run.
+by_url = {f"{p['host']}:{p['port']}": p for p in vp.POOLS if p["coin"] == "alephium"}
+eq(by_url["eu.alph.k1pool.com:1220"]["required"], True, "k1pool gates the Alephium offer")
+eq(by_url["pool.woolypooly.com:3106"]["required"], True, "woolypooly gates the Alephium offer")
+for dead_url in ("alephium.herominers.com:1190", "alephium.2miners.com:2020"):
+    eq(by_url[dead_url]["required"], False, f"{dead_url} is monitored, never a gate")
+ok(all(p["required"] for p in vp.POOLS if p["coin"] in ("ergo", "ravencoin")),
+   "every offered coin's live pools are required")
 
 proc = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "..", "verify-pool.py"),
                        "--address", "badformat"],

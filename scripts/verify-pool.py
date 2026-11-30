@@ -58,6 +58,12 @@ POOLS = [
     {"coin": "alephium", "name": "2miners", "host": "alephium.2miners.com", "port": 2020, "required": False},
     {"coin": "alephium", "name": "ironpool", "host": "alph.ironpool.io", "port": 5555, "required": False},
     {"coin": "alephium", "name": "kryptex", "host": "alephium.kryptex.network", "port": 7777, "required": False},
+    # Measured live 2026-11-30 (row 306): the official Alephium pool guide names
+    # hosts the 2026-11-28 pass never probed. Both authorise a mainnet payout
+    # address and return a job at the current height, so Alephium is offerable
+    # again and these two are now the gate.
+    {"coin": "alephium", "name": "k1pool", "host": "eu.alph.k1pool.com", "port": 1220, "required": True},
+    {"coin": "alephium", "name": "woolypooly", "host": "pool.woolypooly.com", "port": 3106, "required": True},
 ]
 
 DNS_TIMEOUT = 6.0
@@ -126,9 +132,20 @@ def check_stratum(host: str, port: int, payout: str | None) -> dict:
         for msg in _read_json_lines(s, deadline):
             if msg.get("id") == 1:
                 res = msg.get("result")
+                # Three real shapes (row 306, measured 2026-11-30):
+                #   [subscriptions, extranonce]  Eth/Ergo style
+                #   "<extranonce>"               woolypooly
+                #   true                         k1pool — the extranonce arrives
+                #                                later in mining.set_extranonce
                 if isinstance(res, list) and len(res) >= 2 and res[1]:
                     extranonce = str(res[1])
                     out["subscribe"] = {"ok": True, "extranonce1": extranonce[:32]}
+                elif isinstance(res, str) and res:
+                    extranonce = res
+                    out["subscribe"] = {"ok": True, "extranonce1": res[:32]}
+                elif res is True:
+                    out["subscribe"] = {"ok": True, "extranonce1": None,
+                                        "note": "accepted; extranonce is sent separately"}
                 elif msg.get("error"):
                     out["subscribe"] = {"ok": False, "error": str(msg["error"])[:160]}
                 else:
@@ -142,7 +159,13 @@ def check_stratum(host: str, port: int, payout: str | None) -> dict:
             if msg.get("id") == 2 and msg.get("result") is not True:
                 out["work"] = {"ok": False, "error": f"authorize refused: {msg.get('error')}"[:160]}
             method = msg.get("method") or ""
-            if isinstance(method, str) and ("set_difficulty" in method or "notify" in method):
+            if isinstance(method, str) and ("set_extranonce" in method or "set_difficulty" in method or "notify" in method):
+                if "set_extranonce" in method:
+                    # k1pool: subscribe answered `true`, the extranonce follows.
+                    params = msg.get("params") or []
+                    if out["subscribe"].get("ok") and params:
+                        out["subscribe"]["extranonce1"] = str(params[0])[:32]
+                    continue
                 work_seen = method
                 break
         if not out["subscribe"].get("ok") and "error" not in out["subscribe"]:
