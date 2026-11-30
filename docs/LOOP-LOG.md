@@ -12,7 +12,19 @@
 
 **Live state, measured this run** (unchanged, healthy): `system_health` peers 2 / not syncing, `system_version` `0.3.87`, head 390,442, 38 imports in the last 10 min (~15.8 s mean), `journalctl --user -u gpn-fleet` last 60 min ⇒ zero `error|panic|warn|Reason:` lines, root FS 99 G free, `POST :8092/v1/chat/completions` ⇒ 200 in 5.5 s.
 
-**Next run** starts box 1 of `docs/releases/0.3.88.md` (which begins with the build of 0.3.88 — dispatch and END the run, do not wait).
+**Builds dispatched, run ended (do not wait).** `scripts/dispatch-release.sh f601b621a0e6f272380e5f0cadea9eb1e878c294`
+(tag `build/f601b621a0e6`) ⇒ `release-linux-selfhosted.yml` run **46449559661** (`in_progress`),
+`release-windows.yml` run **46449569769** (`queued` on the single-slot box-1 runner), `release-unix.yml`
+run **46449564849** `completed/skipped` (expected: the macOS leg is never acquired, row 280). CI for the
+same SHA ⇒ run **46449355767** `pending`. Handles are written into `docs/releases/0.3.88.md` §7.
+
+**Checklist state.** §1 (3/3), §2 (6/6) and §3 (4/4) ticked with evidence; §3b box **325** ticked
+(fixed+tested in tree — its §10 machine proof is owed after the build). Boxes still open: 273 (soak,
+day 7 on 2026-12-02), 294 (no free ≥12 GB card), and 306/321/322/324 — each waits on this build.
+
+**Next run** reads the three run ids once, records their conclusions, then ticks §5/§6/§7 with the
+artifact proof (strings scan, `--version`, attestation verify) and runs `scripts/release-cut.sh` to sign
+and publish 0.3.88.
 
 No blockers, no [TRIAGE].
 
