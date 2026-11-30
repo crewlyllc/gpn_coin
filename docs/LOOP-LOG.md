@@ -1,3 +1,34 @@
+## 09:52 PT release loop — 0.3.88 items 294 + 306 TICKED on the PUBLISHED build running on box 3 (all five §8 criteria + credited Alephium shares); cut still waits on CI attempt 2
+
+**A0.** `origin/main` HEAD `6179566c` ⇒ `GET /actions/runs?head_sha=6179566c9cd6…82f1` ⇒ `total_count 0` — docs-only
+commit, expected under `paths-ignore`. Code CI **46449355767** (head `f601b621a0e6`, attempt 2) is still
+`in_progress`: linux job, `fmt + clippy`, `secret-scan` green; the windows job has been in step 7
+`Build + test gpn-agent (release)` since 17:27:20Z (step 6 `gpn-node` finished 17:27). Not waited on; not
+yet 90 min, so no cancel — `release-cut.sh` refuses `in_progress`, the cut is for the next run.
+
+**Box worked: §3b items 294 (dual mining v1) and 306 (Alephium) — ticked with evidence, on the shipped artifact.**
+Installed the published `gpn-windows.zip` (asset 813514635, sha256 `bd0f55a1…bd43`, downloaded on box 3 in 24 s
+and re-hashed to the same digest) into `C:\gpn\data\update\versions\0.3.88`, flipped the `current` junction —
+`gpn-node.exe 0.3.88`, `gpn_node 0.3.88 (spec 55, f601b62)`. Then, from the dashboard on an RTX 4060 8 GB:
+- **294 (1)** enable survives a restart — `POST :8099/api/secondary` (alephium / woolypooly / 30 %) ⇒ ok, restart at
+  17:45:40Z re-read it and logged `17:45:41Z starting alephium … (algo ALEPH, device 0, intensity 30%)`.
+- **294 (2)** a job pauses it inside the lease — job 6615 (`deepseek-r1:7b`) with the status file polled every 2 s:
+  `09:49:54 mining → 09:49:57 paused-for-job → 09:50:08 mining`; node log `paused (ai-job)` then `resumed`.
+- **294 (3)** killing lolMiner: `miner stopped` / `pool-disconnected: miner exited`, both node processes alive,
+  `/api/status` 200 `mining:true`, respawn 1 s later.
+- **294 (4)** earnings separate: `earnings_today 52350` (source `chain`) beside
+  `other_earnings {visible:true, secondary_active:true, note:"paid to your own addresses — never part of GPN earnings…"}`.
+- **294 (5)** unfit card: `available_coins` = alephium only on 8 GB; Ergo absent.
+- **306** credited shares on the shipped build: `Authorized worker: 1B4nx1…AMPP`, `Found a share of difficulty 8.75G`,
+  `Share accepted (34 ms)`; woolypooly API ⇒ `workersTotal 1, workersOnline 1`, worker `hr 138.4 Mh/s`,
+  `balance 8.3889905e-05 ALPH`, `immature 2.75e-06`.
+- Off switch verified on the same build (`enabled:false` ⇒ `cards: []`, lolMiner count 0 in 12 s).
+Box 3 left clean of mining, node running 0.3.88. Rows 294/306 close when 0.3.88 publishes (checklist §3b ticked).
+
+**Checklist: §3b 294/306 ticked (34/64 overall).** Remaining unticked in this release: 321, 322, 324 (code in tree,
+need a build + their own live halves) and the publish-side sections §7–§10b, all gated on the cut.
+No blockers, no [TRIAGE].
+
 ## 09:25 PT release loop — 0.3.88: item 273 (seven-day soak) released from the critical path with the day-6 verdict as evidence; cut still gated on CI attempt 2
 
 **A0.** `origin/main` HEAD `030038ca` ⇒ `GET /actions/runs?head_sha=030038ca517c…1c59` ⇒ `total_count 0` — docs-only
