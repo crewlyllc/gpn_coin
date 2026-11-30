@@ -1040,7 +1040,29 @@ pub struct Supervisor {
     /// read `{"updated":…,"cards":[]}` at 06:29 while `secondary-0.log` said
     /// `pool-refused: Authorization problem on all configured pools 0`).
     pub retry_note: std::collections::BTreeMap<u32, (String, String, u64)>,
+    /// Consecutive non-transient exits (3 = miner missing, 5 = pool refusal)
+    /// per device, used to escalate the retry window. A flat 60 s retry is not
+    /// enough: on box 1 (2026-11-30 06:23–06:45Z) six wrapper restarts in ten
+    /// minutes made both Ergo pools answer `Error: Worker not authorized` for
+    /// the same address that had authorised a share 2 min earlier, and a single
+    /// fresh session at 07:58Z authorised and received a job again — i.e. the
+    /// retry rate itself kept the card refused. Windows must grow.
+    pub retry_count: std::collections::BTreeMap<u32, u32>,
 }
+
+/// Seconds to wait before the next spawn after `attempts` consecutive
+/// non-transient exits: 60, 120, 240, 480, 960, then 1800 (30 min) forever.
+/// Long enough that a pool cannot read us as a reconnect flood, short enough
+/// that a fixed pool is picked up within half an hour without a restart.
+pub fn retry_delay(attempts: u32) -> u64 {
+    const BASE: u64 = 60;
+    const CAP: u64 = 1800;
+    let shift = attempts.saturating_sub(1).min(5);
+    (BASE << shift).min(CAP)
+}
+
+/// A child alive this long counts as working, which resets the refusal backoff.
+pub const BACKOFF_RESET_SECS: u64 = 300;
 
 impl Supervisor {
     pub fn new(miner: PathBuf) -> Self {
@@ -1050,6 +1072,7 @@ impl Supervisor {
             failed: Default::default(),
             retry_at: Default::default(),
             retry_note: Default::default(),
+            retry_count: Default::default(),
         }
     }
 
@@ -1088,6 +1111,7 @@ impl Supervisor {
             self.failed.remove(&d);
             self.retry_at.remove(&d);
             self.retry_note.remove(&d);
+            self.retry_count.remove(&d);
         }
 
         for card in wanted {
@@ -1188,7 +1212,13 @@ impl Supervisor {
                 // miner binary is missing, 5 = the pool refused our address.
                 // Respawning those every 5 s is a loop, not a recovery.
                 if code == 3 || code == 5 {
-                    self.retry_at.insert(card.device, now + 60);
+                    let attempts = {
+                        let c = self.retry_count.entry(card.device).or_insert(0);
+                        *c += 1;
+                        *c
+                    };
+                    let delay = retry_delay(attempts);
+                    self.retry_at.insert(card.device, now + delay);
                     // Keep the refusal visible while the card is parked. The
                     // wrapper's own last line is the only thing that says WHY,
                     // and a parked card is no longer in `runs` — so without this
@@ -1201,13 +1231,13 @@ impl Supervisor {
                         _ => "pool-refused".to_string(),
                     };
                     let detail = if tail.is_empty() {
-                        format!("wrapper exited {code}; retrying in 60 s")
+                        format!("wrapper exited {code}; retrying in {delay} s")
                     } else {
                         tail
                     };
                     self.retry_note.insert(card.device, (state, detail, now));
                     out.push(format!(
-                        "secondary: device {} retry in 60 s after exit {code}",
+                        "secondary: device {} retry in {delay} s after exit {code} (attempt {attempts})",
                         card.device
                     ));
                     continue;
@@ -1217,6 +1247,7 @@ impl Supervisor {
                 match self.spawn(card, now) {
                     Ok(r) => {
                         self.failed.remove(&card.device);
+                        self.retry_count.remove(&card.device);
                         self.runs.insert(card.device, r);
                         out.push(format!(
                             "secondary: device {} ({coin}) restarted",
@@ -1237,6 +1268,14 @@ impl Supervisor {
 
             // Pause / resume / read the miner's own verdict.
             if let Some(r) = self.runs.get_mut(&card.device) {
+                // A child that stayed up long enough to be working is not in a
+                // refusal loop: start its backoff from scratch next time. Without
+                // this a card that was refused once would carry the escalation
+                // for the life of the node (measured reason: box 1's refusals
+                // were rate-limit-shaped, not permanent).
+                if now.saturating_sub(r.since) >= BACKOFF_RESET_SECS {
+                    self.retry_count.remove(&card.device);
+                }
                 let want_stopped = pause.is_some();
                 if want_stopped && !r.stopped {
                     let marker = suspend(&mut r.child, card.device);
@@ -2035,6 +2074,63 @@ mod tests {
         // After it: a fresh attempt is made.
         let lines = sup.reconcile(&st, None, 261);
         assert!(!lines.is_empty(), "the window must expire: {lines:?}");
+        let _ = sup.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_repeat_refusal_escalates_the_retry_window() {
+        // Box 1, 2026-11-30: six wrapper restarts in ten minutes made both Ergo
+        // pools refuse an address that had authorised 2 min earlier; a single
+        // fresh session 70 min later authorised and got a job. So a flat 60 s
+        // retry is itself the fault — each refusal must wait longer.
+        assert_eq!(retry_delay(1), 60);
+        assert_eq!(retry_delay(2), 120);
+        assert_eq!(retry_delay(3), 240);
+        assert_eq!(retry_delay(5), 960);
+        assert_eq!(retry_delay(6), 1800);
+        assert_eq!(
+            retry_delay(500),
+            1800,
+            "the window is capped, never unbounded"
+        );
+
+        let dir = tmpdir("sup-escalate");
+        let miner = dir.join("refusing-miner.sh");
+        std::fs::write(&miner, "#!/bin/sh\nexit 5\n").unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut sup = Supervisor::new(miner);
+        let st = SecondaryState {
+            enabled: true,
+            cards: vec![ergo_card()],
+        };
+        sup.reconcile(&st, None, 100);
+        std::thread::sleep(std::time::Duration::from_millis(900));
+        let first = sup.reconcile(&st, None, 200);
+        assert!(
+            first
+                .iter()
+                .any(|l| l.contains("retry in 60 s after exit 5")),
+            "first refusal: 60 s: {first:?}"
+        );
+        // The window expires, the card is tried again and refused again.
+        sup.reconcile(&st, None, 261);
+        std::thread::sleep(std::time::Duration::from_millis(900));
+        let second = sup.reconcile(&st, None, 300);
+        assert!(
+            second
+                .iter()
+                .any(|l| l.contains("retry in 120 s after exit 5 (attempt 2)")),
+            "second refusal must wait twice as long: {second:?}"
+        );
+        // And it really is parked that long: 419 is inside the 120 s window.
+        let inside = sup.reconcile(&st, None, 360);
+        assert!(inside.is_empty(), "still backing off: {inside:?}");
+        let after = sup.reconcile(&st, None, 421);
+        assert!(!after.is_empty(), "the 120 s window must expire: {after:?}");
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
     }

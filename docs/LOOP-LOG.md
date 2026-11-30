@@ -1,3 +1,32 @@
+## 00:0x PT pool refusals on box 1 were rate-limit-shaped, not an address ban — backoff now escalates
+
+**A0:** `origin/main` HEAD `c4191664` is docs-only → 0 runs (correct). The code commit `a20c4118`
+has CI run **46375646674** `in_progress` since 07:41Z — noted, **not waited on**.
+
+**Row 294 (first non-time-gated IN-PROGRESS row; 273 stays gated to 2026-12-02):** the open question
+from 22:45 PT was whether the pools had banned our Ergo payout address. They had not. A **single**
+fresh lolMiner 1.98a session on box 1 with the wrapper's own argv printed
+`Authorized worker: 9gmrKSEn…faiNLe` and `New job received: 0 Height: 1927887` at 07:58Z, and
+`scripts/verify-pool.py --only ergo` from this host PASSes both curated pools in the same hour. So the
+06:23–06:45 `Worker not authorized` was **the supervisor's own reconnect rate**: six wrapper restarts
+in ten minutes, each `taskkill /T` followed by a respawn ~5 s later.
+
+**Fixed in tree:** retry backoff now escalates — `secondary::retry_delay` ⇒ 60/120/240/480/960/1800 s
+cap, `retry_count` per device, reset only after a child has been alive `BACKOFF_RESET_SECS` (300 s) or
+exits normally; a successful *spawn* does not reset, because a wrapper that exits 5 a second later is
+not progress (the first version of the test caught exactly that). Log line is now
+`retry in <delay> s after exit 5 (attempt N)`.
+Tests: new `a_repeat_refusal_escalates_the_retry_window` (delays capped at 1800; 60 s then 120 s with
+a refusing wrapper, still parked at t=360, expires at 421) ⇒ `cargo test --release --lib secondary::`
+**42 passed, 0 failed**; clippy with CI's allow-list + `-D warnings` clean; `fmt --check` clean.
+
+**Still owed on 294:** the 30 % duty-cycle witness — box 1's GPU is held by a co-located python
+workload (lolMiner authorized but `Average speed (15s): 0.00 Mh/s`), so that proof needs another
+venue; plus the five §8 criteria on a build carrying 321/322/this backoff.
+
+**No version opened — batch at 3 ready fixes** (321, 322, 306-code); five needed. Box 1 left clean
+(no lolMiner, config off, node 0.3.87 up, `secondary-status.json` `cards: []`).
+
 ## 23:5x PT row 321 fixed in tree (launcher refusal is its own state) — and the 3 tests 75adcde5 broke are green again
 
 **A0:** `origin/main` HEAD `8f9f2ab6` was docs-only (0 runs, correct). The code commit `75adcde5`
