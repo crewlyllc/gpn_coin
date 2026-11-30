@@ -1,3 +1,19 @@
+## 05:1x PT ALEPH 2 h verdict READ: 0 shares at 732 Mh/s over 123 min (p≈7e-5), pool has never seen a worker — woolypooly cross-check dispatched, not waited on
+
+**A0.** `origin/main` HEAD `972c3cf6` is docs-only ⇒ `total_count 0` (paths-ignore). The only code SHA in flight, `d3ac289c` (gui test fix from 03:56), is run **46414424797 = in_progress** at 12:01Z still — noted, not waited on, no conclusion to act on.
+
+**Release state unchanged.** 0.3.87 is closed (67/67 archived), `releases.json` serves it, this host answers `system_version` 0.3.87. Nothing to tick, nothing to mark. No version opened: the batch rule counts **3 ready** (321 and 322 are code-complete in tree — `a20c4118`/`23eff4ff` — and 306's code half is done) plus 323 which is a measurement, not a fix; none is a connect/AI critical, so 5-or-critical is not met.
+
+**Box worked — row 323 (ALEPH credits nothing), read only, nothing waited on.** The 2 h run the previous pass dispatched finished its window at 05:04 and was stopped by this pass at 05:06:
+- `C:\gpn\aleph-long2.log`: **15,263 lines / 1,667,726 B, `shareLines=0`**, last `Average speed (15s): 732.84 Mh/s`, 10,060 `New Alephium job` lines, `Connecting to pool` **×1** (so not reconnect churn), `Connected to:` ×93 (status repaints).
+- Expected at the measured 771 s/share = **9.6 shares**; zero ⇒ **p ≈ 7e-5**. "Zero shares because a 10-min window is short" is now dead: at 2 h the number is decisive.
+- Pool side read at the same minute, for the address the miner itself printed in `Authorized worker:` — `GET k1pool.com/api/miner/alph/1B4nx…AMPP` ⇒ `workersTotal:0, workersOnline:0, curHashrate:0, lastShare:0`, while pool-wide `nShares:20078, minersTotal:142`. The pool counts shares and has never registered a worker for us: the hashrate is real, the submissions do not arrive.
+- **Cross-check dispatched (handle written into row 323, not waited on):** the other live pool, `pool.woolypooly.com:3106`, 3600 s, script `C:\gpn\aleph-wooly.ps1` sha256 `33417e6d…985d2` (== local), task `GPN-AlephWooly` started **05:07:56 PT** (LastTaskResult 267009 = running), log `C:\gpn\aleph-wooly.log`, summary `aleph-wooly-summary.txt`. 4.7 shares expected by 06:08 PT.
+- Verdict rule fixed **before** the result, in the row: 0 on both pools ⇒ close condition (c) — lolMiner 1.98a cannot mine ALEPH on this protocol, Alephium returns to unavailable, row 306's live half closes not-achievable; ≥1 share on wooly ⇒ k1pool-specific, row narrows to that pool's job fields.
+- Box 3 stopped hashing (`leftover=0`), venue free.
+
+No blockers, no [TRIAGE]. Next pass reads `aleph-wooly-summary.txt` + the woolypooly account API first.
+
 ## 04:16 PT 0.3.87 closed — row 323 evidence: k1pool's own API says our address has never had a share (0/20,078 pool shares, 76 min at 713 Mh/s)
 
 **A0.** `origin/main` HEAD `84e96221` is docs-only ⇒ `total_count 0` (paths-ignore). The code SHA behind it, `d3ac289c` (the gui-test fix from 03:56), has run **46414424797 = in_progress** at 04:20 PT — noted, not waited on. No failure to act on.
