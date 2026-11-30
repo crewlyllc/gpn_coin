@@ -1,3 +1,22 @@
+## 19:58 PT 0.3.87 — §5 TICKED (7/7): both artifacts now name one commit, `9526585a`
+
+**A0.** `origin/main` HEAD `05342e41` (docs-only) ⇒ `GET /actions/runs?head_sha=05342e41…` ⇒
+`total_count: 0` — expected under `paths-ignore`; nothing to act on. Latest code runs on `9526585a`
+are green (CI, Windows binaries, Linux binaries all `completed success`).
+
+**Box worked:** §5 last unticked box, "Same SHA on both runs" — now ticked, §5 marked DONE.
+The linux rebuild dispatched last run (46346902482, tag `build/9526585adea6`) finished
+`completed/success` 03:37:04Z in 12 min. `linux-latest` `gpn-linux.tar.gz` id **810955749**,
+**354,120,992 B**, digest `sha256:7045cbf9…379f`; downloaded through the API and recomputed
+byte-identical. `./gpn-node --version` ⇒ `gpn-node 0.3.87`; `strings` on both `gpn-node` and
+`gpn_node` ⇒ `gpn-build-v1 version=0.3.87 sha=9526585`. Windows asset (id 810649675, 264,002,640 B,
+`sha256:adcace04…859f`) already embedded the same `sha=9526585`. One commit, two platforms.
+
+**Next run:** first unticked is §6 (verify artifact before publishing), then §7 cut/publish, §7b
+surfaces, §7c canary, §8 stranger, §9 deploy, §10 behaviour, then §3b item 320 (deferred to after
+§9 by design — it needs a running 0.3.87 on box 1; its "before" side is already on the record).
+No blockers, no [TRIAGE] items.
+
 ## 19:40 PT 0.3.87 — §5 attestation chain VERIFIED end-to-end (cosign `Verified OK`); linux rebuild still in flight
 
 **A0.** `origin/main` HEAD `6f9c65cd` (docs-only) ⇒ `GET /actions/runs?head_sha=6f9c65cd…` ⇒ `total_count: 0` — expected under `paths-ignore`.
