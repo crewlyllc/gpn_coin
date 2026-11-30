@@ -1,3 +1,25 @@
+## 09:58 PT release loop — 0.3.88 §3b 321 ticked (refused launcher is its own state, OS error kept); CI attempt 2 windows job rebuilding, cut still gated
+
+**A0.** `origin/main` HEAD `29b1b3f1` ⇒ `GET /actions/runs?head_sha=29b1b3f1a0c9…412c` ⇒ `total_count 0` — docs-only commit,
+expected under `paths-ignore`. Code run **46449355767** (head `f601b621a0e6`, attempt 2) still `in_progress`:
+`fmt + clippy` (13 steps), `secret-scan` and the whole **linux** job (34 steps) green; the `windows, self-hosted` job
+restarted at 16:47:06Z, step 6 `Build + test gpn-node (release)` green 17:27:20Z, step 7 `Build + test gpn-agent`
+running 29 min. Not waited on; the windows half is not stale (29 min in its current step, not 90), so no cancel and
+`release-cut.sh` still refuses `in_progress` — the cut belongs to a later run.
+
+**Box worked: §3b item 321 — a refused launcher is `miner-launch-failed`, not `miner-not-installed`.** Code already
+in tree from `a20c4118`; this pass re-ran the proof rather than trusting the commit message.
+`cargo test --release --lib secondary::tests::an_unexecutable_launcher_is_miner_launch_failed_not_miner_not_installed --exact`
+⇒ **`1 passed; 0 failed`** — the assertion checks both halves of the "done when" (`state == "miner-launch-failed"`
+and `detail` contains `os error`); whole `--lib secondary::` ⇒ **44 passed / 0 failed**. Red-before is recorded in the
+commit (`0 passed; 1 failed`). The motivating fact is box 1's own failure text: `cannot start powershell.exe: Access
+denied. (os error 5)` while `lolMiner.exe` and 64-bit `powershell.exe` both ran from an SSH shell — the miner was
+installed, the launcher was refused. The card-visible half (dashboard rendering the new state) needs the published
+build and is ticked at §10, same as 325.
+
+**Checklist: §3b 321 ticked (35/64 overall).** Remaining unticked in this release: 322, 324 (both code+tests already in
+tree, need their own evidence pass) and §7–§10b, all gated on the cut. No blockers, no [TRIAGE].
+
 ## 09:52 PT release loop — 0.3.88 items 294 + 306 TICKED on the PUBLISHED build running on box 3 (all five §8 criteria + credited Alephium shares); cut still waits on CI attempt 2
 
 **A0.** `origin/main` HEAD `6179566c` ⇒ `GET /actions/runs?head_sha=6179566c9cd6…82f1` ⇒ `total_count 0` — docs-only
