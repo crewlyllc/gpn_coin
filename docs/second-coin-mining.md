@@ -1,6 +1,6 @@
 # Second-coin mining (dual mining)
 
-*Verified against: release 0.3.85 — the dashboard endpoint was polled live on 2026-11-28.*
+*Verified against: release 0.3.87 — `GET /api/status` and `GET /api/secondary` were polled live on 2026-11-30 05:26Z (the read shapes below are the 0.3.87 fleet dashboard's own output; the write example was last exercised on box 1 on 2026-11-29 in row 320's proof).*
 
 Your node's card can mine something else while it is not doing AI work. **Second-coin mining**
 runs a second, entirely separate miner process beside GPN, on the same GPU, at a share of the

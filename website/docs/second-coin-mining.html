@@ -47,7 +47,7 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Second-coin mining (dual mining)</span></nav>
     <article class="prose">
 <h1>Second-coin mining (dual mining)</h1>
-<p><em>Verified against: release 0.3.85 — the dashboard endpoint was polled live on 2026-11-28.</em></p>
+<p><em>Verified against: release 0.3.87 — <code>GET /api/status</code> and <code>GET /api/secondary</code> were polled live on 2026-11-30 05:26Z (the read shapes below are the 0.3.87 fleet dashboard's own output; the write example was last exercised on box 1 on 2026-11-29 in row 320's proof).</em></p>
 <p>Your node's card can mine something else while it is not doing AI work. <strong>Second-coin mining</strong>
 runs a second, entirely separate miner process beside GPN, on the same GPU, at a share of the
 card you choose per device. GPN mining and AI jobs always win: while an AI job holds the GPU,
