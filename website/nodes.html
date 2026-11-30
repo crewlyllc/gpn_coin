@@ -163,12 +163,11 @@
         <b>not</b> connected right now.</p>
 
       <h2 style="margin-top:34px">Nodes</h2>
-      <p class="sub">One row per machine, deduped by <code>peer-id</code>: every GPN node is
-        <b>miner + AI provider</b>. <b>On chain + serving</b> means the account is in the chain's provider
-        registry <em>and</em> this access point can reach it right now; <b>on chain · AP hasn't seen it</b> means
-        the chain lists the account but no heartbeat has reached an access point yet; <b>AP-seen · not
-        reachable now</b> is the reverse; <b>connected</b> is a live peer with no provider registration yet, and
-        <b>offline</b> is a known seed or provider that is not connected.</p>
+      <p class="sub">One row per machine, deduped by <code>peer-id</code>. This list shows only the
+        nodes you can actually use right now: the account is in the chain's provider registry
+        <em>and</em> an access point can reach it. Nodes that are registered but unreachable, or
+        connected without a provider record, are not listed — a directory of what exists is not a
+        directory of what works.</p>
 
       <div class="table-wrap">
         <table class="dir-table" id="nodes-table">
@@ -188,6 +187,7 @@
           </tbody>
         </table>
       </div>
+      <p class="small muted dir-note" id="dir-note">Showing only nodes that are on chain and serving right now.</p>
       <p class="small muted dir-note">Peer IDs are shortened to 8…6 characters; hover for the full value, or
         use the copy button.</p>
 
@@ -628,12 +628,30 @@ GET https://gpncoin.ai/bootnodes.txt   # one dialable multiaddr per line</code><
     while (body.firstChild) body.removeChild(body.firstChild);
 
     var rows = buildRows(doc);
+
+    // 2026-11-30 (owner): the directory lists what can take work, not what has
+    // ever been registered. Chain-only entries, AP-seen-but-unreachable records
+    // and "no peer id published" rows were noise: they cannot be leased a job,
+    // so they are hidden and counted in one line instead.
+    var total = rows.length;
+    rows = rows.filter(function (r) {
+      return r.status === "serving" || r.status === "serving-unpeered";
+    });
+    var note = $("dir-note");
+    if (note) {
+      var hidden = total - rows.length;
+      note.textContent = "Showing " + rows.length + " node" + (rows.length === 1 ? "" : "s") +
+        " that are on chain and serving right now" +
+        (hidden > 0 ? " — " + hidden + " registered or peer-only entr" + (hidden === 1 ? "y is" : "ies are") +
+          " not shown" : "") + ".";
+    }
+
     if (!rows.length) {
       var empty = document.createElement("tr");
       var c = td("");
       c.colSpan = 6;
       c.className = "dir-empty";
-      c.textContent = "The network answered, but reports no nodes right now.";
+      c.textContent = "No node is on chain and serving right now — the network answered, but nothing is leaseable at this moment.";
       empty.appendChild(c);
       body.appendChild(empty);
       return;
