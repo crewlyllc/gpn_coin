@@ -1266,3 +1266,15 @@ Left deliberately: `/tmp/gpn315`, `/tmp/ap318`, `/tmp/gpnchk`, `/tmp/b087`, `/tm
 
 **Next run:** first unticked box is **319** (`node.log` cap on a real Windows install) — needs box 1; 320 (dashboard state) also box-1. No blockers, no [TRIAGE] items.
 
+## 14:20 PT 0.3.88 — §9 TICKED (4/4): the running process, the swap sequence and rollback retention all observed
+
+**A0.** HEAD `e27f32cf` (docs-only release commit) ⇒ `GET /actions/runs?head_sha=e27f32cf1a8e…` ⇒ `total_count: 0` — expected under `paths-ignore`, nothing to wait on.
+
+**Boxes worked:** §9 boxes 2–4/4 (they are one observation pass, so they were taken together).
+- box 2: Linux pid 110229 (`/home/jeremyg/.local/bin/gpn-node … :9944`) answers `system_version` = `0.3.88`; box 1 `(Get-Process gpn-node).Path` = `C:\gpn\data\update\current\gpn-node.exe`, `--version` = `gpn-node.exe 0.3.88`, RPC = `0.3.88`.
+- box 3: box 1 log carries the whole chain — `check: current 0.3.87 → latest 0.3.88 → update available` → `stopping GPN-Node` → `GPN-Node stopped (forced)` → `downloading 0.3.88 (264.0 MB)` → `installed 0.3.88 … current -> versions/0.3.88 previous: 0.3.87` → `copied 68 binaries` → `start (after apply)` → `CONFIRMED: 0.3.88 is running … after 126 s`.
+- box 4: `~/.gpn/update/current.previous` → `versions/0.3.87`; both `0.3.87` and `0.3.88` dirs present on Linux and box 1; ledger `{version: 0.3.88, outcome: confirmed, attempts: 1}`.
+
+**Remaining:** §10 (3 boxes: behaviour proof, peer hold/no bans, task row DONE) and §10b (timing), then §0b filing (archive + INDEX).
+
+**Blockers:** none. **TRIAGE:** none.
