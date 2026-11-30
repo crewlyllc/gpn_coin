@@ -1,3 +1,25 @@
+## 23:16 PT 0.3.87 closed out verified; row 306 code re-checked green (build-waiting)
+
+**A0:** `origin/main` HEAD `8f9f2ab6` is docs-only → 0 runs (correct). The code commit `75adcde5`
+has CI run **46371111123**, `status: pending` since 07:05Z — noted, **not waited on**. Nothing to
+fix: the last concluded run on `main` was `46352968989` `success`; the three `cancelled` ones in
+between are queue supersessions with 0 jobs (they prove nothing about their SHAs).
+
+**B:** 0.3.87 is fully released and verified independently this run —
+`https://gpncoin.ai/releases.json` ⇒ `version 0.3.87 published_at 2026-11-30T04:23:14Z`,
+`docs/releases/archive/0.3.87.md` has **0 unticked boxes**, and this host's `system_version` ⇒
+`"0.3.87"`. All seven bundled rows (310/312/315/317/318/319/320) were already `COMPLETE 0.3.87
+(2026-11-29), build sha 9526585a` in GPN-LIST.md, so no list edit was owed.
+
+**Row 306 (first IN-PROGRESS row):** code half is in the tree at `75adcde5` and green locally —
+`cargo test --release --lib secondary::tests::alephium` ⇒ `1 passed; 0 failed` (0.00 s).
+`docs/pools.json` `checked_at 2026-11-30T07:04:09Z` still shows `k1pool` and `woolypooly`
+`required: true, ok: true` and the four 11-28 candidates `required: false, ok: false`. Remaining
+half is a build of both artifacts, i.e. the next batch — 273 is time-gated to 2026-12-02 and 294
+waits on a free ≥12 GB card, so no version was opened (batch rule; 0 NEW rows).
+
+**No commit but this log** — the code was already pushed; nothing else changed this run.
+
 ## 07:10 PT row 306 code half DONE (build-waiting) — two Alephium pools authorise and hand out jobs; our pool checker was rejecting them
 
 **CI:** `origin/main` HEAD `3b4baf3a` is docs-only (no run, correct). The previous code commit
