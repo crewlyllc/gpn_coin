@@ -1,3 +1,25 @@
+## 10:42 PT release loop — 0.3.88 §3b 324 ticked (per-supervisor status files + ETXTBSY retry); 20/20 parallel green
+**A0.** `git fetch` ⇒ `origin/main` HEAD `7999e109` (docs commit); `GET /actions/runs?head_sha=7999e1096307…` ⇒
+`total_count 0` — docs-only, expected under `paths-ignore`. Code run **46449355767** (head `f601b621a0e6`, attempt 2)
+= `completed/success`; the two release runs `46449559661` (linux) and `46449569769` (windows) = `success`.
+Nothing red to diagnose, nothing in flight.
+
+**Box worked: §3b item 324 — two supervisors sharing one per-card status file, plus ETXTBSY/EAGAIN spawn
+refusals reported as `miner-launch-failed`.** Code was already in tree at `c20802c5` (`with_status_dir`,
+`default_status_dir`, `is_text_file_busy`, `tick_until_parked`); this pass re-ran the proof instead of trusting the
+commit message. `cargo test --release --lib secondary:: --no-run` ⇒ `gpn_agent-eae6eecf41457216`, then that binary
+**20× in parallel (`--test-threads=12`)** ⇒ **PASS=20 FAIL=0**, each `44 passed; 0 failed` (876 filtered). The row's
+done-when sentence ("green 20/20 consecutive parallel runs") is met on the shipped tree. Red-before in `c20802c5`:
+3–4 failures per 20 parallel runs.
+
+**Checklist: §3b 324 ticked (37/64 overall).** Remaining unticked, in order: §5's row-321 box ("the second miner
+actually starts on a Windows box before sign-off" — box 3 already shows `state: mining` in item 294's notes, so it
+should be closable from that evidence), then §7 `release-cut.sh`, §7b surfaces, §7c canary, §8/§9, §0b filing.
+**Site still serves 0.3.87** (`https://gpncoin.ai/releases.json` ⇒ `"version": "0.3.87"`), so the publish half is
+outstanding; CI is not blocking it.
+
+**No [TRIAGE].** No decision needed.
+
 ## 10:16 PT release loop — 0.3.88 §3b 322 ticked (a parked card shows the pool's refusal); code CI for f601b621 is fully green
 
 **A0.** `origin/main` HEAD `e8edd462` ⇒ `GET /actions/runs?head_sha=e8edd4627f47…` ⇒ `total_count 0` — docs-only,
