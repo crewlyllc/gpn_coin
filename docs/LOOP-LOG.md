@@ -1,3 +1,33 @@
+## 21:55 PT 0.3.87 CLOSED — §10 + §10b ticked, seven rows COMPLETE, release filed (archive + INDEX)
+
+**0.3.87 is finished: checklist 66/66 (`checklist-status.py`), published, both machines reporting it.**
+No new version opened; CI: no run for this SHA (docs-only, correct).
+
+- **§10 behaviour proof, on real machines, over SSH (no dispatch):** box 1 runs the published 0.3.87
+  (`C:\gpn\data\update\current\gpn-node.exe`) and `GET :8099/api/secondary` answered
+  `pools_measurement {measured_at 2026-11-29T12:33:32Z, source C:\gpn\data\update\current\pools.json}`
+  with ergo+ravencoin available at that same `measured_at` and alephium in `unavailable_coins` naming
+  its four failing pools — row 315's "a measurement, not a constant" seen on a second machine. This host
+  answers the same shape with `source: compiled-in snapshot` (the documented fallback).
+- **Peers:** two samples 5 m 25 s apart — this host `peers: 3` → `3` (05:37:47Z / 05:43:12Z), box 1
+  `peers: 2` → `2` (21:37:52 / 21:43:16 PT), `isSyncing: false` all four. No `Reason:` ban line in 12 h of
+  either log (count 0), no `~/.gpn/gpn-isolated`/`gpn-forked`; only designed behaviour
+  (`reorg=refused:primary-authoritative`, 1-block `Reorg on …`).
+- **Rows marked `COMPLETE 0.3.87 (2026-11-29), build sha 9526585a`** with evidence inline: 310 (provider
+  banned, `ejected: true`, job routed elsewhere), 312 (`parse_stored_pruning` + relaunch, in the build),
+  315, 317 (psnr 49.60/49.40/49.27, 0/48 unmarked decodes, 15 tests OK), 318 (both bundles list the six
+  helpers; deployed AP `200 {"verified":true,"job_id":6612}`), 319 (crash loop, 57.9 % of 2×cap, reason
+  named), 320 (four clauses). Deliberately still IN-PROGRESS: 273 (soak, closes 2026-12-02), 294 (no free
+  ≥12 GB card), 306 (its fix needs the next build — a published asset cannot be changed).
+- **§10b:** `docs/releases/timing/0.3.87.{json,md}` — 59/66 boxes ticked at run time, 15 h 26 m end to end,
+  per-section medians printed. Slowest single step **3 h 46 m at row 318**, and it was the re-done kind:
+  two of the three Windows queues were burned on the same `shell:` string (8.3 short path removed the crash
+  and produced a silent no-op). Shortening: reproduce the runner's invocation over SSH before dispatching,
+  and treat "every post-build step finished in 0-1 s with no output" as a failure.
+- **Filed:** `docs/releases/archive/0.3.87.md` + an INDEX.md row; commit `c461fdcf` pushed to `main`.
+
+**Next run: section C — bundle the NEW rows (five-or-one-critical rule).**
+
 ## 21:30 PT 0.3.87 — §7b + §8 TICKED: site surfaces were a release behind, fixed at the cause
 
 **§7b (4/4) and §8 (4/4) TICKED. No new version opened. CI: no run exists for this SHA (docs-only, correct).**
