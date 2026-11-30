@@ -1,3 +1,57 @@
+## 09:3xZ (01:3x PT) — A0 clean-but-in-flight; §3b 294 acceptance environment built on box 1 (lolMiner 1.98a)
+
+**A0.** `origin/main` HEAD `aae985c5` is docs-only ⇒ `?head_sha=` `total_count: 0` (expected, `paths-ignore`). The
+code sha that matters is `cee90652`: `CI` run `46129874307` `in_progress` (created 09:18:48Z); release builds
+`Linux binaries (self-hosted)` `46129888756` and `Windows binaries` `46129890683` both `queued` (09:19Z) behind it on
+the single-slot linux runner. Observed, not blocked on.
+
+**§3b box 294 (dual mining) — advanced, NOT ticked.** Over SSH to box 1 (rule: proofs never go through CI):
+lolMiner **1.98a Win64_cln** downloaded (42,533,795 B from `Lolliedieb/lolMiner-releases` tag `1.98a`), expanded to
+`C:\gpn\lolminer\1.98a\lolMiner.exe` (134,703,824 B). `--version` ⇒ `1.98a` rc 0; `--list-algos` ⇒
+`AUTOLYKOS2  Autolykos V2 (Ergo)` and `ALEPH  Blake3-Alephium` — the two coins the panel offers a 12/16 GB card both
+have kernels there. GPN side untouched: `C:\gpn\bin\gpn-node.exe --version` ⇒ `0.3.84`, so criteria 1–4 need a
+0.3.85 agent on the box; that is one acceptance run once the queued artifact lands. Notes appended to the checklist.
+
+Checklist tally unchanged (22/62), §5 0/7 pending its builds. No blockers, no [TRIAGE].
+
+## 20:17 PT 0.3.87 — §6 TICKED (2/2) on the published Windows zip; §7 attestation re-verified; cut DISPATCHED (pid 3653804)
+
+**A0.** `origin/main` HEAD `fe0d71c9` (docs-only) ⇒ `GET /actions/runs?head_sha=fe0d71c9…` ⇒
+`total_count: 0` — expected under `paths-ignore`. Latest code runs on `9526585a` were green.
+
+**Boxes worked (§6, both, plus §7's attestation box):**
+- Re-downloaded `gpn-windows.zip` (asset 810649675, 264,002,640 B) ⇒ `sha256:adcace042ebbe60a…859f`,
+  identical to the release digest. `grep -c -a -F` on `gpn_node.exe`: `pool-refused` 1,
+  `cleared a stale pause marker` 1, `pools.json` 1, `cap is NOT in` **1** — the row-319 literal is
+  `#[cfg(windows)]` so it exists only here; both halves of the scan are now earned.
+- `--version` proven *about the published artifact* by hashing box 1's copy first: `C:\gpn\bin\gpn_node.exe`
+  ⇒ `44d1a440…93d` (= zip member), `gpn-node.exe` ⇒ `d7c50d2b…f39` (= zip member); then
+  `gpn-node.exe --version` ⇒ `gpn-node.exe 0.3.87`, `gpn_node --version` ⇒ `gpn_node 0.3.87 (spec 55, 9526585)`.
+- Linux half re-scanned on the **post-rebuild** asset (`7045cbf9…379f`, 354,120,992 B) because the
+  08:32 evidence predated the `9526585a` rebuild: three strings present, `cap is NOT in` absent by design.
+- §7 gate: `cosign verify-blob` against the bundle from `windows-latest` on the exact bytes the cut
+  mirrors ⇒ **`Verified OK`**.
+
+**Dispatched, not waited on:** `scripts/release-cut.sh --timeout 300 --version 0.3.87` in the background,
+log `/tmp/release-cut-0.3.87.log`, pid `/tmp/release-cut-0.3.87.pid`. At 20:17 it had passed detect,
+download+digest verify and the in-artifact marker scan (`OK: 0.3.87 artifacts verified on linux, windows
+— 5 marker(s) present in each`) and was uploading the 354 MB linux asset to `crewlyllc/gpn_coin`.
+It holds `~/.gpn/release-in-flight`, so **the checklist edits for this run are on disk but NOT committed**
+(the pre-commit hook refuses while the cut is in flight). Patch saved at
+`~/.openclaw/workspace/.loop/0.3.87-docs-2026-11-30.patch` — next run: apply if `reset --hard` dropped
+it, then commit once with the update.
+
+**20:23 PT addendum — the first cut attempt FAILED at 6/6, cause mine:** the script's guard refuses to
+commit when the index holds paths it did not name, and my checklist edit was staged
+(`REFUSED: the index contains paths you did not name: docs/releases/0.3.87.md`, exit 3, lock released).
+Steps 1-5 had all passed — mirror uploaded and digest-verified for both assets plus the bundle
+(`7045cbf9…`, `adcace04…`), manifest signed (`releases.json` `3b3dd080…`). Fix: commit these docs first,
+then re-run the cut (it is idempotent).
+
+**Next run:** poll `/tmp/release-cut-0.3.87.log` + `releases.json` twice (10 s apart) ⇒ tick §7's three
+remaining boxes; then §7b surfaces, §7c canary, §8, §9 deploy, §10, then §3b item 320 (needs a running
+0.3.87 on box 1 — unblocks after §9). No blockers, no [TRIAGE] items.
+
 ## 19:58 PT 0.3.87 — §5 TICKED (7/7): both artifacts now name one commit, `9526585a`
 
 **A0.** `origin/main` HEAD `05342e41` (docs-only) ⇒ `GET /actions/runs?head_sha=05342e41…` ⇒

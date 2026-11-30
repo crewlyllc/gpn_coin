@@ -1,25 +1,25 @@
 {
-  "version": "0.3.86",
+  "version": "0.3.87",
   "min_version": "0.1.0",
-  "published_at": "2026-11-29T07:03:33Z",
+  "published_at": "2026-11-30T04:23:14Z",
   "assets": [
     {
       "os": "linux",
       "arch": "x86_64",
       "url": "https://github.com/crewlyllc/gpn_coin/releases/download/linux-latest/gpn-linux.tar.gz",
-      "sha256": "94fdb029921e5c6de614291ee14d8ced5731c979db12aaa7ce58f75af445961b",
-      "size": 353952620,
+      "sha256": "7045cbf97e86b6c5950240c8b439e6b66655c7b92ec57832e925b1bc731a379f",
+      "size": 354120992,
       "layout": "bundle"
     },
     {
       "os": "windows",
       "arch": "x86_64",
       "url": "https://github.com/crewlyllc/gpn_coin/releases/download/windows-latest/gpn-windows.zip",
-      "sha256": "dc69f7d70e51a1ad80f510edcd9b5e90836e329d0287588b6e31066d8cd8864f",
-      "size": 256224009,
+      "sha256": "adcace042ebbe60ad17ae9f41e240a32ab11dc07e1a59ca688b1ffa1b3ef859f",
+      "size": 264002640,
       "layout": "bundle"
     }
   ],
   "signing_key": "78015fab541c9a6230d3fb302a89f1a9950d1b181652cdf0a65901b6f0278c5e",
-  "signature": "0192d59dc7cbfe7f50291075327a36eb60a427f57711d95ed8b8c2fd78112dda0a9718693ccad7666019e0014a1d182b2579a9c539154deb329ce8e63f22540a"
+  "signature": "a080c70b280773a09350e9a0eba84978213a229d96924b2f73f33b1f06f4d093dc1519218a76eff4c684663ebba0c82d651ec83caecfc286eed74cab8d425902"
 }
