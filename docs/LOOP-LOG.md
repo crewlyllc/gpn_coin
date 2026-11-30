@@ -1,3 +1,29 @@
+## 03:1x PT row 323 — the miner DOES submit: proven against a fake pool handing out an easy target; 2-hour k1pool run dispatched
+
+**A0:** `origin/main` HEAD after the reset is `f13fe7f9` (docs-only, `docs: row 323 — k1pool ignores password difficulty…`) →
+`GET /actions/runs?head_sha=f13fe7f9c56509d7e85aa50279c9ae50d593ac24` ⇒ **`total_count 0`**. No CI to act on, nothing waited for.
+
+**Release state unchanged:** crate `0.3.87`; `docs/releases/archive/0.3.87.md` fully ticked, `docs/releases/0.3.87.md` does not exist
+(so §A has no box to take); `releases.json` serves `0.3.87`; rows 273/294/306/321/322/323 carry their own deferred reasons.
+NEW count < 5 ⇒ no version opened (batch policy). Worked the open evidence thread under 306/323.
+
+- **Case 2 read (50 min, default Diff 512, box 3):** `C:\gpn\aleph-long-default.log` 6215 lines, 5381 `New Alephium job`,
+  199 speed samples (last 723.9 / 732.2 Mh/s), **`share_lines=0`** — zero shares in 3000 s where the measured target predicts ~4 (p≈2 %).
+  Not decisive, so it was not treated as one.
+- **Decisive experiment (ours, not the pool's):** wrote a fake Alephium stratum pool (`C:\gpn\fakepool.py` on box 3, `127.0.0.1:13333`)
+  that replays a **live-captured** k1pool `mining.notify` job (real `headerBlob`, 604 hex) with `targetBlob` = 64×`f` and
+  `set_difficulty` 0.0001. lolMiner 1.98a against it emitted `mining.submit` thousands of times in ~10 s
+  (`{"id":4,"method":"mining.submit","params":{"jobId":"0008","fromGroup":0,"toGroup":0,"nonce":"…","worker":"1B4nx1…PP"}}`)
+  and printed `GPU 0: Found a share of difficulty 0.00G` + `Share accepted (0 ms)`. **So the ALEPH submit path works** — the
+  0-share k1pool result is a target/difficulty matter, not a broken miner→pool submission.
+- **Arithmetic, with the pool's real blob:** target `0000000001ffffff…` = `0x1ffffff × 2^192` = 2^217 ⇒ **2^39 hashes/share**
+  ⇒ ~760 s per share at 724 Mh/s (~12.7 min). 50 min ≈ 4 expected ⇒ p(0) ≈ 2 %; the `d=16` password run returned the same
+  target, so k1pool does not honour password difficulty.
+- **Dispatched, not waited on:** 2-hour 100 % k1pool run on box 3 — `C:\gpn\aleph-long2.log`, lolMiner **pid 7316**, started 03:07 PT
+  (~14 shares expected at 760 s/share; 0 shares in 2 h ⇒ p≈1e-6 ⇒ a real pool-side discard/credit fault). Next pass reads that log first.
+- **Box 3 left clean of test state:** fakepool python stopped, no second miner (only the dispatched long run). No node config touched,
+  live node untouched.
+
 ## 02:2x PT row 323 — k1pool ignores a password-supplied difficulty for ALEPH; zero shares in the 25-min d=16 case
 
 **A0:** `origin/main` HEAD `9ef791eb` is docs-only (`docs(loop-log): 01:5x PT …`) → `GET /actions/runs?head_sha=9ef791eb71cf0d44b87e0f1a3990b32880ffa899` ⇒ `total_count 0`. No CI to act on, nothing waited for.
