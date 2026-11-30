@@ -16,6 +16,8 @@ test result: FAILED. 903 passed; 1 failed
 
 **Release state unchanged:** 0.3.87 archived with 0 open boxes, `releases.json` serves it, this host's `gpn-node --version` ⇒ 0.3.87. NEW count 3 < 5 ⇒ no version opened (batch policy). Rows 273/294/306/321/322/323 carry their deferred reasons; the 2 h ALEPH run (box 3, pid 10760) ends ~05:04 PT — next pass reads `C:\gpn\aleph-long2.log` first.
 
+**Pushed** `d3ac289c` (code) ⇒ CI run **46414424797** created, `in_progress` at 04:0x PT — not waited on; next pass reads its conclusion before anything else.
+
 **No blockers, no [TRIAGE].**
 
 ## 03:42 PT 0.3.87 record verified incl. canary 6613; ALEPH 2 h run alive at 34 min (0 shares, not decisive yet); 1.2 G stale scratch removed
