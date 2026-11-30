@@ -1,7 +1,11 @@
 ## 07:10 PT row 306 code half DONE (build-waiting) — two Alephium pools authorise and hand out jobs; our pool checker was rejecting them
 
 **CI:** `origin/main` HEAD `3b4baf3a` is docs-only (no run, correct). The previous code commit
-`23eff4ff` has run **46368864644**, status queued/in_progress at 06:47Z — noted, **not waited on**.
+`23eff4ff`'s run **46368864644** shows `conclusion: cancelled` with **0 jobs** — it was cancelled
+while still queued, which proves nothing about that SHA (and it was my own 07:12 push that
+superseded it). This run's commit `75adcde5` has CI run **46371111123** (queued at 07:12Z) —
+handle recorded, **not waited on**. Linux runner `openclawassist` is `active`, exactly 1
+`Runner.Listener`, `busy=false`; the Windows runner `DESKTOP-USBUADL` is `busy=true`.
 **No version opened — batch at 4** (321, 322, 294/306).
 
 - **Pool half, measured this run from this host:** `eu.alph.k1pool.com:1220` and
