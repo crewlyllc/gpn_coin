@@ -1,3 +1,16 @@
+## 15:12 PT 0.3.88 — FILED: §10 complete, §10b timing recorded, checklist archived, index row written
+
+**A0.** HEAD `eb87792e` (docs: §10 peer-hold box ticked) ⇒ `GET /actions/runs?head_sha=eb87792e3ca643ec0cd2945f65b9984f7c146002` ⇒ `total_count: 0` — docs-only commit, `paths-ignore` working as intended, nothing to wait on.
+
+**Boxes worked (0.3.88 was publish+deploy complete, so this run finished the tail):**
+- §10 box 3/3 "Mark the task row DONE" — GPN-LIST.md rows **294, 306, 321, 322, 324, 325** → `COMPLETE 0.3.88 (2026-11-30) — archive/0.3.88.md`; row 273 stays IN-PROGRESS (7-day soak closes 2026-12-01/02).
+- §10b both boxes — `scripts/release-timing.py 0.3.88 --json docs/releases/timing/0.3.88.json` + the table into `docs/releases/timing/0.3.88.md`: **59/67 boxes, 7h36m** checklist-creation→last tick. Slowest single step **54m46s** = §5 `release-windows.yml` (single-slot box-1 runner, machine time, no re-dispatch); §9 deploy dwell 18m44s/20m50s/24m05s is also clock. Shortener named in the box: dispatch Windows at bump time and overlap §10's box-1 probe with §9's updater dwell.
+- §0b both filing boxes — `git mv docs/releases/0.3.88.md docs/releases/archive/0.3.88.md`; `docs/releases/INDEX.md` row added with the 7 item ids.
+
+**Rule-B preconditions verified this run:** gpncoin.ai `releases.json` ⇒ `"version": "0.3.88"` (`published_at 2026-11-30T19:23:39Z`), and this host's running node (`gpn-fleet.service`, pid 110229) `system_version` ⇒ `0.3.88`.
+
+**Blockers:** none. **TRIAGE:** none. Next run: rule B is satisfied → C (bundle NEW items; batch rule needs five or one critical).
+
 ## 14:56 PT 0.3.88 — §10 TICKED (2/3): peers held across two samples 5m49s apart, no bans
 
 **A0.** HEAD `49ddad4a` (nodes: list only what can take work) ⇒ `GET /actions/runs?head_sha=49ddad4aeb2945da216d74bafd487acb45ee0f19` ⇒ `total_count: 1`, run **46530338148** `CI pending` (created 22:46:12Z). Not waited on; this run's box is evidence only.
