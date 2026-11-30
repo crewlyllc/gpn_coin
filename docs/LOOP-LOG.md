@@ -1,3 +1,15 @@
+## 06:5x PT release loop — no release open (batch 4/5); row 324's done-when test clause re-proven 20/20 on merged HEAD
+
+**A0.** `origin/main` HEAD `55b145d6` (docs-only loop-log commit) ⇒ `GET /actions/runs?head_sha=55b145d6a4…` ⇒ `total_count 0` — expected under `paths-ignore`, nothing to act on. Latest code run **46427450907** (`303d0f9c`, pool order) ⇒ `completed success` 14:47:02Z. The row-324 run **46432633728** (`c20802c5`) is `in_progress` since 13:51:14Z (56 min, single runner) — not a build/publish step, so no cancel rule applies; noted, not waited on. Older red runs `46379056049` (`2f2b9b69`) and `46375646674` (`a20c4118`) are ancestors of HEAD and were superseded by the green runs above.
+
+**Release state.** 0.3.87 published + filed; `docs/releases/archive/0.3.87.md` complete; no active checklist file. Batch rule: rows 321, 322, 324 (fixed in tree, need a build) + 306 (needs a build carrying the pool reorder `303d0f9c`, which is NOT in 0.3.87 — the reorder landed 13:20Z, nine hours after the 04:23Z publish) = **4 fixes, not 5 ⇒ no version opened**. 273 is the soak (day 6 written at 09:57Z; day 7 lands 2026-12-02); 294 still has no free ≥12 GB card.
+
+**Evidence work — row 324's own done-when sentence, measured this run on merged HEAD.** Built the lib test binary once (`cargo test --release --lib secondary:: --no-run` ⇒ finished in 33.15 s), then ran `target/release/deps/gpn_agent-57cc439b655ba586 secondary::` 20 times with the default 12 test threads: **run 1–20 all `ok. 42 passed; 0 failed` ⇒ PASS=20 FAIL=0** (each run 0.07 s). That is the clause the row was still owed ("green 20/20 consecutive parallel runs"), on a HEAD that contains `c20802c5`. Recorded inline in row 324.
+
+**Box 1 second-coin state, read not assumed** (`scripts/box1.sh`): `~/.gpn/secondary.json` ⇒ `{"enabled": false, "cards": []}` and `secondary-status.json` ⇒ `{"updated":1796050300,"cards":[]}`, `Get-Process lolMiner` ⇒ 0. So the earlier failure files (`C:\gpn\data\secondary-*`) were the wrong directory — the live files are under `%USERPROFILE%\.gpn\` — and the card was switched OFF after this morning's measurements. Consequence for the next runs: rows **306 and 321 clause 2 cannot be observed until the Ergo card is re-enabled on box 1**, and 306 additionally needs a build containing `303d0f9c`. No defect: a disabled card correctly reports no cards.
+
+No blockers, no [TRIAGE].
+
 ## 06:16 PT release loop — no release open, batch 4/5, queued fixes re-verified green on merged HEAD
 
 **A0.** `origin/main` HEAD `42f82a3bb3dd3999f9c75d5607c3ac2736324aa6` (docs-only audit commit) ⇒
