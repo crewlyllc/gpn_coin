@@ -1,3 +1,20 @@
+## 05:5x PT Row 323 CLOSED: the pool credits us — woolypooly's own API shows our worker at 725 Mh/s and a non-zero balance
+
+**A0.** `origin/main` HEAD `203a180f` (docs-only) ⇒ `total_count 0` — paths-ignore, nothing to act on. The two code runs from the previous pass are still queued on the single runner: **46427450907** (`303d0f9c`) `in_progress` since 13:20Z, **46432633728** (`c20802c5`) `pending` since 13:51Z. Neither is a build/publish step, so no cancel rule applies; noted, not waited on.
+
+**Box worked — row 323, the last open question on Alephium, and it is now answered in the pool's own words.** The previous passes had the miner-side `Share accepted` count but no pool-side accounting, because every documented woolypooly route 404'd. The real route is the `/api/<pool>/…` family, with the pool slug **`alph-1`** (not `alph`):
+
+- `GET https://api.woolypooly.com/api/alph-1/accounts/1B4nx1QZe4jfVmyhc1GVVgYufm6MSD1FA6HqEE9tbAMPP` ⇒ `workersTotal 1, workersOnline 1, workersOffline 0`; worker row `{"worker":"undefined","offline":false,"hr":1081818181.8,"hr2":725529076.1,"algo":"default"}` — i.e. **725 Mh/s of credited worker hashrate**, matching the miner's own 706–722 Mh/s reading in the same minute.
+- `stats` ⇒ `balance 4.6261733e-05 ALPH`, `immature_balance 1.4797767e-05`, `income_week 6.10595e-05`, `minerProfitGraph` entry dated `2026-11-30T13:00:00Z`. `GET /api/alph-1/stats` ⇒ pool at height 9060160, difficulty 2.78e15.
+- Against k1pool's `workersTotal 0, lastShare 0` after 123 min at the same hashrate, this settles row 323's done-when (a): a share is accepted **and** the pool's own worker hashrate is > 0. The fault was k1pool-specific credential/credit handling, not lolMiner and not our wrapper; the tree already puts woolypooly first.
+- The 60-min box-3 run (`C:\gpn\aleph-wooly.log`, pid 15272) is still alive at this pass, hashing at the vardiff target `00000000fb512335`; it ends ~06:08 PT and needs no further reading — the API answer above is stronger than its log.
+
+**Row 323 → COMPLETE 2026-11-30** in `GPN-LIST.md` with the JSON above inline. Row 306 stays IN-PROGRESS for one reason only (unchanged): a configured card on a **build** carrying the pool reorder must show non-zero credited shares — that rides the next batch. Row 294 likewise needs a ≥12 GB venue with a free GPU.
+
+**Batch rule:** NEW/IN-PROGRESS rows are 321, 322, 324 (fixed in tree, need a build), 294 and 306 (venue/build), 323 closed. None is connect/AI critical, three is not five ⇒ no version opened this run.
+
+No blockers, no [TRIAGE].
+
 ## 05:5x PT Row 324 filed and FIXED in tree: two supervisors shared one per-card status file, and the secondary test class was flaky 3-4/20 in parallel (code, not in a build yet)
 
 **A0.** `origin/main` HEAD `f0bb20ea` is docs-only ⇒ `total_count 0`. The in-flight code run **46427450907** (`303d0f9c`, pool order) was `in_progress` at 13:36Z, 16 min in — noted, not waited on.
