@@ -1245,7 +1245,7 @@ mod tests {
         // An intensity outside the safe band is refused with a reason.
         let bad = json!({"enabled": true, "cards": [{
             "device": 0, "coin": "ergo",
-            "address": "9f4QF8Rn5wLhVvjP3g2Kp8sVnTq7YbWc1xZmAoE5rtyAbCdEfGh",
+            "address": "9gmrKSEn7J1wcdUeFfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe",
             "pool": "de.ergo.herominers.com:1180", "intensity_percent": 90
         }]})
         .to_string();
@@ -1256,7 +1256,7 @@ mod tests {
         // A valid choice is saved (the supervisor picks it up from the file).
         let good = json!({"enabled": true, "cards": [{
             "device": 0, "coin": "ergo",
-            "address": "9f4QF8Rn5wLhVvjP3g2Kp8sVnTq7YbWc1xZmAoE5rtyAbCdEfGh",
+            "address": "9gmrKSEn7J1wcdUeFfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe",
             "pool": "de.ergo.herominers.com:1180", "intensity_percent": 30
         }]})
         .to_string();
