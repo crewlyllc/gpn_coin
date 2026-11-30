@@ -1,3 +1,57 @@
+## 08:50 PT release loop — 0.3.88: windows artifact built, signed and verified by hand; CI attempt 1 red for two environmental reasons, attempt 2 running, cut waits
+
+**A0.** `origin/main` HEAD `9766f677` ⇒ `GET /actions/runs?head_sha=9766f6777152f711ff33893924fbe794896dcd43` ⇒
+`total_count 0` — docs-only commit, expected under `paths-ignore`. But the **code** CI run for `f601b621`
+(run 46449355767) had come back `failure` during this run, so that became the box: see "CI red" below.
+
+**Boxes worked: §5 windows (5 boxes) + §6 (2 boxes) + §7 gate (1 box). Checklist 30/64.**
+
+- **§5 windows artifact** — run **46449569769** `completed/success` 16:36:35Z. It had sat queued 47 min
+  behind CI run 46432633728; that run finished on its own at 16:10:33Z (its `Build + test gpn-agent`
+  step was a live `cargo test --release` with the `selfheal_recovery` test binary running, then gone) and
+  the release job started 3 s later. Verify-by-hand, not by the job's claim:
+  asset `gpn-windows.zip` 264,025,279 B `sha256 bd0f55a1d0b6…bd43` + `gpn-windows.zip.bundle` 9,049 B;
+  `scripts/verify-windows-bundle.sh` re-downloaded both, re-hashed the zip to the same digest and
+  `cosign verify-blob` printed **`Verified OK`** / `VERIFIED: jeremyzguo/gpn_coin windows-latest gpn-windows.zip`.
+- **§5 attestation order** — observed in the run's own step list: visibility check 20 → cosign sign 22
+  (success) → provenance gate 23 (success, no `if:`) → publish 24. Repo is private, so the public
+  attestation step 21 is skipped by design and the bundle is the mechanism.
+- **§6 scan** — extracted the Windows binaries from the published zip: `miner-launch-failed`,
+  `not an Ergo address`, `not a Ravencoin address` each found once in `gpn_node.exe` (the second-coin
+  supervisor) and nowhere else; the shipped wrapper maps `'alephium'` → `$Algo = 'ALEPH'` (row 306).
+  Version literals: `0.3.88` ×5/×8/×6 in `gpn-node.exe`/`gpn_node.exe`/`gpn-agent.exe`, `0.3.87` ×0.
+  Box-1 runtime `--version` not available during the PS outage (see below) — owed at §9/§10.
+- **§7 attestation gate** — ticked on the re-downloaded bytes above, not on "the job said it signed".
+
+**CI red on `f601b621` — diagnosed, both environmental, neither our code.**
+1. `Build + unit tests (linux)` step 14 `Release dispatch in-flight guard`: `13 passed, 7 failed`, every
+   failure prefixed `REFUSED: release-cut.sh is already running (pid 4181998 4182000 4183995 4183996)`.
+   Cause: **this loop ran `release-cut.sh` on openclawassist while that CI job was running on
+   openclawassist.** `test-dispatch-guard.sh` t1/t4/t5/t6 assert a dispatch *happens*, and the guard
+   correctly refused because a real cut was live. Not a code defect — a host collision I created.
+2. `Build + unit tests (windows, self-hosted)` step 4 `Install system deps (Windows)`:
+   `##[error]An error occurred trying to start process 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE' … Access is denied.`
+   Same 2026-11-25 box-1 PS outage class: `box1.sh` returned exit 4 twice (`powershell.exe unusable`),
+   while `cmd /c echo alive & ver` answered (`Microsoft Windows [Version 10.0.22621.4317]`) — host up,
+   interpreter dead. It self-cleared: `powershell -NoProfile -Command "'ps-ok'"` ⇒ `ps-ok` at 16:46Z.
+   Attempt 1's other jobs (`secret-scan`, `fmt + clippy`) were green.
+
+**Fix + rerun (dispatched, not waited on).** `POST …/actions/runs/46449355767/rerun-failed-jobs` ⇒ HTTP 201,
+`run_attempt 2`, `in_progress` from 16:47Z. No release-cut is running now, so the linux guard test has its
+conditions back; box 1's PS is alive again for the windows job.
+
+**Cut attempted and correctly refused.** `scripts/release-cut.sh --timeout 300` got through detect
+(linux `sha256 4648654a…`, windows `sha256 bd0f55a1…`, manifest at 0.3.87), download+verify, version
+inference 0.3.88 from the bundle stamp, took the `release-in-flight` lock — then
+`ABORT: CI for f601b62 is 'in_progress:None' -- refusing to sign an unverified build`. That is the gate
+doing its job; it released the lock on exit 1. Next run: read attempt 2's conclusion, then cut.
+
+**Lesson written down:** a release cut must not run on the CI host while CI for the same SHA is running
+(`test-dispatch-guard.sh` treats a live cut as a refusal, by design). Sequence is: CI green → cut, never
+overlapped.
+
+No blockers, no [TRIAGE].
+
 ## 08:05 PT release loop — 0.3.88: §0e closed (3/3, blocked-venue) + linux build landed and verified by hand; windows build is queued behind a live CI job, not waited on
 
 **A0.** `origin/main` HEAD `632c14ad` ⇒ `GET /actions/runs?head_sha=632c14ad3678c4f6afa5e5395996fea7815af9c2`
