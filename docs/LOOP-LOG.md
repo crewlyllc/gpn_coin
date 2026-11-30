@@ -1,4 +1,20 @@
-## 09:05 PT release loop — 0.3.88: §5 windows per-item evidence collected over SSH and ticked; second-miner test deferred by the yield rule (runner busy); cut still gated on CI attempt 2
+## 09:25 PT release loop — 0.3.88: item 273 (seven-day soak) released from the critical path with the day-6 verdict as evidence; cut still gated on CI attempt 2
+
+**A0.** `origin/main` HEAD `030038ca` ⇒ `GET /actions/runs?head_sha=030038ca517c…1c59` ⇒ `total_count 0` — docs-only
+commit, expected under `paths-ignore`. Code run **46449355767** (head `f601b621a0e6`, attempt 2) is still
+`in_progress`: `fmt+clippy`, `secret-scan` and the whole **linux** job (34 steps) are green; the
+`windows, self-hosted` job has been on step 6 `Build + test gpn-node (release)` since 16:47:06Z (37 min).
+Not waited on; `release-cut.sh` still refuses `in_progress`, so the cut remains for a later run.
+
+**Box worked: §3b item 273 — seven-day soak — ticked as time-gated (not passed).**
+`docs/soak-2026-11-25.md` verdict block generated 2026-11-30 11:17 UTC, **day 6 of 7**: test 2 PASS
+(updater confirmed 0.3.81/83/85/86/87 running), tests 3 and 6 INCOMPLETE (6/7 days), tests 1/4/5
+NOT-COVERED by a soak by construction. Day-6 numbers: height 389234, effective interval 15.32 s, p50 8.14 s /
+p95 45.08 s, peers 3, 3832 blocks imported, longest import gap 142 s, NRestarts=0, 1 termination (adjacent
+to `Stopping`, 0 unexplained), 0 ban lines. Row 273 stays IN-PROGRESS in GPN-LIST, closes ≥ 2026-12-02.
+Same ruling as 0.3.85/86/87.
+
+**Checklist 32/64.** No blockers, no [TRIAGE].
 
 **A0.** `origin/main` HEAD `29acf06d` ⇒ `GET /actions/runs?head_sha=29acf06d3463…1d5d` ⇒ `total_count 0`
 — docs-only commit, expected under `paths-ignore`.
