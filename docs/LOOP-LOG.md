@@ -1,3 +1,21 @@
+## 05:5x PT Row 324 filed and FIXED in tree: two supervisors shared one per-card status file, and the secondary test class was flaky 3-4/20 in parallel (code, not in a build yet)
+
+**A0.** `origin/main` HEAD `f0bb20ea` is docs-only ⇒ `total_count 0`. The in-flight code run **46427450907** (`303d0f9c`, pool order) was `in_progress` at 13:36Z, 16 min in — noted, not waited on.
+**Release state unchanged:** 0.3.87 published and filed (checklist 66/66 archived), `releases.json` serves it, this host answers `system_version` = "0.3.87". Batch rule: NEW rows are 321/322/323 (+324 filed this run) and none is connect/AI critical, so no version is opened. Rows 273 (day 6 of 7 recorded 11:17Z by the soak recorder, closes 2026-12-02), 294 (no free ≥12 GB card — venue), 306 (code in tree, needs a build) stay IN-PROGRESS with their reasons.
+
+**Box worked — a defect found by running the queued code's tests, not a new idea.** `cargo test --lib secondary::` (the suite covering rows 321/322/323) failed **1 test in 3 consecutive full-class runs**, and single-threaded runs were green every time:
+- `disabling_stops_every_card` → `[]` (no "stopped — disabled" line);
+- `a_parked_card_still_appears_in_the_status_as_pool_refused` → `state "mining"` where `pool-refused` was owed;
+- `a_repeat_refusal_escalates_the_retry_window` → `first refusal: 60 s: ["secondary: device 0 ergo, intensity 30%, paused=false"]`.
+Three causes, each fixed at the cause rather than by retrying the test:
+1. **Shared status file.** `Supervisor` resolved every card's status + pause-marker path from the process-global `status_path()`, i.e. always `~/.gpn/secondary-<device>.log`. Two supervisors in one process (every test) and two nodes on one host would read each other's pool verdicts. Added `Supervisor::status_dir` / `with_status_dir()` / `card_status()` + `miner_argv_with_status()`; production default unchanged.
+2. **A fork race was reported as a bad miner.** `spawn` could fail with `ETXTBSY` (measured verbatim: `cannot start /tmp/…/refusing-miner.sh: Text file busy (os error 26)`) or `EAGAIN` and became `miner-launch-failed`. Now `ETXTBSY|EAGAIN` is retried 300×10 ms; a missing/denied launcher still fails immediately as row 321 requires.
+3. **Tests asserted on a tick number.** `#!/bin/sh exit 5` is frequently reaped inside the tick that spawned it, so "retry in 60 s" can arrive at tick 1 and the 60 s window can be over before the tick the test inspected. Tests now tick until the card is parked (`tick_until_parked`) and assert on the state, with the window boundaries taken from `retry_at`.
+
+**Evidence:** `cargo test --lib secondary::` **20/20 green** after (was 3/16, 4/20, 1/20 failing before); `cargo test --lib` **904 passed / 0 failed / 14 ignored**; `cargo fmt -- --check` clean; `cargo clippy --all-targets` with CI's `CLIPPY_ALLOWS -D warnings` clean. Row 324 filed with that evidence; the fix needs a build to ship, so it joins the next batch (now 4 NEW: 321, 322, 323, 324).
+
+No blockers, no [TRIAGE].
+
 ## 05:2x PT Row 323 ANSWERED: woolypooly credited 4/4 shares in 11 min while k1pool credited 0 in 123 — k1pool-specific, so the default Alephium pool is now woolypooly (code in tree)
 
 **A0.** `origin/main` HEAD `f41f8e57` is docs-only ⇒ `total_count 0` (paths-ignore). The in-flight code run **46414424797** (`d3ac289c`, the gui-test fix from 03:56) is still `in_progress` at 13:2xZ, ~85 min in — noted, not waited on, and it is a CI run not a build/publish step, so the 90-minute cancel rule does not apply to it.

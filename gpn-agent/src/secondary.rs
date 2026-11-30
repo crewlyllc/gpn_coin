@@ -925,6 +925,20 @@ pub fn interpreter_prefix(miner: &Path, windows: bool) -> Vec<String> {
 /// `scripts/second-miner-lolminer.sh` / `.ps1`; both sides are tested against
 /// each other.
 pub fn miner_argv(miner: &Path, card: &CardConfig) -> Result<Vec<String>, String> {
+    miner_argv_with_status(miner, card, &miner_status_path(card.device))
+}
+
+/// Same as [`miner_argv`], but with the card's status file supplied by the
+/// caller. The supervisor passes a path inside its **own** status directory so
+/// two supervisors in one process (or two nodes on one host) never share a
+/// `secondary-<device>.log`: sharing it made a test read another test's pool
+/// verdict, and on a host running two nodes it would show one node's refusal on
+/// the other node's dashboard.
+pub fn miner_argv_with_status(
+    miner: &Path,
+    card: &CardConfig,
+    status_file: &Path,
+) -> Result<Vec<String>, String> {
     let coin = Coin::parse(&card.coin)
         .ok_or_else(|| format!("`{}` is not a supported coin", card.coin))?;
     let mut v = interpreter_prefix(miner, cfg!(windows));
@@ -944,11 +958,7 @@ pub fn miner_argv(miner: &Path, card: &CardConfig) -> Result<Vec<String>, String
     v.push("--intensity-percent".into());
     v.push(card.intensity_percent.to_string());
     v.push("--status-file".into());
-    v.push(
-        miner_status_path(card.device)
-            .to_string_lossy()
-            .into_owned(),
-    );
+    v.push(status_file.to_string_lossy().into_owned());
     Ok(v)
 }
 
@@ -957,10 +967,19 @@ pub fn miner_argv(miner: &Path, card: &CardConfig) -> Result<Vec<String>, String
 pub fn miner_status_path(device: u32) -> PathBuf {
     // Beside the status file, so a relocated `~/.gpn` (tests, a second node)
     // moves all three files together.
-    let dir = status_path()
+    status_file_in(&default_status_dir(), device)
+}
+
+/// The directory the per-device status files live in by default.
+pub fn default_status_dir() -> PathBuf {
+    status_path()
         .parent()
         .map(|p| p.to_path_buf())
-        .unwrap_or_else(home);
+        .unwrap_or_else(home)
+}
+
+/// A card's status file inside a given directory.
+pub fn status_file_in(dir: &Path, device: u32) -> PathBuf {
     dir.join(format!("secondary-{device}.log"))
 }
 
@@ -1032,6 +1051,9 @@ struct Run {
 #[derive(Debug, Default)]
 pub struct Supervisor {
     pub miner: PathBuf,
+    /// Where each card's wrapper writes its status file. Per supervisor, not
+    /// global: see [`Supervisor::with_status_dir`].
+    status_dir: PathBuf,
     runs: std::collections::BTreeMap<u32, Run>,
     /// Last spawn failure per device as `(state, detail)`, so a failure is
     /// reported once per state change and not re-logged every tick. The state
@@ -1080,12 +1102,28 @@ impl Supervisor {
     pub fn new(miner: PathBuf) -> Self {
         Self {
             miner,
+            status_dir: default_status_dir(),
             runs: Default::default(),
             failed: Default::default(),
             retry_at: Default::default(),
             retry_note: Default::default(),
             retry_count: Default::default(),
         }
+    }
+
+    /// Point this supervisor's per-card status files at `dir`.
+    ///
+    /// Production keeps the default (`~/.gpn`, beside `secondary-status.json`);
+    /// tests and a second node on one host use this so they cannot read each
+    /// other's pool verdicts.
+    pub fn with_status_dir<P: Into<PathBuf>>(mut self, dir: P) -> Self {
+        self.status_dir = dir.into();
+        self
+    }
+
+    /// This supervisor's status file for a card.
+    pub fn card_status(&self, device: u32) -> PathBuf {
+        status_file_in(&self.status_dir, device)
     }
 
     /// Bring the running children in line with `state`, pausing them when
@@ -1135,7 +1173,7 @@ impl Supervisor {
             // restarted at 13:21:33 and the card sat at `paused (supervisor)`
             // from a 13:21:38 marker for the whole run.
             if pause.is_none() {
-                let marker = miner_status_path(card.device);
+                let marker = self.card_status(card.device);
                 if pause_marker_path(&marker).exists() {
                     match clear_pause_marker(&marker) {
                         Ok(()) => out.push(format!(
@@ -1235,7 +1273,7 @@ impl Supervisor {
                     // wrapper's own last line is the only thing that says WHY,
                     // and a parked card is no longer in `runs` — so without this
                     // the dashboard showed an empty list instead of the refusal.
-                    let tail = last_status_line(&miner_status_path(card.device));
+                    let tail = last_status_line(&self.card_status(card.device));
                     let state = match classified_state(&tail, "") {
                         s if s == "pool-refused" => s,
                         s if s == "miner-not-installed" => s,
@@ -1279,6 +1317,7 @@ impl Supervisor {
             }
 
             // Pause / resume / read the miner's own verdict.
+            let status_file = self.card_status(card.device);
             if let Some(r) = self.runs.get_mut(&card.device) {
                 // A child that stayed up long enough to be working is not in a
                 // refusal loop: start its backoff from scratch next time. Without
@@ -1290,7 +1329,7 @@ impl Supervisor {
                 }
                 let want_stopped = pause.is_some();
                 if want_stopped && !r.stopped {
-                    let marker = suspend(&mut r.child, card.device);
+                    let marker = suspend(&mut r.child, &status_file);
                     r.stopped = true;
                     r.state = match pause.unwrap_or("") {
                         "idle" => "paused-idle",
@@ -1314,7 +1353,7 @@ impl Supervisor {
                         ),
                     });
                 } else if !want_stopped && r.stopped {
-                    let _ = resume(&mut r.child, card.device);
+                    let _ = resume(&mut r.child, &status_file);
                     r.stopped = false;
                     r.state = "mining".into();
                     r.since = now;
@@ -1327,7 +1366,7 @@ impl Supervisor {
                     // The pool speaks through the miner's own status file; a
                     // `pool-disconnected` or `miner-not-installed` line there
                     // is the pool's verdict, not our guess.
-                    let tail = last_status_line(&miner_status_path(card.device));
+                    let tail = last_status_line(&status_file);
                     if !tail.is_empty() {
                         let want = classified_state(&tail, &r.state);
                         r.detail = tail.clone();
@@ -1367,9 +1406,29 @@ impl Supervisor {
             use std::os::unix::process::CommandExt;
             cmd.process_group(0);
         }
-        let child = cmd
-            .spawn()
-            .map_err(|e| format!("cannot start {}: {e}", argv[0]))?;
+        // `ETXTBSY` (os error 26) is a fork race, not a bad launcher: if any
+        // other thread in this process has a file open for writing at the
+        // instant of fork, the child inherits that descriptor and exec of a
+        // file the descriptor refers to fails with "Text file busy". Measured
+        // 2026-11-30 during this suite (a test reported
+        // `cannot start …/refusing-miner.sh: Text file busy (os error 26)` while
+        // the file was a 20-byte shell script). Retry briefly, and only for
+        // that errno — a missing/permission-denied launcher must stay an
+        // immediate `miner-launch-failed`.
+        let mut child = None;
+        for attempt in 0..300u32 {
+            match cmd.spawn() {
+                Ok(c) => {
+                    child = Some(c);
+                    break;
+                }
+                Err(e) if is_text_file_busy(&e) && attempt < 299 => {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                Err(e) => return Err(format!("cannot start {}: {e}", argv[0])),
+            }
+        }
+        let child = child.ok_or_else(|| format!("cannot start {}: busy", argv[0]))?;
         Ok(Run {
             child,
             coin: card.coin.clone(),
@@ -1504,13 +1563,13 @@ fn signal_group(child: &mut std::process::Child, sig: i32) {
 }
 
 #[cfg(unix)]
-fn suspend(child: &mut std::process::Child, _device: u32) -> Option<PathBuf> {
+fn suspend(child: &mut std::process::Child, _status_file: &Path) -> Option<PathBuf> {
     signal_group(child, libc::SIGSTOP);
     None
 }
 
 #[cfg(unix)]
-fn resume(child: &mut std::process::Child, _device: u32) -> Option<PathBuf> {
+fn resume(child: &mut std::process::Child, _status_file: &Path) -> Option<PathBuf> {
     signal_group(child, libc::SIGCONT);
     None
 }
@@ -1519,26 +1578,49 @@ fn resume(child: &mut std::process::Child, _device: u32) -> Option<PathBuf> {
 /// is asked to park itself and the miner it started (see `pause_marker_path`).
 /// Returns the marker path in the log line the caller prints.
 #[cfg(not(unix))]
-fn suspend(_child: &mut std::process::Child, device: u32) -> Option<PathBuf> {
-    let marker = miner_status_path(device);
+fn suspend(_child: &mut std::process::Child, status_file: &Path) -> Option<PathBuf> {
+    let marker = status_file.to_path_buf();
     match set_pause_marker(&marker) {
         Ok(p) => Some(p),
         Err(e) => {
             // Say it, do not pretend: a card that could not be paused is still
             // hashing and the dashboard must not claim otherwise.
-            eprintln!("secondary: device {device} pause failed: {e}");
+            eprintln!("secondary: pause failed for {}: {e}", status_file.display());
             None
         }
     }
 }
 
 #[cfg(not(unix))]
-fn resume(_child: &mut std::process::Child, device: u32) -> Option<PathBuf> {
-    let marker = miner_status_path(device);
+fn resume(_child: &mut std::process::Child, status_file: &Path) -> Option<PathBuf> {
+    let marker = status_file.to_path_buf();
     if let Err(e) = clear_pause_marker(&marker) {
-        eprintln!("secondary: device {device} resume failed: {e}");
+        eprintln!(
+            "secondary: resume failed for {}: {e}",
+            status_file.display()
+        );
     }
     None
+}
+
+/// Is this the "Text file busy" exec race (`ETXTBSY`)? Unix only; on Windows
+/// no errno maps to it, so the answer is always false.
+fn is_text_file_busy(e: &std::io::Error) -> bool {
+    #[cfg(unix)]
+    {
+        // `ETXTBSY`: the fork inherited a write descriptor for the launcher.
+        // `EAGAIN`: fork itself momentarily refused (thread/task limit) — both
+        // are "try again in a few milliseconds", never "this miner is bad".
+        // Measured 2026-11-30 under the parallel test suite: with only ETXTBSY
+        // retried, 3 of 20 runs still reported a launch failure on the first
+        // tick, because the failing errno that time was EAGAIN.
+        matches!(e.raw_os_error(), Some(libc::ETXTBSY) | Some(libc::EAGAIN))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = e;
+        false
+    }
 }
 
 /// Stop a child and its whole tree, then reap it (never leave a zombie or an
@@ -1597,6 +1679,62 @@ mod tests {
         let _ = std::fs::remove_dir_all(&p);
         std::fs::create_dir_all(&p).unwrap();
         p
+    }
+
+    /// Wait until every child this supervisor started has really exited.
+    ///
+    /// The refusal tests used a fixed `sleep(300ms)` before the `reconcile`
+    /// that is supposed to reap the child. That is a race, not a wait: on a
+    /// loaded machine (this suite runs ~40 tests in parallel, each spawning
+    /// shells) `#!/bin/sh exit 5` has not been reaped after 300 ms, so
+    /// `reconcile` sees a live child and reports no refusal at all. Measured
+    /// 2026-11-30 05:1x PT: 1 test failed in 3 consecutive full-class runs
+    /// (`disabling_stops_every_card`, then
+    /// `a_parked_card_still_appears_in_the_status_as_pool_refused`, then
+    /// `a_repeat_refusal_escalates_the_retry_window` with
+    /// `first refusal: 60 s: ["secondary: device 0 ergo, intensity 30%, paused=false"]`),
+    /// while single-threaded runs were green every time. Poll the children
+    /// instead, with a deadline so a genuinely stuck child still fails loudly.
+    #[cfg(unix)]
+    fn wait_until_children_exit(sup: &mut Supervisor, deadline: std::time::Duration) {
+        let start = std::time::Instant::now();
+        loop {
+            let all_reaped = sup
+                .runs
+                .values_mut()
+                .all(|r| matches!(r.child.try_wait(), Ok(Some(_))));
+            if all_reaped || start.elapsed() > deadline {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+
+    /// Tick until the card is *parked for a retry*, returning every line the
+    /// ticks emitted.
+    ///
+    /// Ticking until the state is reached rather than asserting on a fixed tick
+    /// number is what makes this deterministic: a `#!/bin/sh exit 5` wrapper is
+    /// frequently reaped **inside the tick that spawned it**, so the refusal
+    /// line can appear on tick 1 or tick 2 depending on how loaded the machine
+    /// is. Asserting "the second tick must say retry in 60 s" therefore failed
+    /// 3 times in 20 parallel runs of this suite (measured 2026-11-30: the
+    /// second tick legitimately found the 60 s window already expired because
+    /// the park happened at t=100 and the tick was t=200).
+    #[cfg(unix)]
+    fn tick_until_parked(sup: &mut Supervisor, st: &SecondaryState, from: u64) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut t = from;
+        while t < from + 60 {
+            let before = sup.retry_at.get(&0).copied();
+            out.extend(sup.reconcile(st, None, t));
+            wait_until_children_exit(sup, std::time::Duration::from_secs(10));
+            if sup.retry_at.contains_key(&0) && sup.retry_at.get(&0).copied() != before {
+                break;
+            }
+            t += 1;
+        }
+        out
     }
 
     fn ergo_card() -> CardConfig {
@@ -1938,7 +2076,7 @@ mod tests {
     fn the_supervisor_starts_pauses_and_resumes_a_card() {
         let dir = tmpdir("sup-start");
         let miner = fake_miner(&dir);
-        let mut sup = Supervisor::new(miner);
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
         let st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
@@ -1985,7 +2123,7 @@ mod tests {
     fn a_dead_miner_is_reported_and_respawned() {
         let dir = tmpdir("sup-dead");
         let miner = fake_miner(&dir);
-        let mut sup = Supervisor::new(miner);
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
         let st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
@@ -1995,7 +2133,7 @@ mod tests {
 
         // Kill it the way an operator would (task manager / kill).
         unsafe { libc::kill(pid as i32, libc::SIGKILL) };
-        std::thread::sleep(std::time::Duration::from_millis(300));
+        wait_until_children_exit(&mut sup, std::time::Duration::from_secs(10));
 
         let lines = sup.reconcile(&st, None, 200);
         assert!(
@@ -2016,7 +2154,7 @@ mod tests {
     fn a_stale_pause_marker_from_a_previous_supervisor_is_cleared() {
         let dir = tmpdir("sup-stale-pause");
         let miner = fake_miner(&dir);
-        let mut sup = Supervisor::new(miner);
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
         let st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
@@ -2024,7 +2162,7 @@ mod tests {
 
         // The marker a killed supervisor left behind: the wrapper polls it and
         // parks the miner, so nothing would ever mine again.
-        let status = miner_status_path(0);
+        let status = sup.card_status(0);
         let marker = pause_marker_path(&status);
         set_pause_marker(&status).unwrap();
         assert!(marker.exists());
@@ -2062,15 +2200,12 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-        let mut sup = Supervisor::new(miner);
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
         let st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
         };
-        sup.reconcile(&st, None, 100);
-        std::thread::sleep(std::time::Duration::from_millis(300));
-
-        let lines = sup.reconcile(&st, None, 200);
+        let lines = tick_until_parked(&mut sup, &st, 100);
         assert!(
             lines
                 .iter()
@@ -2078,13 +2213,14 @@ mod tests {
             "a refused card must back off, not hammer: {lines:?}"
         );
         // Inside the window: no respawn attempt at all.
-        let lines = sup.reconcile(&st, None, 210);
+        let at = *sup.retry_at.get(&0).expect("the card must be parked");
+        let inside = sup.reconcile(&st, None, at - 1);
         assert!(
-            lines.is_empty(),
-            "nothing to do while backing off: {lines:?}"
+            inside.is_empty(),
+            "nothing to do while backing off: {inside:?}"
         );
         // After it: a fresh attempt is made.
-        let lines = sup.reconcile(&st, None, 261);
+        let lines = sup.reconcile(&st, None, at + 1);
         assert!(!lines.is_empty(), "the window must expire: {lines:?}");
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
@@ -2115,14 +2251,12 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-        let mut sup = Supervisor::new(miner);
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
         let st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
         };
-        sup.reconcile(&st, None, 100);
-        std::thread::sleep(std::time::Duration::from_millis(900));
-        let first = sup.reconcile(&st, None, 200);
+        let first = tick_until_parked(&mut sup, &st, 100);
         assert!(
             first
                 .iter()
@@ -2130,19 +2264,30 @@ mod tests {
             "first refusal: 60 s: {first:?}"
         );
         // The window expires, the card is tried again and refused again.
-        sup.reconcile(&st, None, 261);
-        std::thread::sleep(std::time::Duration::from_millis(900));
-        let second = sup.reconcile(&st, None, 300);
+        let first_at = *sup
+            .retry_at
+            .get(&0)
+            .expect("parked after the first refusal");
+        let second = tick_until_parked(&mut sup, &st, first_at + 1);
         assert!(
             second
                 .iter()
                 .any(|l| l.contains("retry in 120 s after exit 5 (attempt 2)")),
             "second refusal must wait twice as long: {second:?}"
         );
-        // And it really is parked that long: 419 is inside the 120 s window.
-        let inside = sup.reconcile(&st, None, 360);
+        // And it really is parked that long: the middle of the 120 s window
+        // must stay empty, and its end must start a new attempt.
+        let second_at = *sup
+            .retry_at
+            .get(&0)
+            .expect("parked after the second refusal");
+        assert!(
+            second_at >= first_at + 120,
+            "the second window is at least twice the first: {first_at} -> {second_at}"
+        );
+        let inside = sup.reconcile(&st, None, second_at - 1);
         assert!(inside.is_empty(), "still backing off: {inside:?}");
-        let after = sup.reconcile(&st, None, 421);
+        let after = sup.reconcile(&st, None, second_at + 1);
         assert!(!after.is_empty(), "the 120 s window must expire: {after:?}");
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
@@ -2161,16 +2306,14 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-        let mut sup = Supervisor::new(miner);
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
         let st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
         };
-        sup.reconcile(&st, None, 100);
-        std::thread::sleep(std::time::Duration::from_millis(300));
-        let _ = sup.reconcile(&st, None, 200); // reaps it, parks it 60 s
-
-        let status = sup.status(210);
+        let _ = tick_until_parked(&mut sup, &st, 100);
+        let at = *sup.retry_at.get(&0).expect("the card must be parked");
+        let status = sup.status(at - 1);
         let card = status
             .cards
             .iter()
@@ -2180,10 +2323,13 @@ mod tests {
 
         // Once the retry window expires and the card is unreachable again the
         // note must be replaced, not accumulated.
-        let _ = sup.reconcile(&st, None, 261);
-        std::thread::sleep(std::time::Duration::from_millis(300));
-        let _ = sup.reconcile(&st, None, 300);
-        let again = sup.status(310);
+        let _ = tick_until_parked(&mut sup, &st, at + 1);
+        let again = sup.status(
+            sup.retry_at
+                .get(&0)
+                .copied()
+                .expect("parked again after the retry"),
+        );
         assert_eq!(again.cards.len(), 1, "one note per device: {again:?}");
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
@@ -2223,7 +2369,7 @@ mod tests {
     fn disabling_stops_every_card() {
         let dir = tmpdir("sup-off");
         let miner = fake_miner(&dir);
-        let mut sup = Supervisor::new(miner);
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
         let mut st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
@@ -2253,7 +2399,7 @@ mod tests {
         let miner = fake_miner(&dir);
         let state = dir.join("secondary.json");
         let status = dir.join("secondary-status.json");
-        let mut sup = Supervisor::new(miner);
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
 
         write_state_at(
             &state,
@@ -2298,7 +2444,7 @@ mod tests {
     #[test]
     fn a_missing_miner_binary_is_miner_not_installed_and_never_crashes() {
         let dir = tmpdir("sup-nominer");
-        let mut sup = Supervisor::new(dir.join("absent-miner"));
+        let mut sup = Supervisor::new(dir.join("absent-miner")).with_status_dir(&dir);
         let st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
@@ -2326,7 +2472,7 @@ mod tests {
         let wrapper = dir.join("poweshell-not-a-miner");
         std::fs::write(&wrapper, "#!/bin/sh\nexit 0\n").unwrap();
         std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o644)).unwrap();
-        let mut sup = Supervisor::new(wrapper);
+        let mut sup = Supervisor::new(wrapper).with_status_dir(&dir);
         let st = SecondaryState {
             enabled: true,
             cards: vec![ergo_card()],
