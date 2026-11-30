@@ -1,3 +1,36 @@
+## 22:50 PT row 294 live half — the card hashes through the shipped wrapper (share accepted); pools then refused the address; fixed a dashboard-silence defect (row 322)
+
+**CI:** no run for `origin/main` HEAD `5e1e5dae` (docs-only, correct). **No version opened — batch at 4**
+(321 launcher refusal, 322 below, plus 294/306 build-waiting).
+
+- **Real hashing through the wrapper, proven by the pool, box 1 (RTX 5070 Ti, 0.3.87):** `POST
+  :8099/api/secondary` at intensity 50 ⇒ supervisor `06:21:16Z starting ergo via
+  C:\gpn\lolminer\1.98a\lolMiner.exe (algo AUTOLYKOS2, device 0, intensity 50%)`; lolMiner
+  `Mining: Autolykos V2 (Ergo)`, `Connected to: de.ergo.herominers.com:1180 (93ms latency)`, `Shares A/R
+  1/0 Best 5.1G`, `Average speed (15s): 26.74 Mh/s`. That is an **accepted share from a wrapper-spawned
+  miner** — the "real hashing" criterion no longer rests on a hand-run miner.
+- **Then the same address was refused:** from 06:23:57 `pool-refused: Authorization problem on all
+  configured pools 0` on herominers, and at 06:45:05 the explicit `Error: Worker not authorized:
+  9gmrKS…` on `pool.woolypooly.com:3100`. Same address, same minute, six wrapper restarts in ten
+  minutes. Hypothesis (labelled): one live session per worker, and `taskkill /T` leaves the previous
+  session un-closed — not yet separated from an address-level refusal.
+- **Duty-cycle measurement failed honestly, and that is the finding:** `nvidia-smi power.draw` at 1 Hz
+  reads **88.5 W** with the miner running at 50% and **197–200 W** with it parked, because a co-located
+  workload (10 `python.exe`) takes the card the moment lolMiner stops — power is not a witness here.
+  lolMiner's own speed line is unusable under suspend/resume (`-nan(ind)`; 0 / 20.9 / 29.8 Mh/s inside
+  one minute). The 30%-vs-50% number still needs an independent witness (pool accepted-share rate over
+  a fixed window) and a pool that authorizes.
+- **Row 322 filed and fixed in tree:** a card parked for its 60 s retry is in neither `runs` nor
+  `failed`, so `secondary-status.json` read `{"updated":1796020796,"cards":[]}` while the wrapper logged
+  the refusal every minute — the dashboard goes silent exactly when the pool's words matter (same class
+  as row 320). Fix: `Supervisor::retry_note` + a `status()` render pass, cleared on respawn/disable.
+  Test `a_parked_card_still_appears_in_the_status_as_pool_refused` **fails without the render loop**
+  (`0 passed; 1 failed`, verified by deleting it) and passes with it; `cargo test --release --lib
+  secondary::` 40 passed; clippy with CI's allow-list + `-D warnings` clean; `fmt --check` clean. Needs a
+  build ⇒ next batch.
+- **Box 1 left clean:** config `{"enabled":false,"cards":[]}`, no `lolMiner` process, node answering
+  `system_version` = 0.3.87.
+
 ## 21:59 PT row 313 COMPLETE 0.3.87 — node.log is UTF-8, collapsed and rotating, proven on box 1; no version opened (batch at 3)
 
 **One box worked, and it closed: row 313 (node.log unusable/unbounded).** CI: no run exists for

@@ -1025,6 +1025,13 @@ pub struct Supervisor {
     /// a second, and respawning every 5 s hammered the pool ~700 times/hour
     /// on box 1 (2026-11-29) while the dashboard said "mining".
     pub retry_at: std::collections::BTreeMap<u32, u64>,
+    /// Why a card is parked for a retry: (state, detail, since). Without this a
+    /// card that the pool refused is in neither `runs` nor `failed`, so both
+    /// `status()` and the dashboard showed `cards: []` while the wrapper logged
+    /// `pool-refused` every 60 s — measured on box 1 2026-11-30 (`secondary-status.json`
+    /// read `{"updated":…,"cards":[]}` at 06:29 while `secondary-0.log` said
+    /// `pool-refused: Authorization problem on all configured pools 0`).
+    pub retry_note: std::collections::BTreeMap<u32, (String, String, u64)>,
 }
 
 impl Supervisor {
@@ -1034,6 +1041,7 @@ impl Supervisor {
             runs: Default::default(),
             failed: Default::default(),
             retry_at: Default::default(),
+            retry_note: Default::default(),
         }
     }
 
@@ -1070,6 +1078,8 @@ impl Supervisor {
                 ));
             }
             self.failed.remove(&d);
+            self.retry_at.remove(&d);
+            self.retry_note.remove(&d);
         }
 
         for card in wanted {
@@ -1117,11 +1127,13 @@ impl Supervisor {
                         continue; // backing off after exit 3 / pool refusal
                     }
                     self.retry_at.remove(&card.device);
+                    self.retry_note.remove(&card.device);
                 }
                 match self.spawn(card, now) {
                     Ok(r) => {
                         self.failed.remove(&card.device);
                         self.retry_at.remove(&card.device);
+                        self.retry_note.remove(&card.device);
                         self.runs.insert(card.device, r);
                         out.push(format!(
                             "secondary: device {} {}, intensity {}%, paused={}",
@@ -1168,6 +1180,23 @@ impl Supervisor {
                 // Respawning those every 5 s is a loop, not a recovery.
                 if code == 3 || code == 5 {
                     self.retry_at.insert(card.device, now + 60);
+                    // Keep the refusal visible while the card is parked. The
+                    // wrapper's own last line is the only thing that says WHY,
+                    // and a parked card is no longer in `runs` — so without this
+                    // the dashboard showed an empty list instead of the refusal.
+                    let tail = last_status_line(&miner_status_path(card.device));
+                    let state = match classified_state(&tail, "") {
+                        s if s == "pool-refused" => s,
+                        s if s == "miner-not-installed" => s,
+                        _ if code == 3 => "miner-not-installed".to_string(),
+                        _ => "pool-refused".to_string(),
+                    };
+                    let detail = if tail.is_empty() {
+                        format!("wrapper exited {code}; retrying in 60 s")
+                    } else {
+                        tail
+                    };
+                    self.retry_note.insert(card.device, (state, detail, now));
                     out.push(format!(
                         "secondary: device {} retry in 60 s after exit {code}",
                         card.device
@@ -1316,6 +1345,22 @@ impl Supervisor {
                     intensity_percent: 0,
                     since: now,
                     detail: why.clone(),
+                });
+            }
+        }
+        // A card parked for a retry is still a card the operator enabled: say
+        // `pool-refused` (or `miner-not-installed`) instead of dropping it out
+        // of the list, which read as "nothing is configured".
+        for (d, (state, detail, since)) in &self.retry_note {
+            if cards.iter().all(|c| c.device != *d) {
+                cards.push(CardStatus {
+                    device: *d,
+                    coin: String::new(),
+                    state: state.clone(),
+                    pid: 0,
+                    intensity_percent: 0,
+                    since: *since,
+                    detail: detail.clone(),
                 });
             }
         }
@@ -1936,6 +1981,46 @@ mod tests {
         // After it: a fresh attempt is made.
         let lines = sup.reconcile(&st, None, 261);
         assert!(!lines.is_empty(), "the window must expire: {lines:?}");
+        let _ = sup.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_parked_card_still_appears_in_the_status_as_pool_refused() {
+        // Box 1, 2026-11-30: while the pool refused the address the wrapper was
+        // parked for a 60 s retry, so the card was in neither `runs` nor
+        // `failed` and `secondary-status.json` read `cards: []` — the dashboard
+        // said "nothing configured" for a card that was actively being refused.
+        let dir = tmpdir("sup-parked-status");
+        let miner = dir.join("refusing-miner.sh");
+        std::fs::write(&miner, "#!/bin/sh\nexit 5\n").unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut sup = Supervisor::new(miner);
+        let st = SecondaryState {
+            enabled: true,
+            cards: vec![ergo_card()],
+        };
+        sup.reconcile(&st, None, 100);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let _ = sup.reconcile(&st, None, 200); // reaps it, parks it 60 s
+
+        let status = sup.status(210);
+        let card = status
+            .cards
+            .iter()
+            .find(|c| c.device == 0)
+            .expect("a parked card must not disappear from the status list");
+        assert_eq!(card.state, "pool-refused", "{status:?}");
+
+        // Once the retry window expires and the card is unreachable again the
+        // note must be replaced, not accumulated.
+        let _ = sup.reconcile(&st, None, 261);
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let _ = sup.reconcile(&st, None, 300);
+        let again = sup.status(310);
+        assert_eq!(again.cards.len(), 1, "one note per device: {again:?}");
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
     }
