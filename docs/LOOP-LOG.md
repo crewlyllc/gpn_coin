@@ -9,6 +9,18 @@
 - Next: §7c canary proof boxes (live `canary.json` already names 0.3.88 per the 12:25 entry — verify and tick).
 - No [TRIAGE].
 
+## 13:15 PT 0.3.88 — §7c TICKED (4/4): canary proof published and a non-canary node self-updated
+
+**A0.** `origin/main` HEAD was `8cd1c79e` (docs-only, checklist/log push) ⇒ `GET /actions/runs?head_sha=8cd1c79e1998b2c001a10c6eb4837d331a72d90d` ⇒ `total_count: 0` — expected under `paths-ignore`.
+
+**Boxes worked:** §7c (4/4, now `DONE 2026-11-30`).
+- Proof from the running process: node RPC `system_version` = `0.3.88`, `gpn-node --version` = 0.3.88; `/jobs` id **6615** `Completed` for canary provider `5HVtpoz…Vdn` (previous proof id 6612); `canary.json` `confirmed_at` = 11:52:39 PST, after the 11:41 update.
+- Publish: commit **e3edf820** `canary: 0.3.88 proven on a node (running + a job served)` by `gpn-canary-auto.timer`.
+- Live URL polled twice 10 s apart: both `0.3.88 ok=true job_id=6615`.
+- Non-canary node: box 1 `C:\gpn\update.log` 11:58:24 available → 11:59:41 downloaded 264 MB bundle + installed `previous: 0.3.87` → 12:01:51 `CONFIRMED: 0.3.88 is running … after 126 s`. No `HELD here`.
+
+**Next run:** first unticked box is §8 box 1 — `scripts/release-cut.sh --verify-published --version 0.3.88`. No blockers, no [TRIAGE].
+
 ## 12:25 PT §7b boxes 2+3 ticked — GitHub/mirror assets are the 0.3.88 manifest artifacts
 
 - A0: HEAD `c7a299d3` (docs) ⇒ `GET /actions/runs?head_sha=c7a299d38cdd…` ⇒ `total_count 0` — docs-only, no CI run to wait on.
