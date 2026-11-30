@@ -1,3 +1,14 @@
+## 11:39 PT release loop — 0.3.88 §7 live-manifest boxes ticked (network.json + releases.json x2)
+**A0.** HEAD `f020d4f5` (docs) ⇒ `GET /actions/runs?head_sha=f020d4f5…` ⇒ `total_count 0` — docs-only, expected; no CI run to wait on.
+
+**Boxes worked: §7 `network.json latest_version` + §7 `releases.json` twice.**
+- repo `network.json` `latest_version` = `0.3.88`; crate `Cargo.toml` = `0.3.88`; live `https://gpncoin.ai/releases.json` `version` = `0.3.88`, `published_at` `2026-11-30T19:23:39Z` — all agree.
+- two GETs of `https://gpncoin.ai/releases.json` 10 s apart (19:37Z / 19:37:5xZ) both `"version": "0.3.88"`; asset sha256s match the mirror.
+
+**Checklist: 41/64.** Next unticked: §7b surfaces. Found a real gap for that box: live `download.html` still shows `Current signed release: 0.3.87`, and `docs/run-a-node.html` + `docs/downloads.html` say "Verified against … 0.3.87". Those must be bumped to 0.3.88 (with a fresh block-height/spec stamp) before §7b can be ticked — next run's work.
+
+**No [TRIAGE]** — no decision needed.
+
 ## 11:36 PT release loop — 0.3.88 §7 ticked: RELEASE CUT, 0.3.88 is published and live
 **A0.** `origin/main` HEAD `be5defc4` (docs) ⇒ `GET /actions/runs?head_sha=be5defc4…` ⇒ `total_count 0` — docs-only, expected under `paths-ignore`. Code run **46449355767** (head `f601b621a0e6`, attempt 2) already `completed/success`; nothing red, nothing in flight.
 
