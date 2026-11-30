@@ -1,3 +1,17 @@
+## 03:42 PT 0.3.87 record verified incl. canary 6613; ALEPH 2 h run alive at 34 min (0 shares, not decisive yet); 1.2 G stale scratch removed
+
+**A0:** `origin/main` HEAD `e95f6b9a` (docs-only) → `GET /actions/runs?head_sha=e95f6b9a806ab5cb9b4de8bfb9a228d4d120908a` ⇒ **`total_count 0`** — paths-ignore, nothing to act on, nothing waited for.
+
+**Release state:** `docs/releases/archive/0.3.87.md` = 0 open boxes (66 ticks); `releases.json` serves `0.3.87` (published 2026-11-30T04:23:14Z, linux sha256 `7045cbf9…a379f`, windows `adcace04…ef859f`); `docs/releases/INDEX.md` has the 0.3.87 row; running `/home/jeremyg/.local/bin/gpn-node --version` ⇒ **`gpn-node 0.3.87`**; `https://gpncoin.ai/canary.json` ⇒ **`0.3.87, ok:true, job_served:true, job_id 6613`** — so the rollout gate is open on the newest proof, not a stale one. §A has no unticked box; §B already satisfied; NEW count 3 < 5 ⇒ no version opened (batch policy). Rows 273/294/306 stay IN-PROGRESS with their deferred reasons; 321/322 are fixed in tree and wait for a build; 323 is the open defect.
+
+**First IN-PROGRESS row — 273 (seven-day soak):** time-gated by definition, day 7 lands 2026-12-02; the day-6 verdict block was regenerated and pushed last pass (`e95f6b9a`), so there is nothing to tick today. No owner decision implied.
+
+**Row 306/323 thread — 2 h ALEPH run, alive, nothing to conclude.** Box 3 over SSH: `lolMiner` pid **10760**, started **03:04:28 PT**; `C:\gpn\aleph-long2.log` **4,108 lines**, **accepted=0**, tail is `New Alephium job … Target: 0000000001ffffff` (ids 8852–8855) — i.e. ~34 of 120 min at ~720 Mh/s, against ~2.7 shares expected by now (Poisson p≈7 % of zero) — **not decisive**, so it is not treated as one. Run ends ~05:04 PT; the next pass reads this log first: ≥1 accepted share closes 323 and 306's live half, 0 shares over the full 2 h (p≈1e-6) is the pool-side discard fault.
+
+**Disk:** `/` 320 G used / **97 G avail (22.3 %)**. Removed `/tmp/gpn315` (997 M, 13.5 h) and `/tmp/gpn-win318.zip` (245 M, 13 h) after `lsof` showed no holders; kept every scratch item younger than 12 h and the two owner-protected tenants (`~/.ci-cache` 96 G, `~/.cache/huggingface` 53 G) untouched.
+
+**No blockers, no [TRIAGE].**
+
 ## 03:16 PT row 273 — verdict block was a day stale; regenerated for day 6 (test 2 PASS on 5 versions); 2 h ALEPH run alive, 0 shares at 8 min
 
 **A0:** repo reset to `origin/main` `9794163f` (docs-only) → `GET /actions/runs?head_sha=9794163fca19069dada89cf4ad7dc949b3fb662d` ⇒ **`total_count 0`** — paths-ignore, nothing to act on, nothing waited for.
