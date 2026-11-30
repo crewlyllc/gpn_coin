@@ -1,3 +1,12 @@
+## 11:36 PT release loop — 0.3.88 §7 ticked: RELEASE CUT, 0.3.88 is published and live
+**A0.** `origin/main` HEAD `be5defc4` (docs) ⇒ `GET /actions/runs?head_sha=be5defc4…` ⇒ `total_count 0` — docs-only, expected under `paths-ignore`. Code run **46449355767** (head `f601b621a0e6`, attempt 2) already `completed/success`; nothing red, nothing in flight.
+
+**Box worked: §7 `release-cut.sh`.** Preconditions verified first: CI for `f601b62` = `completed/success` (attempt 2), `pgrep -f release-cut.sh` empty (the earlier refusal was a live cut on this host). Ran `./scripts/release-cut.sh --version 0.3.88 --timeout 300` ⇒ exit 0, published commit `d79fc3e9` (`be5defc4..d79fc3e9`). Marker scan inside both bundles: `gpn-node/0.3.88` version stamp + the five fork-choice markers. Mirror to `crewlyllc/gpn_coin` verified: linux `4648654a9e77a498…` 354,432,854 B, windows `bd0f55a1d0b60834…` 264,025,279 B, anonymous range GET 206 on both. `https://gpncoin.ai/releases.json` now serves **0.3.88**, live and signed.
+
+**Checklist: 39/64.** Next unticked in order: §7 `network.json latest_version`, §7 releases.json-twice, §7b surfaces, §7c canary, §8/§9, §0b filing. **The fleet stays HELD at 0.3.87 until §7c publishes the canary proof for 0.3.88** — `canary-auto.timer` should do it from the running canary node once that node itself is on 0.3.88.
+
+**No [TRIAGE]** — no decision needed.
+
 ## 11:15 PT release loop — 0.3.88 §5 row-321 Windows sign-off ticked: second miner reached `mining` on box 1
 **A0.** `HEAD 78a04ca8` (docs). `GET /actions/runs?head_sha=78a04ca8…` ⇒ run **46489568804**, `event=schedule`,
 `status=queued` — not a push, so `paths-ignore` is intact; left running, not waited on.
