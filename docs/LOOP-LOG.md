@@ -1,3 +1,17 @@
+## 14:35 PT 0.3.88 — §10 TICKED (1/3): the dual-mining change observed on a real machine
+
+**A0.** HEAD `a90daeb7` (site hero text) ⇒ `GET /actions/runs?head_sha=a90daeb70ac61a23800a4f897718f6a66a5a7463` ⇒ `total_count: 1`, run **46526665410** `CI pending` (created 22:23:54Z). Not waited on; this run's box was docs/evidence only.
+
+**Boxes worked:** §10 box 1/3 ("The change observed on a real machine, with timestamps and the actual output").
+- Box 1 runs **0.3.88** (`(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, `--version` ⇒ `gpn-node.exe 0.3.88`).
+- 22:29Z three POSTs to `:8099/api/secondary`: address with `-` ⇒ 400 `"- is not a base58 character - this is not a ergo address"`; valid base58 with last char flipped ⇒ 400 `the ergo address checksum does not match … every pool would refuse it (Worker not authorized)` (row 325, live); checksum-valid `9fSgJ7Bm…FYPHjAV` ⇒ 200 accepted `{device:0,coin:ergo,intensity_percent:30}`.
+- 22:30:06Z wrapper powershell pid 62152 → `lolMiner.exe` pid 22160 (`C:\gpn\lolminer\1.98a\lolMiner.exe`); `~/.gpn/secondary-status.json` ⇒ `state:"mining", since:1796077806, detail:"22:30:07Z starting ergo via … (algo AUTOLYKOS2, device 0, intensity 30%)"`; `nvidia-smi` 22:33:17Z ⇒ `RTX 5070 Ti, 98 %, 11616 MiB` — hashing, not merely spawned.
+- Disabled after the proof: `enabled=false, cards=0`, lolMiner procs **0**, status `cards:[]`, GPU back to GPN-only.
+
+**Housekeeping:** killed two orphaned `fake-miner.sh` test children on this host (pids 3083816, 3224057, `/tmp/gpn-secondary-sup-*`, writing `~/.gpn/secondary-0.log`) left over from the secondary-supervisor unit tests — 616 stale `/tmp/gpn-secondary-*` dirs remain, harmless.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 13:52 PT 0.3.88 — §9 TICKED (1/4): a node updated itself, observed live
 
 **A0.** HEAD `3dde45df` (docs-only release commit) ⇒ `GET /actions/runs?head_sha=3dde45df1abf…` ⇒ `total_count: 0` — expected under `paths-ignore`, nothing to wait on.
