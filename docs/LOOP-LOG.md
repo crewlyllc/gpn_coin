@@ -1,3 +1,30 @@
+## 06:15 PT AUDIT — fixed 2 (disk), chain and release record clean
+
+**Measurements (all commands run this pass, quote-to-reproduce):**
+
+- `df -h /` **before 97 G free / 439 G (22 %)** → **after 100 G free (22.8 %)**. `free -h` available 23 Gi (fault threshold 4). Load 1.67/1.86/2.62. `nvidia-smi` RTX 4060 **1472 MiB used, 100 % util** (fleet sealer).
+- `systemctl --user list-units 'gpn*'` + `list-unit-files | grep gpn`: every enabled unit is **running** — gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-provider-heartbeat, gpn-explorer, gpn-faucet, gpn-fleet-directive. `gpn-node.service` is disabled/dead by design (the fleet supervisor runs the node). No enabled-but-dead fault.
+- Ports answering: 9944 LISTEN, 8092 LISTEN, 8093 LISTEN, 8099 LISTEN, 11434 LISTEN (ollama `is-active` = active).
+- Chain: `system_chain` ⇒ "GPN Public Testnet", `system_version` ⇒ **0.3.87**, `system_health` ⇒ `peers 2, isSyncing false`, `system_peers` ⇒ both AUTHORITY at #390161/#390162, then `chain_getHeader` + journal show **#390159 → #390168 sealed/imported inside two minutes** (`✅ Successfully mined block` / `⛏ GPU sealed block`). Blocks advance.
+- Logs, read not skimmed: `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines, **0 matches** for `panic|Reason:|Incompatible pruning|taskkill|failed`. The only error clusters in `--since -24h` on the other units are stamped **Nov 29 20:26:52–20:27:16**, i.e. the 0.3.87 update window (`gpn_scheduler: [route] could not read … (no chain connection to ws://127.0.0.1:9944)`; `gpn-oracle … Connection refused` then `Failed with result 'exit-code'` and restarted). Transient during apply, all services up now.
+- `gpn-provider-heartbeat`: **3 `push failed: no local libp2p identity`** in 24 h (Nov 29 20:27:08, 22:15:38, Nov 30 04:01:47); `GET :8093/status` now shows `peer_id 12D3KooWAFt…hSVFo`, `multiaddrs /ip4/142.129.54.88/tcp/30333/ws/p2p/…`, `can_pull true`, `gflops 824`. Recovered; the 04:01 recurrence is noted, not yet a fault.
+- `~/.gpn/update/update-attempts.json`: last record `version 0.3.87, outcome confirmed, attempts 1, reason ""`. `openclaw cron runs --id feff1358…`: latest `status ok`, 116.9 s, summary row 323 closed. Windows runner `busy true` (a job in flight) — so nothing Windows-side was touched.
+- Box 1 (`scripts/box1.sh`): `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, its :9944 `system_version` ⇒ **0.3.87**, `C:` free **326 GB**.
+- Release record, all three legs + a machine: `docs/releases/INDEX.md` has a **0.3.87** row, `docs/releases/archive/0.3.87.md` exists (114,148 B, Nov 29 21:45), `GPN-LIST.md` has 14 mentions with rows 310/312/315/317/318/319/320 marked `COMPLETE 0.3.87`. Site `releases.json version 0.3.87` (`published_at 2026-11-30T04:23:14Z`, sha `7045cbf9…`, 354,120,992 B) == running node 0.3.87 on this host and box 1. **No mismatch.**
+
+**What was wrong / what I did (disk, free was 22 % < 25 % so the safe list runs immediately):**
+
+1. `~/gpn-loop/gpn-agent/target/debug/incremental` — **2.5 G**, pure incremental cache; no `cargo`/`rustc` running (`pgrep` empty). Deleted.
+2. `~/.cache/gpn-release-cut` — **590 M** (a copy of `gpn-linux.tar.gz` from last night's cut). Re-downloadable from GitHub. Deleted.
+
+Before/after on the same command: `320G used / 97G avail` → `318G used / 100G avail`.
+
+**Disk tenants, for the record (measured this pass, nothing deleted):** `~/.ci-cache` **96 G** (gpn-agent-target 78 G, gpn-node-target 18 G, win 381 M; 8,004 files >7 d of 108,129) — owner says keep; `~/.cache` **53 G** (huggingface 53 G = XTTS/sd/sdxl/LTX models, owner says keep); `~/.openclaw` **17 G** (`workspace/shared` 15 G — data, keep; `plugin-runtime-deps` 1.5 G; `agents` 453 M of which `sessions` 452 M with **191 jsonl files >30 d** — reported, not deleted; `cron/runs` 34 M); `~/gpn-loop` **16 G** (agent target 10.5 G after cleanup: debug 4.1 G + release 6.3 G; node release 3.9 G — release artefacts untouched); `~/ollama` **8.1 G**; `/tmp` **7.6 G**.
+
+**Deliberately left:** the four release tarballs in `/tmp` (`gpn-linux-387.tar.gz` 354 M, `gpn-windows.zip` / `gpn-win-387.zip` / `gpn-windows-0.3.87.zip` 264 M each — two are exact duplicates) total **1.15 G**, all 9.8–10.7 h old and `lsof` shows no holder — under the 12 h rule they are deletable next pass, not this one. `~/.ci-cache`, all models, `shared/`, `~/actions-runner` and chain data untouched per owner decisions. `state/bin-snapshots` is already empty.
+
+**Remains:** free 100 G = 22.8 %, still under 25 % — the remaining 3 G wins are the `/tmp` tarballs (12 h rule) and `gpn-agent/target/debug/deps` (3.7 G, full debug rebuild cost) which I did not take while a Windows job and the release loop are live. No `[TRIAGE]`: nothing here is a decision, only a threshold. No blocker.
+
 ## 05:5x PT Row 323 CLOSED: the pool credits us — woolypooly's own API shows our worker at 725 Mh/s and a non-zero balance
 
 **A0.** `origin/main` HEAD `203a180f` (docs-only) ⇒ `total_count 0` — paths-ignore, nothing to act on. The two code runs from the previous pass are still queued on the single runner: **46427450907** (`303d0f9c`) `in_progress` since 13:20Z, **46432633728** (`c20802c5`) `pending` since 13:51Z. Neither is a build/publish step, so no cancel rule applies; noted, not waited on.
