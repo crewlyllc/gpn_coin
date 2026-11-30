@@ -1,3 +1,19 @@
+## 13:52 PT 0.3.88 — §9 TICKED (1/4): a node updated itself, observed live
+
+**A0.** HEAD `3dde45df` (docs-only release commit) ⇒ `GET /actions/runs?head_sha=3dde45df1abf…` ⇒ `total_count: 0` — expected under `paths-ignore`, nothing to wait on.
+
+**Boxes worked:** §9 box 1/4 ("One node updates itself — no hand-copying").
+- Linux (`journalctl --user -u gpn-update`): 11:40:38 `Starting gpn-update.service`; 11:41:50
+  `confirm: process=up rpc=no 0s`; 11:42:16 `confirm: process=up rpc=yes 26s version=0.3.88` /
+  `confirmed 0.3.88 is running`. RPC `system_version` now answers `0.3.88`.
+- box 1 (Windows) `C:\gpn\update.log`: 11:58:24 `update available: 0.3.88`; 11:59:41
+  `installed 0.3.88 … previous: 0.3.87`; 12:01:51 `CONFIRMED: 0.3.88 is running … after 126 s`.
+  Running path `C:\gpn\data\update\current\gpn-node.exe` → `versions\0.3.88`.
+- Rollback retention observed in the same pass: `~/.gpn/update/versions/{0.3.87,0.3.88}` and
+  `C:\gpn\data\update\versions\{0.3.87,0.3.88}` — evidence for §9 boxes 3–4, to be ticked next run.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 13:33 PT 0.3.88 — §8 TICKED (4/4): verified as a stranger would from the live public surfaces
 
 **A0.** HEAD `03522d9a` (docs-only) ⇒ `GET /actions/runs?head_sha=03522d9a82ab…` ⇒ `total_count: 0` — expected under `paths-ignore`, no CI to wait on.
