@@ -1,3 +1,28 @@
+## 17:2x PT no box to work — 0.3.88 published, batch 3/5 all three in tree, soak day 7 tomorrow
+
+**A0.** HEAD `81e745d6` is docs-only ⇒ **0 runs** (`paths-ignore` intact). The newest **code** run is
+**46548461261** (`1ece3602`, the nodes.html wording fix) ⇒ `in_progress` at 01:28Z (38 min) — noted, not
+waited on. Runs list: the only `failure` in the last twelve is **46530338148** (`49ddad4a`), which is
+exactly what `1ece3602` fixes; everything else is `success` or `cancelled` (single-runner contention).
+
+**A (checklist).** No unticked box: `docs/releases/archive/0.3.88.md` is fully ticked and archived,
+`releases.json` serves **0.3.88** (2026-11-30T19:23:39Z), this host's `system_version` ⇒ 0.3.88 (spec 55).
+
+**Row 273 (only IN-PROGRESS).** Time-gated and on schedule: day 6 recorded 2026-11-30 09:57Z at height
+389234; `gpn-soak-record.timer` next fires **Tue 2026-12-01 09:09 PST** = day 7 (final). Nothing to do by hand.
+
+**Batch 3/5 — all three verified present on `main`, not just claimed.** `git log` + grep in the committed tree
+(this run): row 326 `update::reexec_with_rollback` at `update.rs:2286` called from `gpn_node.rs:3792` (`exec_self`
+gone) in **45f1caa1**; row 327 `reassert_defender_exclusions` at `update.rs:2681` + `install.ps1` versions-tree
+exclusions, same commit; row 328 `Coin::normalize_pool`/`normalize_pools` at `secondary.rs:171/388` in **44b840b0**.
+No fifth fix and no critical class ⇒ no version opened (owner batch policy 2026-11-25).
+
+**[TRIAGE] closed, no decision needed: AUDIT-2026-11-29a** (orphaned `solana-test-validator`, 9.9 G in `/tmp/soltest`).
+Measured this run: `ls -d /tmp/soltest` ⇒ *No such file or directory*, `ps -eo pid,comm | grep -i solana` ⇒ **no
+process**, `/` now **105 G free** (was 98 G when raised). Gone without this loop touching it; marked resolved.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 17:1x PT no box to work — 0.3.88 closed out, batch 3/5, soak day 6 on schedule
 
 **A0.** HEAD `f764f1ff` is docs-only ⇒ 0 runs. The last **code** run is **46548461261** (`1ece3602`, the
