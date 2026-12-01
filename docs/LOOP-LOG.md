@@ -1,3 +1,17 @@
+## 08:18 PT RUN — A0 no run (docs SHA `ee69d802`), batch 4/5 held, soak 6/7 with day 7 at 09:07 PT (48 min out), fleet green on 0.3.88
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `ee69d802` (docs(loop) 07:59). `GET /actions/runs?head_sha=<full>` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** No open release checklist (`docs/releases/` = `archive/`, `INDEX.md`, `timing`; crate version `0.3.88`, archived). `IN-PROGRESS` = row **273** only (seven-day soak). `NEW` = 326, 327, 328, 329 ⇒ batch **4/5** ⇒ batch policy (2026-11-25): no bump, no new version, no unrelated commit.
+
+**Row 273 (soak).** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (**48 min** out at 08:18); `~/.gpn/soak-state.json` `days` ⇒ 2026-11-25 … 2026-11-30 = **6/7**. Day 7 is a calendar gate; not tickable before 09:07 PST. The next run after 09:07 should see day 7 recorded and can close row 273.
+
+**Queued-fix evidence re-run on this HEAD:** row 329 `scripts/tests/test-soak-record.py` ⇒ **144 checks passed, 0 failed**; live `GET :8092/jobs` ⇒ 256 rows, `Counter({'Completed': 223, 'Cancelled': 17, 'Failed': 16})`, reconciling to the row's `attempted=256` line. 326/327/328 unchanged (only docs commits since their 06:35 verification).
+
+**Live health (measured this run).** `system_version` ⇒ **0.3.88**; `system_health` ⇒ `peers 2, isSyncing false`; `ss -ltn` ⇒ **5/5** ports (9944/8092/8093/8099/11434); `df -h /` ⇒ **122 G free, 71 % used**; `gpn-fleet.service` and `gpn-soak-record.timer` both `active`.
+
+**Ticked:** none — only open row is the 09:07 calendar gate and the four queued fixes cannot leave `NEW` without a build the batch policy forbids at 4/5. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 07:59 PT RUN — A0 no run (docs SHA `7289442d`), batch 4/5 held, soak 6/7 with day 7 at 09:07 PT (1h08m), fleet + box 1 green on 0.3.88
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `7289442d213229631c64f9887f00b38504e197e0` (docs(loop) 07:39). `GET /actions/runs?head_sha=7289442d…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
