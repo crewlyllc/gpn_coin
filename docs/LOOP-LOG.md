@@ -1,3 +1,17 @@
+## 03:40 PT RUN — A0 no run (docs-only SHA `63bb35d2`), batch 4/5, soak day 7 fires 09:07 PST (5h32m out), nothing tickable
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `63bb35d2` (docs(loop) 03:20). `GET /actions/runs?head_sha=63bb35d2a9ad91d6859e8b8810a075d3ad6e2d7d` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** `docs/releases/` has no open checklist (latest archived = 0.3.88, ticked). GPN-LIST: one `IN-PROGRESS` = **273** (seven-day soak); `AWAITING-OWNER` = 256, 295; `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit. Rows 326–329 re-proven green at 03:20 on the same code tree (`54f92ed6`→`63bb35d2` is docs-only), not re-run here.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**5h 32min** out), LAST `Mon 2026-11-30 09:07:58 PST`. `~/.gpn/soak-state.json` ⇒ days 2026-11-25 … 2026-11-30 = **6/7**, day-6 height 390,904. Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Measurement filed as an observation, not a row.** `journalctl --user -u gpn-fleet` over 7 days contains **3** `Unable to import mined block: Import failed: PoW validation error: invalid seal` lines (2026-11-25 00:27:43, 2026-11-26 15:51:57, 2026-12-01 01:14:31), each followed by a normal re-seal and import 1–2 s later. Cause is already documented in code: `gpn-node/node/src/service.rs:557-577` (`seal_still_wanted`) explains a losing authority's seal being verified against the post-race template. Rate is 3/~40,000 blocks (0.008 %) and self-healing ⇒ no new GPN-LIST row, no bundle impact.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**; `releases.json` ⇒ `0.3.88` published `2026-11-30T19:23:39Z` (published == running); `chain_getHeader` ⇒ `0x607e7` (395,239); `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 120 G avail, 72 % used (28 % free, above the 25 % threshold, no deletion); working tree clean before this docs commit. Fleet journal: 0 errors in the last 6 h apart from the single `invalid seal` line above.
+
+**Ticked:** none — the only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 03:20 PT RUN — A0 no run (docs-only SHA `54f92ed6`), batch 4/5 re-proven green by test, soak day 7 5h52m out, nothing tickable
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `54f92ed615a3dacc0f376e03d13492a88b01c29d` (docs(loop) 02:54). `GET /actions/runs?head_sha=54f92ed6…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
