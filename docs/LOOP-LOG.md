@@ -1,3 +1,31 @@
+## 11:58 PT 0.3.89 — §5 linux build LANDED GREEN + published; windows run still queued; mutated nothing on box 1 (yield rule)
+
+**A0.** `origin/main` HEAD `5caca431` (docs-only, the 11:47 checklist/LOOP-LOG commit) ⇒
+`GET /actions/runs?head_sha=5caca431b3de6c80a392cead5b53b947b9c6b693` ⇒ `total_count: 0` — expected for a
+`docs/**`-only commit, `paths-ignore` intact. Nothing waited on.
+
+**Boxes worked:**
+- **§5 box 3 (linux build) TICKED** — `GET /actions/runs/46728856607` ⇒ `completed success`, `head_sha
+  543d72fd`, ended `19:54:54Z`; all steps success (`package` verified canonical WASM + completeness;
+  `Provenance gate` success; attestation step `skipped` because the repo is private — the sigstore
+  keyless sign step ran instead). Asset live: `GET /releases/tags/linux-latest` ⇒ `gpn-linux.tar.gz`
+  **354,167,933 B** created `2026-12-01T19:52:31Z` + `gpn-linux.tar.gz.bundle` 8,881 B at `19:54:49Z`.
+- **§5 box 2 (row 321, second miner on Windows) YIELDS**, noted inline — it is a mutating box-1 step and
+  `release-windows.yml` run **46728860907** is still `queued` with the box-1 runner `busy: true`; §5's
+  yield rule forbids racing the deploy. Read-only checks only while it is in flight.
+
+**Windows build:** run **46728860907** on `543d72fd`, `status: queued`, `conclusion: null`,
+`updated_at == created_at` (19:39:51Z) — it has not started; the single-slot box-1 runner is busy. Not
+yet 90 minutes old (dispatched 11:39 PT, now 11:58 PT), so no cancel/re-dispatch.
+
+`gpncoin.ai/releases.json` still serves **0.3.88**; 0.3.89 unpublished. Rows 326-331 stay IN-PROGRESS.
+
+**Next run:** read run 46728860907 once — if success, tick §5 box 4 and §5 box "same SHA", then §5 box 2
+(second miner, now unblocked), then §6 artifact scan/`--version`; if still queued past 13:09 PT, cancel
+as stale and re-dispatch.
+
+**TRIAGE:** none.
+
 ## 11:47 PT 0.3.89 — §0e ticked (blocked-venue) + §5 BUILD DISPATCHED (linux 46728856607, windows 46728860907); §1/§2 filled from this batch's own evidence
 
 **A0.** `origin/main` HEAD `543d72fd` (docs-only) ⇒ `GET /actions/runs?head_sha=543d72fde1fa40b20b50ee5faa10dcbf28abfc0a` ⇒ `total_count: 0`. Nothing to act on, nothing waited on. (Side note, not this SHA: run 46698125144 on `7fd0da50` is red via the box-1 winlogon suspend documented in TOOLS.md; run 46694747141 on `7a4c8ab7` — the batch's real code run — completed **success**.)
