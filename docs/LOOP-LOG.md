@@ -1,3 +1,28 @@
+## 13:55 PT 0.3.89 — §5 attestation ordering verified statically; windows run 46749938444 in flight and the box-1 cache fix is proven in it
+
+**A0 / CI on main HEAD:** `origin/main` = `f3eda0ca` (docs-only) ⇒ `GET /actions/runs?head_sha=f3eda0ca…`
+⇒ `total_count: 0`, the expected answer for a `docs/**` commit. Nothing red, nothing waited on.
+
+**Box worked (§5, attestation ordering) — TICKED:**
+- `GET /repos/jeremyzguo/gpn_coin` ⇒ `visibility private`, `private true` ⇒ the **cosign keyless** path
+  is the mechanism in force (not `actions/attest-build-provenance`).
+- Step order in `.github/workflows/release-windows.yml`, one `windows` job: `742` attestation-availability
+  check (`method=cosign`) → `756` GitHub attest (`if: github`) → `762` cosign `sign-blob` → **`784`
+  Provenance gate, no `if:`** → `812` publish. Gate throws on absent bundle, bundle <200 bytes, or
+  `cosign verify-blob` exit ≠ 0. Ordering is the substance (rows 215/216) and it holds.
+
+**Windows release run in flight (not waited on):** run **46749938444** (job 142939668639) started
+21:34:09Z on `318c6a86`; step 10 `pre-checkout polkadot-sdk via git CLI` ⇒ **`completed success`** —
+i.e. the `dubious ownership` failure from 46728860907 does not reproduce over the same cache, so the
+box-1 `takeown`/`safe.directory` fix is proven in a real run, not just in the repro. Step 11 `build node`
+`in_progress` at 13:52 PT, 18 min in, steps 12–24 pending. Handle left in the box; next run asks GitHub once.
+
+**Remaining §5 boxes:** windows zip (needs the run), "same SHA on both runs" (linux `543d72fd` vs windows
+`318c6a86`; the trees differ only by `docs/**` + `.github/**`, so this is a wording decision, not a build
+difference — will be recorded with the diff evidence when the run lands).
+
+No blocker, no [TRIAGE].
+
 ## 13:35 PT 0.3.89 — windows release died on a git-ownership cache; cause fixed on box 1 + guard pushed, re-dispatched
 
 **A0 / CI on main HEAD:** `origin/main` was `d9d0e249` (docs-only, `total_count 0` — expected). CI was
