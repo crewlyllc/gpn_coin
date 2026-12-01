@@ -1,3 +1,28 @@
+## 12:52 PT 0.3.89 — §5 second-miner sign-off box taken on box 3 (0.3.88 build): `mining`, and the pool accepts work
+
+**A0 / CI on main HEAD:** `origin/main` = `22318345` (docs-only, this loop's last log commit) ⇒
+`GET /actions/runs?head_sha=22318345…` = `total_count 0`. Expected for `docs/**`; nothing red.
+
+**Box ticked (§5, row 321 sign-off):** the second miner starts on a Windows box.
+- **Venue = box 3** (RTX 4060 8 GB, published 0.3.88, supervisor `gpn_node` pid 4200, `:8099`). Not box 1:
+  box 1's runner is `busy: true` with run 46728860907 still `queued` behind CI 46713879688, so a mutating
+  step there could be clobbered by the release deploy.
+- `GET :8099/api/secondary` ⇒ `available_coins: [alephium]`, `vram_gb 7.99609375`, Ergo correctly absent on 8 GB.
+- `POST {"enabled":true,"cards":[{device:0,coin:"alephium",pool:"eu.alph.k1pool.com:1220",intensity:30}]}` ⇒ **200**;
+  +40 s `secondary-status.json` ⇒ `state: "mining", pid 5952, since 1796158224`,
+  `detail: 20:50:24Z starting alephium via C:\gpn\lolminer\1.98a\1.98a\lolMiner.exe (algo ALEPH, device 0, intensity 30%)`.
+- Stronger than the box asked: `secondary-0.log.miner` streams `New Alephium job with id d4ec…d4f7 received` and
+  `Average speed (15s): 544.77 Mh/s` — the pool authorises the worker and hands it work.
+- Off switch verified on the same build: `POST {"enabled":false,"cards":[]}` ⇒ 200, `cards: []`, `Get-Process lolMiner` count **0**.
+- Caveat stated in the checklist, not hidden: the venue build is 0.3.88 because 0.3.89's Windows artifact is queued;
+  the second-coin code is unchanged between the two.
+
+**Next box (§5 windows build):** run **46728860907** still `queued` at 70 min — under the 90-min stale threshold,
+so not cancelled. Holder is CI 46713879688 step 7 `Build + test gpn-agent (release)` since 19:51:12Z (58 min).
+No dispatch, no wait — next run asks GitHub once.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 12:19 PT 0.3.89 — §5 windows build verified as real contention (no box ticked; nothing to cancel)
 
 **A0 / CI on main HEAD:** `origin/main` = `0dfc815e` (docs-only audit commit) ⇒ `GET /actions/runs?head_sha=0dfc815e…`
