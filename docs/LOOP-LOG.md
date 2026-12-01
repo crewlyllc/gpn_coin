@@ -1,3 +1,23 @@
+## 14:49 PT 0.3.89 — windows build past both prior failure points (steps 9–10 green), step 11 building; not waited on
+
+**A0 / CI:** `origin/main` HEAD `37d00bc2` (docs-only) ⇒ `?head_sha=37d00bc2…` ⇒ `total_count 0` — expected
+under `paths-ignore docs/**`. Nothing red on HEAD.
+
+**Box worked (§5, first unticked): `release-windows.yml` → `gpn-windows.zip` on `windows-latest`.**
+Asked GitHub once, per the dispatch rule:
+- run **46758085743** (`Windows binaries`, `head_sha 3a35782a`, created 22:17:15Z) ⇒ `in_progress`;
+  job **143039060673** started 22:27:23Z: steps 1–8 `success`, **step 9 `build agent` `success`**,
+  **step 10 `pre-checkout polkadot-sdk via git CLI` `success`** (the step that failed in 46728860907
+  with `dubious ownership` and in 46749934101 with `cannot checkout to invalid path`),
+  step 11 `build node` `in_progress`, steps 12–24 `pending`.
+
+**Not ticked, not waited on.** 32 min in, well under the 90-minute stale threshold, so no cancel/re-dispatch.
+The remaining gate is steps 18–23 (verify installer, attest, provenance gate, publish) — the next run asks
+once more and ticks §5 on `completed success`, or re-dispatches on failure.
+
+**Also checked, no work needed:** no new unticked box became workable (§0b filing boxes stay open until
+publish; archive 0.3.52→0.3.88 and INDEX.md rows all present).
+
 ## 14:32 PT 0.3.89 — windows build re-dispatch is running healthy; not waited on (dispatch rule); no box ticked, no code change
 
 **A0 / CI:** `origin/main` HEAD `d1575dfa` (docs-only) ⇒ `?head_sha=d1575dfa…` ⇒ `total_count 0` — expected
