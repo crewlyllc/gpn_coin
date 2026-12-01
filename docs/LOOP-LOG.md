@@ -1,3 +1,37 @@
+## 10:50 PT RUN — A0 CI RED: windows job died in a silent suspend, not in our code (environment fixed)
+
+**A0.** HEAD `c1b5253d` (docs-only) ⇒ `total_count: 0`, expected under `paths-ignore`. But the release
+code SHA `7fd0da50`'s run **46698125144** had gone `conclusion: failure` at 18:32Z, so that was this
+run's box.
+
+**The failure line, verbatim:** `2026-12-01T18:24:41.8076745Z ##[error]Process completed with exit code 1.`
+in job `142869957366` *Build + unit tests (windows, self-hosted)*, step 6 `Build + test gpn-node (release)`.
+**There is no compiler error anywhere** — the step's stdout stops at `18:16:01 Compiling zstd v0.12.4` and
+nothing but the exit line follows 8m40s later.
+
+**Classification: environment.** Box 1's own System log names the cause:
+`Microsoft-Windows-Kernel-Power` **event 187**, `12/01/2026 10:25:04 AM` — "User-mode process attempted
+to change the system state by calling SetSuspendState or SetSystemPowerState APIs", properties
+`\Device\HarddiskVolume8\Windows\System32\winlogon.exe`. The box **suspended mid-build** (NIC
+`link is disconnected` 10:26:35; RuntimeBroker restarted 10:26:36 = resume). The runner had been started
+by hand on 2026-11-29 — **no service, no Run key, no startup task** — so the sleep killed it and left it
+`offline`, which is also why run `46713879688` had been queued since 18:22.
+
+**Fix.** Registered scheduled task `gpn-actions-runner` (AtLogOn + AtStartup+1m, interactive principal
+SID `S-1-5-21-…-1001`, no execution time limit, restart 3×, log `C:\actions-runner\runner-task.log`) and
+started it. Verified, not assumed: `(Get-Process Runner.Listener).Count` ⇒ **1** (pid 23856, 10:43:45),
+`Get-ScheduledTask gpn-actions-runner` ⇒ **Running**, runners API ⇒
+`DESKTOP-USBUADL online busy=True` — the queued run had already claimed the runner.
+
+**Re-run (narrowest proof).** Run **46713879688** (`9e1d40d2`, CI queued since 18:22Z) carries the same
+windows `cargo build/test --release --workspace`. It is now executing on box 1; next run asks GitHub once
+for its conclusion. No workflow dispatch was made and nothing was waited on.
+
+**Lesson filed:** TOOLS.md §"Box 1's CI runner is NOT persistent" — a silent `exit code 1` with a stdout
+gap is a suspend/kill; check Kernel-Power 187 before reading a diff.
+
+**docs-only commit this run** (LOOP-LOG + TOOLS.md at the workspace level); no code change, no CI.
+
 ## 10:25 PT RUN — A0: no run for docs HEAD (release run 46698125144 still queued); box 5 of 0.3.89 worked: row 330
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `54a207f6` (docs-only) ⇒ `GET /actions/runs?head_sha=54a207f6…` ⇒ `total_count: 0`, expected under `paths-ignore`. The release code SHA run **46698125144** was `pending` for ~90 min at 10:18; the box being worked is a script/test change, not a build step, so: no cancel, no wait.
