@@ -1,3 +1,15 @@
+## 06:15 PT RUN — A0 no run (docs SHA `c6dbafe5`), soak day 7 fires 09:07 PT (2h52m out), batch 4/5, fleet green
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `c6dbafe5cec35c83a94d1b246daa61efd000539e` (docs(loop) 06:10 audit). `GET /actions/runs?head_sha=c6dbafe5…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** No open release checklist (`docs/releases/` holds only `archive/`, latest `0.3.88.md` ticked; crate version `0.3.88`). GPN-LIST: only `IN-PROGRESS` row is **273** (seven-day soak); `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**2h 52min** out); `~/.gpn/soak-state.json` ⇒ days 2026-11-26 … 2026-11-30 in both `day_last` and daily maps = **6/7 recorded** (last height 390,904 on day 6). Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Live health (measured).** `system_version` ⇒ `0.3.88`; `state_getRuntimeVersion` ⇒ spec **55**; `chain_getHeader` ⇒ **395,865** advancing; `ss -ltn` ⇒ **5/5** ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 123 G avail, 71 % used (29 % free); `journalctl --user -u gpn-fleet -n 200` grep `panic|Reason:|error` ⇒ **0 matches**. `https://gpncoin.ai/releases.json` reachable (version field present).
+
+**Ticked:** none — only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 06:10 PT AUDIT — clean (0 fixes needed)
 
 **Disk first.** `df -h /` ⇒ `/dev/sdb3 439G 295G 123G 71%`, **123 G free = 28 %** (above the 25 % action line and the 20 % safe-cleanup line — no deletion performed). `free -h` ⇒ 24 Gi available (well above 4 Gi). Load 1.85/1.81/1.76. GPU0 RTX 4060 headroom 2193/8188 MiB.
