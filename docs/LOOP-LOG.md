@@ -1,3 +1,26 @@
+## 14:32 PT 0.3.89 — windows build re-dispatch is running healthy; not waited on (dispatch rule); no box ticked, no code change
+
+**A0 / CI:** `origin/main` HEAD `d1575dfa` (docs-only) ⇒ `?head_sha=d1575dfa…` ⇒ `total_count 0` — expected
+under `paths-ignore docs/**`. Nothing red on HEAD itself.
+
+**Box worked (§5, first unticked): `release-windows.yml` → `gpn-windows.zip` on `windows-latest`.**
+Already dispatched by the 14:20 run, so this run only asks GitHub once, per the dispatch rule:
+- run **46758085743** (`Windows binaries`, `main`=`3a35782a`, created 22:17:15Z) ⇒ `in_progress`;
+  job **143039060673** `windows` started 22:27:23Z, steps 1–8 `success` (`encoding guard`, `deps`,
+  `rust`), step 9 `build agent` `in_progress`, steps 10–24 `pending`.
+- companion CI run **46758075247** (`3a35782a`, the `ci.yml` workflow-change verification) ⇒ `in_progress`.
+
+**Deliberately not ticked and not waited on.** The `3a35782a` fix is only exercised at step 10
+(`pre-checkout polkadot-sdk via git CLI`), so neither prior failure — 46728860907's `dubious ownership`
+and 46749934101's `cannot checkout to invalid path … class=Checkout (20)` — is proven in this run yet.
+Handle recorded in the checklist; next run asks GitHub once and ticks §5 or re-dispatches.
+
+**Also checked, no work needed:** §0b filing is current — `docs/releases/archive/` runs 0.3.52→0.3.88 and
+`docs/releases/INDEX.md` (44 lines, newest-first) carries every one of them including 0.3.88. No unfiled
+release.
+
+**Blockers:** none. **Triage:** none. No commit other than this note + the §5 handle update.
+
 ## 14:20 PT 0.3.89 — windows deploy failed and left box 1 DOWN (fixed + restarted); CI Windows build failed on >260-char git paths (shared pre-checkout script); re-dispatched
 
 **A0 / CI:** `origin/main` was `b17d8559` (docs-only) ⇒ `?head_sha=…` ⇒ `total_count 0` — expected for
