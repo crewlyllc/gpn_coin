@@ -17,7 +17,7 @@
 - `update::reassert_defender_exclusions` re-runs `fix-defender.ps1 -Consent yes` immediately after a bundle is staged (tree exists, nothing has executed from it yet), and only when `defender.log` records a prior `added and verified` — consent is never assumed.
 - Tests: `pwsh -File scripts/tests/test-defender-exclusions.ps1` ⇒ all checks passed, incl. new `versions\<v>` covered / second tree added on re-run / every path is a file.
 
-**Blockers:** none. **TRIAGE:** none. Next run: A0, row 273 day 7 (2026-12-01); rows 326/327 now need only a published bundle to be provable on hardware, and box 2 remains unadministrable (archive 0.3.87 §310).
+**Blockers:** none. **TRIAGE:** none. Next run: A0 on `45f1caa1` — the push started CI run **46543543667** (code commit, builds); check its conclusion first. Then row 273 day 7 (2026-12-01); rows 326/327 now need only a published bundle to be provable on hardware, and box 2 remains unadministrable (archive 0.3.87 §310).
 
 ## 16:0x PT 0.3.88 filed — row 328 FIXED IN TREE (name-or-url accepted, url stored); batch at 3 NEW
 
