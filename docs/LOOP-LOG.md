@@ -1,3 +1,28 @@
+## 11:00 PT 0.3.89 — box 331 TICKED: a malformed list row can no longer vanish from a checklist, and an unreadable one stops the generator
+
+**A0.** `origin/main` HEAD `87bbbe8d` (docs-only LOOP-LOG commit) ⇒ `GET /actions/runs?head_sha=87bbbe8d…`
+⇒ `total_count: 0` — expected under `paths-ignore`, nothing to act on and nothing to wait for.
+
+**Box worked:** §3b **331** (first unticked, line 244) — now ticked. Both `done when` clauses measured
+live against the release tree, not just in unit tests:
+- *absent trailing pipe still parsed* — sandbox copy (`/tmp/chk331`, the real script + the real
+  `UPDATE-CHECKLIST.md`) holding `| 901 | IN-PROGRESS | **No trailing pipe row** | done when: parsed anyway`
+  plus a normal row ⇒ `wrote … (2 in-progress, 0 blocked)` and **both** boxes in §3b (`0.9.1.md:205`),
+  where the old `ROW_RE` (`\s*\|\s*$`) emitted one.
+- *unreadable row stops the run* — same sandbox with `| 903 | 42 | broken status |` ⇒
+  `ERROR: GPN-LIST.md carries row(s) this script cannot read …` / `line 3: | 903 | 42 | broken status |` /
+  `Fix the row …`, **exit=2**, and no `0.9.2.md` written (output set stayed `0.9.1.md` alone). Silence is
+  now impossible; the row is named by line number.
+- Suite: `python3 scripts/tests/test-make-release-checklist.py` ⇒ **16 checks passed, 0 failed**.
+- Real list: 7 IN-PROGRESS rows (`273 326 327 328 329 330 331`) and `docs/releases/0.3.89.md` §3b carries
+  a box for every one, **including 326** — the row this defect dropped.
+
+Code was already in the tree from `7a4c8ab7`; this run proved it rather than re-deriving it. Row 331 stays
+IN-PROGRESS in GPN-LIST.md until 0.3.89 ships.
+
+**Next run:** first unticked box in `docs/releases/0.3.89.md` (next after 331) — the §3b block is now
+fully ticked, so the next box is the `## 3. Bump and record` block. No blockers. **TRIAGE:** none.
+
 ## 10:50 PT RUN — A0 CI RED: windows job died in a silent suspend, not in our code (environment fixed)
 
 **A0.** HEAD `c1b5253d` (docs-only) ⇒ `total_count: 0`, expected under `paths-ignore`. But the release
