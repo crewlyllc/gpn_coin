@@ -1,3 +1,21 @@
+## 03:20 PT RUN — A0 no run (docs-only SHA `54f92ed6`), batch 4/5 re-proven green by test, soak day 7 5h52m out, nothing tickable
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `54f92ed615a3dacc0f376e03d13492a88b01c29d` (docs(loop) 02:54). `GET /actions/runs?head_sha=54f92ed6…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** `docs/releases/` still has no open checklist (`archive/0.3.88.md` fully ticked, 64/64; INDEX.md row 8 already carries 0.3.88). GPN-LIST status column: one `IN-PROGRESS` = **273** (seven-day soak); `AWAITING-OWNER` = 256, 295; `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit.
+
+**Queued-row evidence refreshed (this run's work).** Rather than park the batch, re-ran the narrow check for each of the four queued fixes; all four green in this tree (`54f92ed6`):
+- **326** (re-exec failure: roll back + record, `45f1caa1`) — `cargo test --lib -- update::` ⇒ **122 passed; 0 failed, 2 ignored, 800 filtered out**.
+- **327** (Defender excludes `versions/<v>` trees, `45f1caa1`) — `pwsh -File scripts/tests/test-defender-exclusions.ps1` ⇒ `all defender-exclusion checks passed` (incl. the `versions/<v>` case).
+- **328** (pool display name accepted, url stored, `44b840b0`) — `cargo test --lib -- secondary` ⇒ **45 passed; 0 failed, 0 ignored, 879 filtered out**.
+- **329** (soak day record names every bucket, `407eb061`) — `python3 scripts/tests/test-soak-record.py` ⇒ **144 checks passed, 0 failed**.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**5h 52min** out), LAST `Mon 2026-11-30 09:07:58 PST`. `~/.gpn/soak-state.json` ⇒ days 2026-11-25 … 2026-11-30 = **6/7**, day 6 height 390,904, last height 390,904 / peers 2. Day 7 is a calendar gate; not tickable before 09:07 PST today.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**; `releases.json` ⇒ `0.3.88` published `2026-11-30T19:23:39Z` (published == running); `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 123 G avail, 71 % used (29 % free, above the 25 % threshold, no deletion); working tree clean before this docs commit.
+
+**Ticked:** none — the only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 02:54 PT RUN — A0 no run (docs-only SHA `7ea54456`), no red, batch 4/5, soak day 7 fires 09:07 PST (6h out), nothing tickable
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `7ea54456` (docs(loop) 02:34). `GET /actions/runs?head_sha=7ea544565180067e70915e98aa877aab55b4a37f` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight. Last code run remains `46574631638` success on `407eb061` (the tree carrying batch fixes 326–329).
