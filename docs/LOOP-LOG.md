@@ -1,3 +1,25 @@
+## 18:54 PT A0 green — no box to work (batch 3/5 unchanged, soak day 7 tomorrow 09:09 PST)
+
+**CI.** origin/main HEAD `3ee5c64d` (docs: loop log) ⇒ `GET /actions/runs?head_sha=3ee5c64d…`
+= **total_count 0** (paths-ignore, expected). No run, nothing to read, nothing red.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — zero unticked boxes (`grep '\[ \]'` ⇒ only the
+line at :69 that documents a past revert). The only IN-PROGRESS row is **273** (seven-day soak), a
+time gate: `systemctl --user list-timers gpn-soak-record.timer` ⇒ last run Mon 09:07:58 PST, next
+**Tue 2026-12-01 09:09:20 PST**; day 6 recorded, day 7 window has not opened. Recording it early
+would be a false entry, so no box ticked this run.
+
+**State.** `https://gpncoin.ai/releases.json` ⇒ `version: 0.3.88` (published 19:23:39Z); running
+process `~/.local/bin/gpn-node --version` ⇒ `gpn-node 0.3.88`, `gpn-fleet.service` active ⇒ B's
+conditions hold for the 0.3.88 bundle (already marked COMPLETE in earlier runs). C does not apply:
+row 273 is IN-PROGRESS and the batch is 3/5 (326/327/328 in tree, tested; rules say do not invent a
+version to fill the batch).
+
+**Nothing new verified this run** — the three queued rows were re-tested on the byte-identical code
+tree 19 min ago (18:35 PT entry); HEAD since then is docs-only, so re-running would prove nothing new.
+
+No [TRIAGE] item this run.
+
 ## 18:35 PT A0 green — no box to work (batch 3/5, soak day 7 tomorrow); re-verified all three queued rows in tree
 
 **CI.** origin/main HEAD `b2faae30` is docs-only ⇒ 0 runs (paths-ignore, expected). Last code run
