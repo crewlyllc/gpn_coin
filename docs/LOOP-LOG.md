@@ -1,3 +1,26 @@
+## 19:56 PT A0 green — no box to work (batch 3/5; soak day 7 is a calendar gate at Tue 09:09 PST)
+
+**CI.** origin/main HEAD `a6a388ab` (docs: loop log) ⇒ `GET /actions/runs?head_sha=a6a388ab…` =
+**total_count 0** (paths-ignore, expected). Nothing in flight, nothing red.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — no unticked box (the only `[ ]` in the file is
+prose inside §0d). Filing done: archived + `docs/releases/INDEX.md` row present.
+
+**Release gate (re-verified this run, not quoted).** `https://gpncoin.ai/releases.json` ⇒
+`version 0.3.88`, `published 2026-11-30T19:23:39Z`; this host's node `system_version` ⇒ `"0.3.88"`;
+`system_health` ⇒ `peers 3, isSyncing false`; head **393457** (15.3 s/block since day-6 record at
+#389234, consistent with the soak figures).
+
+**Soak (row 273, the only IN-PROGRESS row).** `systemctl --user list-timers gpn-soak-record.timer`
+⇒ last Mon 2026-11-30 09:07:58 PST, next **Tue 2026-12-01 09:09:20 PST (13 h)**. Day 7 cannot be
+recorded early; day-6 verdict already in `docs/soak-2026-11-25.md` (gate not met yet: test 3 and 6
+INCOMPLETE, 1/4/5 NOT-COVERED by a soak by definition).
+
+**Batch 3/5.** 326/327/328 are NEW and already in `origin/main`; C is not allowed until five are
+ready, so no version was bumped and no unrelated commit was pushed.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 19:34 PT A0 green — no box to work (batch 3/5 verified in tree; soak day 7 opens Tue 09:09 PST)
 
 **CI.** origin/main HEAD `4d316a95` (docs: loop log) ⇒ `GET /actions/runs?head_sha=4d316a95…`
