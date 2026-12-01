@@ -1,3 +1,23 @@
+## 11:47 PT 0.3.89 — §0e ticked (blocked-venue) + §5 BUILD DISPATCHED (linux 46728856607, windows 46728860907); §1/§2 filled from this batch's own evidence
+
+**A0.** `origin/main` HEAD `543d72fd` (docs-only) ⇒ `GET /actions/runs?head_sha=543d72fde1fa40b20b50ee5faa10dcbf28abfc0a` ⇒ `total_count: 0`. Nothing to act on, nothing waited on. (Side note, not this SHA: run 46698125144 on `7fd0da50` is red via the box-1 winlogon suspend documented in TOOLS.md; run 46694747141 on `7a4c8ab7` — the batch's real code run — completed **success**.)
+
+**Boxes worked:**
+- **§0e (3/3) DONE, box 1 blocked-venue** — item 256, 9th carry. Venue re-measured live: `box4.sh` ⇒ `ssh rc=255` + `SOCKSv5 error: General SOCKS server failure` (box 4 still off); `box3.sh` answers two live pids (4200, 5292) so it is not wipeable; box 1 is the single-slot release runner.
+- **§0e box 2** — `python3 scripts/tests/test-lifecycle-fail-actions.py` ⇒ `PASS: 16 Fail call site(s) all name a cause and an action to take`.
+- **§5 box 1** — per-item Windows evidence over SSH, read-only while the runner queued: `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe pid=12640 start=12/01/2026 10:27:12`, `--version` ⇒ `0.3.88`, `secondary-status.json` absent on that box.
+- **§1 / §2 filled** for the batch (rows 326-331, one behaviour + red-before + call site each), re-confirmed this run: soak-record ⇒ **155 checks / 0 failed**, make-release-checklist ⇒ **16 / 0**, `cargo fmt -- --check` ⇒ rc 0.
+
+**Builds dispatched (dispatch rule: trigger, write the handle, end the run — no polling):**
+- `release-linux-selfhosted.yml` run **46728856607** on `543d72fd`, `in_progress` at dispatch.
+- `release-windows.yml` run **46728860907** on `543d72fd`, `queued` (box-1 runner free; linux builds on this host).
+
+`gpncoin.ai/releases.json` still serves **0.3.88**; 0.3.89 unpublished. Rows 326-331 stay IN-PROGRESS.
+
+**Next run:** read the two run ids once, tick §5's build boxes or re-dispatch, then §5 box 2 (second miner on a Windows box — mutating, only once the release job has finished), §6 artifact scan.
+
+**TRIAGE:** none.
+
 ## 11:20 PT 0.3.89 — §3 Bump-and-record TICKED (bump, CHANGELOG, lockstep, seed parity all verified live)
 
 **A0.** `origin/main` HEAD `441a39fc` (docs-only LOOP-LOG commit) ⇒ `GET /actions/runs?head_sha=441a39fc74b12ecd50d9020e80fa0e43a68ddb72` ⇒ `total_count: 0` — expected under `paths-ignore`; nothing to act on, nothing waited on.
