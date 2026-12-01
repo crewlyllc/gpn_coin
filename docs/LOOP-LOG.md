@@ -1,3 +1,31 @@
+## 18:35 PT A0 green — no box to work (batch 3/5, soak day 7 tomorrow); re-verified all three queued rows in tree
+
+**CI.** origin/main HEAD `b2faae30` is docs-only ⇒ 0 runs (paths-ignore, expected). Last code run
+`46548461261` on `1ece3602` (the fix for 49ddad4a's website wording failure) ⇒ **conclusion: success**.
+No red CI.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — every box ticked; nothing IN-PROGRESS except row
+**273** (seven-day soak), which is a time gate: `gpn-soak-record.timer` next fires **Tue 2026-12-01
+09:09:20 PST** (14 h, verified via `systemctl --user list-timers`). Recording day 7 early would be a
+false entry, so no box was ticked this run.
+
+**Queued-row evidence (batch 3/5, in tree, awaiting the next build).** Re-ran each fix's narrow test
+on the freshly reset HEAD, so the tree that will be built is the tree that was tested:
+- row 326 (re-exec rollback): `cargo test --release --lib -- reexec` ⇒ **3 passed, 0 failed**
+  (`a_failed_reexec_starts_the_previous_build_not_nothing`, `…_without_a_rollback_target_reports_down`,
+  `…_single_layout_restarts_the_bak_binary`).
+- row 327 (Defender `versions/<v>`): `pwsh -File scripts/tests/test-defender-exclusions.ps1` ⇒
+  **all checks passed** (incl. `versions\<v>` covered, second tree added on re-run).
+- row 328 (pool name→url normalisation): `cargo test --release --lib -- secondary::` ⇒ **45 passed,
+  0 failed**; `… -- gui::tests::second_coin` ⇒ **1 passed** (documented `"pool":"herominers"` body
+  stores the url).
+
+**State.** releases.json serves **0.3.88**; chain `system_version` spec 55; no version opened —
+batch rule (5 fixes or one critical; 326/327/328 are none of the critical classes). Next new work
+waits on two more real fixes or the soak's day-7 verdict.
+
+No [TRIAGE] item this run.
+
 ## 18:10 PT A0 — red CI on 49ddad4a already fixed; no box to tick (0.3.88 closed, soak day 7 tomorrow)
 
 **CI.** origin/main HEAD `356925c6` (docs/audit commit) has **0 runs** — paths-ignore, expected. Looked
