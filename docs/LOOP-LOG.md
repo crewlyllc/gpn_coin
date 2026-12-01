@@ -1,3 +1,46 @@
+## 12:04 PT AUDIT — clean (0 fixes needed; 0.3.89 release in flight, nothing restarted per §5)
+
+**Disk first (owner 2026-11-25):** `df -h /` = `/dev/sdb3 439G, 278G used, **139G free = 32%**` — well
+above 25%, no cleanup this run. `/tmp` scratch dirs >3d: **none** (already clean). `*/target/debug` under
+projectmanager07: **none present**.
+
+**Top disk consumers (hidden paths included):** `~/.ci-cache 63G` · `~/.cache 53G` (models, retained per
+2026-11-20 decision) · `~/.openclaw 17G` (workspace/shared 15G data; plugin-runtime-deps 1.5G; agents/*/sessions
+446M = main 445M; cron/runs 35M) · `~/ollama 8.1G` (weights, retained) · `~/actions-runner 2.6G`.
+No re-downloadable cache prune warranted (free already high).
+
+**What is running vs expected:** `systemctl --user list-units 'gpn*' --all` — every *enabled* gpn unit ACTIVE
+(accesspoint, diffusion, explorer, faucet, finetune, fleet, fleet-directive, oracle, provider, provider-heartbeat).
+`gpn-node.service` disabled-by-design (supervised by gpn-fleet). No enabled-but-dead unit. Ports: 9944, 8092,
+8093, 8099, 11434 all LISTEN; AP `/v1/models` returns 5 models; dashboard `:8099` → 200; heartbeat `:8093` responds.
+
+**Chain:** `system_version` = **0.3.88**; `system_health` peers=2 isSyncing=false; head 397168 → 397169 across
+6s (advancing). Fleet log `journalctl --user -u gpn-fleet -n 300`: **0** panic/ban/pruning-error/taskkill lines;
+tail is normal block import/consensus.
+
+**Resources:** `free -h` available **26Gi** (>4Gi ok; swap 1.9/2.0G used but RAM free). Load 2.09/2.19/2.54.
+GPU `nvidia-smi` 2203/8188 MiB, 100% util (providers active). No cargo/rustc running.
+
+**Updater:** `~/.gpn/update/update-attempts.json` last = 0.3.88 `outcome: confirmed`, attempts 1, reason "".
+`gpn-update.service` last ran 11:28 finished clean.
+
+**Release loop** (`openclaw cron runs --id feff1358`): latest `status: ok`, 20-min cadence; summary correctly
+yields to the in-flight release.
+
+**Release record:** 0.3.89 is **IN FLIGHT** — `docs/releases/0.3.89.md` committed (5403224e), Linux build green,
+`Windows binaries` run queued and box-1 runner `busy: true`. So INDEX.md / archive / `gpncoin.ai/releases.json`
+at **0.3.88** is the correct *published* state, not a mismatch: site=0.3.88, running node=0.3.88, box 1=0.3.88,
+tree-published=0.3.88. All consistent.
+
+**Box 1:** `Get-Process gpn-node` → `C:\gpn\data\update\current\gpn-node.exe`; `system_version` = **0.3.88**. Healthy.
+
+**Known, already-triaged:** CI run 46698125144 (sha 7fd0da50, 17:01Z) — windows self-hosted failed at
+`Build + test gpn-node (release)`. This is the documented box-1 Bitdefender/winlogon-suspend flake already in
+`docs/NEEDS-TRIAGE.md` (cause measured; awaiting 5-min console action = Bitdefender exclusions B). Not
+re-dispatched: release publish in flight + cause pending owner action.
+
+**Remains:** nothing new for the assistant. Standing item: Bitdefender exclusions on box 1 (owner console, 5 min).
+
 ## 11:58 PT 0.3.89 — §5 linux build LANDED GREEN + published; windows run still queued; mutated nothing on box 1 (yield rule)
 
 **A0.** `origin/main` HEAD `5caca431` (docs-only, the 11:47 checklist/LOOP-LOG commit) ⇒
