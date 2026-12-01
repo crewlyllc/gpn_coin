@@ -6213,6 +6213,34 @@ mod tests {
         v.iter().map(|s| s.to_string()).collect()
     }
 
+    // ── #326: an update-check failure must name its class ───────────────────
+
+    #[test]
+    fn access_denied_update_failure_is_named_as_a_local_denial() {
+        // Box 2 logged exactly this and it was read as a network problem.
+        let m = classify_update_error("Access is denied. (os error 5)");
+        assert!(m.contains("Access is denied. (os error 5)"), "{m}");
+        assert!(m.contains("LOCAL permission/antivirus denial"), "{m}");
+        assert!(m.contains("Defender exclusions"), "{m}");
+        // The io::Error path and the Win32-code path both classify.
+        let m = classify_update_error("permission denied");
+        assert!(m.contains("LOCAL permission/antivirus denial"), "{m}");
+        let m = classify_update_error("failed to stat: os error 5");
+        assert!(m.contains("LOCAL permission/antivirus denial"), "{m}");
+    }
+
+    #[test]
+    fn a_network_update_failure_is_not_mislabelled_as_a_permission_problem() {
+        let e =
+            "error sending request for url (https://gpncoin.ai/releases.json): connection refused";
+        let m = classify_update_error(e);
+        assert_eq!(m, e, "a connectivity failure is passed through unchanged");
+        assert!(!m.contains("permission"), "{m}");
+        // A manifest/signature failure is likewise not a local denial.
+        let m = classify_update_error("manifest signature did not verify");
+        assert!(!m.contains("LOCAL permission"), "{m}");
+    }
+
     #[test]
     fn home_is_adopted_from_userprofile_only_when_missing() {
         // Already set: leave it alone (a POSIX box must keep its HOME).

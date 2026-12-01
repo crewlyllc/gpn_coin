@@ -1,3 +1,17 @@
+## 09:16 PT RUN — A0 CI in flight on the release SHA (14 min, not stale), box 1 of 0.3.89 worked: row 326
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `4d73077d` (docs(loop) 16:47). `GET /actions/runs?head_sha=4d73077d…` ⇒ `total_count: 0` (docs-only, paths-ignore). The release code SHA `7a4c8ab7` has run **46694747141**: `in_progress`, created 16:44:02Z, updated 16:47:51Z — **14 min in**, well under the 90-minute stale threshold, so no cancellation and no waiting: the box worked is item work, not a build step.
+
+**In-progress scan.** `0.3.89` is live and open; `docs/releases/0.3.89.md` §3b had row 273 ticked and rows **326–331 unticked**. Batch policy satisfied at five-plus; nothing new bundled.
+
+**Box worked — row 326 (failed re-exec after an update kills the node, box 2 2026-11-30).** The code half had already landed in `45f1caa1`: `launch_self` returns the spawn error, `update::reexec_with_rollback` (update.rs:2286) flips `current` back to `versions/<prev>` and starts that binary, `ReexecOutcome::Down` logs `NODE DOWN, manual intervention needed` and exits 1 instead of exiting 0 silently; wired at `gpn_node.rs:3792`. The *message* half existed but was **untested** — `classify_update_error` lives in the bin target, which `cargo test --lib` never compiles (the known 2026-11-26 trap). Added two tests in `gpn-agent/src/bin/gpn_node.rs`: an Access-denied / `os error 5` / `permission denied` error must be labelled `LOCAL permission/antivirus denial (not a network failure)`, and a connectivity or manifest error must be passed through unchanged (so a network fault is never reported as an ACL problem).
+**Proof (run this turn):** `cargo test --bin gpn_node update_failure` ⇒ **2 passed / 0 failed**; `cargo test --lib reexec` ⇒ **3 passed / 0 failed** (bundle rollback starts `versions/0.3.86` and `current` really points back at it; no rollback target ⇒ `Down`; single layout ⇒ `.bak` restarted); `cargo fmt --check` clean.
+**Scope stated, not glossed:** the spawn failure is injected through the same function the real re-exec calls; box 2's `Access is denied` is an ACL/AV condition on that machine and is not reproducible here, so what is proven is the code path, not a repeat of the box-2 incident. Box ticked with that wording.
+
+**Next run:** A0 on whatever `origin/main` is then — run 46694747141 must be asked once by `head_sha` and only a `conclusion` acted on — then the next unticked box of `0.3.89` §3b (row 327, Defender exclusions for `data\\update\\versions\\<v>\\`).
+
+**Ticked:** 0.3.89 §3b row 326 (evidence above). **Blockers:** none. **[TRIAGE]:** none.
+
 ## 09:05 PT RUN — 0.3.89 CUT (rows 326–331): batch reached five, plus two real defects this run found and fixed in the loop's own tooling — soak day-7 close corrected to 2026-12-02
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `cda6dffe` (docs(loop) 08:18). `GET /actions/runs?head_sha=cda6dffe…` ⇒ `total_count: 0` — docs-only commit, `ci.yml` paths-ignore skips by design. Nothing red, nothing in flight.
