@@ -1,3 +1,17 @@
+## 04:14 PT RUN — A0 no run (docs-only SHA `4007c5df`), batch 4/5, soak day 7 fires 09:07 PT (4h52m out), fleet green, nothing tickable
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `4007c5df059ae72d17ed1d472ef4b2d7ce8220a9` (docs(loop) 03:55). `GET /actions/runs?head_sha=4007c5df…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** `docs/releases/` still has no open checklist (`archive/0.3.88.md` fully ticked). GPN-LIST status column: one `IN-PROGRESS` = **273** (seven-day soak); `AWAITING-OWNER` = **295**; `NEW` = **326, 327, 328, 329** ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**4h 52min** out). `~/.gpn/soak-state.json` ⇒ days 2026-11-25 … 2026-11-30 = **6/7**, day-6 height 390,904. Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Queued-row evidence is not re-run this time:** `git diff --name-only 27b5e5ee..HEAD` ⇒ `docs/LOOP-LOG.md` only, so the code tree is byte-identical to the 03:20 run that re-proved 326/327/328/329 green. Re-running the same suites on an unchanged tree would be work-theatre.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**; `chain_getHeader` ⇒ 395,387 (advancing; 395,319 at 03:55); `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 120 G avail, 72 % used (28 % free, above the 25 % threshold, no deletion). Fleet journal over 6 h: **one** error line — the known self-healed `invalid seal` at 01:14:31 (explained in the 03:40 entry).
+
+**Ticked:** none — the only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 03:55 PT RUN — A0 no run (docs-only SHA `27b5e5ee`), batch 4/5, soak day 7 at 09:07 PST (5h12m out), fleet green, nothing tickable
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `27b5e5ee885b707a38ee1c35bd289b3192d29483` (docs(loop) 03:40). `GET /actions/runs?head_sha=27b5e5ee885b707a38ee1c35bd289b3192d29483` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight. Last code run remains `46574631638` success on `407eb061`.
