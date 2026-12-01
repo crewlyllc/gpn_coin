@@ -1,3 +1,19 @@
+## 09:45 PT RUN — A0 CI queued on the release SHA (36 min, no conclusion), box 3 of 0.3.89 worked: row 328
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `5b6b9c4d` (docs-only) ⇒ `GET /actions/runs?head_sha=5b6b9c4d…` ⇒ `total_count: 0`, expected under `paths-ignore`. The release code SHA `7fd0da50` has run **46698125144**: `status: pending`, `conclusion: None`, `updated_at 17:01:02Z` — 36 min with no runner claim. Queued/in-flight, under the 90-minute threshold, and not the box being worked: no cancel, no wait. Continued to A.
+
+**Box worked — row 328 (documented second-coin pool name refused by the validator).** Done-when (b), verified in the release tree `5b6b9c4d`, code `44b840b0`:
+- `Coin::normalize_pool` resolves a display name or a url to the curated url (`gpn-agent/src/secondary.rs:171`);
+- `SecondaryState::normalize_pools` rewrites every card before `write_state_at` and on `read_state_at` (`:388`), so a name can never be stored or handed to the miner;
+- `validate_card_with` accepts both forms and an unknown value is refused by a message that lists the urls *actually compared* with their names (`:423-431`);
+- `docs/second-coin-mining.md:93-96` documents that both forms are accepted and a name is stored as its url.
+
+**Proof (run this turn):** `cargo test --release --lib secondary::` ⇒ **45 passed / 0 failed**; `cargo test --release --lib gui::tests::second_coin_can_be_enabled` ⇒ **1 passed / 0 failed** (POSTs the documented `"pool":"herominers"` body, asserts 200 and the url on disk, no `herominers` value stored). Red-before is the box-1 400 recorded in row 328.
+
+Box ticked in `docs/releases/0.3.89.md` §3b with that evidence. Note: rows 329–331 are also already fixed in tree (their list rows carry the proofs) and only need their §3b boxes ticked against the same tree — next run continues at 329.
+
+**Next run:** A0 on `origin/main` (and ask run 46698125144 once by `head_sha`, act only on a conclusion), then the next unticked box (row 329, soak job-line buckets).
+
 ## 09:3x PT RUN — A0 CI still in flight on run 46698125144, box 2 of 0.3.89 worked: row 327
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `7fd0da50`. `GET /actions/runs?head_sha=7fd0da50…` ⇒ `total_count: 1`, run **46698125144** `CI pending` (created 17:01:01Z, 17 min at check time) — queued/in-flight, under the 90-minute threshold and not the box being worked: no cancel, no wait. Continued to A.
