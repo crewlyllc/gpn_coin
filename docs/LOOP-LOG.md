@@ -1,3 +1,17 @@
+## 11:20 PT 0.3.89 — §3 Bump-and-record TICKED (bump, CHANGELOG, lockstep, seed parity all verified live)
+
+**A0.** `origin/main` HEAD `441a39fc` (docs-only LOOP-LOG commit) ⇒ `GET /actions/runs?head_sha=441a39fc74b12ecd50d9020e80fa0e43a68ddb72` ⇒ `total_count: 0` — expected under `paths-ignore`; nothing to act on, nothing waited on.
+
+**Box worked — §3 `Bump and record` (4/4 ticked, all measured this run):**
+- bump: `gpn-agent/Cargo.toml:3` = `version = "0.3.89"`; CHANGELOG `## [0.3.89] - 2026-12-01` records the bump from 0.3.88.
+- CHANGELOG section: Added/Fixed naming rows 326-331, zero `_TODO_`.
+- `scripts/bump-version.py --check` ⇒ `lockstep: 15 manifest(s) and 14 lockfile entr(ies) agree` / `gpn version: 0.3.89`.
+- seed parity: `cargo test --release --test launcher_bootnodes` ⇒ **4 passed / 0 failed**; `network.json` bootnodes == `chainspec::CANONICAL_BOOTNODES` (chainspec.rs:32-35) == the `$Boots` literal in `install.ps1:169`, `install.sh:52`, `scripts/run-windows.cmd:165`, `run-windows-provider.ps1:174-175`, `scripts/gpn-autostart.sh` (same peer id, no retired `23.241.109.255`).
+
+Also verified live: `gpncoin.ai/releases.json` still serves **0.3.88** and the host node reports `gpn-node 0.3.88` — 0.3.89 is not yet published (AP on :8092 answers a chat completion in ~1 s), so rows 326-331 stay IN-PROGRESS and §5 (build) is the next box.
+
+**Next run:** A0, then §4 (push/CI observation boxes) and §5 (build both platforms — dispatch, record the run id, end the run). No blockers. **TRIAGE:** none.
+
 ## 11:00 PT 0.3.89 — box 331 TICKED: a malformed list row can no longer vanish from a checklist, and an unreadable one stops the generator
 
 **A0.** `origin/main` HEAD `87bbbe8d` (docs-only LOOP-LOG commit) ⇒ `GET /actions/runs?head_sha=87bbbe8d…`
