@@ -1,3 +1,25 @@
+## 12:19 PT 0.3.89 — §5 windows build verified as real contention (no box ticked; nothing to cancel)
+
+**A0 / CI on main HEAD:** `origin/main` = `0dfc815e` (docs-only audit commit) ⇒ `GET /actions/runs?head_sha=0dfc815e…`
+= `total_count 0`. Expected for `docs/**`; nothing red, nothing waited on.
+
+**The one box in flight (§5, windows release build):** `release-windows.yml` run **46728860907** (sha `543d72fd`)
+still `queued` at 40 min. Read the machine instead of guessing:
+- `GET /actions/runners` ⇒ runner 21 `DESKTOP-USBUADL` **`busy: true`** (runner 22 openclawassist idle).
+- The job holding it: CI run **46713879688** (sha `9e1d40d2`), `Build + unit tests (windows, self-hosted)` —
+  step 6 `Build + test gpn-node (release)` completed `19:51:12Z` after **66 min**; step 7
+  `Build + test gpn-agent (release)` `in_progress` since `19:51:12Z` (~28 min at check time).
+- Box-1 diag agrees it is alive, not hung: `Runner.Listener` pid 23856 (10:43:45 PT), `Runner.Worker` pid 13176,
+  worker log still writing at `20:19:46Z`; scheduled task `gpn-actions-runner` `State: Running`.
+⇒ **contention on a single-slot runner, not a fault.** The 90-min stale-cancel rule does not apply (the release
+run is 40 min old and the blocker is a legitimate sibling build). No dispatch, no polling, run ended.
+
+**Read-only prep for the next box (§5 row 321, second miner):** box 1 currently has no second-coin state —
+`secondary-status.json: False`, `secondary.json: False`, no `xmrig` wrapper; miner dirs present are `lolminer`.
+The mutating enable-one-card step still yields to `busy: true`.
+
+**Ticked this run:** nothing (correctly — the next unticked box depends on a build that is still queued).
+
 ## 12:04 PT AUDIT — clean (0 fixes needed; 0.3.89 release in flight, nothing restarted per §5)
 
 **Disk first (owner 2026-11-25):** `df -h /` = `/dev/sdb3 439G, 278G used, **139G free = 32%**` — well
