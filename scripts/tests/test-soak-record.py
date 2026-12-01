@@ -363,12 +363,20 @@ eq(sr.day_index(__import__("datetime").datetime(2026, 11, 25, tzinfo=__import__(
 
 # ---- day-7 verdict (row 273: one verdict per STABILITY-GATE test) ------------
 # Day 7 must not be hand-written from seven prose sections; these fixtures are why.
+def _stamp_for(n, *, start="2026-11-25 09:00", hours_per_day=24):
+    """A real UTC stamp for day n, so span arithmetic is exercised, not skipped."""
+    base = __import__("datetime").datetime.strptime(start, "%Y-%m-%d %H:%M")
+    return (base + __import__("datetime").timedelta(hours=hours_per_day * (n - 1)))
+
+
 def _day(n, *, unexplained=0, zero_peers=0, peer_min=3, peers=3,
          gate6=None, update="`gpn-update.service` (24 h, 1 fire(s)): confirmed 0.3.80 is running",
-         bans=0):
+         bans=0, hours_per_day=24, start="2026-11-25 09:00", stamp=None):
     g6 = gate6 if gate6 is not None else {"unfunded": 0, "Incompatible pruning modes": 0,
                                          "update declined": 0}
-    return (f"### Day {n} — 2026-11-{24 + n:02d} 09:00 UTC\n\n"
+    if stamp is None:
+        stamp = _stamp_for(n, start=start, hours_per_day=hours_per_day).strftime("%Y-%m-%d %H:%M UTC")
+    return (f"### Day {n} — {stamp}\n\n"
             f"- height: **{1000 + n}**\n"
             "- effective block interval since previous record (83 blocks in 0.29 h): **12.60 s**\n"
             "- authored interval over the last 200 blocks: p50 **10.61 s**, p95 **41.04 s**\n"
@@ -463,6 +471,42 @@ eq("| 3 | Seven days peered | **PASS**" in sec2, True, "the table carries the pa
 sec_bad, overall_bad = sr.verdict_section(sr.parse_days("\n\n".join(
     [_day(n) for n in range(1, 7)] + [_day(7, unexplained=2)])))
 eq(overall_bad.startswith("GATE RED"), True, "a FAIL makes the overall verdict red")
+
+# ---- span, not section count (2026-12-01): seven sections are not seven days -------
+# The real doc recorded day 1 at 2026-11-25 23:57 UTC (18 min after the soak started) and
+# would have had a 7th section at 2026-12-01 17:07 UTC. Seven sections, 5 d 17 h of wall
+# time: counting sections called that "7 consecutive days PASS". The gate asks for seven
+# days of observation, so the span decides.
+_real = sr.parse_days("\n\n".join([
+    _day(1, stamp="2026-11-25 23:57 UTC"),
+    _day(2, stamp="2026-11-26 17:07 UTC"),
+    _day(3, stamp="2026-11-27 17:07 UTC"),
+    _day(4, stamp="2026-11-28 17:07 UTC"),
+    _day(5, stamp="2026-11-29 17:07 UTC"),
+    _day(6, stamp="2026-11-30 17:07 UTC"),
+    _day(7, stamp="2026-12-01 17:07 UTC"),
+]))
+_real_v = {r[0]: r for r in sr.soak_verdict(_real)}
+eq(_real_v[3][2], "INCOMPLETE",
+   "seven sections spanning 6 d 17 h do not pass the seven-day test")
+eq("span only 6 d 17.2 h" in _real_v[3][3], True,
+   "the shortfall is named in hours, not implied")
+eq(_real_v[6][2], "INCOMPLETE",
+   "gate 6 is not passed on wall time the soak does not have")
+
+_compressed = sr.parse_days("\n\n".join(_day(n, hours_per_day=20) for n in range(1, 8)))
+_cv = {r[0]: r for r in sr.soak_verdict(_compressed)}
+eq(_cv[3][2], "INCOMPLETE", "seven sections 20 h apart = 6 days, not 7")
+
+_eight = sr.parse_days("\n\n".join(_day(n) for n in range(1, 9)))
+_ev = {r[0]: r[2] for r in sr.soak_verdict(_eight)}
+eq(_ev[3], "PASS", "eight daily sections span a full seven days and pass")
+
+_nostamp = sr.parse_days("\n\n".join(
+    sr.re.sub(r"^### Day (\d+) — .*$", r"### Day \1 — (no stamp)", _day(n), flags=sr.re.M)
+    for n in range(1, 8)))
+eq({r[0]: r[2] for r in sr.soak_verdict(_nostamp)}[3], "INCOMPLETE",
+   "unreadable stamps are an unknown span, never a pass")
 
 # the verdict block is one block: writing it twice must not stack, and days survive
 base = "# Soak 2026-11-25\n\nprotocol\n\n" + "\n\n".join(_day(n) for n in range(1, 3))

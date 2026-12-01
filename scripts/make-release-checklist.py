@@ -27,7 +27,12 @@ OUTDIR = os.path.join(REPO, "docs", "releases")
 # `IN-PROGRESS (0.3.86 batch)` still counts as IN-PROGRESS. The previous exact
 # `[A-Z-]+` match silently dropped rows 307 and 308 from the 0.3.86 checklist
 # while they were bundled -- the same failure mode as row 237, one layer up.
-ROW_RE = re.compile(r"^\|\s*(\d+)\s*\|\s*([A-Za-z][A-Za-z-]*)\b[^|]*\|\s*(.*?)\s*\|\s*$")
+ROW_RE = re.compile(r"^\|\s*(\d+)\s*\|\s*([A-Za-z][A-Za-z-]*)\b[^|]*\|\s*(.*?)\s*\|?\s*$")
+# A line that claims to be a list row. Used to prove every one of them parsed: a row the
+# regexp cannot read is an item that silently vanishes from the checklist, which is exactly
+# how row 326 was left out of the 0.3.89 bundle (2026-12-01) — it was IN-PROGRESS, its line
+# simply had no trailing `|`. Silence is not a pass, so an unread row is now an ERROR.
+ROWISH_RE = re.compile(r"^\|\s*\d+\s*\|")
 
 KNOWN = {"COMPLETE", "NEW", "IN-PROGRESS", "BLOCKED", "AWAITING-OWNER", "TODO"}
 
@@ -53,6 +58,16 @@ def _rows(status):
     return out
 
 
+def unreadable_rows():
+    """Rows that look like list entries but that ROW_RE cannot read: (lineno, line)."""
+    bad = []
+    for n, line in enumerate(open(LIST), 1):
+        stripped = line.rstrip("\n")
+        if ROWISH_RE.match(stripped) and not ROW_RE.match(stripped):
+            bad.append((n, stripped[:120]))
+    return bad
+
+
 def items():
     """Return [(id, title, acceptance)] for every IN-PROGRESS row."""
     return _rows("IN-PROGRESS")
@@ -68,6 +83,15 @@ def main():
     version = sys.argv[1]
     os.makedirs(OUTDIR, exist_ok=True)
     out_path = os.path.join(OUTDIR, version + ".md")
+
+    bad = unreadable_rows()
+    if bad:
+        print("ERROR: GPN-LIST.md carries row(s) this script cannot read, so they would be "
+              "missing from the checklist:", file=sys.stderr)
+        for n, text in bad:
+            print(f"  line {n}: {text}", file=sys.stderr)
+        print("Fix the row (a missing trailing `|` is the usual cause) and re-run.", file=sys.stderr)
+        return 2
 
     body = open(TEMPLATE).read()
 

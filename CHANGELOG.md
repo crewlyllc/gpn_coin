@@ -8,6 +8,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.89] - 2026-12-01
+
+Bumped from 0.3.88 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
+(owner, 2026-11-25): five fixes are ready and none is critical (no connect/AI rule applied), so
+they ship together. Four were measured on the Windows boxes while proving rows 306/320/321;
+the fifth (330) is a defect this loop found in its own soak gate while deciding whether row 273
+could close — the verdict it would have written said "seven days" about six days of data.
+
+### Added
+- `soak_coverage` / `_fmt_span` in `scripts/soak-record.py` (row 330): the day-7 verdict now
+  measures the **span** of its day sections (last stamp − first stamp + one 24 h reporting
+  window) instead of counting headings, so a soak cannot pass "seven days peered" on six. A
+  section with no readable stamp is `INCOMPLETE`, not an unconstrained pass, and the shortfall
+  is quoted in days and hours.
+
+### Fixed
+- A failed `exec_self()` after an update no longer kills the node silently (row 326): the
+  re-exec is rolled back to the previous build and `last-exit.json` records why, instead of
+  exiting with no log line, no rollback and the dashboard gone.
+- The Defender exclusions are re-asserted after an update applies (row 327): a bundle install
+  re-execs from `data\update\versions\<v>\` — a path the installer had never excluded — so the
+  exclusions are written again for the version that is actually running.
+- `POST :8099/api/secondary` accepts the pool names the documentation uses (row 328):
+  `normalize_pool` maps a display name to its curated url before validation, and the refusal
+  message names the values actually compared rather than listing display names.
+- The soak day record prints every job bucket (row 329): `cancelled=17` and any unclassified
+  state appear on the `jobs:` line instead of vanishing, so `attempted` reconciles to the 256
+  rows the AP returns.
+- The soak verdict no longer reports a seven-day gate met on 6 d 17 h of observation (row 330):
+  `docs/soak-2026-11-25.md` day 1 is stamped 23:57 UTC, eighteen minutes after the soak started,
+  so its seventh section was not seven days.
+- `scripts/make-release-checklist.py` refuses to generate a checklist it cannot read in full
+  (row 331): an IN-PROGRESS row whose line lacked the trailing `|` was dropped from the bundle
+  without a word — it happened to row 326 while 0.3.89 itself was being cut. The row regexp now
+  tolerates the missing pipe, and any line that looks like a list row but does not parse stops
+  the generator with exit 2 and its line number.
+
 ## [0.3.88] - 2026-11-30
 
 Bumped from 0.3.87 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy

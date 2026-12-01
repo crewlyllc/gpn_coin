@@ -743,6 +743,42 @@ def _distinct_versions(days):
     return seen
 
 
+def _stamp_dt(day):
+    """The UTC timestamp a day section was recorded at, or None if it carries none."""
+    raw = day.get("stamp")
+    if not raw:
+        return None
+    try:
+        return datetime.strptime(raw, "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def soak_coverage(days):
+    """How much observation the day sections actually stand for.
+
+    Each section reports a 24 h window ENDING at its stamp (imports in 24 h, jobs in 24 h,
+    bans in 24 h). So N sections one day apart cover N days, while N sections spanning only
+    N-1 days in wall time cover N-1 days — which is what a soak that started late on day 1
+    actually has. Counting sections alone let seven sections written 18 minutes into the soak
+    read as '7 consecutive days' five and a half days later; the gate asks for seven days of
+    observation, so the span is measured, not assumed.
+
+    Returns (timedelta, first_stamp, last_stamp) or (None, None, None) when the stamps are
+    unreadable — an unknown span is not a pass.
+    """
+    stamps = [s for s in (_stamp_dt(d) for d in days) if s is not None]
+    if len(stamps) < 2:
+        return None, None, None
+    first, last = min(stamps), max(stamps)
+    return (last - first) + timedelta(days=1), first, last
+
+
+def _fmt_span(delta):
+    total_h = delta.total_seconds() / 3600.0
+    return f"{int(total_h // 24)} d {total_h % 24:.1f} h"
+
+
 def soak_verdict(days, required=7):
     """One verdict per STABILITY-GATE test: (num, name, verdict, evidence).
 
@@ -751,6 +787,9 @@ def soak_verdict(days, required=7):
     """
     days = [d for d in days if d.get("day")]
     got = len(days)
+    cover, cover_first, cover_last = soak_coverage(days)
+    # An unmeasurable span is not a pass: the same rule as a missing day field.
+    short_span = cover is None or cover < timedelta(days=required)
     nums = [d["day"] for d in days]
     consecutive = nums == list(range(1, got + 1))
     unexplained = sum(d.get("unexplained") or 0 for d in days)
@@ -767,10 +806,20 @@ def soak_verdict(days, required=7):
 
     out = []
 
+    def _span_note():
+        if cover is None:
+            return (f"{got} day section(s) carry no readable stamp, so the observed span "
+                    f"cannot be measured — the gate asks for {required} days of observation")
+        return (f"{got} day section(s) span only {_fmt_span(cover)} of wall time "
+                f"({cover_first:%Y-%m-%d %H:%M} → {cover_last:%Y-%m-%d %H:%M} UTC) — the gate "
+                f"asks for {required} days of observation")
+
     # 3 — the soak's own question, so it is answered first and answers plainly.
     if got < required:
         v3 = ("INCOMPLETE", f"day {got} of {required} recorded"
               + ("" if consecutive else f" (day numbers {nums} are not consecutive)"))
+    elif short_span:
+        v3 = ("INCOMPLETE", _span_note())
     elif not consecutive:
         v3 = ("FAIL", f"day numbers {nums} are not seven consecutive days")
     elif unexplained:
@@ -797,6 +846,8 @@ def soak_verdict(days, required=7):
         v6 = ("FAIL", "; ".join(g6_bad) + (f"; {bans} `Reason:`/ban line(s)" if bans else ""))
     elif got < required:
         v6 = ("INCOMPLETE", f"clean so far ({got} of {required} days, 0 silent-failure strings)")
+    elif short_span:
+        v6 = ("INCOMPLETE", "clean so far (0 silent-failure strings); " + _span_note())
     else:
         v6 = ("PASS", f"{got} days: unfunded 0, incompatible pruning 0, update declined 0, "
                        f"`Reason:`/ban lines 0")
