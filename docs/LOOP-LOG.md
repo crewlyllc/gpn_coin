@@ -1,3 +1,14 @@
+## 02:54 PT RUN — A0 no run (docs-only SHA `7ea54456`), no red, batch 4/5, soak day 7 fires 09:07 PST (6h out), nothing tickable
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `7ea54456` (docs(loop) 02:34). `GET /actions/runs?head_sha=7ea544565180067e70915e98aa877aab55b4a37f` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight. Last code run remains `46574631638` success on `407eb061` (the tree carrying batch fixes 326–329).
+
+**In-progress scan.** No open release checklist — `docs/releases/` has only `archive/`, `INDEX.md`, `timing/`, and `archive/0.3.88.md` is fully ticked. GPN-LIST status column: one `IN-PROGRESS` = **273** (seven-day soak); `AWAITING-OWNER` = 256, 295; `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (6h out). `~/.gpn/soak-state.json` `last.height` 390,904. Day 7 is a calendar gate; the row cannot be ticked before 09:07 PST today.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**; `chain_getHeader` ⇒ `0x60738` (395,064) — advancing past 394,975 at 02:34; `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 123 G avail, 29 % free (above the 25 % clean threshold, no deletion).
+
+**Ticked:** none — the only open row is a calendar gate, the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
 ## 02:34 PT RUN — A0 no run (docs-only SHA), no red, soak day 7 in 6.5h (09:07), 4/5 batch, nothing tickable
 
 **A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `125d01ef` (docs(loop) 02:14). `GET /actions/runs?head_sha=125d01ef0b9eb62e3bff4b0f93a7e683590b5014` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red. Last code run remains `46574631638` success on `407eb061` (the tree carrying all four batch fixes 326–329).
