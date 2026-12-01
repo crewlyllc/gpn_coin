@@ -1,3 +1,23 @@
+## 15:35 PT 0.3.89 — linux leg rebuilt on the pin fix and stamp-verified; windows build queued behind CI
+
+**A0 / CI:** HEAD `8b647e46` is docs-only ⇒ `total_count: 0`, expected (paths-ignore intact).
+The code sha `dfdde874` has CI run **46768227155** `pending` — queued behind box 1's slot; no failure to act on.
+
+**§5 linux leg (ticked box, evidence added):** re-dispatched on `dfdde874` so both lanes name one commit
+⇒ run **46768234080** `completed success` 23:28:24Z; asset `gpn-linux.tar.gz` replaced 23:28:17Z,
+**354,179,875 B** + `.bundle` 8,873 B. **Stamp read out of the downloaded artifact**, not a log:
+`gpn-build-v1 version=0.3.89 sha=dfdde874648aa61d9ace2f694127b3328dba87b1 spec=55` in both `gpn_node`
+and `gpn_scheduler` ⇒ the `GPN_GIT_SHA` pin (dfdde874) works on linux, so the windows zip from the same
+sha can match at cut time.
+
+**§5 windows leg (box NOT ticked):** re-dispatched 15:16 PT as run **46768238623** on `dfdde874`,
+`queued` — box 1's single runner is held by CI run 46758075247 (`3a35782a`, busy since 22:17Z).
+12 min at check, under the 90-min stale threshold ⇒ not cancelled. Handle recorded in the box; next run
+asks GitHub once. Nothing else in §5–§7 can move before this artifact exists (same-sha box, attestation,
+string scan, `--version`, release-cut all read it).
+
+No [TRIAGE] items. No owner decision needed.
+
 ## 15:2x PT 0.3.89 — windows build green but stamped sha=unknown; release-cut refused; pin fixed (dfdde874), both builds re-dispatched
 
 **A0 / CI:** HEAD `f99b4de6` (docs-only) ⇒ no run, expected. But the CI run for the release sha
