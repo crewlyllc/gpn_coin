@@ -1,3 +1,24 @@
+## 19:16 PT A0 green — no box to work (batch 3/5; soak day 7 opens Tue 09:09 PST); fleet probe healthy
+
+**CI.** origin/main HEAD `3acc3c17` (docs: loop log) ⇒ `GET /actions/runs?head_sha=3acc3c17…`
+= **total_count 0** (paths-ignore, expected). No run, nothing red.
+
+**Checklist.** `docs/releases/0.3.88.md` archived — every box ticked. No row is IN-PROGRESS except
+**273** (seven-day soak), a time gate: `systemctl --user list-timers gpn-soak-record.timer` ⇒ last
+Mon 2026-11-30 09:07:58 PST (day 6 recorded), next **Tue 2026-12-01 09:09:20 PST (13 h)**. Day 7
+cannot be recorded early, so no box exists to tick this run.
+
+**C does not apply.** 3 NEW (326/327/328, all in tree and tested), 5 BLOCKED and all legitimately
+owner-scope or parked (12/13/17/26/153). Batch is 3/5 — rules forbid inventing a version to fill it.
+
+**Live fleet probe (new data this run, not a re-run):** `POST :8092/v1/chat/completions`
+(`qwen2.5:0.5b`) ⇒ 200 with a real completion and a settled channel charge
+(`channel_id 12`, `charge 33506442`, `job_id 179…`); `gpn-node --version` ⇒ **0.3.88**; timer
+schedule as above. So AP routing, provider inference, and channel settlement are all working on the
+running fleet while the batch fills.
+
+No [TRIAGE] item this run.
+
 ## 18:54 PT A0 green — no box to work (batch 3/5 unchanged, soak day 7 tomorrow 09:09 PST)
 
 **CI.** origin/main HEAD `3ee5c64d` (docs: loop log) ⇒ `GET /actions/runs?head_sha=3ee5c64d…`
