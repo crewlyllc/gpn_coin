@@ -1,3 +1,35 @@
+## 00:5x PT CI FAILURE on 49ddad4a FIXED — /nodes printed the forbidden "peer-only" verdict
+
+**A0.** `origin/main` HEAD `ad5e7e19` (docs) ⇒ 0 runs (docs-only, `paths-ignore` working). But the newer
+*code* run had a CONCLUSION: run **46530338148** (`49ddad4a`, "nodes: list only what can take work") ⇒
+**failure**, linux job step 29:
+
+```
+✖ the page dedupes rows by peer id and knows the five statuses
+  AssertionError [ERR_ASSERTION]: the page must not have a peer-only status
+    at website/tests/nodes-directory.test.js:73:10
+```
+
+**Class: our code** (not test, not environment). `49ddad4a` added a hidden-rows note to
+`website/nodes.html` reading `"… registered or peer-only entries are not shown"`; the page guard
+(test line 73, audit 2026-11-02 #3) forbids the whole token `peer-only` because a live unregistered
+peer is `connected`, never a peer-only node.
+
+**Fix** (commit `1ece3602`): the note now reads `"registered but not serving entries"` — which is what
+the hidden rows actually are (chain-only + AP-seen-but-unreachable). One line, no behaviour change.
+
+**Narrowest local check:** `node --test website/tests/nodes-directory.test.js` ⇒ **9 tests, 9 pass,
+0 fail** (was 1 fail at the same line).
+
+**Push:** `ad5e7e19..1ece3602` on `main`; CI run **46548461261** queued at 00:50:16Z — handle recorded,
+not waited on. Old run **46543543667** (`45f1caa1`, same test, would have failed identically and was
+holding the single `DESKTOP-USBUADL` slot) ⇒ **cancelled** so the fix's run can be the one that proves
+`45f1caa1`'s rows 326/327 compile green.
+
+**Batch rule:** GPN-LIST still **3 NEW** (326, 327, 328); no critical class; no version bumped, no
+checklist opened. **Row 273** (soak, only IN-PROGRESS): day 7 not recordable before
+2026-12-01 09:09 PT. **Blockers:** none. **TRIAGE:** none.
+
 ## 16:3x PT row 327 premise MEASURED on box 1 (versions\<v> trees exist, Defender off there) — batch still 3 NEW, CI queued
 
 **A0.** `origin/main` HEAD `eafb5b52` (docs: loop log handle) ⇒ `GET /actions/runs?head_sha=eafb5b52f0dfeab3bfba297d9a653c85cfdf76f1` ⇒ `total_count: 0` — docs-only, `paths-ignore` working. The code commit `45f1caa1` (rows 326+327) ⇒ run **46543543667** still `status: pending, conclusion: null` at read time (created 00:14:30Z, 20 min). Runners: `DESKTOP-USBUADL online busy=true` (box 1 single-slot, contended), `openclawassist online busy=false`. No conclusion to act on; not waited on, not cancelled (the box being worked was not a build/publish step).
