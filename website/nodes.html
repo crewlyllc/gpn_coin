@@ -642,7 +642,7 @@ GET https://gpncoin.ai/bootnodes.txt   # one dialable multiaddr per line</code><
       var hidden = total - rows.length;
       note.textContent = "Showing " + rows.length + " node" + (rows.length === 1 ? "" : "s") +
         " that are on chain and serving right now" +
-        (hidden > 0 ? " — " + hidden + " registered or peer-only entr" + (hidden === 1 ? "y is" : "ies are") +
+        (hidden > 0 ? " — " + hidden + " registered but not serving entr" + (hidden === 1 ? "y is" : "ies are") +
           " not shown" : "") + ".";
     }
 
