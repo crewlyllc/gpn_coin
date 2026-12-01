@@ -1,3 +1,18 @@
+## 00:54 PT RUN — A0 no run (docs-only SHA), last code run green on the identical tree, soak day 7 still 8h out, nothing tickable
+
+**A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `750ead59` (docs(loop) 00:34). `GET /actions/runs?head_sha=750ead5978a711e6335b410ac3e0742c56776688` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red to fix.
+Last five runs: `46574631638` success (CI, `407eb061`, 2026-12-01T04:17Z) · `46548461261` success (`1ece3602`) · `46543543667` + `46540373563` cancelled (queued, superseded) · `46530338148` failure (`49ddad4a`, repaired by `1ece3602`). Nothing in flight, nothing red.
+
+**In-progress scan.** `awk -F'|' '$3 ~ /IN-PROGRESS/' GPN-LIST.md` ⇒ exactly one row: **273** (seven-day soak). No release open — 0.3.88 published `2026-11-30T19:23:39Z`, checklist archived and fully ticked. Batch stands at **4/5 NEW** (326–329), below the five-fix threshold; no bump, no commit beyond this log.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (8h out). `~/.gpn/soak-state.json` now carries 2026-11-25 … 2026-11-30 = **6/7 days** (day 6 height 390,904). Day 7 is a calendar gate; the row cannot be ticked before 09:07.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**; `chain_getHeader` ⇒ `0x6056c` (394,604) — advancing past the 394,521 seen at 00:34. `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434) listening. `df -h /` ⇒ 123G avail, **28% free** (above the 25% clean threshold, no deletion).
+
+**Batch rows.** 326 (silent re-exec failure), 327 (Defender exclusions miss `versions\<v>\`), 328 (second-coin pool name vs curated url), 329 (soak `jobs_numbers()` hid 17 Cancelled rows) — all remain NEW and all fixes are on main (`45f1caa1`, `44b840b0`, `407eb061`), covered by the green run on `407eb061`. Do not manufacture a fifth.
+
+**Ticked:** none (nothing was tickable). **Blockers:** none. **[TRIAGE]:** none.
+
 ## 00:34 PT RUN — A0 no run (docs-only SHA), soak day 7 still 8h out, nothing tickable
 
 **A0 CI.** HEAD `4c62af40` (docs(loop) 00:1x run). `GET /actions/runs?head_sha=4c62af40…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds as designed. No red to fix.
