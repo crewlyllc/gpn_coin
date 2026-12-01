@@ -1,3 +1,23 @@
+## 13:09 PT 0.3.89 — windows release finally started building (contention cleared); run ended, not waited on
+
+**A0 / CI on main HEAD:** `origin/main` = `0e53fdd0` (docs-only) ⇒ `GET /actions/runs?head_sha=0e53fdd0…`
+= `total_count 0`. Expected for `docs/**`; nothing red.
+
+**Box worked (§5 windows build):** `release-windows.yml` run **46728860907** (sha `543d72fd`) moved
+`queued` → `in_progress`. The holder, CI run 46713879688 (`9e1d40d2`), now reads `completed success`,
+and runner 21 `DESKTOP-USBUADL` is `busy: true` on our job — the contention was real and it cleared
+on its own, exactly as predicted (52 min in the queue).
+
+- Job 142934354333 `windows` started `20:58:52Z`; steps 1–9 `success` (`encoding guard`,
+  `deps`, `rust`, `build agent`); step 10 `pre-checkout polkadot-sdk via git CLI` in progress at `21:07:29Z`.
+- Not ticked: the build is 10 min into a 40–75 min leg and the artifact does not exist yet. **Run ended
+  at the dispatch boundary** — no polling, no waiting. Next run asks GitHub once and either ticks §5
+  with the artifact digest or re-dispatches.
+- Box 405 (`same SHA on both runs`) is already satisfied by observation: linux 46728856607 and
+  windows 46728860907 are both `543d72fd`. It gets ticked together with §5 when the artifact lands.
+
+**Blockers / [TRIAGE]:** none.
+
 ## 12:52 PT 0.3.89 — §5 second-miner sign-off box taken on box 3 (0.3.88 build): `mining`, and the pool accepts work
 
 **A0 / CI on main HEAD:** `origin/main` = `22318345` (docs-only, this loop's last log commit) ⇒
