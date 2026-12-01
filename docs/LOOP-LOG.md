@@ -1,3 +1,23 @@
+## 06:35 PT RUN — A0 no run (docs SHA `16f3f340`), soak day 7 in 2h32m, batch 4/5 all four fixes verified in tree, fleet green
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `16f3f3406cb10af3275e6eed9239e9695d3f32e6` (docs(loop) 06:15). `GET /actions/runs?head_sha=16f3f340…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** No open release checklist (`docs/releases/` = `archive/`, `INDEX.md`, `timing`; crate version `0.3.88`, its checklist ticked). `IN-PROGRESS` = row **273** only (seven-day soak). `NEW` = 326, 327, 328, 329 ⇒ batch **4/5** ⇒ per the 2026-11-25 batch policy: no bump, no new version, no unrelated commit.
+
+**Row 273 (soak).** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**2h 32min** out); `~/.gpn/soak-state.json` `day_last` ⇒ 2026-11-25 … 2026-11-30 = **6/7 days recorded** (day 6 last height 390,904). Day 7 is a calendar gate at 09:07 PST; not tickable before then.
+
+**Batch readiness — all four queued fixes confirmed present on shipped HEAD `16f3f340` (read, not assumed):**
+- 329 soak gate buckets: `scripts/soak-record.py:862 jobs_line`, `:701 jobs_cancel` regex; `python3 scripts/tests/test-soak-record.py` ⇒ **144 checks passed, 0 failed**.
+- 328 pool normalisation: `gpn-agent/src/secondary.rs:171 Coin::normalize_pool`, `:388 normalize_pools`.
+- 326 re-exec rollback: `gpn-agent/src/update.rs:2286 reexec_with_rollback` + 3 unit tests at `:5158/:5208/:5234`.
+- 327 Defender exclusions: `gpn-agent/src/update.rs:2681 reassert_defender_exclusions`; `pwsh -File scripts/tests/test-defender-exclusions.ps1` ⇒ **all defender-exclusion checks passed**.
+
+**Live health (measured this run).** `system_version` ⇒ `0.3.88`; `chain_getHeader` ⇒ `0x60a9f` = **396,959** (was 395,865 at 06:15, advancing); `ss -ltn` ⇒ **5/5** ports (9944/8092/8093/8099/11434); `df -h /` ⇒ **123 G free, 71 % used**; `free -g` ⇒ 25 Gi available; `journalctl --user -u gpn-fleet -n 300` grep `panic|Reason:|ERROR` ⇒ **0 matches**.
+**AP job ledger (live `:8092/jobs`, 06:35 PT):** `Counter({'Completed': 223, 'Cancelled': 17, 'Failed': 16})` = **256** — exactly the row-329 measurement, and the fixed line now reconciles to it.
+**Chat end-to-end:** `POST :8092/v1/chat/completions` `qwen2.5:0.5b` ⇒ `http=200 t=1.754 s`, `"content":"Ok."`, channel job `1796135737151` charged `21241815` — AI path healthy.
+
+**Ticked:** none — the only open row is a calendar gate (09:07 PST) and the four queued fixes are already in tree but cannot leave `NEW` without a build, which the batch policy forbids at 4/5. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 06:15 PT RUN — A0 no run (docs SHA `c6dbafe5`), soak day 7 fires 09:07 PT (2h52m out), batch 4/5, fleet green
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `c6dbafe5cec35c83a94d1b246daa61efd000539e` (docs(loop) 06:10 audit). `GET /actions/runs?head_sha=c6dbafe5…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
