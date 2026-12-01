@@ -141,6 +141,28 @@ Check ($dirs.Count -eq 0) "narrow: every path ends in .exe (offenders: $($dirs -
 Check (($r.State.Paths -join ',') -match 'gpn-node\.exe') 'narrow: gpn-node.exe is covered'
 Check (($r.State.Paths -join ',') -notmatch 'update\\current\s*$') 'narrow: current\ itself is NOT excluded'
 
+# -- 3b. a staged version tree is covered (#327) ---------------------------
+# The updater executes from data\update\versions\<v>\, which no fixed list can
+# name in advance. Box 2 lost its supervisor there with `Access is denied`.
+$vtDir = Join-Path $tmpRoot 'versiontree'
+$v870 = Join-Path $vtDir 'data/update/versions/0.3.87'
+New-Item -ItemType Directory -Force -Path $v870 | Out-Null
+Set-Content -LiteralPath (Join-Path $v870 'gpn-node.exe') -Value 'x'
+Set-Content -LiteralPath (Join-Path $v870 'gpn_node.exe') -Value 'x'
+$r = Invoke-Helper -Consent 'yes' -Admin -Name 'versiontree'
+$joined = ($r.State.Paths -join ',')
+Check ($joined -match 'versions[\\/]0\.3\.87[\\/]gpn-node\.exe') 'version tree: gpn-node.exe under versions\<v> is excluded'
+Check ($joined -match 'versions[\\/]0\.3\.87[\\/]gpn_node\.exe') 'version tree: gpn_node.exe under versions\<v> is excluded'
+Check ($r.State.Paths.Count -eq 6) "version tree: 4 stable + 2 version paths (got $($r.State.Paths.Count))"
+Check (@($r.State.Paths | Where-Object { $_ -notmatch '\.exe$' }).Count -eq 0) 'version tree: still every path is a file'
+
+# -- 3c. re-run with a SECOND tree covers it too ---------------------------
+$v880 = Join-Path $vtDir 'data/update/versions/0.3.88'
+New-Item -ItemType Directory -Force -Path $v880 | Out-Null
+Set-Content -LiteralPath (Join-Path $v880 'gpn_node.exe') -Value 'x'
+$r = Invoke-Helper -Consent 'yes' -Admin -Name 'versiontree'
+Check (($r.State.Paths -join ',') -match 'versions[\\/]0\.3\.88[\\/]gpn_node\.exe') 'version tree: a newly staged tree is added on the re-run'
+
 # -- 4. idempotent ---------------------------------------------------------
 $r = Invoke-Helper -Consent 'yes' -Admin -Name 'firstrun'
 Check ($r.Code -eq 0) "rerun: exit 0 (got $($r.Code))"

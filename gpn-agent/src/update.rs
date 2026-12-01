@@ -1043,12 +1043,20 @@ impl PendingUpdate {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Applied {
     pub version: String,
+    /// `bundle` | `single`.
+    pub layout: String,
     /// Rollback target. Single layout: the previous binary (`<exe>.bak`).
     /// Bundle layout: the previous complete version directory (kept on disk).
     pub backup: PathBuf,
     /// What the supervisor must re-exec into. Single layout: the live exe.
     /// Bundle layout: `versions/<new>/gpn_node`.
     pub exec: PathBuf,
+}
+
+impl Applied {
+    pub fn is_bundle(&self) -> bool {
+        self.layout.trim() == LAYOUT_BUNDLE
+    }
 }
 
 /// The swap was *not* performed because the OS refuses to replace a running
@@ -1225,6 +1233,7 @@ pub fn apply_pending(
             let _ = std::fs::remove_file(pending_path(state_dir));
             Ok(Ok(Some(Applied {
                 version: pending.version,
+                layout: LAYOUT_SINGLE.into(),
                 backup,
                 exec: exe.to_path_buf(),
             })))
@@ -2192,6 +2201,7 @@ fn apply_pending_bundle(
 
     Ok(Ok(Some(Applied {
         version: pending.version.clone(),
+        layout: LAYOUT_BUNDLE.into(),
         backup: previous.unwrap_or_default(),
         exec: node_bin(&vdir),
     })))
@@ -2234,6 +2244,93 @@ pub fn rollback_bundle(state_dir: &Path) -> Result<Option<PathBuf>, UpdateError>
         let _ = write_previous_pointer(state_dir, &now);
     }
     Ok(Some(prev))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Re-exec: what happens when the new build will not start (#326)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// 2026-11-30 (box 2): staging, sha verification and the atomic swap all
+// succeeded — "0.3.87 verified and switched in; previous build kept at
+// versions/0.3.86" — and then the re-exec into the new binary failed
+// (`Access is denied. (os error 5)`, ACL/Defender) and the supervisor exited
+// silently: dashboard down, provider gone, `last-exit.json` untouched, no log
+// line anywhere. The log had already promised a rollback; nothing performed it.
+//
+// The launcher is a parameter so a test can force the spawn failure and assert
+// which build the process ends up on without starting a real node.
+
+/// What the re-exec attempt left running.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReexecOutcome {
+    /// The new build started (the launcher returned `Ok`).
+    Started(PathBuf),
+    /// The new build would not start; `current` was flipped back and the old
+    /// build was started instead.
+    RolledBack {
+        failed: PathBuf,
+        error: String,
+        running: PathBuf,
+    },
+    /// Neither the new build nor the rollback target would start.
+    Down {
+        failed: PathBuf,
+        error: String,
+        rollback_error: String,
+    },
+}
+
+/// Try `applied.exec`; if it will not start, roll back and start the previous
+/// build instead. `launch` returns `Err` when the program could not be started
+/// and never returns on success (a successful `exec` replaces this process).
+pub fn reexec_with_rollback<F>(state_dir: &Path, applied: &Applied, mut launch: F) -> ReexecOutcome
+where
+    F: FnMut(&Path) -> std::io::Result<()>,
+{
+    let error = match launch(&applied.exec) {
+        Ok(()) => return ReexecOutcome::Started(applied.exec.clone()),
+        Err(e) => e.to_string(),
+    };
+    match rollback_exec(state_dir, applied) {
+        Some(running) => match launch(&running) {
+            Ok(()) => ReexecOutcome::RolledBack {
+                failed: applied.exec.clone(),
+                error,
+                running,
+            },
+            Err(e) => ReexecOutcome::Down {
+                failed: applied.exec.clone(),
+                error,
+                rollback_error: format!("{} would not start either: {e}", running.display()),
+            },
+        },
+        None => ReexecOutcome::Down {
+            failed: applied.exec.clone(),
+            error,
+            rollback_error: "no rollback target (the previous version is gone)".into(),
+        },
+    }
+}
+
+/// The executable to fall back to, with `current` flipped back to it.
+fn rollback_exec(state_dir: &Path, applied: &Applied) -> Option<PathBuf> {
+    if applied.is_bundle() {
+        if let Ok(Some(prev)) = rollback_bundle(state_dir) {
+            return Some(node_bin(&prev));
+        }
+        // The pointer can be missing (a crash between the flip and the write).
+        // The swap recorded the previous version directory itself; use it.
+        let b = &applied.backup;
+        if b.is_dir() && node_bin(b).is_file() {
+            let _ = switch_current(state_dir, b);
+            return Some(node_bin(b));
+        }
+        None
+    } else if applied.backup.is_file() {
+        Some(applied.backup.clone())
+    } else {
+        None
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2570,6 +2667,55 @@ pub const SECURITY_EXCLUSION_PATHS: [&str; 2] = [
     r"C:\gpn\bin\gpn-node.exe",
     r"C:\gpn\data\update\current\gpn-node.exe",
 ];
+
+/// Windows-only: re-assert the Defender exclusions after a new version tree is
+/// staged, so `versions/<v>/gpn_node.exe` is excluded before it is executed
+/// (#327).
+///
+/// Consent is never re-asked: the helper only runs when the install's
+/// `defender.log` records that the operator's exclusions were *added*. A
+/// declined or never-asked install stays declined, and this is a logged no-op.
+///
+/// Returns `None` when there is nothing to do (non-Windows, no install helper).
+#[cfg(windows)]
+pub fn reassert_defender_exclusions(base_path: &Path) -> Option<String> {
+    let install = base_path.parent()?;
+    let helper = install.join("fix-defender.ps1");
+    if !helper.is_file() {
+        return None;
+    }
+    let consented = std::fs::read_to_string(install.join("defender.log"))
+        .map(|s| s.contains("added and verified"))
+        .unwrap_or(false);
+    if !consented {
+        return Some(
+            "defender: exclusions were not consented to at install — not refreshed for the new \
+             version tree"
+                .to_string(),
+        );
+    }
+    match std::process::Command::new("powershell")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&helper)
+        .args(["-Consent", "yes"])
+        .output()
+    {
+        Ok(o) => Some(format!(
+            "defender: refreshed exclusions for the staged version tree: {}",
+            String::from_utf8_lossy(&o.stdout)
+                .trim()
+                .replace('\n', " | ")
+        )),
+        Err(e) => Some(format!(
+            "defender: could not refresh exclusions for the staged version tree: {e}"
+        )),
+    }
+}
+
+#[cfg(not(windows))]
+pub fn reassert_defender_exclusions(_base_path: &Path) -> Option<String> {
+    None
+}
 
 /// NTSTATUS `STATUS_ACCESS_DENIED` — the loader was refused permission to map
 /// the image. The signature of an antivirus/policy block.
@@ -4975,6 +5121,129 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&b2dir);
+    }
+
+    // ── re-exec failure and rollback (#326) ─────────────────────────────────
+
+    /// Build `versions/<v>/gpn_node` and make `<new>` current with `<old>` as
+    /// the rollback pointer, the state `apply_pending` leaves behind.
+    fn applied_pair(state: &Path, old: &str, new: &str) -> Applied {
+        for v in [old, new] {
+            let vd = version_dir(state, v);
+            std::fs::create_dir_all(&vd).unwrap();
+            std::fs::write(node_bin(&vd), format!("binary {v}")).unwrap();
+        }
+        let live = version_dir(state, new);
+        let prev = version_dir(state, old);
+        switch_current(state, &live).unwrap();
+        write_previous_pointer(state, &prev).unwrap();
+        Applied {
+            version: new.to_string(),
+            layout: LAYOUT_BUNDLE.into(),
+            backup: prev,
+            exec: node_bin(&live),
+        }
+    }
+
+    #[test]
+    fn a_failed_reexec_starts_the_previous_build_not_nothing() {
+        let dir = td("reexec-rollback");
+        let state = dir.join("update");
+        let applied = applied_pair(&state, "0.3.86", "0.3.87");
+        let denied = std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "Access is denied. (os error 5)",
+        );
+        let mut started: Vec<PathBuf> = Vec::new();
+        let out = reexec_with_rollback(&state, &applied, |p| {
+            if p == applied.exec {
+                return Err(std::io::Error::new(denied.kind(), denied.to_string()));
+            }
+            started.push(p.to_path_buf());
+            Ok(())
+        });
+
+        let old_bin = node_bin(&version_dir(&state, "0.3.86"));
+        assert_eq!(
+            started,
+            vec![old_bin.clone()],
+            "the older build was started"
+        );
+        match &out {
+            ReexecOutcome::RolledBack {
+                failed,
+                error,
+                running,
+            } => {
+                assert_eq!(failed, &applied.exec);
+                assert!(error.contains("Access is denied"), "{error}");
+                assert_eq!(running, &old_bin);
+            }
+            other => panic!("expected RolledBack, got {other:?}"),
+        }
+        // `current` really moved back, so the next start is the old build too.
+        assert_eq!(
+            current_version_dir(&state).unwrap(),
+            version_dir(&state, "0.3.86")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_reexec_without_a_rollback_target_reports_down() {
+        let dir = td("reexec-down");
+        let state = dir.join("update");
+        let vd = version_dir(&state, "0.3.87");
+        std::fs::create_dir_all(&vd).unwrap();
+        std::fs::write(node_bin(&vd), b"bin").unwrap();
+        switch_current(&state, &vd).unwrap();
+        // No previous pointer, no usable backup: first bundle install.
+        let applied = Applied {
+            version: "0.3.87".into(),
+            layout: LAYOUT_BUNDLE.into(),
+            backup: PathBuf::new(),
+            exec: node_bin(&vd),
+        };
+        let mut calls = 0;
+        let out = reexec_with_rollback(&state, &applied, |_| {
+            calls += 1;
+            Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "denied",
+            ))
+        });
+        assert_eq!(calls, 1, "nothing to launch after the failure");
+        assert!(matches!(out, ReexecOutcome::Down { .. }), "{out:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_reexec_in_the_single_layout_restarts_the_bak_binary() {
+        let dir = td("reexec-single");
+        let state = dir.join("update");
+        std::fs::create_dir_all(&state).unwrap();
+        let bak = state.join("gpn_node.bak");
+        std::fs::write(&bak, b"previous").unwrap();
+        let applied = Applied {
+            version: "0.3.87".into(),
+            layout: LAYOUT_SINGLE.into(),
+            backup: bak.clone(),
+            exec: state.join("gpn_node"),
+        };
+        let mut started: Vec<PathBuf> = Vec::new();
+        let out = reexec_with_rollback(&state, &applied, |p| {
+            if p == applied.exec {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    "denied",
+                ));
+            }
+            started.push(p.to_path_buf());
+            Ok(())
+        });
+        assert_eq!(started, vec![bak], "the .bak binary is restarted");
+        assert!(matches!(out, ReexecOutcome::RolledBack { .. }), "{out:?}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

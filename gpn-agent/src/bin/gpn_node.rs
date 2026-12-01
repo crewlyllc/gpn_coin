@@ -3441,6 +3441,25 @@ fn fetch_canary_state(cfg: &Config) -> Option<update::CanaryState> {
     }
 }
 
+/// Name the failure class beside the message.
+///
+/// #326: box 2 logged `update: check failed: Access is denied. (os error 5)`
+/// twice, and the same words were used for a network or manifest failure. The
+/// remediation differs completely — a denied path is a local ACL / antivirus
+/// exclusion problem, not a connectivity one — so say which it is.
+fn classify_update_error(e: &str) -> String {
+    let l = e.to_ascii_lowercase();
+    if l.contains("access is denied") || l.contains("permission denied") || l.contains("os error 5")
+    {
+        format!(
+            "{e} — LOCAL permission/antivirus denial (not a network failure): check the Defender \
+             exclusions and the ACLs on the install and data directories"
+        )
+    } else {
+        e.to_string()
+    }
+}
+
 /// One full check cycle (used at startup-with-auto-update and on a timer).
 ///
 /// `seed` is the node's fleet-spread seed and `spread` the configured install
@@ -3522,6 +3541,12 @@ fn update_once(
     }
 
     let pending = download_and_stage(cfg, &m)?;
+
+    // #327: the version tree now exists, so the exclusion list can name it. Run
+    // before anything executes from it (the re-exec happens at the restart).
+    if let Some(line) = update::reassert_defender_exclusions(&cfg.base_path) {
+        log_event("update", &line);
+    }
 
     // Cache the staged version so a restart knows what to expect.
     let _ = update::save_state(
@@ -3629,7 +3654,10 @@ fn spawn_auto_updater(
         loop {
             if update::read_pending(&cfg.update_dir()).is_none() {
                 if let Err(e) = update_once(&cfg, &restart, &shutdown, &seed, spread) {
-                    log_event("update", &format!("check failed: {e}"));
+                    log_event(
+                        "update",
+                        &format!("check failed: {}", classify_update_error(&e)),
+                    );
                 }
             }
             if restart.load(Ordering::SeqCst) {
@@ -3708,30 +3736,23 @@ fn spawn_staking_poller(shutdown: Arc<AtomicBool>) -> std::thread::JoinHandle<()
 }
 
 /// Replace this process with the freshly staged binary.
-#[cfg(unix)]
-fn exec_self(exe: &Path) -> ! {
-    use std::os::unix::process::CommandExt;
+///
+/// Returns `Err` only when the program could not be started; on success the
+/// process is replaced (unix) or the parent exits so the child owns the
+/// supervisor role (windows). A silent exit here is the #326 failure: the
+/// caller must log the error and roll back.
+fn launch_self(exe: &Path) -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let err = std::process::Command::new(exe).args(&args).exec();
-    // `exec` only returns on failure.
-    asciieprintln!(
-        "[supervisor] ! could not re-exec {} ({err}) — continuing on the current image",
-        exe.display()
-    );
-    std::process::exit(0);
-}
-
-#[cfg(not(unix))]
-fn exec_self(exe: &Path) -> ! {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match std::process::Command::new(exe).args(&args).spawn() {
-        Ok(_) => std::process::exit(0),
-        Err(e) => {
-            asciieprintln!(
-                "[supervisor] ! could not start {} ({e}) — continuing on the current image",
-                exe.display()
-            );
-            std::process::exit(0);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        Err(std::process::Command::new(exe).args(&args).exec())
+    }
+    #[cfg(not(unix))]
+    {
+        match std::process::Command::new(exe).args(&args).spawn() {
+            Ok(_) => std::process::exit(0),
+            Err(e) => Err(e),
         }
     }
 }
@@ -3768,7 +3789,39 @@ fn apply_staged_or_reexec(cfg: &Config) {
                     applied.exec.display()
                 ),
             );
-            exec_self(&applied.exec);
+            match update::reexec_with_rollback(&cfg.update_dir(), &applied, launch_self) {
+                update::ReexecOutcome::Started(_) => {}
+                update::ReexecOutcome::RolledBack {
+                    failed,
+                    error,
+                    running,
+                } => log_event(
+                    "update",
+                    &format!(
+                        "re-exec failed: {error} ({}) — rolled back to {} and started it; the box \
+                         keeps running the previous build",
+                        failed.display(),
+                        running.display()
+                    ),
+                ),
+                update::ReexecOutcome::Down {
+                    failed,
+                    error,
+                    rollback_error,
+                } => {
+                    log_event(
+                        "update",
+                        &format!(
+                            "re-exec failed: {error} ({}) AND the rollback did not start \
+                             ({rollback_error}) — NODE DOWN, manual intervention needed",
+                            failed.display()
+                        ),
+                    );
+                    // Never exit 0 on a dead node: a supervisor that exits cleanly
+                    // looks like an intentional stop and nothing restarts it.
+                    std::process::exit(1);
+                }
+            }
         }
         Ok(Ok(None)) => {}
         Ok(Err(deferred)) => log_event(

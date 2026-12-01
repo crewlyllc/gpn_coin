@@ -1,3 +1,24 @@
+## 16:50 PT rows 326 + 327 FIXED IN TREE (re-exec rollback; version-tree exclusions) — batch still 3 NEW, no bump
+
+**A0.** `origin/main` HEAD `44b840b0` (secondary: pool display name) ⇒ `GET /actions/runs?head_sha=44b840b0280df9f215a27255321ab01f29f02bc5` ⇒ run **46540373563** `CI pending` at read time; noted, not waited on (no conclusion to act on).
+
+**Rule-B preconditions re-verified:** `docs/releases/archive/0.3.88.md` has zero unticked boxes, INDEX row present, `releases.json` ⇒ 0.3.88, node reports 0.3.88. No release in flight → the batch rule applies: GPN-LIST holds **3 NEW** (326, 327, 328), under the five-fix floor; none is a critical class. **No version bumped.**
+
+**Row 273 (seven-day soak, only IN-PROGRESS row):** day 6 recorded; day 7 is 2026-12-01 (`gpn-soak-record.timer` next fire 09:09 PST). Nothing to work today.
+
+**Row 326 — fixed in the tree** (box 2 lost its supervisor to a silent re-exec failure):
+- `gpn-agent/src/bin/gpn_node.rs`: `exec_self` (which `exit(0)`ed after printing to a console nobody reads) replaced by `launch_self` returning the spawn error; `apply_staged_or_reexec` now calls `update::reexec_with_rollback`.
+- `gpn-agent/src/update.rs`: new `ReexecOutcome` / `reexec_with_rollback` — on a failed start of the new build it flips `current` back through `rollback_bundle` (falling back to `Applied.backup` when the pointer is missing) and starts the previous build; if that also fails it logs `NODE DOWN, manual intervention needed` and exits **1** (a clean exit looks like an intentional stop and nothing restarts it). `Applied` gained `layout`/`is_bundle()`.
+- `check failed:` now appends the class for `Access is denied`/`Permission denied` — LOCAL permission/AV denial, not a network failure.
+- Tests: `cargo test --release --lib reexec --no-default-features` ⇒ **3 passed** (bundle rollback starts `versions/0.3.86/gpn_node` *and* `current` points back at it; no rollback target ⇒ `Down`; single layout ⇒ `.bak` restarted). `update::` suite ⇒ 122 passed / 0 failed. `cargo clippy --release --all-targets` with CI's allow-list ⇒ clean; `cargo fmt --check` clean.
+
+**Row 327 — fixed in the tree** (exclusions never named `data\update\versions\<v>\`):
+- `install.ps1` fix-defender: `$ExePaths` now adds file-level paths for every existing `versions\<v>\gpn-node.exe` / `gpn_node.exe` (still **no** directory exclusion — the narrowness property the #209 test guards).
+- `update::reassert_defender_exclusions` re-runs `fix-defender.ps1 -Consent yes` immediately after a bundle is staged (tree exists, nothing has executed from it yet), and only when `defender.log` records a prior `added and verified` — consent is never assumed.
+- Tests: `pwsh -File scripts/tests/test-defender-exclusions.ps1` ⇒ all checks passed, incl. new `versions\<v>` covered / second tree added on re-run / every path is a file.
+
+**Blockers:** none. **TRIAGE:** none. Next run: A0, row 273 day 7 (2026-12-01); rows 326/327 now need only a published bundle to be provable on hardware, and box 2 remains unadministrable (archive 0.3.87 §310).
+
 ## 16:0x PT 0.3.88 filed — row 328 FIXED IN TREE (name-or-url accepted, url stored); batch at 3 NEW
 
 **A0.** `origin/main` HEAD `9e628130` (docs: loop log 15:28) ⇒ `GET /actions/runs?head_sha=9e62813008b606d1e71b2d9aaf64344f105f7ee5` ⇒ `total_count: 0` — docs-only commit, `paths-ignore` working, nothing to wait on.

@@ -3090,8 +3090,9 @@ $DefenderHelperTemplate = @'
 #
 # This adds NARROW, REVERSIBLE exclusions and only with the operator's consent:
 #   * file-level paths for the two stable binaries (bin\ and the current
-#     junction). A whole-directory exclusion is deliberately avoided: it would
-#     trust anything that lands in a writable folder.
+#     junction), plus every already-installed data\update\versions\<v>\ tree.
+#     A whole-directory exclusion is deliberately avoided: it would trust
+#     anything that lands in a writable folder.
 #   * process-name exclusions, which is what stops Defender blocking a launch
 #     from a version tree (data\update\versions\<v>\) the path list cannot name
 #     in advance.
@@ -3110,6 +3111,18 @@ $ExePaths = @(
   (Join-Path $InstallDir 'data\update\current\gpn-node.exe'),
   (Join-Path $InstallDir 'data\update\current\gpn_node.exe')
 )
+# #327: after an update the supervisor executes from data\update\versions\<v>\,
+# a path no fixed list can name in advance (box 2 2026-11-30 lost its supervisor
+# there with `Access is denied. (os error 5)`). Cover every version tree that
+# already exists, file-level only -- still no directory exclusion. The updater
+# re-runs this helper after staging a new tree, so the new path is added before
+# it is ever executed.
+$VersionsRoot = Join-Path $InstallDir 'data\update\versions'
+foreach ($vd in @(Get-ChildItem -LiteralPath $VersionsRoot -Directory -ErrorAction SilentlyContinue)) {
+  $ExePaths += (Join-Path $vd.FullName 'gpn-node.exe')
+  $ExePaths += (Join-Path $vd.FullName 'gpn_node.exe')
+}
+$ExePaths = @($ExePaths | Select-Object -Unique)
 $ExeNames = @('gpn-node.exe', 'gpn_node.exe')
 $Undo = "Remove-MpPreference -ExclusionPath '" + ($ExePaths -join "','") + "'; " +
         "Remove-MpPreference -ExclusionProcess '" + ($ExeNames -join "','") + "'"
@@ -3284,8 +3297,8 @@ function Get-DefenderConsent {
   Write-Host 'Windows Defender can quarantine a newly downloaded, unsigned gpn-node.exe.' -ForegroundColor Yellow
   Write-Host 'That looks exactly like "the update stopped the node and it did not come back".' -ForegroundColor Yellow
   Write-Host ('This would exclude, file-level only: ' + (Join-Path $InstallDir 'bin\gpn-node.exe') +
-              ' and ' + (Join-Path $InstallDir 'data\update\current\gpn-node.exe') +
-              ' (plus their process names). It is reversible.')
+              ', ' + (Join-Path $InstallDir 'data\update\current\gpn-node.exe') +
+              ', and the same names under data\update\versions\<v>\ (plus their process names). It is reversible.')
   $ans = Read-Host 'Add these Windows Defender exclusions? [y/N]'
   if ($ans -match '^(y|yes)$') { return 'yes' }
   return 'no'
