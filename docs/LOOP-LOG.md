@@ -1,3 +1,23 @@
+## 19:34 PT A0 green — no box to work (batch 3/5 verified in tree; soak day 7 opens Tue 09:09 PST)
+
+**CI.** origin/main HEAD `4d316a95` (docs: loop log) ⇒ `GET /actions/runs?head_sha=4d316a95…`
+= **total_count 0** (paths-ignore, expected). No run in flight, nothing red.
+
+**Checklist.** `docs/releases/0.3.88.md` archived, every box ticked; releases.json serves
+`0.3.88` (published 2026-11-30T19:23:39Z) and this host's node answers `system_version` ⇒
+`0.3.88`, peers **3**, isSyncing=false. No unticked box exists.
+
+**Soak (the only IN-PROGRESS row, 273).** Day 6 recorded at 2026-11-30 09:57 UTC (height
+389234, 15.32 s effective, p50 8.14 s / p95 45.08 s authored, 0 unexplained terminations, 0
+`Reason:`/ban). `gpn-soak-record.timer` last ran Mon 09:07:58 PST, next **Tue 2026-12-01
+09:09:20 PST** — day 7 is a calendar gate, cannot be recorded early.
+
+**Batch 3/5.** Rows 326 (`reexec_with_rollback`, 4 refs), 327 (`reassert_defender_exclusions`,
+3 refs + install.ps1 `versions\<v>` file exclusions), 328 (`normalize_pool`, 13 refs) are all
+present in `origin/main` and tested; nothing new is bundled and no version bumped.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 19:16 PT A0 green — no box to work (batch 3/5; soak day 7 opens Tue 09:09 PST); fleet probe healthy
 
 **CI.** origin/main HEAD `3acc3c17` (docs: loop log) ⇒ `GET /actions/runs?head_sha=3acc3c17…`
