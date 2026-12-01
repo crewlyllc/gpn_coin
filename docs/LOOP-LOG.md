@@ -1,3 +1,17 @@
+## 21:20 PT A0 in-flight (not red) — no tickable box, batch 4/5, live surfaces green, soak day 7 records tomorrow 09:09
+
+**CI.** origin/main HEAD `9c404242` (docs: loop log) ⇒ `GET /actions/runs?head_sha=9c40424225dbb23f75f646f0562e841efad2ead7` = **total_count 0** (paths-ignore, expected). The code build on `407eb061` (run **46574631638**) is `in_progress` at 05:14Z (57 min): `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success** (04:20Z), `Build + unit tests (windows, self-hosted)` in progress on `DESKTOP-USBUADL`; audit/macos/GPU skipped. Nothing red, under 90 min ⇒ not stale, not cancelled, no action.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — 65 `[x]`, no unticked box (only `[ ]` is prose at line 69). B holds: `releases.json` serves 0.3.88, this host's node answers `system_version` **0.3.88** from the running process.
+
+**No box tickable.** Only IN-PROGRESS row is **273** (seven-day soak, GPN-LIST.md:278): `soak-state.json` mtime Mon 2026-11-30 09:08, days recorded 11-25 → 11-30 (6 of 7), `list-timers` next fire **Tue 2026-12-01 09:09:20 PST** (11 h). Day 7 is a calendar gate; cannot be recorded early.
+
+**Batch still 4/5.** Rows 326/327/328/329 NEW, fixed in tree, unreleased; no version bump, no release commit (five-fix rule; nothing critical).
+
+**Live sweep this run (all green, nothing filed):** `chain_getHeader` 0x6022d (393,773); `system_health` peers 3 / isSyncing false; `system_version` 0.3.88; `scripts/check-site-version.sh` rc 0 (every version-bearing surface 0.3.88); `scripts/check-spec-version.sh` rc 0 (registry 55 == runtime 55); `GET :8092/providers` 5 rows — 3 healthy non-ejected, 2 `ejected: true` (5FCwsM, 5Fh75o8N, operator denylist, intended); `GET :8092/jobs?limit=1024` 256 rows = Completed 223 / Cancelled 17 / Failed 16, **0 non-terminal**; `journalctl --user -u gpn-fleet` last 4 h ⇒ 0 ban/ERROR lines, `gpn-accesspoint` ⇒ 0.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 20:58 PT A0 in-flight (not red) — no tickable box, batch 4/5, all live surfaces green
 
 **CI.** origin/main HEAD `41ad0382` (docs: loop log) ⇒ `GET /actions/runs?head_sha=41ad03822e2b617a31767fbf242ba817248970b0` = **total_count 0** (paths-ignore, expected). The build on `407eb061` (run **46574631638**) is still `in_progress` at 04:56Z (~39 min): `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success**, `Build + unit tests (windows, self-hosted)` in progress, audit/macos/GPU skipped. Nothing red; under 90 min, so not stale and not cancelled.
