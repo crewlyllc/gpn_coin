@@ -1,3 +1,32 @@
+## 20:36 PT A0 in-flight (not red) — no box to work; batch 4/5; fleet + site/spec/box-1 surfaces measured healthy
+
+**CI.** origin/main HEAD `407eb061` (fix(soak): name every job bucket, row 329) ⇒ run **46574631638**
+`in_progress` at 04:17Z, still running 04:34Z+ (17 min, < 90 min so not stale). Jobs so far: `fmt + clippy`
+success, `secret-scan` success; `Build + unit tests (linux)` and `(windows, self-hosted)` in progress;
+audit/macos/GPU skipped. Nothing red — no action taken, continued to A per the A0 rule.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — no unticked box (the only `[ ]` is prose in §0d).
+`releases.json` serves 0.3.88 (`published_at 2026-11-30T19:23:39Z`); this host's node `system_version`
+⇒ `0.3.88`; `system_health` ⇒ peers 3, isSyncing false.
+
+**No box tickable.** The only IN-PROGRESS row is **273** (seven-day soak): `systemctl --user list-timers
+gpn-soak-record.timer` ⇒ last Mon 2026-11-30 09:07:58 PST, next **Tue 2026-12-01 09:09:20 PST** — day 7 is
+a calendar gate, cannot be recorded early.
+
+**Batch 4/5.** Rows 326/327/328/329 NEW and fixed in tree, unreleased. C is not allowed until five are ready;
+no version bumped, no unrelated commit.
+
+**Data collected this run (no defect found, nothing filed):** `GET :8092/providers` ⇒ 5 rows, 3 healthy,
+2 ejected with `operator: out of service (denylist)` (5Fh75o8N, 5FCwsM — both intended, `~/.gpn/denylist.json`);
+`GET :8092/jobs?limit=256` ⇒ 256 rows, all terminal (`Completed 223 / Cancelled 17 / Failed 16`), zero stuck
+non-terminal; `scripts/check-site-version.sh` ⇒ every version-bearing surface serves 0.3.88 (rc 0);
+`scripts/check-spec-version.sh` ⇒ registry 55 == runtime 55 (rc 0); `https://gpncoin.ai/seeds.json` ⇒ 200,
+3 dialable multiaddrs, 4 live providers. Box 1 over SSH: `(Get-Process gpn-node).Path` =
+`C:\gpn\data\update\current\gpn-node.exe`, `node.log` 8,599,036 B (rotation at next start, per row 319),
+`update.log` ⇒ `up to date (0.3.88)` at 20:00:05 with the manifest verified.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 20:2x PT — batch 4/5: the soak gate's job line hid 17 jobs (row 329 fixed in tree)
 
 **CI.** origin/main HEAD `4353ef58` (docs: loop log) ⇒ `GET /actions/runs?head_sha=4353ef58b78196be6d2ec2534a2531acaccde909` = **total_count 0** (paths-ignore, expected). Nothing in flight, nothing red.
