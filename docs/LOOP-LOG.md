@@ -1,3 +1,15 @@
+## 16:3x PT row 327 premise MEASURED on box 1 (versions\<v> trees exist, Defender off there) — batch still 3 NEW, CI queued
+
+**A0.** `origin/main` HEAD `eafb5b52` (docs: loop log handle) ⇒ `GET /actions/runs?head_sha=eafb5b52f0dfeab3bfba297d9a653c85cfdf76f1` ⇒ `total_count: 0` — docs-only, `paths-ignore` working. The code commit `45f1caa1` (rows 326+327) ⇒ run **46543543667** still `status: pending, conclusion: null` at read time (created 00:14:30Z, 20 min). Runners: `DESKTOP-USBUADL online busy=true` (box 1 single-slot, contended), `openclawassist online busy=false`. No conclusion to act on; not waited on, not cancelled (the box being worked was not a build/publish step).
+
+**Rule-B preconditions re-verified:** gpncoin.ai `releases.json` ⇒ `"version": "0.3.88"` (`published_at 2026-11-30T19:23:39Z`); this host's node `system_version` ⇒ `"0.3.88"`; `docs/releases/archive/0.3.88.md` has zero unticked boxes and no open checklist exists. **Batch rule:** GPN-LIST holds **3 NEW** (326, 327, 328) — under the five-fix floor; none is a critical class (peering/registration/dialability/discovery, or AI chat/images/audio/fine-tune/routing). No version bumped, no code commit pushed.
+
+**Row 273 (seven-day soak, the only IN-PROGRESS row):** six days recorded (`Day 6 — 2026-11-30 09:57 UTC`); `gpn-soak-record.timer` next fire **2026-12-01 09:09:20 PST** (16 h out), so day 7 cannot be recorded before then. Nothing to work this run.
+
+**Evidence added to queued row 327 (no release claim changed):** measured over SSH on box 1, not inferred — `C:\gpn\data\update` contains `current`, `run`, **`versions`**, and `versions` holds two real trees `0.3.87` and `0.3.88`, each with the full exe set (`versions\0.3.88\gpn_node.exe` 14,592,000 B + `gpn_scheduler.exe`, `gpn_update.exe`, 22 more). The updater therefore executes from `data\update\versions\<v>\`, a path no `current\`-only exclusion covers — the row's premise confirmed on the shipping layout. Also measured: box 1's `(Get-MpPreference).ExclusionPath` is `$null` and `Get-MpComputerStatus` reads `AntivirusEnabled: False, RealTimeProtectionEnabled: False` — Defender is off on box 1, which is why the `Access is denied (os error 5)` class hit box 2 only, and why an exclusion-set assertion here would be unobservable; `scripts/tests/test-defender-exclusions.ps1` remains the proof. Row stays NEW (fix in tree, unpublished).
+
+**Blockers:** none. **TRIAGE:** none. Next run: read run **46543543667**'s conclusion first (if `failure`, that is the box: read the failing job's log and fix the cause); then row 273 day 7 after 09:09 PT 2026-12-01.
+
 ## 16:50 PT rows 326 + 327 FIXED IN TREE (re-exec rollback; version-tree exclusions) — batch still 3 NEW, no bump
 
 **A0.** `origin/main` HEAD `44b840b0` (secondary: pool display name) ⇒ `GET /actions/runs?head_sha=44b840b0280df9f215a27255321ab01f29f02bc5` ⇒ run **46540373563** `CI pending` at read time; noted, not waited on (no conclusion to act on).
