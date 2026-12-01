@@ -1,3 +1,65 @@
+## 18:06 PT AUDIT — fixed 2 (disk), otherwise clean
+
+**Disk first.** Free **105 G (75% used, 23.9% free)** at start — below the 25% line, so cleanup ran
+before anything else. After: **118 G free (72% used, 27.0% free)**.
+
+**What should be running vs what is.** `systemctl --user list-units 'gpn*' --all` → 31 units, expected
+ones all `active running`: gpn-fleet (supervisor), gpn-accesspoint, gpn-diffusion, gpn-explorer,
+gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-oracle, gpn-provider, gpn-provider-heartbeat.
+`list-unit-files | grep gpn` → every *enabled* service is running; `list-units --state=failed` → **0
+loaded units**. gpn-node.service is `disabled` (separate testnet node; not expected). No enabled-but-dead unit.
+
+**Ports.** 9944 → 405 (RPC POST ok), 8092 → 404 on / but `GET /v1/models` ⇒ 5 models (deepseek-r1:14b,
+deepseek-r1:7b, llama3.2:1b, qwen2.5:0.5b, qwen2.5:7b); 8093 `/health` ⇒ `{"status":"ok"}`; 8099 → 200;
+11434 → 200.
+
+**Chain.** `system_version` = **0.3.88**; `system_health` peers **3**, `isSyncing:false`; block advanced
+`0x5ff3c`(393020) → `0x5ff3e`(393022) across the check; fleet log shows `Imported #393021`,
+`Prepared block for proposing at 393022`. No panics / `Reason:` bans / restart-loop / pruning errors in
+`journalctl --user -u gpn-fleet -n 300` (grep for panic|Reason|restart|pruning|error|fail|taskkill → empty).
+
+**Box 1.** `Get-Process gpn-node` path `C:\gpn\data\update\current\gpn-node.exe`, RPC `system_version`
+= **0.3.88** — matches this host and the site.
+
+**Updater / release loop.** `~/.gpn/update/update-attempts.json` last three: 0.3.86 confirmed, 0.3.87
+confirmed, 0.3.88 confirmed. `gpn-update.timer` last four checks (13:43, 14:54, 16:04, 17:29) all
+`Finished` clean. Release-loop cron `feff1358` last 8 runs all `status: ok`.
+
+**Release record 0.3.88 — consistent.** INDEX.md row present, `archive/0.3.88.md` present,
+`GPN-LIST.md` has rows 294/306/321/322 marked COMPLETE 0.3.88, site `gpncoin.ai/releases.json` = 0.3.88,
+running node = 0.3.88. (Only 0.3.71–0.3.75 also appear in INDEX; that gap predates this audit.)
+
+**Disk cleanup performed.**
+- `scripts/prune-ci-cache-daily.sh` run by hand (cargo/rustc empty; the 04:20 timer had skipped with
+  "a build is running (cargo) — skipping"): **reclaimed 13,615 MiB** (13.9 GiB in 13,399 files >7 d);
+  `~/.ci-cache` 99 G → **86 G**.
+- `/tmp` scratch dirs >3 d matching pm07-/gpn-/-target/scan/relscan/verify: **2,816 dirs removed**,
+  ~3.2 MB (negligible space, inode tidiness). `/tmp/*.log` >7 d: 8 files, 0.1 MiB — left (trivial).
+
+**Top consumers after (with size) — biggest tenants named.**
+- `~/.ci-cache` **86 G** (build cache; owner says keep; >7 d pruned only)
+- `~/.cache` **53 G** (`huggingface` 53 G — XTTS-v2 + diffusion models, never delete)
+- `~/.gpn` **24 G** (chain data — never delete)
+- `~/.openclaw` **17 G** (`agents/main/sessions` 447 M; `cron/runs` 34 M; workspace trees rest)
+- `~/gpn-loop` **12 G** (`gpn-agent/target` 6.4 G, `gpn-node/target` 3.9 G — Release artefacts NOT touched)
+- `~/ollama` **8.1 G** (models, keep), `~/.local` 11 G, `~/actions-runner` 2.6 G
+
+**Deliberately left:** models (huggingface/ollama), `~/.ci-cache` under 7 d, chain data `~/.gpn`,
+`~/gpn-loop/*/target` (debug dirs absent from the old projectmanager07 worktrees — already gone).
+`agents/*/sessions` >30 d: **196 files, 174 MiB** — reported, not deleted (owner decision). `cron/runs`
+>30 d: 18 files — reported. `state/bin-snapshots`: absent.
+
+**Resources.** `free -h`: 22 GiB available (fine). Load 1.82/1.65/1.81. GPU RTX 4060: 1,472 / 8,188 MiB
+VRAM, 100% util (an AI/finetune job likely resident — no OOM, node healthy).
+
+**Note (not fixed, not a fault):** `/tmp` holds **9,255** `gpn-*` entries (463 MB), almost all
+`gpn-update-cli-*` / `gpn-wd-child-*` scratch from today's loop tests, all <3 d so not pruned. Small in
+bytes but it is a per-test temp-dir leak worth a later cleanup-by-test-runs ticket; recorded here, no
+action taken.
+
+**Remaining:** nothing requiring a decision. Disk free 27% > the 25% line; the only tenant large enough
+to matter if it grows again is `~/.ci-cache`, which the daily 04:20 prune already guards.
+
 ## 17:4x PT no box to work — 0.3.88 closed out, batch 3/5 in tree, soak day 7 fires tomorrow 09:09
 
 **A0.** `origin/main` HEAD `98f38f84` is docs-only ⇒ **0 runs** for that SHA (`paths-ignore` intact).
