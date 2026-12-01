@@ -1,3 +1,15 @@
+## 01:34 PT RUN — A0 no run (docs-only SHA), no red, soak day 7 still 7.5h out (09:07), nothing tickable
+
+**A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `ddcb5888` (docs(loop) 01:14). `GET /actions/runs?head_sha=ddcb58882137fd99f3a3fe3b8c9a30db5966294d` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red to fix. Last code run still `46574631638` success on `407eb061` (2026-12-01T04:17Z).
+
+**In-progress scan.** `awk -F'|' '$3 ~ /IN-PROGRESS/'` ⇒ exactly one row: **273** (seven-day soak). Rows 256 and 295 AWAITING-OWNER. No release open — 0.3.88 published `2026-11-30T19:23:39Z`, checklist archived and fully ticked. Batch stands at **4/5 NEW** (326–329) — below the five-fix threshold, no bump, no new version.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (7.5h out). `~/.gpn/soak-state.json` ⇒ `day_last` 2026-11-25 … 2026-11-30 = **6/7 days**, day 6 height 390,904. Day 7 is a calendar gate; the row cannot be ticked before 09:07 today.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**; `releases.json` ⇒ `0.3.88` published `2026-11-30T19:23:39Z` (published version == running version); `chain_getHeader` ⇒ `0x60600` (394,752) — advancing past 394,690 at 01:14; `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434) listening; `df -h /` ⇒ 123G avail, 28% free (above the 25% clean threshold, no deletion).
+
+**Ticked:** none (nothing was tickable — the only open row is a calendar gate, the other rows are the 4/5 batch waiting for a fifth fix). **Blockers:** none. **[TRIAGE]:** none.
+
 ## 01:14 PT RUN — A0 no run (docs-only SHA), last code run green on the batch tree, soak day 7 fires 09:07 (7h out), nothing tickable
 
 **A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `dba7623e` (docs(loop) 00:54). `GET /actions/runs?head_sha=dba7623eb857c5cc85369ce7d0f594a88d1c21c5` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red to fix.
