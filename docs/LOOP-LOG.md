@@ -1,3 +1,15 @@
+## 02:14 PT RUN — A0 no run (docs-only SHA), batch 4/5 green on 407eb061, soak day 7 6h out, nothing tickable
+
+**A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `5d485a14` (docs(loop) 01:56). `GET /actions/runs?head_sha=5d485a14a2a6985e90ead5f381d67895ef266b2d` ⇒ `total_count: 0` — `docs/**` commit, skipped by `ci.yml` paths-ignore by design. No red. The batch's code is proven green by the last code run: `407eb061` ⇒ CI `completed success`; the two intermediate fixes `45f1caa1` and `44b840b0` show `cancelled` (queued/superseded, 407eb061 is a strict descendant and compiles the whole tree).
+
+**In-progress scan.** One `IN-PROGRESS` row: **273** (seven-day soak). Rows 256/295 AWAITING-OWNER. `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**; all four have code landed in tree (`45f1caa1` 326/327, `44b840b0` 328, `407eb061` 329), waiting only for a fifth real fix. Below the five-fix threshold ⇒ no bump, no new version, no unrelated commit.
+
+**Row 273.** `gpn-soak-record.timer` NEXT `Tue 2026-12-01 09:07:35 PST` (~6h out). `~/.gpn/soak-state.json` ⇒ 2026-11-25…2026-11-30 = **6/7 days**, day 6 height 390,904. Day 7 is a calendar gate.
+
+**Live health (measured).** `system_version` ⇒ **`0.3.88`**; `releases.json` published `2026-11-30T19:23:39Z` (published == running); `chain_getHeader` ⇒ **394,906** (advancing past 394,821 at 01:56); `ss -ltn` ⇒ **5/5** expected ports; `df -h /` ⇒ 123 G avail, 28 % free; working tree clean.
+
+**Ticked:** none — the only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 01:56 PT RUN — A0 no run (docs-only SHA), no red, soak day 7 still 7h out (09:07 PST), nothing tickable
 
 **A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `e7daa8a2` (docs(loop) 01:34). `GET /actions/runs?head_sha=e7daa8a2b735ab8e55542c4e2f61e6d16e2feb6d` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red to fix. Last code runs unchanged: `46574631638` success (`407eb061`, 2026-12-01T04:17:11Z); last five = success, success, 2× cancelled (queued/superseded), one failure `49ddad4a` already repaired by `1ece3602`.
