@@ -1,4 +1,30 @@
-## 05:54 PT RUN — A0 no run (docs-only SHA `5f7d4817`), batch 4/5, soak day 7 fires 09:07 PT (3h12m out), fleet green, nothing tickable
+## 06:10 PT AUDIT — clean (0 fixes needed)
+
+**Disk first.** `df -h /` ⇒ `/dev/sdb3 439G 295G 123G 71%`, **123 G free = 28 %** (above the 25 % action line and the 20 % safe-cleanup line — no deletion performed). `free -h` ⇒ 24 Gi available (well above 4 Gi). Load 1.85/1.81/1.76. GPU0 RTX 4060 headroom 2193/8188 MiB.
+
+**Top five disk consumers (measured this run, `du -sh`):**
+- `~/.ci-cache` **82 G** (oldest entry `gpn-agent-win-target` 2026-11-27 = 4 d old, <7 d; `gpn-agent-target`/`gpn-node-target` fresh 2026-11-30 — **kept**, hot cache, pruning would cost a full rebuild).
+- `~/.cache/huggingface` **53 G** — models (XTTS-V2 + sd/sdxl/LTX), **never delete** per owner rule.
+- `~/.openclaw` **17 G** (workspace 15 G, plugin-runtime-deps 1.5 G, agents 446 M, cron/runs 34 M — all protected/monitored, no growth alarm).
+- `~/ollama/models` **8.1 G** — provider weights, **kept**.
+- `/tmp` **261 M** — only 1-day-old scratch (`gpn-secondary-*`, jiti, node-compile-cache); nothing >3 d, nothing to clean.
+- `gpn-loop/gpn-agent/target/debug` **3.3 G** — rerun dir, left (no `cargo`/`rustc` running but disk healthy; no need).
+Remaining tenants unchanged from the 2026-11-20 baseline; nothing deleted.
+
+**Services.** `systemctl --user list-units 'gpn*' --all` — all enabled units active: `gpn-fleet` (supervisor), `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive` all `running`. No enabled-but-dead unit (`list-unit-files` cross-check clean; the `inactive dead` rows are `static` one-shot units driven by their triggers).
+
+**Ports.** 9944 LISTEN · 8092 LISTEN (`/v1/models` → 5 models: deepseek-r1:14b/7b, llama3.2:1b, qwen2.5:0.5b/7b) · 8093 LISTEN (`{"status":"ok"}`) · 8099 LISTEN (HTTP 200) · 11434 LISTEN. 5/5.
+
+**Chain.** `system_chain` ⇒ `GPN Public Testnet`; header `number 0x60a36` = **395,830** advancing (sealer preparing 395,831; peers best 395,828, ours ahead); `system_version` ⇒ **0.3.88**; `system_peers` ⇒ **2 AUTHORITY** peers, canonical/anchor-match=true. `finalized #0` is the known testnet GRANDPA-off config, not new.
+
+**Logs (read, not skimmed).** `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines; `grep -iE 'panic|Reason:|Incompatible pruning|taskkill|update fail|restart|error'` ⇒ **0 matches**. Tail = normal block production + `sealer: still searching … GPU healthy` + 2-peer idle. `~/.gpn/update/update-attempts.json` last entry **0.3.88 / outcome confirmed / attempts 1 / reason ""**. `openclaw cron runs --id feff1358…` ⇒ last runs `status ok` (05:54 PT summary: A0 clean, batch 4/5, disk 29 %).
+
+**Release record consistency.** `0.3.88` present in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.88.md` (37 archive files), and **7 GPN-LIST rows `COMPLETE 0.3.88`** (294, 306, 321, 322, 324, 325, 323). Version triangulation: site `releases.json` **0.3.88** == running node **0.3.88** == GPN-LIST **0.3.88**. No `~/.gpn/release-in-flight` lock. Both runners (`DESKTOP-USBUADL`, `openclawassist`) online, `busy:false`.
+
+**Box 1 (SSH).** `Get-Process gpn-node` path `C:\gpn\data\update\current\gpn-node.exe`; `system_version` ⇒ **0.3.88** — matches.
+
+**Verdict: clean, 0 fixes.** Nothing restarted, nothing deleted, nothing re-dispatched. No `[TRIAGE]` item. Next audit in 6 h.
+
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `5f7d4817f06da611f8214a4fedd146069365c735` (docs(loop) 05:34). `GET /actions/runs?head_sha=5f7d4817…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
 
