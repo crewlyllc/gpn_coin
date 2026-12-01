@@ -1,3 +1,15 @@
+## 00:1x PT RUN — A0 no run (docs-only SHA), row 273 day 6 verified in place, day 7 fires 09:07, nothing tickable
+
+**A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `c38d3b2a` (docs(loop) 00:06 audit). `GET /actions/runs?head_sha=c38d3b2ad34d2437c5f9a1e8b12279d3ebb3f3d5` ⇒ `total_count: 0` — expected: the commit is a `docs/**` change and `ci.yml` paths-ignore skips builds. No red to fix, so A.
+
+**In-progress scan.** `awk -F'|' '$3=="IN-PROGRESS"'` over `GPN-LIST.md` ⇒ exactly one row: **273** (seven-day soak). Rows 326–329 are NEW (batch 4/5, below the five-fix threshold); 256/295 AWAITING-OWNER. No release is open — 0.3.88 published 2026-11-30T19:23:39Z, checklist archived and fully ticked, so nothing new is bundled this run.
+
+**Row 273 — day 6 verified, day 7 not yet due.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST`. `journalctl --user -u gpn-soak-record.service` ⇒ `recorded day 6 at height 390904 … telemetry: ~/.gpn/telemetry/2026-11-30.json`, `Finished`, 10.6 s CPU. `docs/soak-2026-11-25.md` carries the day-6 verdict block: test 2 PASS (5 versions confirmed), test 3 INCOMPLETE (6 of 7 days), test 6 INCOMPLETE (0 silent-failure strings in 6 days), tests 1/4/5 NOT-COVERED and explicitly not counted as passes. Working tree clean — the record is committed. Day 7 lands 09:07 today; the row cannot be ticked before then.
+
+**Live health while waiting.** `ss -ltn` ⇒ 9944 / 8082 / 8092 listening. `system_version` ⇒ **`0.3.88`**. `chain_getHeader` ⇒ `0x604d4` (394,452) — advancing. Everything on the soak's own wiring is in place; no drift note added because day 6 added none beyond the 2026-11-26 seal-time-tail note already in the file.
+
+**Ticked:** none (nothing was tickable). **Blockers:** none. **[TRIAGE]:** none.
+
 ## 00:06 PT AUDIT — clean (0 fixes needed)
 
 **Disk first (owner rule):** `df -h /` ⇒ `/dev/sdb3 439G size, 294G used, **123G avail, 71% used (28% free)**` — above the 25% clean threshold, so no deletion was performed. `free -h` ⇒ 25Gi available (fault line is 4Gi). Load 1.49/1.60/1.68. `nvidia-smi` ⇒ RTX 4060, 2190/8188 MiB, 1% util. `pgrep -x cargo` / `pgrep -x rustc` ⇒ both empty, so nothing was at risk from cache pruning; none was done because it was not needed.
