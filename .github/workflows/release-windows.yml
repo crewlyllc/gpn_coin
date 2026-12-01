@@ -101,6 +101,21 @@ jobs:
           if (-not $db) { throw "polkadot-sdk bare db not found under $dbRoot" }
           $hash = $db.Name -replace '^polkadot-sdk-', ''
           $dest = Join-Path $cargoHome "git\checkouts\polkadot-sdk-$hash\$short"
+          # A cached db created by an elevated (admin) process is owned by BUILTIN\Administrators,
+          # so git refuses it: 'detected dubious ownership'. That killed run 46728860907 (job
+          # 142934354333) at this step with 'Could not read from remote repository'. Mark the
+          # cache paths safe, then hand ownership back to the runner account so fetches can write.
+          foreach ($p in @($db.FullName, (Join-Path $cargoHome 'git\checkouts'))) {
+            if (Test-Path $p) {
+              git config --global --add safe.directory ($p -replace '\\', '/')
+              $owner = (Get-Acl $p).Owner
+              if ($owner -notlike "*$env:USERNAME") {
+                Write-Host "taking ownership of $p (was $owner)"
+                takeown /f $p /r /d Y | Out-Null
+                icacls $p /grant "$($env:USERNAME):(OI)(CI)F" /T /C | Out-Null
+              }
+            }
+          }
           if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
           New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
           git clone --no-checkout -- "$($db.FullName)" "$dest"

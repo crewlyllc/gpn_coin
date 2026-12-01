@@ -1,3 +1,28 @@
+## 13:35 PT 0.3.89 — windows release died on a git-ownership cache; cause fixed on box 1 + guard pushed, re-dispatched
+
+**A0 / CI on main HEAD:** `origin/main` was `d9d0e249` (docs-only, `total_count 0` — expected). CI was
+not the red thing; the red thing was the release lane: **run 46728860907 `Windows binaries` `failure`**
+on `543d72fd`. (CI run 46713879688 `9e1d40d2` = `success`.)
+
+**Box worked (§5 windows build) — FAILED, DIAGNOSED, FIXED:**
+- Exact error (job 142934354333, step 10): `fatal: detected dubious ownership in repository at
+  'C:\Users\Jeremy Guo\.cargo\git\db\polkadot-sdk-dee0edd6eefa0594'` — `is owned by:
+  BUILTIN/Administrators (S-1-5-32-544) but the current user is: desktop-usbuadl\jeremy guo`
+  → `fatal: Could not read from remote repository.` → `throw 'polkadot-sdk worktree does not match HEAD'`
+  → `##[error]Process completed with exit code 1.` Steps 1–9 were green (`build agent` 7m05s).
+- Classification: **environment** (elevated process created the cargo git cache), not our code, not a
+  compiler error, not the suspend issue.
+- Fix on box 1 over SSH: `takeown /r` + `icacls … :F` + `git config --global --add safe.directory` for the db.
+  Narrowest repro re-run: `git clone --no-checkout -- <db> %TEMP%\pstest` ⇒ `clone exit=0`,
+  `checkout --force da5c966029ce…` ⇒ `checkout exit=0`.
+- Durable guard: `release-windows.yml` step 10 now sets `safe.directory` + takes ownership back when the
+  owner is not the runner account. Pure ASCII (0 bytes >0x7F), pwsh 7 parse ⇒ `PARSE OK`.
+- Re-dispatched on `main` (API refuses a raw sha: `422 "No ref found for: 543d72fd…"`); source tree is
+  identical to `543d72fd` — `git diff --name-only 543d72fd..HEAD | grep -v ^docs/` ⇒ 0 files before this
+  workflow edit. Run ended after dispatch; next run asks GitHub once.
+
+No [TRIAGE] item. Nothing needs Jeremy.
+
 ## 13:09 PT 0.3.89 — windows release finally started building (contention cleared); run ended, not waited on
 
 **A0 / CI on main HEAD:** `origin/main` = `0e53fdd0` (docs-only) ⇒ `GET /actions/runs?head_sha=0e53fdd0…`
