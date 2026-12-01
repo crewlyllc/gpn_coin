@@ -1,3 +1,19 @@
+## 21:37 PT A0 in-flight (not red, 80 min) — no tickable box, batch 4/5, live surfaces green; host user-manager restart took the fleet down 40 s and it recovered
+
+**CI.** origin/main HEAD `a1df9e5d` (docs: loop log) ⇒ no run (paths-ignore, expected). The code build on `407eb061` (run **46574631638**) is `in_progress` at 04:20Z+ (80 min): `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success** (04:20Z), `Build + unit tests (windows, self-hosted)` in progress on `DESKTOP-USBUADL`; audit/macos/GPU skipped. Not red, under 90 min, and no build/publish box is being worked ⇒ nothing to cancel, no action.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` fully ticked; `releases.json` 0.3.88, canary `0.3.88 ok job_served job_id 6615`, running node `system_version` **0.3.88**. B holds.
+
+**No box tickable.** Only IN-PROGRESS row is **273** (seven-day soak): `soak-state.json` has days 2026-11-25 → 11-30 (6/7); `gpn-soak-record.timer` next fire **Tue 2026-12-01 09:08:41 PST** (11 h). Day 7 is a calendar gate.
+
+**Batch 4/5** — all four fix commits are on main and will ride the next build: `45f1caa1` (326 re-exec rollback + 327 versions/<v> exclusions), `44b840b0` (328 pool display name), `407eb061` (329 soak job buckets). No version bump (five-fix rule; nothing critical).
+
+**Host event (observed, not a defect, nothing filed).** `gpn-fleet.service` was stopped 21:31:47 and restarted 21:32:27 — a systemd **user-manager** replacement (manager pid 1165 → 1168), not a crash (`Result=success`, `NRestarts=0`, no `last-exit.json`). The scheduler logged one expected `Could not connect … Connection refused` WARN during the 40 s gap and recovered; the chain never stalled (imported #393836 → #393845 across the window, ~1 block/6 s). Worth knowing: a user-manager restart costs ~40 s of node availability and is invisible to the release loop's own health checks.
+
+**Live sweep (green):** chain head 393,843 → 393,845; `system_health` peers 2 / isSyncing false; `system_version` 0.3.88; `check-site-version.sh` rc 0; `check-spec-version.sh` rc 0 (registry 55 == runtime 55); `GET :8092/providers` 4 rows — 3 healthy non-ejected, 1 `ejected: true` (denylist, intended); `GET :8092/jobs?limit=1024` 256 rows = Completed 223 / Cancelled 17 / Failed 16, **0 non-terminal**; `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200 in 2.684 s**, `channel 12`, `job 1796103426461`, `payment: channel`; `journalctl --user -u gpn-fleet -u gpn-accesspoint -4h` ⇒ the single restart WARN above, 0 ban/ERROR lines.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 21:20 PT A0 in-flight (not red) — no tickable box, batch 4/5, live surfaces green, soak day 7 records tomorrow 09:09
 
 **CI.** origin/main HEAD `9c404242` (docs: loop log) ⇒ `GET /actions/runs?head_sha=9c40424225dbb23f75f646f0562e841efad2ead7` = **total_count 0** (paths-ignore, expected). The code build on `407eb061` (run **46574631638**) is `in_progress` at 05:14Z (57 min): `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success** (04:20Z), `Build + unit tests (windows, self-hosted)` in progress on `DESKTOP-USBUADL`; audit/macos/GPU skipped. Nothing red, under 90 min ⇒ not stale, not cancelled, no action.
