@@ -1,3 +1,16 @@
+## 22:36 PT A0 green — batch still 4/5, no tickable box (only IN-PROGRESS is the 7-day soak, day 7 fires tomorrow 09:07), live sweep green
+
+**CI.** origin/main HEAD `0c3f8fd4` (docs: loop log 22:20) ⇒ `GET /actions/runs?head_sha=0c3f8fd4…` = **total_count 0** (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success**; `git diff --stat 407eb061..origin/main -- gpn-agent scripts .github` ⇒ **empty**, so the green run still describes the tree. Nothing red, nothing in flight.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` fully ticked; `releases.json` ⇒ `0.3.88` (`published_at 2026-11-30T19:23:39Z`); this host's node `system_version` ⇒ `0.3.88`. B holds.
+
+**No tickable box.** Only IN-PROGRESS row is **273** (seven-day soak, GPN-LIST.md:278): `~/.gpn/soak-state.json` holds 2026-11-25 → 11-30 (6/7); `gpn-soak-record.timer` next fire **Tue 2026-12-01 09:07:35 PST**. Day 7 is a calendar gate, not work.
+
+**Batch 4/5.** Rows **326/327/328/329** remain NEW, all four fixes on `main` (`45f1caa1`, `44b840b0`, `407eb061`) and proven compile+test on linux and windows by run 46574631638. No version bump (five-fix rule; nothing critical — 326 is a failed-update foot-gun but the updater's own rollback covers the fleet, and it is already fixed in tree).
+
+**Live sweep (all green):** `chain_getHeader` **0x60367** (394,087); `system_health` peers 2 / isSyncing false; `system_version` 0.3.88; `scripts/check-site-version.sh` rc 0; `scripts/check-spec-version.sh` rc 0 (source 55 == network.json 55); `GET :8092/providers` 4 rows — 3 healthy non-ejected all reporting 0.3.88, 1 `ejected: true` (denylist, intended); `GET :8092/jobs?limit=1024` 256 rows = Completed 223 / Cancelled 17 / Failed 16, **0 non-terminal**; `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200 in 0.07 s**, `channel 12`, `job 1796106947041`, `payment: channel`; `journalctl --user -u gpn-fleet -u gpn-accesspoint -4h -p warning` ⇒ **no entries**. Tailscale userspace proxy still healthy (`tailscale-userspace.service` active, `LISTEN 127.0.0.1:1055`), so box 1 remains reachable after last run's fix.
+
+**Blockers:** none. **TRIAGE:** none.
 ## 22:20 PT A0 green — batch 4/5, no tickable box; FIXED a dead tailscale proxy that had cut box 1 for ~45 min (unit pointed at a /tmp binary the cleaner removed)
 
 **CI.** origin/main HEAD `5cad8afd` (docs: loop log) ⇒ `GET /actions/runs?head_sha=5cad8afd…` = **total_count 0** (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success** (05:38Z). That commit is an ancestor of main and **nothing has touched code since**: `git diff --stat 407eb061..origin/main -- gpn-agent scripts .github` ⇒ empty, so the green run still describes the tree. The one earlier red — run **46530338148** (`49ddad4a`, `Build + unit tests (linux)` failure) — was repaired by `1ece3602` (“… (CI 46530338148 step 29)”), and both runs after it (46548461261, 46574631638) are green. Nothing red, nothing in flight.
