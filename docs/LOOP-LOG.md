@@ -1,3 +1,15 @@
+## 00:34 PT RUN — A0 no run (docs-only SHA), soak day 7 still 8h out, nothing tickable
+
+**A0 CI.** HEAD `4c62af40` (docs(loop) 00:1x run). `GET /actions/runs?head_sha=4c62af40…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds as designed. No red to fix.
+
+**In-progress scan.** Only row **273** (seven-day soak). No release open: 0.3.88 published `2026-11-30T19:23:39Z`, `docs/releases/archive/0.3.88.md` exists and is fully ticked. Batch stands at 4/5 NEW rows (326–329) — below the five-fix threshold, so nothing new is bundled.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (8h out). Day 7 is a calendar gate; the row cannot be ticked before 09:07 today.
+
+**Live health.** `system_version` ⇒ `0.3.88`; `chain_getHeader` ⇒ `0x60519` (394,521) advancing; `ss -ltn` ⇒ 5/5 expected ports (9944/8092/8093/8099/11434) listening.
+
+**Ticked:** none (nothing tickable). **Blockers:** none. **[TRIAGE]:** none.
+
 ## 00:1x PT RUN — A0 no run (docs-only SHA), row 273 day 6 verified in place, day 7 fires 09:07, nothing tickable
 
 **A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `c38d3b2a` (docs(loop) 00:06 audit). `GET /actions/runs?head_sha=c38d3b2ad34d2437c5f9a1e8b12279d3ebb3f3d5` ⇒ `total_count: 0` — expected: the commit is a `docs/**` change and `ci.yml` paths-ignore skips builds. No red to fix, so A.
