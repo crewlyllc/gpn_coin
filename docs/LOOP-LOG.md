@@ -1,3 +1,27 @@
+## 17:4x PT no box to work — 0.3.88 closed out, batch 3/5 in tree, soak day 7 fires tomorrow 09:09
+
+**A0.** `origin/main` HEAD `98f38f84` is docs-only ⇒ **0 runs** for that SHA (`paths-ignore` intact).
+The newest **code** run is **46548461261** (`1ece3602`, the `nodes.html` peer-only wording fix) ⇒
+`in_progress`, created 00:50Z / last update 00:52Z, 58 min at 01:48Z — noted, not waited on (it is a
+code/test box, not a build/publish box, and it is inside the 90 min window). No run has a `failure`
+conclusion on main's newer SHAs.
+
+**A (checklist).** No unticked box: `docs/releases/archive/0.3.88.md` **64 ticked / 0 unticked**,
+`https://gpncoin.ai/releases.json` serves **0.3.88** (`published_at 2026-11-30T19:23:39Z`), and this
+host's running node (pid **110229**, `~/.local/bin/gpn-node --chain testnet`) answers RPC
+`system_version` = **"0.3.88"** (spec **55**).
+
+**Row 273 (only IN-PROGRESS row).** Time-gated and on schedule: `~/.gpn/soak-state.json` written
+**2026-11-30 09:07:58 PST** (day 6), `gpn-soak-record.timer` next fires **Tue 2026-12-01 09:09:20 PST**
+(15 h away) = day 7, the final day. Nothing to do by hand; the verdict closes 2026-12-01/02.
+
+**Batch 3/5 — the three fixes are present in the committed tree** (grepped this run at `98f38f84`):
+row 326 `reexec_with_rollback` ×4 in `gpn-agent/src/update.rs`; row 327 `reassert_defender_exclusions`
+×2 in the same file; row 328 `normalize_pool` ×13 in `gpn-agent/src/secondary.rs`. No fifth fix and no
+critical class ⇒ **no version opened** (owner batch policy 2026-11-25).
+
+**Disk** `/` **105 G free (75 %)**. **Blockers:** none. **TRIAGE:** none.
+
 ## 17:2x PT no box to work — 0.3.88 published, batch 3/5 all three in tree, soak day 7 tomorrow
 
 **A0.** HEAD `81e745d6` is docs-only ⇒ **0 runs** (`paths-ignore` intact). The newest **code** run is
