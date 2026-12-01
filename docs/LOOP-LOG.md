@@ -1,3 +1,17 @@
+## 23:55 PT A0 green — no tickable box (batch 4/5, soak day 7 fires 09:07), live sweep green; 0.3.88 B-condition holds with the code tree byte-identical to the green CI run
+
+**CI.** origin/main HEAD `2eb488b5` (docs: loop log 23:4x) ⇒ no run exists for that sha (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success** (2026-12-01T04:17Z); `git diff --stat 407eb061..HEAD -- gpn-agent scripts .github install.ps1` ⇒ **0 lines**, so that green run still describes the tree. Newest five runs: 46574631638 success, 46548461261 success, 46543543667 + 46540373563 cancelled (queued, superseded), 46530338148 failure (repaired by `1ece3602`). Nothing red, nothing in flight.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — 0 unticked; `releases.json` ⇒ `0.3.88` (`published_at 2026-11-30T19:23:39Z`); running node `system_version` ⇒ **0.3.88**. B holds; nothing to mark COMPLETE (326–329 are the next batch).
+
+**No tickable box.** Only IN-PROGRESS row is **273** (seven-day soak): `~/.gpn/soak-state.json` days 2026-11-25 … 2026-11-30 = **6/7** (last height 390,904); `gpn-soak-record.timer` **enabled**, next fire **Tue 2026-12-01 09:07:35 PST** (9 h), `Result=success ExecMainStatus=0` last run. `scripts/soak-record.py --verdict` re-run now ⇒ `GATE NOT MET YET — still measuring: test 3, test 6; outside the soak: 1, 4, 5`, test 2 **PASS** (5 distinct versions confirmed 0.3.81/83/85/86/87). Day 7 is a calendar gate.
+
+**Batch 4/5.** Rows 326/327/328/329 remain NEW, all fixed on main (`45f1caa1`, `44b840b0`, `407eb061`), compile+test green on linux+windows by 46574631638. No version bump (five-fix rule; nothing critical), no unrelated commit.
+
+**Live sweep (green):** `chain_getHeader` **0x60492** (394,386); `system_health` peers 2 / isSyncing false; `system_version` 0.3.88; `GET :8092/providers` 4 rows — 3 healthy non-ejected all 0.3.88, 1 `ejected: true` (denylist, intended); `GET :8092/jobs?limit=1024` 256 rows = Completed 223 / Cancelled 17 / Failed 16, **0 non-terminal**; `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200 in 0.17 s**; `journalctl --user -u gpn-fleet -u gpn-accesspoint --since -4h -p warning` ⇒ **No entries**; `https://gpncoin.ai/releases.json` ⇒ 0.3.88; `https://gpncoin.ai/canary.json` ⇒ `{"version":"0.3.88","ok":true,"job_served":true,"job_id":6615}`.
+
+**Blockers:** none. **TRIAGE:** none new.
+
 ## 23:4x PT A0 green — no tickable box (batch 4/5, soak day 7 is tomorrow 09:07), live sweep green with a FRESH canary proof (0.3.88, job 6615); stale GPU-attest audit item re-scoped — its "can never re-attest" premise is disproven by the provider's own log
 
 **CI.** origin/main HEAD `1be19ef0` (docs: loop log 23:20) ⇒ `GET /actions/runs?head_sha=1be19ef0d652…` = **total_count 0** (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success** (2026-12-01T04:17Z); `git diff --stat 407eb061..HEAD -- gpn-agent scripts .github install.ps1` ⇒ **empty**, so that green run still describes the tree. Newest five runs: 46574631638 success, 46548461261 success, 46543543667 + 46540373563 cancelled (queued, superseded), 46530338148 failure (repaired by `1ece3602`). Nothing red, nothing in flight.
