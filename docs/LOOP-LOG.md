@@ -1,4 +1,15 @@
-## 04:55 PT RUN — A0 no run (docs-only SHA `6d648b2b`), batch 4/5, soak day 7 in 4h12m, live chat job served in 1.77 s, nothing tickable
+## 05:14 PT RUN — A0 no run (docs-only SHA `4daf5b5d`), batch 4/5, soak day 7 fires 09:07 PT (3h52m out), fleet green, nothing tickable
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `4daf5b5d722961ac2844ee45153f1ca82d10a995` (docs(loop) 04:55). `GET /actions/runs?head_sha=4daf5b5d…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** `docs/releases/` has no open checklist (0.3.88 archived and fully ticked). GPN-LIST status column: the only `IN-PROGRESS` row is **273** (seven-day soak); `AWAITING-OWNER` = 256, 295; `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit. Code tree unchanged since 04:34 (`git log` on this branch is docs(loop) only), so the four queued rows' green suites are not re-run — same tree, same evidence.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**3h 52min** out), LAST `Mon 2026-11-30 09:07:58 PST`. `~/.gpn/soak-state.json` `day_last` ⇒ 2026-11-25 … 2026-11-30 = **6/7** days, day-6 height 390,904. Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Live health (measured this run).** `system_version` RPC ⇒ **`0.3.88`**; `https://gpncoin.ai/releases.json` ⇒ `0.3.88`, `published_at 2026-11-30T19:23:39Z` (published == running); a real chat job through the access point: `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ `content "pong"`, `job_id 1796130923203`, `payment channel`, **78 ms** wall; `chain_getHeader` ⇒ **395,634** at 05:15 PT, advancing from 395,545 at 04:55 (+89 in 20 min, ~4.5 blocks/min); `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 123 G avail, 71 % used (29 % free, above the 25 % threshold, no deletion). Fleet/AP/provider journal over 3 h: **zero** panic/error/failed lines.
+
+**Ticked:** none — the only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+, batch 4/5, soak day 7 in 4h12m, live chat job served in 1.77 s, nothing tickable
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `6d648b2b932915c16a3be997381cf49d1a15157c` (docs(loop) 04:34). `GET /actions/runs?head_sha=6d648b2b…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
 
