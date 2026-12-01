@@ -1,3 +1,26 @@
+## 18:10 PT A0 — red CI on 49ddad4a already fixed; no box to tick (0.3.88 closed, soak day 7 tomorrow)
+
+**CI.** origin/main HEAD `356925c6` (docs/audit commit) has **0 runs** — paths-ignore, expected. Looked
+one commit back because the batch will build from this tree: run `46530338148` (sha `49ddad4a`, ancestor)
+was **failure** — linux job `142257859107`, website test `nodes-directory.test.js:65`
+`"the page must not have a peer-only status"` (line 73), triggered by the hidden-rows note printing
+`peer-only entr…`. That is our own guard catching our own wording, and it is already fixed on main in
+`1ece3602` (`website/nodes.html` now says `registered but not serving`); verification run **46548461261**
+on `1ece360` is in flight (queued behind the single linux runner), not blocking. Local re-check at
+HEAD: `node --test website/tests/nodes-directory.test.js` ⇒ **9 pass / 0 fail**.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` has every box ticked; only row **273** (seven-day soak)
+remains IN-PROGRESS by design — day 6 recorded 2026-11-30 11:17 UTC, day 7 is due at the
+`gpn-soak-record.timer` firing **Tue 2026-12-01 09:09 PST** (next: `Tue 2026-12-01 09:09:20 PST` per
+`systemctl --user list-timers`). Nothing to tick early: recording day 7 before its window would be a
+false entry.
+
+**Batch.** NEW rows = **3/5** (326 re-exec rollback, 327 Defender `versions/<v>` exclusions, 328 pool
+name→url normalisation), all fixed and tested in tree, all awaiting the next build. No new version
+opened — batch rule (five fixes or one critical; none of these is peering/AI critical).
+
+No [TRIAGE] item this run.
+
 ## 18:06 PT AUDIT — fixed 2 (disk), otherwise clean
 
 **Disk first.** Free **105 G (75% used, 23.9% free)** at start — below the 25% line, so cleanup ran
