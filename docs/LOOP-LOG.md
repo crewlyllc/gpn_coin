@@ -1,3 +1,15 @@
+## 05:54 PT RUN — A0 no run (docs-only SHA `5f7d4817`), batch 4/5, soak day 7 fires 09:07 PT (3h12m out), fleet green, nothing tickable
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `5f7d4817f06da611f8214a4fedd146069365c735` (docs(loop) 05:34). `GET /actions/runs?head_sha=5f7d4817…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** `docs/releases/` has no open checklist (0.3.88 archived, fully ticked); crate version still `0.3.88`. GPN-LIST: only `IN-PROGRESS` row is **273** (seven-day soak); `AWAITING-OWNER` = 256, 295; `NEW` = 326, 327, 328, 329 (all four already FIXED IN TREE, unreleased) ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit. Working tree diff since 05:34 is `docs/LOOP-LOG.md` only, so the four queued rows' green suites were not re-run — same tree, same evidence.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**3h 12min** out), LAST `Mon 2026-11-30 09:07:58 PST`. `~/.gpn/soak-state.json` ⇒ days 2026-11-27 … 2026-11-30 recorded (height 390,904 on day 6) = **6/7**. Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Live health (measured this run).** `system_version` RPC ⇒ **`0.3.88`**; `https://gpncoin.ai/releases.json` ⇒ `0.3.88`, `published_at 2026-11-30T19:23:39Z` (published == running); `chain_getHeader` ⇒ **395,784** at 05:55 PT, advancing from 395,710 at 05:35 (+74 in 20 min, ~3.7 blocks/min); `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 123 G avail, 71 % used (29 % free, above the 25 % threshold, no deletion). Fleet/provider journal over 3 h: **zero** panic/error/failed lines; fleet just prepared block 395,785 `extrinsics_count: 1`.
+
+**Ticked:** none — the only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 05:34 PT RUN — A0 no run (docs-only SHA `bbd183f1`), batch 4/5, soak day 7 fires 09:07 PT (3h32m out), fleet green, nothing tickable
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `bbd183f14b1be054ff03ff11757b56089271d8d8` (docs(loop) 05:14). `GET /actions/runs?head_sha=bbd183f1…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
