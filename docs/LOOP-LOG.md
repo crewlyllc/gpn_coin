@@ -1,3 +1,17 @@
+## 21:59 PT Batch build went GREEN (linux + windows) — still 4/5, no tickable box, live sweep green
+
+**CI.** origin/main HEAD `597b0c39` (docs: loop log) ⇒ `GET /actions/runs?head_sha=597b0c39…` = **total_count 0** (paths-ignore, expected). **The batch build on `407eb061` (run 46574631638) COMPLETED — `success`** at 05:38:35Z, 81 min, all four executed jobs green: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` success, `Build + unit tests (windows, self-hosted)` success; audit/macos/GPU skipped. So rows 326/327/328/329 (`45f1caa1`, `44b840b0`, `407eb061`) are now proven to compile and test on both platforms — previously only "in progress".
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — 0 unticked boxes (the only `[ ]` is prose at line 69). B holds: `https://gpncoin.ai/releases.json` ⇒ `version 0.3.88`, `published_at 2026-11-30T19:23:39Z`; running node `system_version` ⇒ `0.3.88`.
+
+**No box tickable.** Only IN-PROGRESS row is **273** (seven-day soak, GPN-LIST.md:278): `~/.gpn/soak-state.json` has 2026-11-25 → 11-30 (6/7); `list-timers gpn-soak-record.timer` next fire **Tue 2026-12-01 09:08:41 PST** (11 h). Day 7 is a calendar gate.
+
+**Batch still 4/5.** Four NEW/IN-PROGRESS fixes; no version bump, no release commit (five-fix rule; nothing critical). Not manufacturing a fifth.
+
+**Live sweep (all green, nothing filed):** `chain_getHeader` 0x602ca (393,930); `system_health` peers 2 / isSyncing false; `system_version` 0.3.88; `scripts/check-site-version.sh` rc 0 (every version-bearing surface 0.3.88); `scripts/check-spec-version.sh` rc 0 (registry 55 == runtime 55); `GET :8092/providers` 4 rows — 3 healthy non-ejected (all reporting `version 0.3.88`), 1 `ejected: true` `operator: out of service (denylist)` (intended); `GET :8092/jobs?limit=1024` 256 rows = Completed 223 / Cancelled 17 / Failed 16, **0 non-terminal**; `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200 in 0.17 s**, `channel 12`, `job 1796104546018`, `payment: channel`.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 21:37 PT A0 in-flight (not red, 80 min) — no tickable box, batch 4/5, live surfaces green; host user-manager restart took the fleet down 40 s and it recovered
 
 **CI.** origin/main HEAD `a1df9e5d` (docs: loop log) ⇒ no run (paths-ignore, expected). The code build on `407eb061` (run **46574631638**) is `in_progress` at 04:20Z+ (80 min): `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success** (04:20Z), `Build + unit tests (windows, self-hosted)` in progress on `DESKTOP-USBUADL`; audit/macos/GPU skipped. Not red, under 90 min, and no build/publish box is being worked ⇒ nothing to cancel, no action.
