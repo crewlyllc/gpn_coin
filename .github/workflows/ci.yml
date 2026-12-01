@@ -514,6 +514,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           rustc --version
 
+      # cargo's git backend (libgit2) cannot create the >260-char paths inside the
+      # polkadot-sdk tree on Windows: run 46749934101 (job 143009900674) died here with
+      #   cannot checkout to invalid path
+      #     'polkadot/node/test-sim/src/aux/availability_store.rs'; class=Checkout (20)
+      # The git CLI honours core.longpaths, so pre-check the tree out with git and write
+      # .cargo-ok; cargo then skips its own checkout. Same script the Windows release
+      # build runs.
+      - name: Windows long paths + pre-checkout polkadot-sdk
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          git config --global core.protectNTFS false
+          try { & (Join-Path $env:GITHUB_WORKSPACE 'scripts\prepare-polkadot-sdk-checkout.ps1') -RepoDir 'gpn-node' }
+          catch { Write-Host $_.Exception.Message; exit 1 }
+
       - name: Build + test gpn-node (release)
         working-directory: gpn-node
         run: |

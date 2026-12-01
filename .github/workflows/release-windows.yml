@@ -87,43 +87,17 @@ jobs:
       - name: build agent
         working-directory: gpn-agent
         run: cargo build --release --bins
+      # Win32 long paths for cargo's git checkouts. The body lives in
+      # scripts/prepare-polkadot-sdk-checkout.ps1 because ci.yml's Windows job
+      # needs exactly the same step (run 46749934101 failed there with
+      # "cannot checkout to invalid path 'polkadot/node/test-sim/src/aux/
+      # availability_store.rs'; class=Checkout (20)").
       - name: pre-checkout polkadot-sdk via git CLI
-        working-directory: gpn-node
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
-          $rev = 'da5c966029ce352120d5928d789ee3df0f97db46'
-          $short = $rev.Substring(0, 7)
-          cargo fetch
-          $dbRoot = Join-Path $cargoHome 'git\db'
-          $db = Get-ChildItem $dbRoot -Directory | Where-Object { $_.Name -like 'polkadot-sdk-*' } | Select-Object -First 1
-          if (-not $db) { throw "polkadot-sdk bare db not found under $dbRoot" }
-          $hash = $db.Name -replace '^polkadot-sdk-', ''
-          $dest = Join-Path $cargoHome "git\checkouts\polkadot-sdk-$hash\$short"
-          # A cached db created by an elevated (admin) process is owned by BUILTIN\Administrators,
-          # so git refuses it: 'detected dubious ownership'. That killed run 46728860907 (job
-          # 142934354333) at this step with 'Could not read from remote repository'. Mark the
-          # cache paths safe, then hand ownership back to the runner account so fetches can write.
-          foreach ($p in @($db.FullName, (Join-Path $cargoHome 'git\checkouts'))) {
-            if (Test-Path $p) {
-              git config --global --add safe.directory ($p -replace '\\', '/')
-              $owner = (Get-Acl $p).Owner
-              if ($owner -notlike "*$env:USERNAME") {
-                Write-Host "taking ownership of $p (was $owner)"
-                takeown /f $p /r /d Y | Out-Null
-                icacls $p /grant "$($env:USERNAME):(OI)(CI)F" /T /C | Out-Null
-              }
-            }
-          }
-          if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
-          New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-          git clone --no-checkout -- "$($db.FullName)" "$dest"
-          git -C "$dest" -c core.protectNTFS=false -c core.longpaths=true -c core.autocrlf=false -c core.eol=lf checkout --force $rev
-          git -C "$dest" diff --quiet HEAD
-          if ($LASTEXITCODE -ne 0) { throw 'polkadot-sdk worktree does not match HEAD' }
-          '{"v":1}' | Out-File -FilePath (Join-Path $dest '.cargo-ok') -Encoding ascii -NoNewline
-          Write-Host "OK: polkadot-sdk pre-checked out at $dest"
+          git config --global core.longpaths true
+          git config --global core.protectNTFS false
+          & (Join-Path $env:GITHUB_WORKSPACE 'scripts\prepare-polkadot-sdk-checkout.ps1') -RepoDir 'gpn-node'
       - name: build node
         working-directory: gpn-node
         run: cargo build --release -p gpn-node
@@ -566,8 +540,23 @@ jobs:
 
             $tr = 'wscript.exe "C:\gpn\hidden-launch.vbs"'
             $ErrorActionPreference = 'Continue'   # schtasks is native; we check rc explicitly
-            schtasks /Create /TN 'GPN-Node' /TR $tr /SC ONLOGON /RL HIGHEST /F 2>&1 | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "schtasks /Create GPN-Node failed (rc=$LASTEXITCODE)" }
+            # 2026-12-01 run 46749938444: /Create answered rc=1 once, threw, and left the
+            # node down. Retry; an already-correct task is success, not a failed deploy.
+            $createOut = ''
+            for ($i = 1; $i -le 3; $i++) {
+              $createOut = (schtasks /Create /TN 'GPN-Node' /TR $tr /SC ONLOGON /RL HIGHEST /F 2>&1 | Out-String)
+              if ($LASTEXITCODE -eq 0) { break }
+              Write-Host "schtasks /Create try $i rc=$LASTEXITCODE : $($createOut.Trim())"
+              Start-Sleep -Seconds 5
+            }
+            if ($LASTEXITCODE -ne 0) {
+              $existing = (schtasks /Query /TN 'GPN-Node' /XML 2>&1 | Out-String)
+              if ($LASTEXITCODE -eq 0 -and $existing -match 'wscript') {
+                Write-Host '::warning::schtasks /Create keeps failing, but a GPN-Node task running wscript exists - using it'
+              } else {
+                throw "schtasks /Create GPN-Node failed after 3 attempts: $($createOut.Trim())"
+              }
+            }
 
             # guard: ONE instance only - /Run on a running task forks a SECOND tree
             # (two nodes, same ports); cost ~2h on 2026-10-23.
