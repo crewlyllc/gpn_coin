@@ -1,3 +1,19 @@
+## 07:59 PT RUN — A0 no run (docs SHA `7289442d`), batch 4/5 held, soak 6/7 with day 7 at 09:07 PT (1h08m), fleet + box 1 green on 0.3.88
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `7289442d213229631c64f9887f00b38504e197e0` (docs(loop) 07:39). `GET /actions/runs?head_sha=7289442d…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** No open release checklist (`docs/releases/` = `archive/`, `INDEX.md`, `timing`; crate version `0.3.88`, archived). `IN-PROGRESS` = row **273** only (seven-day soak). `NEW` = 326, 327, 328, 329 ⇒ batch **4/5** ⇒ per the 2026-11-25 batch policy: no bump, no new version, no unrelated commit.
+
+**Row 273 (soak).** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (**1h 08min** out at 07:59); `~/.gpn/soak-state.json` `days` ⇒ 2026-11-25 … 2026-11-30 = **6/7**; `docs/soak-2026-11-25.md` last heading `### Day 6 — 2026-11-30 09:57 UTC`. Day 7 is a calendar gate at 09:07 PST; not tickable before then.
+
+**Queued-fix evidence re-checked on this HEAD (run, not assumed):** row 329 `python3 scripts/tests/test-soak-record.py` ⇒ **144 checks passed, 0 failed**; live `GET :8092/jobs` ⇒ 256 rows, `Counter({'Completed': 223, 'Cancelled': 17, 'Failed': 16})`, which reconciles to the row's `attempted=256` line. 326/327/328 unchanged since the 06:35 verification (only docs commits landed since).
+
+**Live health (measured this run).** `state_getRuntimeVersion` ⇒ spec **55** (specName/implName gpn); `system_health` ⇒ `peers 2, isSyncing false`; `system_version` ⇒ **0.3.88**; `ss -ltn` ⇒ **5/5** ports (9944/8092/8093/8099/11434); `df -h /` ⇒ **122 G free, 71 % used**; `journalctl --user -u gpn-fleet -n 300` grep `panic|Reason:` ⇒ **0 matches**.
+
+**Box 1 (second soak witness), over SSH via the userspace proxy:** `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, StartTime **2026-11-30 11:59:43**, i.e. ~20 h uptime on 0.3.88. Day 7 has two live witnesses on the current release.
+
+**Ticked:** none — the only open row is a calendar gate (09:07 PST) and the four queued fixes cannot leave `NEW` without a build, which the batch policy forbids at 4/5. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 07:39 PT RUN — A0 no run (docs SHA `11d3cb6f`), batch 4/5 held, soak 6/7 with day 7 at 09:07 PT (1h28m), fleet + box 1 green on 0.3.88
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `11d3cb6fd514d17b98050f998ce05db8a0344bfb` (docs(loop) 07:19). `GET /actions/runs?head_sha=11d3cb6f…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
