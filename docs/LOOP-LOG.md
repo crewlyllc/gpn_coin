@@ -1,3 +1,21 @@
+## 07:19 PT RUN — A0 no run (docs SHA `dc9dd440`), batch 4/5 held, soak 6/7 days + day 7 fires 09:07 PT (1h 48m), fleet + box 1 green
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `dc9dd440f57d0d7e8ac96d1027cf2c2a3d4d8ade` (docs(loop) 07:02). `GET /actions/runs?head_sha=dc9dd440…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** No open release checklist (`docs/releases/` = `archive/`, `INDEX.md`, `timing`; crate version `0.3.88`, archived/ticked). `IN-PROGRESS` = row **273** only (seven-day soak). `NEW` = 326, 327, 328, 329 ⇒ batch **4/5** ⇒ per the 2026-11-25 batch policy: no bump, no new version, no unrelated commit.
+
+**Row 273 (soak).** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (**1h 48min** out at 07:19); `~/.gpn/soak-state.json` `days` keys ⇒ 2026-11-25 … 2026-11-30 = **6/7 recorded**. Day 7 is a calendar gate at 09:07 PST; not tickable before then.
+
+**Queued-fix evidence re-checked on this HEAD (read + run, not assumed):**
+- 329 soak gate buckets: `python3 scripts/tests/test-soak-record.py` ⇒ **144 checks passed, 0 failed**; live `GET :8092/jobs` ⇒ 256 rows, `Completed 223 / Cancelled 17 / Failed 16` — reconciles to the row's `attempted=256` line.
+- 326/327/328 unchanged since the 06:35 verification (only docs commits landed) — no re-build warranted.
+
+**One probe that did NOT produce a defect (recorded so it is not re-filed):** `/providers` shows `5Fh75o8N…` with `healthy: true` **and** `standing: "ejected"` / `ejected: true`. Read the code before filing: `gpn_scheduler.rs:1899` defines `healthy` as `p.last_seen.is_some()` (its `/status` answered), and the row-309 comment at `:1922-1930` makes `standing` the routing truth while keeping `ejected` as a plain boolean for existing consumers. So the pair is documented, deliberate behaviour — a monitoring consumer must read `standing`, and that is stated in the payload's own comment. Not a bug, no row filed.
+
+**Live health (measured this run).** `state_getRuntimeVersion` ⇒ spec **55**, implName gpn; `system_health` ⇒ `peers 2, isSyncing false`; `ss -ltn` ⇒ **5/5** ports (9944/8092/8093/8099/11434); `/providers` ⇒ 4 rows. **Box 1 (over SSH, proxy :1055 up):** `gpn-node.exe` ⇒ **0.3.88** — the second soak participant is alive and on the current release, so day 7 has two witnesses.
+
+**Ticked:** none — the only open row is a calendar gate (09:07 PST) and the four queued fixes cannot leave `NEW` without a build, which the batch policy forbids at 4/5. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 07:02 PT RUN — A0 no run (docs SHA `d33fc73d`), batch 4/5 held, soak day 7 fires 09:07 PT (2h05m out), fleet green
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `d33fc73d23973b377274f035d7c9bf300caec4f4` (docs(loop) 06:35). `GET /actions/runs?head_sha=d33fc73d…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
