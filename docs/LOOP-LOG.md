@@ -1,3 +1,16 @@
+## 04:55 PT RUN — A0 no run (docs-only SHA `6d648b2b`), batch 4/5, soak day 7 in 4h12m, live chat job served in 1.77 s, nothing tickable
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `6d648b2b932915c16a3be997381cf49d1a15157c` (docs(loop) 04:34). `GET /actions/runs?head_sha=6d648b2b…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** `docs/releases/` still has no open checklist (`archive/0.3.88.md` fully ticked). GPN-LIST status column: `IN-PROGRESS` = **273** (seven-day soak); `AWAITING-OWNER` = 256, 295; `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit. Code tree unchanged since 04:34 (`git log` shows only docs(loop) commits), so the four queued rows' green suites are not re-run — same tree, same evidence.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**4h 12min** out), LAST `Mon 2026-11-30 09:07:58 PST`. `~/.gpn/soak-state.json` `day_last` ⇒ 2026-11-25 … 2026-11-30 = **6/7** days, day-6 height 390,904. Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Live health (measured this run, not quoted from a cache).** `system_version` RPC ⇒ **`0.3.88`**; `https://gpncoin.ai/releases.json` ⇒ `version 0.3.88`, `published_at 2026-11-30T19:23:39Z` (published == running); **a real chat job through the access point**: `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ `content "pong"`, `job_id 1796129744251`, `payment channel`, **1.77 s** wall, `GET :8092/v1/models` lists 5 models — AI path is live this minute, not only at release time; `chain_getHeader` ⇒ **395,545** at 04:55 PT — consistent with the 04:14 entry's 395,387 (**+158 in 41 min**, ~3.9 blocks/min) and **inconsistent with the 04:34 entry's 395,990**, which cannot be ahead of a later measurement: that figure was mis-read and should be treated as ~395,47x. Chain is advancing either way; `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 123 G avail, 71 % used (29 % free, above the 25 % threshold, no deletion). Fleet/provider/AP journal over 3 h: **zero** panic/error/failed lines (fleet 0, provider 0, AP 0).
+
+**Correction to earlier entries.** `website/canary.json` (`job_id 6615`, `confirmed_at` = 2026-11-30 19:52Z) is a **one-shot bridge proof** written when 0.3.88 was published — `journalctl -u gpn-canary-auto.service` says `already bridged: … serves 0.3.88` every 10 min since, i.e. it is not a freshness signal. Quoting it as "published == running == canary" overstates it; the live chat job above is the current evidence. Worth folding into whatever row owns the canary (290).
+
+**Ticked:** none — the only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
 ## 04:34 PT RUN — A0 no run (docs-only SHA `0a64e90f`), batch 4/5, soak day 7 fires 09:07 PT (4h32m out), fleet green, nothing tickable
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `0a64e90fe30b6b3b8cbc4ff3ac39f34f58a6fd91` (docs(loop) 04:14). `GET /actions/runs?head_sha=0a64e90f…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
