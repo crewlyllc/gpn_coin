@@ -1,3 +1,19 @@
+## 09:3x PT RUN — A0 CI still in flight on run 46698125144, box 2 of 0.3.89 worked: row 327
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `7fd0da50`. `GET /actions/runs?head_sha=7fd0da50…` ⇒ `total_count: 1`, run **46698125144** `CI pending` (created 17:01:01Z, 17 min at check time) — queued/in-flight, under the 90-minute threshold and not the box being worked: no cancel, no wait. Continued to A.
+
+**Box worked — row 327 (Defender exclusions name `current\` but the updater executes from `versions\<v>\`).** Verified the fix in the tree being released, all three done-when clauses:
+- `install.ps1:3105-3120` — generated `fix-defender.ps1` iterates `data\update\versions` and adds file-level exclusions for `<v>\gpn-node.exe` and `<v>\gpn_node.exe` in every existing tree (no directory exclusion);
+- updater re-asserts before execution — `gpn-agent/src/bin/gpn_node.rs:3547` calls `update::reassert_defender_exclusions(&cfg.base_path)` right after `download_and_stage`; `update.rs:2681` only acts when `defender.log` records an earlier `added and verified`, so consent is never assumed;
+- install re-reads `(Get-MpPreference).ExclusionPath` (`install.ps1:3154`).
+
+**Proof (run this turn):** `~/.local/share/pwsh-7.4.6/pwsh -NoProfile -File scripts/tests/test-defender-exclusions.ps1` ⇒ `all defender-exclusion checks passed` (24 checks), including `version tree: gpn-node.exe under versions\<v> is excluded`, `a newly staged tree is added on the re-run`, `narrow: current\ itself is NOT excluded`.
+**Venue note:** box 1's Defender is off (`AntivirusEnabled: False`, `ExclusionPath $null`), so the exclusion set cannot be observed on hardware there; the pwsh suite is the proof, as row 327 records.
+
+Box ticked in `docs/releases/0.3.89.md` §3b with that evidence; row 327 stays IN-PROGRESS until 0.3.89 ships.
+
+**Next run:** A0 on `origin/main` (ask run 46698125144 once by `head_sha`, act only on a conclusion), then the next unticked box (row 328, second-coin validator message).
+
 ## 09:16 PT RUN — A0 CI in flight on the release SHA (14 min, not stale), box 1 of 0.3.89 worked: row 326
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `4d73077d` (docs(loop) 16:47). `GET /actions/runs?head_sha=4d73077d…` ⇒ `total_count: 0` (docs-only, paths-ignore). The release code SHA `7a4c8ab7` has run **46694747141**: `in_progress`, created 16:44:02Z, updated 16:47:51Z — **14 min in**, well under the 90-minute stale threshold, so no cancellation and no waiting: the box worked is item work, not a build step.
