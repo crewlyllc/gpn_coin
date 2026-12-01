@@ -1,3 +1,29 @@
+## 00:06 PT AUDIT — clean (0 fixes needed)
+
+**Disk first (owner rule):** `df -h /` ⇒ `/dev/sdb3 439G size, 294G used, **123G avail, 71% used (28% free)**` — above the 25% clean threshold, so no deletion was performed. `free -h` ⇒ 25Gi available (fault line is 4Gi). Load 1.49/1.60/1.68. `nvidia-smi` ⇒ RTX 4060, 2190/8188 MiB, 1% util. `pgrep -x cargo` / `pgrep -x rustc` ⇒ both empty, so nothing was at risk from cache pruning; none was done because it was not needed.
+
+**Top five disk consumers (measured, hidden paths included):** `~/.ci-cache` **85G** (99 files >7 d; dir mtime 2026-11-27 — owner says keep, reported only) · `~/.cache/huggingface/hub` **53G** (models, never delete) · `~/.openclaw/workspace/shared` **15G** (never delete) · `~/gpn-loop` **12G** (gpn-agent/target 6.4G + gpn-node/target 3.9G, all release artefacts, kept) · `~/ollama` **8.1G** (weights, kept). Runner-up: `~/.openclaw/plugin-runtime-deps` 1.5G (needed), `~/.openclaw/agents/main/sessions` 448M (oldest 2026-05-29 — >30 d transcripts counted, not deleted per rule), `~/.openclaw/cron/runs` 34M, `~/.openclaw/workspace/state` 28M, `/tmp` 52M (no dirs >3 d). `~/actions-runner` 2.6G.
+
+**Units vs running.** `systemctl --user list-units 'gpn*' --all` ⇒ 31 units, all `enabled` ones active: gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-explorer, gpn-faucet, gpn-oracle, gpn-fleet-directive. `gpn-node.service` is `disabled` by design (the chain runs under gpn-fleet) — not a fault. One-shot units (gpn-update, gpn-ci-cache-prune, …) sit `inactive dead` with their timers `waiting`, expected.
+
+**Ports.** `ss -ltnp` ⇒ 9944 `gpn-node` pid 1358 · 8092 `gpn_scheduler` pid 1217 · 8093 `gpn_provider_st` pid 1215 · 8099 `gpn_fleet` pid 1204 (loopback) · 11434 `ollama` pid 1220 — **5/5 answer**.
+
+**Chain.** `chain_getHeader` ⇒ `0x604ad` (394,413) and again `0x604b1` (394,417) six seconds later — advancing. `state_getRuntimeVersion` ⇒ specVersion **55**, implVersion 1. `system_health` ⇒ **peers 2**, `isSyncing false`. `system_peers` ⇒ one AUTHORITY + one AUTHOR bestNumber 394,411. Node binary `/home/jeremyg/.local/bin/gpn-node` (mtime Nov 30 11:41) reports **`gpn-node 0.3.88`**.
+
+**Logs.** `journalctl --user -u gpn-fleet -n 300 --no-pager | grep -icE 'panic|Reason:|Incompatible pruning|update fail|taskkill|error|banned'` ⇒ **0 matches in 300 lines**. `journalctl --user -u 'gpn-*' --since -1h | grep -ciE 'panic|error|fail'` ⇒ **0**. `~/.gpn/update/update-attempts.json` ⇒ last entry `0.3.88`, `outcome: confirmed`, `attempts: 1`, `reason: ""`.
+
+**Release record.** `website/releases.json` ⇒ `0.3.88` (`published_at 2026-11-30T19:23:39Z`) · `docs/releases/INDEX.md:8` has the 0.3.88 row · `docs/releases/archive/0.3.88.md` exists · `GPN-LIST.md` ⇒ 10 lines naming 0.3.88, rows 294/306/321/322 COMPLETE with it · running node 0.3.88 on this host **and** on box 1 ⇒ all four agree.
+
+**Box 1 (SSH via scripts/box1.sh).** `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`; `--version` ⇒ **0.3.88**; its `:9944` ⇒ `spec=55 peers=2 syncing=False`; `(Get-NetTCPConnection -LocalPort 8093 -State Listen).Count` ⇒ **1**. One observed-only oddity: the AP's `/providers` listing carries `unreachable_endpoints: [{"url":"http://23.241.109.255:8093/status","last_error":"did not answer /status"}]`. Box 1 does have a listener on 8093, so the failure is between here and that port over the public IP; recorded, not escalated — the box's node is peered and its supervisor is on 0.3.88. No prior LOOP-LOG entry mentions it either way, so this is the first measurement, not a regression I can date.
+
+**Access point.** `GET :8092/providers` ⇒ 4 rows: 3 healthy non-ejected all `version 0.3.88`, 1 `ejected: true` / `operator: out of service (denylist)` (intended, row 310). `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **HTTP 200 in 0.11 s**.
+
+**Release loop.** `openclaw cron runs --id feff1358-…` ⇒ newest entries `status: ok` (58.2 s, 119.1 s, 139.4 s durations) — no timeouts, no errors.
+
+**What I did:** nothing to fix. No unit dead, no red CI, `/tmp` and re-downloadable caches already lean, disk 28% free.
+
+**Remains:** soak row 273 day 7 is a calendar gate (09:07 today). Nothing in `NEEDS-TRIAGE` touched by this run.
+
 ## 23:55 PT A0 green — no tickable box (batch 4/5, soak day 7 fires 09:07), live sweep green; 0.3.88 B-condition holds with the code tree byte-identical to the green CI run
 
 **CI.** origin/main HEAD `2eb488b5` (docs: loop log 23:4x) ⇒ no run exists for that sha (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success** (2026-12-01T04:17Z); `git diff --stat 407eb061..HEAD -- gpn-agent scripts .github install.ps1` ⇒ **0 lines**, so that green run still describes the tree. Newest five runs: 46574631638 success, 46548461261 success, 46543543667 + 46540373563 cancelled (queued, superseded), 46530338148 failure (repaired by `1ece3602`). Nothing red, nothing in flight.
