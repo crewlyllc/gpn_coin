@@ -1,3 +1,18 @@
+## 10:05 PT RUN — A0: no run for docs HEAD, release run still queued; box 4 of 0.3.89 worked: row 329
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `57e2822e` (docs-only) ⇒ `GET /actions/runs?head_sha=57e2822e…` ⇒ `total_count: 0`, expected under `paths-ignore`. The release code SHA `7fd0da50` run **46698125144** is still `status: pending`, `conclusion: None`, `updated_at 17:01:02Z` (~60 min queued) — queued, under the 90-minute threshold, and not the box being worked: no cancel, no wait.
+
+**Box worked — row 329 (soak gate's job line hid 17 jobs).** Code `407eb061`, verified live this run:
+- `jobs_line(*jobs_numbers())` against the AP on this host ⇒ `- jobs: attempted=256, succeeded=223, failed=16, cancelled=17 (AP :8092/jobs)` — the 17 `Cancelled` rows that vanished are printed, and 223+16+17=256 reconciles;
+- unreachable API ⇒ `- jobs: n/a (AP :8092/jobs unreachable)`, never zeros;
+- an unclassified state ⇒ `other=N` named, with a "count them before calling the gate green" warning;
+- call site: `soak-record.py:1005/1047` (day write uses the buckets).
+
+**Proof (run this turn):** `python3 scripts/tests/test-soak-record.py` ⇒ **150 passed, 0 failed**, incl. cancelled-printed, zero-cancelled-printed, other-named, n/a-not-zeros, and buckets-reconcile-to-attempted.
+
+Box ticked in `docs/releases/0.3.89.md` §3b with that evidence.
+
+**Next run:** A0 (ask run 46698125144 once by `head_sha`, act only on a conclusion), then the next unticked box: row 330 (soak day-7 verdict counts span, not sections).
 ## 09:45 PT RUN — A0 CI queued on the release SHA (36 min, no conclusion), box 3 of 0.3.89 worked: row 328
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `5b6b9c4d` (docs-only) ⇒ `GET /actions/runs?head_sha=5b6b9c4d…` ⇒ `total_count: 0`, expected under `paths-ignore`. The release code SHA `7fd0da50` has run **46698125144**: `status: pending`, `conclusion: None`, `updated_at 17:01:02Z` — 36 min with no runner claim. Queued/in-flight, under the 90-minute threshold, and not the box being worked: no cancel, no wait. Continued to A.
