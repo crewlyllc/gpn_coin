@@ -1,3 +1,19 @@
+## 22:57 PT A0 green — no tickable box, batch 4/5, live sweep green; row 329's job-bucket fix verified live (17 `Cancelled` now named)
+
+**CI.** origin/main HEAD `8d2e8131` (docs: loop log 22:36) ⇒ `GET /actions/runs?head_sha=8d2e8131a9c3…` = **total_count 0** (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success** (05:38:35Z), and `git diff 407eb061..origin/main -- gpn-agent scripts .github` is empty, so the green run still describes the tree. Nothing red, nothing in flight.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — 0 unticked boxes; `releases.json` ⇒ `0.3.88` (`published_at 2026-11-30T19:23:39Z`); running node `system_version` ⇒ `0.3.88`. B holds — nothing to mark COMPLETE (rows 326–329 are next batch by the five-fix rule).
+
+**No tickable box.** Only IN-PROGRESS row is **273** (seven-day soak): `~/.gpn/soak-state.json` days 2026-11-25 … 2026-11-30 = **6/7** (last height 390904); `gpn-soak-record.timer` next fire **Tue 2026-12-01 09:07:35 PST**. Day 7 is a calendar gate. Verdict re-run now ⇒ `GATE NOT MET YET — test 3 INCOMPLETE (day 6 of 7), test 6 INCOMPLETE (6/7 clean); test 2 PASS (5 distinct versions confirmed); tests 1/4/5 NOT-COVERED` — expected, their evidence lives in §0e / rows 275/276 / 194/262.
+
+**Verified live, row 329's fix (evidence for a queued row).** `importlib` load of `scripts/soak-record.py` and `jobs_numbers()` against the live AP ⇒ `(256, 223, 16, 17, 0)` — attempted 256 = 223 Completed + 16 Failed + 17 Cancelled + **0 other**, so every row is now named (the day-6 record at line 127 still reads `succeeded=223, failed=16` because it was written 09:57Z, before `407eb061` at 20:17 PT). Day 7 will carry the honest four-bucket line.
+
+**Batch 4/5.** Rows 326/327/328/329 remain NEW, all four fixed on main (`45f1caa1`, `44b840b0`, `407eb061`), compile+test green on linux and windows by run 46574631638. No version bump (five-fix rule; nothing critical), no unrelated commit.
+
+**Live sweep (all green):** `chain_getHeader` **0x603b6** (394,166); `system_health` peers 2 / isSyncing false; `system_version` 0.3.88; `check-site-version.sh` rc 0; `check-spec-version.sh` rc 0; `GET :8092/providers` 4 rows — 3 healthy non-ejected all reporting 0.3.88, 1 `ejected: true` (denylist, intended); `GET :8092/jobs?limit=1024` 256 rows = Completed 223 / Cancelled 17 / Failed 16, **0 non-terminal**; `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200 in 0.17 s**; `journalctl --user -u gpn-fleet -u gpn-accesspoint -4h -p warning` ⇒ **no entries**; tailscale userspace proxy `active`, `LISTEN 127.0.0.1:1055` = 1.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 22:36 PT A0 green — batch still 4/5, no tickable box (only IN-PROGRESS is the 7-day soak, day 7 fires tomorrow 09:07), live sweep green
 
 **CI.** origin/main HEAD `0c3f8fd4` (docs: loop log 22:20) ⇒ `GET /actions/runs?head_sha=0c3f8fd4…` = **total_count 0** (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success**; `git diff --stat 407eb061..origin/main -- gpn-agent scripts .github` ⇒ **empty**, so the green run still describes the tree. Nothing red, nothing in flight.
