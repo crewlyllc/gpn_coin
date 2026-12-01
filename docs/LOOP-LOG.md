@@ -1,3 +1,15 @@
+## 01:56 PT RUN — A0 no run (docs-only SHA), no red, soak day 7 still 7h out (09:07 PST), nothing tickable
+
+**A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `e7daa8a2` (docs(loop) 01:34). `GET /actions/runs?head_sha=e7daa8a2b735ab8e55542c4e2f61e6d16e2feb6d` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red to fix. Last code runs unchanged: `46574631638` success (`407eb061`, 2026-12-01T04:17:11Z); last five = success, success, 2× cancelled (queued/superseded), one failure `49ddad4a` already repaired by `1ece3602`.
+
+**In-progress scan.** `awk -F'|' '$3 ~ /IN-PROGRESS/'` ⇒ exactly one row: **273** (seven-day soak). Rows 256/295 AWAITING-OWNER. `NEW` rows = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold; no bump, no new version, no unrelated commit.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (7h out). `~/.gpn/soak-state.json` ⇒ 2026-11-25 … 2026-11-30 = **6/7 days**, day 6 height 390,904. Day 7 is a calendar gate; the row cannot be ticked before 09:07 PST.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**; `releases.json` ⇒ `0.3.88` published `2026-11-30T19:23:39Z` (published == running); `chain_getHeader` ⇒ `0x60645` (394,821) — advancing past 394,752 at 01:34; `state_getRuntimeVersion` ⇒ specVersion 55; `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 123G avail, 28% free (above the 25% clean threshold, no deletion).
+
+**Ticked:** none (nothing tickable — the only open row is a calendar gate; the only other rows are the 4/5 batch waiting for a fifth real fix). **Blockers:** none. **[TRIAGE]:** none.
+
 ## 01:34 PT RUN — A0 no run (docs-only SHA), no red, soak day 7 still 7.5h out (09:07), nothing tickable
 
 **A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `ddcb5888` (docs(loop) 01:14). `GET /actions/runs?head_sha=ddcb58882137fd99f3a3fe3b8c9a30db5966294d` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red to fix. Last code run still `46574631638` success on `407eb061` (2026-12-01T04:17Z).
