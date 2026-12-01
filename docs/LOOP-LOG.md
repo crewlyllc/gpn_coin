@@ -1,3 +1,17 @@
+## 03:55 PT RUN — A0 no run (docs-only SHA `27b5e5ee`), batch 4/5, soak day 7 at 09:07 PST (5h12m out), fleet green, nothing tickable
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `27b5e5ee885b707a38ee1c35bd289b3192d29483` (docs(loop) 03:40). `GET /actions/runs?head_sha=27b5e5ee885b707a38ee1c35bd289b3192d29483` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight. Last code run remains `46574631638` success on `407eb061`.
+
+**In-progress scan.** `docs/releases/` has only `archive/`, `INDEX.md`, `timing/` — no open checklist (`archive/0.3.88.md` fully ticked; INDEX row for 0.3.88 present and names the still-open soak row 273). GPN-LIST: one `IN-PROGRESS` = **273** (seven-day soak); `AWAITING-OWNER` = 256, 295; `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version.
+
+**Queued-row evidence is not re-run this time, deliberately:** `git diff --name-only 54f92ed6..HEAD` ⇒ `docs/LOOP-LOG.md` only (32 insertions), so the code tree is byte-identical to the 03:20 run that re-proved 326 (update:: 122 passed), 327 (defender-exclusions all passed), 328 (secondary 45 passed), 329 (soak-record 144 checks passed). Re-running the same four suites on an unchanged tree would be work-theatre, not evidence.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**5h 12min** out), LAST `Mon 2026-11-30 09:07:58 PST`. `~/.gpn/soak-state.json` ⇒ days 2026-11-25 … 2026-11-30 = **6/7**, day-6 height 390,904, last height 390,904 / peers 2. Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**; `releases.json` ⇒ `0.3.88` published `2026-11-30T19:23:39Z` (published == running); `chain_getHeader` ⇒ 395,319 (advancing; 395,239 at 03:40); `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 120 G avail, 72 % used (28 % free, above the 25 % threshold, no deletion). Fleet/provider/AP journal over 6 h: **zero** error/panic/failure lines other than the single known `invalid seal` at 01:14:31 (already explained in the 03:40 entry; self-healed in 1–2 s).
+
+**Ticked:** none — the only open row is a calendar gate; the rest is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 03:40 PT RUN — A0 no run (docs-only SHA `63bb35d2`), batch 4/5, soak day 7 fires 09:07 PST (5h32m out), nothing tickable
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `63bb35d2` (docs(loop) 03:20). `GET /actions/runs?head_sha=63bb35d2a9ad91d6859e8b8810a075d3ad6e2d7d` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
