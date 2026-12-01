@@ -1,3 +1,19 @@
+## 07:02 PT RUN — A0 no run (docs SHA `d33fc73d`), batch 4/5 held, soak day 7 fires 09:07 PT (2h05m out), fleet green
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `d33fc73d23973b377274f035d7c9bf300caec4f4` (docs(loop) 06:35). `GET /actions/runs?head_sha=d33fc73d…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
+
+**In-progress scan.** No open release checklist (`docs/releases/` = `archive/`, `INDEX.md`, `timing`; crate version `0.3.88`). `IN-PROGRESS` = row **273** only (seven-day soak). `NEW` = 326, 327, 328, 329 ⇒ batch **4/5** ⇒ per the 2026-11-25 batch policy: no bump, no new version, no unrelated commit.
+
+**Row 273 (soak).** `systemctl --user list-timers gpn-soak-record.timer` ⇒ NEXT `Tue 2026-12-01 09:07:35 PST` (**2h 05min** out, run at 07:02); `~/.gpn/soak-state.json` days ⇒ 2026-11-25 … 2026-11-30, `last.height` 390904 = **6/7 recorded**. Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Live health (measured this run).** `system_version` ⇒ `0.3.88`; `chain_getHeader` ⇒ 396,030 → **396,031** over 20 s (advancing, parent hash moves); `ss -ltn` ⇒ **5/5** ports (9944/8092/8093/8099/11434); `df -h /` ⇒ **122 G free, 71 % used**; `journalctl --user -u gpn-fleet -n 200` grep `panic|Reason:` ⇒ **0 matches**; `GET :8092/providers` ⇒ 4 rows.
+
+**Correction to the 06:35 entry:** that entry recorded height **396,959**; the chain reads 396,030 now and never decreases, so 396,959 was a transcription error in that log line (the 06:15 reading of 395,865 plus ~165 blocks at ~15.6 s is the consistent series). Noted so day-7's drift arithmetic is not built on a bad number.
+
+**Batch readiness (unchanged, all four fixes in tree on HEAD `d33fc73d`):** 329 `scripts/soak-record.py:862 jobs_line` / `:701 jobs_cancel` (144 checks green at 06:35); 328 `secondary.rs:171 Coin::normalize_pool` / `:388 normalize_pools`; 326 `update.rs:2286 reexec_with_rollback` (+3 unit tests); 327 `update.rs:2681 reassert_defender_exclusions` (`test-defender-exclusions.ps1` all green). The push since 06:35 is docs-only, so no re-run of those suites was warranted.
+
+**Ticked:** none — the only open row is a calendar gate and the four queued fixes cannot leave `NEW` without a build, which the batch policy forbids at 4/5. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 06:35 PT RUN — A0 no run (docs SHA `16f3f340`), soak day 7 in 2h32m, batch 4/5 all four fixes verified in tree, fleet green
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `16f3f3406cb10af3275e6eed9239e9695d3f32e6` (docs(loop) 06:15). `GET /actions/runs?head_sha=16f3f340…` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. Nothing red, nothing in flight.
