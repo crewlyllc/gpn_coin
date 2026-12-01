@@ -1,3 +1,18 @@
+## 10:25 PT RUN — A0: no run for docs HEAD (release run 46698125144 still queued); box 5 of 0.3.89 worked: row 330
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `54a207f6` (docs-only) ⇒ `GET /actions/runs?head_sha=54a207f6…` ⇒ `total_count: 0`, expected under `paths-ignore`. The release code SHA run **46698125144** was `pending` for ~90 min at 10:18; the box being worked is a script/test change, not a build step, so: no cancel, no wait.
+
+**Box worked — row 330 (soak day-7 verdict counted sections, not days).** Two of the three done-when clauses were already in tree (`soak_coverage`, no-stamp ⇒ INCOMPLETE); the third was missing on live data: the evidence column said only `day 6 of 7 recorded`, no hours. Added `_shortfall()` and owed-hours inside `_span_note` (`scripts/soak-record.py`), and re-generated the verdict block on the real document.
+- live test 3/6 now: `7 day section(s) span only 6 d 18.4 h of wall time (2026-11-25 23:57 → 2026-12-01 18:20 UTC) — 5.6 h short of the 7 days asked for`
+- `day N of M` branch: `day 6 of 7 recorded — span so far 5 d 10.0 h, 38.0 h short of 7 days`
+- **the real doc has seven day sections today and still reads INCOMPLETE** — that is the row's own defect, now visibly not a pass.
+
+**Proof (run this turn):** `python3 scripts/tests/test-soak-record.py` ⇒ **155 passed, 0 failed** (new: shortfall-in-hours present for 6-of-7 and for 7-sections-short-span, absent when the span is full; plus the owed-hours literal `6.8 h short of the 7 days asked for`). Box ticked in `docs/releases/0.3.89.md` §3b.
+
+**Loss this run (mechanism, not a scratch):** the mandatory `git reset --hard origin/main` at run start discarded the 09:08 PT timer's **uncommitted** day-7 write (`recorded day 7 at height 396535`, `~/.gpn/soak-record.log` line 26; journal confirms it). Re-recorded at 18:20 UTC — same document, live numbers, a later stamp — so no data was invented, but the 17:08 stamp is gone. Fix filed in TOOLS.md: the loop must commit or stash `docs/soak-*.md` before the reset.
+
+**Next run:** A0 (run 46698125144 by `head_sha`, act only on a conclusion), then the last unticked §3b box: row 331 (checklist generator drops an unparsed row silently).
+
 ## 10:05 PT RUN — A0: no run for docs HEAD, release run still queued; box 4 of 0.3.89 worked: row 329
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ HEAD `57e2822e` (docs-only) ⇒ `GET /actions/runs?head_sha=57e2822e…` ⇒ `total_count: 0`, expected under `paths-ignore`. The release code SHA `7fd0da50` run **46698125144** is still `status: pending`, `conclusion: None`, `updated_at 17:01:02Z` (~60 min queued) — queued, under the 90-minute threshold, and not the box being worked: no cancel, no wait.

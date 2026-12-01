@@ -491,6 +491,8 @@ eq(_real_v[3][2], "INCOMPLETE",
    "seven sections spanning 6 d 17 h do not pass the seven-day test")
 eq("span only 6 d 17.2 h" in _real_v[3][3], True,
    "the shortfall is named in hours, not implied")
+eq("6.8 h short of the 7 days asked for" in _real_v[3][3], True,
+   "the owed hours are stated, not left to the reader to subtract")
 eq(_real_v[6][2], "INCOMPLETE",
    "gate 6 is not passed on wall time the soak does not have")
 
@@ -507,6 +509,22 @@ _nostamp = sr.parse_days("\n\n".join(
     for n in range(1, 8)))
 eq({r[0]: r[2] for r in sr.soak_verdict(_nostamp)}[3], "INCOMPLETE",
    "unreadable stamps are an unknown span, never a pass")
+
+# 'day 6 of 7 recorded' states the counts but not the distance. The gate is a wall-time
+# question, so the evidence column must name the span measured and the hours still owed
+# (measured live 2026-12-01: the column read only "day 6 of 7 recorded").
+_six = sr.parse_days("\n\n".join(_day(n) for n in range(1, 7)))
+_six_v = {r[0]: r for r in sr.soak_verdict(_six)}
+eq("h short of 7 days" in _six_v[3][3], True,
+   "the day-6-of-7 evidence names the shortfall in hours")
+eq("span so far" in _six_v[3][3], True,
+   "the day-6-of-7 evidence names the span measured so far")
+eq("h short of 7 days" in _six_v[6][3], True,
+   "gate 6 names the same shortfall rather than an unqualified 'clean so far'")
+_full_v = {r[0]: r for r in sr.soak_verdict(sr.parse_days(
+    "\n\n".join(_day(n) for n in range(1, 8))))}
+eq("h short" in _full_v[3][3], False,
+   "seven full days never print a shortfall")
 
 # the verdict block is one block: writing it twice must not stack, and days survive
 base = "# Soak 2026-11-25\n\nprotocol\n\n" + "\n\n".join(_day(n) for n in range(1, 3))

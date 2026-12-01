@@ -810,14 +810,33 @@ def soak_verdict(days, required=7):
         if cover is None:
             return (f"{got} day section(s) carry no readable stamp, so the observed span "
                     f"cannot be measured — the gate asks for {required} days of observation")
+        owed = timedelta(days=required) - cover
+        owed_txt = (f"{owed.total_seconds() / 3600.0:.1f} h short of the {required} days "
+                    f"asked for" if owed > timedelta(0)
+                    else f"{_fmt_span(cover)} meets the {required} days asked for")
         return (f"{got} day section(s) span only {_fmt_span(cover)} of wall time "
-                f"({cover_first:%Y-%m-%d %H:%M} → {cover_last:%Y-%m-%d %H:%M} UTC) — the gate "
-                f"asks for {required} days of observation")
+                f"({cover_first:%Y-%m-%d %H:%M} → {cover_last:%Y-%m-%d %H:%M} UTC) — {owed_txt}")
+
+    def _shortfall():
+        """How much observation is still missing, in hours — said out loud, not implied.
+
+        'day 6 of 7 recorded' states the counts but not the distance; the gate is a
+        wall-time question, so the evidence column names both the span measured and the
+        hours still owed.
+        """
+        if cover is None:
+            return " (span unmeasurable — no readable stamps)"
+        owed = timedelta(days=required) - cover
+        if owed <= timedelta(0):
+            return f" (span {_fmt_span(cover)} already meets the gate)"
+        return (f" — span so far {_fmt_span(cover)}, {owed.total_seconds() / 3600.0:.1f} h "
+                f"short of {required} days")
 
     # 3 — the soak's own question, so it is answered first and answers plainly.
     if got < required:
         v3 = ("INCOMPLETE", f"day {got} of {required} recorded"
-              + ("" if consecutive else f" (day numbers {nums} are not consecutive)"))
+              + ("" if consecutive else f" (day numbers {nums} are not consecutive)")
+              + _shortfall())
     elif short_span:
         v3 = ("INCOMPLETE", _span_note())
     elif not consecutive:
@@ -845,7 +864,8 @@ def soak_verdict(days, required=7):
     if g6_bad:
         v6 = ("FAIL", "; ".join(g6_bad) + (f"; {bans} `Reason:`/ban line(s)" if bans else ""))
     elif got < required:
-        v6 = ("INCOMPLETE", f"clean so far ({got} of {required} days, 0 silent-failure strings)")
+        v6 = ("INCOMPLETE", f"clean so far ({got} of {required} days, 0 silent-failure strings)"
+                            + _shortfall())
     elif short_span:
         v6 = ("INCOMPLETE", "clean so far (0 silent-failure strings); " + _span_note())
     else:
