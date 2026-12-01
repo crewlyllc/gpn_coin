@@ -14,6 +14,8 @@
 
 **Live health (measured this run, before the cut ⇒ still 0.3.88).** `system_version` ⇒ `0.3.88`; `system_health` ⇒ `peers 2, isSyncing false`; `chain_getHeader` ⇒ `0x60c94` (**396,436**); `ss -ltn` ⇒ **5/5** ports (9944/8092/8093/8099/11434); `df -h /` ⇒ **122 G free, 71 % used**; `gpn-fleet.service` active; `GET :8092/jobs` ⇒ 256 rows `{Completed 223, Cancelled 17, Failed 16}`.
 
+**CI handle for the next run:** `7a4c8ab7` ⇒ CI run **46694747141** (`CI`, queued 16:44:02Z) — ask once, do not wait.
+
 **Next run:** A0 on `7a4c8ab7` (this is a code commit, so it DOES build), then the first unticked box of `docs/releases/0.3.89.md`. Do not dispatch a release build before §1's fmt/clippy/tests are green on that SHA — one single-slot runner, and a premature dispatch is what starves the rest.
 
 **Ticked:** 0.3.89 §3b row 273 (time-gated, evidence above). **Blockers:** none. **[TRIAGE]:** none — both defects were fixed in-run; no decision needed.
