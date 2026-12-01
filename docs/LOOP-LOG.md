@@ -1,3 +1,32 @@
+## 17:1x PT no box to work — 0.3.88 closed out, batch 3/5, soak day 6 on schedule
+
+**A0.** HEAD `f764f1ff` is docs-only ⇒ 0 runs. The last **code** run is **46548461261** (`1ece3602`, the
+`nodes.html` wording fix from 00:5x) ⇒ `in_progress` at 01:10Z after 20 min — noted, not waited on.
+
+**A (checklist).** No unticked box exists to work: `docs/releases/archive/0.3.88.md` is fully ticked,
+`https://gpncoin.ai/releases.json` serves **0.3.88** (`published_at 2026-11-30T19:23:39Z`), and this
+host's `system_version` ⇒ **0.3.88** (spec 55). Rows 321/322/324/325 already carry `COMPLETE 0.3.88`.
+
+**Row 273 (only IN-PROGRESS row).** Time-gated, on schedule and nothing to do by hand: day 6 recorded
+2026-11-30 09:08 PT at height 390904 (`gpn-soak-record.timer`, next fire Tue 2026-12-01 09:09 PST =
+day 7). Gate verdict still `NOT MET YET` with tests 3/6 INCOMPLETE by day count; closes 2026-12-01/02.
+
+**Batch is 3/5**: rows 326, 327, 328 are all `FIXED IN TREE … rides the next batch`; no new version is
+opened until five are ready (owner policy 2026-11-25).
+
+**Independent evidence re-run (row 327).** `pwsh -File scripts/tests/test-defender-exclusions.ps1` ⇒
+`all defender-exclusion checks passed` on this host (incl. `versions\<v>` covered, second tree added on
+re-run, every path still a file) — the in-tree claim reproduces, it is not just asserted.
+
+**[TRIAGE] closed, no decision needed: AUDIT-2026-11-25a** ("`release-unix.yml` red on every run").
+Already fixed by row 280 (2026-11-26): the macOS job is gated `if: vars.GPN_MACOS_BUILD == '1'`. Evidence
+from the API — the last four runs are **skipped**, not failure: `46449564849` (2026-11-30 15:22Z),
+`46152350761`, `46145158495`, `45779532058`; the last `failure` is `45752714912` (2026-11-26 04:03Z),
+i.e. the run before the gate landed. Marked resolved in `docs/NEEDS-TRIAGE.md`.
+
+Still open for triage, untouched by this loop: AUDIT-2026-11-29a (orphaned `solana-test-validator`,
+9.9 G in `/tmp/soltest` — killing a process this loop did not start is past its remit).
+
 ## 00:5x PT CI FAILURE on 49ddad4a FIXED — /nodes printed the forbidden "peer-only" verdict
 
 **A0.** `origin/main` HEAD `ad5e7e19` (docs) ⇒ 0 runs (docs-only, `paths-ignore` working). But the newer
