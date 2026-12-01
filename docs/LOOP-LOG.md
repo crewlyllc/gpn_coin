@@ -1,3 +1,39 @@
+## 14:20 PT 0.3.89 — windows deploy failed and left box 1 DOWN (fixed + restarted); CI Windows build failed on >260-char git paths (shared pre-checkout script); re-dispatched
+
+**A0 / CI:** `origin/main` was `b17d8559` (docs-only) ⇒ `?head_sha=…` ⇒ `total_count 0` — expected for
+`docs/**`. The red thing was the code lane one commit back: CI run **46749934101** (`318c6a86`) `failure`
+and release run **46749938444** `failure`.
+
+**Box worked (§5 windows build) — TWO failures, both diagnosed and fixed:**
+- CI run 46749934101 job 143009900674 (21:32:54Z), step 6: `error: failed to get `frame-benchmarking` as a
+  dependency of package `pallet-gpu-pow v0.3.89`` → `cannot checkout to invalid path
+  'polkadot/node/test-sim/src/aux/availability_store.rs'; class=Checkout (20)`. Class: **environment**
+  (cargo's libgit2 cannot create >260-char paths on Windows) *with a code gap on our side* —
+  `release-windows.yml` already worked around it with the git CLI, `ci.yml`'s Windows job did not.
+- Release run 46749938444 job 143009927702 (22:07:03Z), step 17: `schtasks /Create GPN-Node failed (rc=1)`,
+  thrown *after* the step had stopped six gpn processes. **Verified the box was left dead:** SSH at 22:09Z
+  ⇒ `Get-Process | ? ProcessName -match 'gpn'` empty. `schtasks /Run /TN GPN-Node` restored it (7 processes,
+  `system_health peers=2`, started 22:10:00Z). The identical `/Create` now returns rc=0 on that box
+  (`SUCCESS: … GPN-Node has successfully been created`) ⇒ transient Task Scheduler; the real defect is
+  that a failed create leaves the box with no node.
+
+**Fix, one commit `3a35782a` (pushed to main):**
+- new `scripts/prepare-polkadot-sdk-checkout.ps1` — `cargo fetch` → `safe.directory` + `takeown` when the
+  cache is admin-owned (the 46728860907 guard) → `git checkout` with `core.longpaths` → write `.cargo-ok`
+  so cargo never runs its own failing checkout. Called by **both** `ci.yml` build-windows and
+  `release-windows.yml` (that workflow's inline copy replaced, step body now 3 lines).
+- deploy: schtasks `/Create` retried 3×, the real message printed on each miss, and an already-correct
+  `GPN-Node` task counted as success instead of throwing the deploy away.
+
+**Evidence (box 1, real execution — not parse-only):** `pwsh -File scripts/prepare-polkadot-sdk-checkout.ps1
+-RepoDir …\gpn-node` ⇒ exit 0; `.cargo-ok` `exists=True len=7 content=[{"v":1}]`; deep path
+`polkadot\node\test-sim\src\aux\availability_store.rs` `exists=True`; `cargo tree -p pallet-gpu-pow` ⇒
+`RC=0` with `polkadot-sdk v28.0.0 (…?rev=da5c9660…)`. Guards: step-size 20446/21000 OK, YAML OK, 0 non-ASCII.
+
+**Handles (not waited on):** `Windows binaries` run **46758085743** on `3a35782a` (dispatched 14:17 PT,
+queued); CI run **46758075247** is the workflow-change verification. Box 1's node is running and healthy
+(peers=2). No blocker, no [TRIAGE].
+
 ## 13:55 PT 0.3.89 — §5 attestation ordering verified statically; windows run 46749938444 in flight and the box-1 cache fix is proven in it
 
 **A0 / CI on main HEAD:** `origin/main` = `f3eda0ca` (docs-only) ⇒ `GET /actions/runs?head_sha=f3eda0ca…`
