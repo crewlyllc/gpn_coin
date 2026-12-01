@@ -1,3 +1,24 @@
+## 23:20 PT A0 green — batch still 4/5 (no 5th real fix), queued rows 326/327/328 re-proved by their own narrowest tests; box 1 has Defender OFF, so row 327 is untestable there
+
+**CI.** origin/main HEAD `67145835` (docs: loop log 22:57) ⇒ `GET /actions/runs?head_sha=67145835e83b…` = **total_count 0** (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success**; `git diff --stat 407eb061..HEAD -- gpn-agent scripts .github install.ps1` ⇒ **empty**, so that green run still describes the tree. Nothing red, nothing in flight.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — 0 unticked; `releases.json` ⇒ `0.3.88`; running node `system_version` ⇒ **0.3.88**. B holds; nothing to mark COMPLETE (326–329 are the next batch).
+
+**No tickable box.** Only IN-PROGRESS row is **273** (seven-day soak): soak-state has 2026-11-25 → 11-30 = **6/7** (last height 390904); `gpn-soak-record.timer` next fire **Tue 2026-12-01 09:07:35 PST** (9 h). Day 7 is a calendar gate.
+
+**Evidence for queued rows, re-run narrowest test each (not a claim: command output).**
+- row 326 — `cargo test --release --lib failed_reexec` ⇒ **3 passed** (`a_failed_reexec_starts_the_previous_build_not_nothing`, `…_without_a_rollback_target_reports_down`, `…_in_the_single_layout_restarts_the_bak_binary`).
+- row 327 — `pwsh -File scripts/tests/test-defender-exclusions.ps1` ⇒ **all defender-exclusion checks passed** (incl. "not admin: exit 2", "installer: the step is wired into the install").
+- row 328 — `cargo test --release --lib secondary::` ⇒ **45 passed**, incl. `a_pool_display_name_resolves_to_its_url` (1 passed on its own). `docs/second-coin-mining.md:88/92` now documents `pool` as the pool **url**, matching `validate_card_with`.
+
+**Scope note on row 327 (measured, changes where it can be proved).** box 1 over SSH: `Get-MpPreference.ExclusionPath` ⇒ **one empty element**, and `Get-MpComputerStatus` ⇒ `RealTimeProtectionEnabled=False, AntivirusEnabled=False`. Defender is **off** on box 1, so the exclusion-path fix cannot be exercised there — row 327's live proof must come from box 2 (where the failure was measured) or a guest with Defender on. Recorded so no future run files "box 1 shows no exclusion list" as a regression.
+
+**Batch 4/5.** Rows 326/327/328/329 remain NEW, all fixed on main (`45f1caa1`, `44b840b0`, `407eb061`), compile+test green on both platforms by run 46574631638. No version bump (five-fix rule; nothing critical). Not manufacturing a fifth.
+
+**Live sweep (green):** `chain_getHeader` **0x603f0** (394,224); `system_health` peers 2 / isSyncing false; `system_version` 0.3.88; `GET :8092/providers` 4 rows — 3 healthy non-ejected all 0.3.88, 1 `ejected: true` (denylist, intended); `GET :8092/jobs?limit=1024` 256 rows = Completed 223 / Cancelled 17 / Failed 16, **0 non-terminal**; `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200 in 0.08 s**; `journalctl --user -u gpn-fleet -u gpn-accesspoint -4h -p warning` ⇒ **no entries**; tailscale userspace proxy `active`, `LISTEN 127.0.0.1:1055`.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 22:57 PT A0 green — no tickable box, batch 4/5, live sweep green; row 329's job-bucket fix verified live (17 `Cancelled` now named)
 
 **CI.** origin/main HEAD `8d2e8131` (docs: loop log 22:36) ⇒ `GET /actions/runs?head_sha=8d2e8131a9c3…` = **total_count 0** (paths-ignore, expected). Last code run **46574631638** on `407eb061` ⇒ **success** (05:38:35Z), and `git diff 407eb061..origin/main -- gpn-agent scripts .github` is empty, so the green run still describes the tree. Nothing red, nothing in flight.
