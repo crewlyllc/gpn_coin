@@ -1,3 +1,19 @@
+## 15:50 PT 0.3.89 — stale CI holder (92 min) cancelled; windows release job started on dfdde874
+
+**A0 / CI:** HEAD `e2afd7bf` is docs-only ⇒ 0 runs, expected. The real blocker was CI run
+**46758075247** (`3a35782a`) `in_progress` since 22:17Z = **92 min**, over A0's 90-min stale threshold
+and verifying a sha main has left. Cancelled it (`POST /actions/runs/46758075247/cancel` ⇒ re-GET
+`completed cancelled`), which is the A0 action for a section 5-7 box blocked by a stale run.
+
+**§5 windows leg (box still open, handle refreshed):** run **46768238623 / job 143074597528 `windows`
+`in_progress`, started 2026-12-01T23:50:54Z** on `dfdde874` — box 1's slot freed on cancel.
+Not polled and not ticked: the deciding steps are 10 (polkadot pre-checkout guard), 11 (node build)
+and 23 (Provenance gate). Next run asks GitHub once.
+
+Everything in §5-§7 still reads that artifact, so no other box can move first.
+
+No [TRIAGE] items. No owner decision needed.
+
 ## 15:35 PT 0.3.89 — linux leg rebuilt on the pin fix and stamp-verified; windows build queued behind CI
 
 **A0 / CI:** HEAD `8b647e46` is docs-only ⇒ `total_count: 0`, expected (paths-ignore intact).
