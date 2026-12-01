@@ -1,3 +1,18 @@
+## 20:58 PT A0 in-flight (not red) — no tickable box, batch 4/5, all live surfaces green
+
+**CI.** origin/main HEAD `41ad0382` (docs: loop log) ⇒ `GET /actions/runs?head_sha=41ad03822e2b617a31767fbf242ba817248970b0` = **total_count 0** (paths-ignore, expected). The build on `407eb061` (run **46574631638**) is still `in_progress` at 04:56Z (~39 min): `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success**, `Build + unit tests (windows, self-hosted)` in progress, audit/macos/GPU skipped. Nothing red; under 90 min, so not stale and not cancelled.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — 65 `[x]`, no unticked box (the only `[ ]` is prose in §0d line 69). B is satisfied: `releases.json` serves 0.3.88 (`published_at 2026-11-30T19:23:39Z`), rows 294/306/321/322/324/325 all read `COMPLETE 0.3.88 (2026-11-30) — archive/0.3.88.md`.
+
+**No box tickable.** Only IN-PROGRESS row is **273** (seven-day soak): `systemctl --user list-timers gpn-soak-record.timer` ⇒ last Mon 2026-11-30 09:07:58 PST, next **Tue 2026-12-01 09:09:20 PST** (12 h away); `~/.gpn/soak-state.json` last written 09:08 today. Calendar gate, cannot be recorded early.
+
+**Batch 4/5.** Rows 326/327/328/329 NEW, fixed in tree, unreleased. No version bumped, no release commit (batch rule; nothing critical).
+
+**Live sweep this run (all green, nothing filed):** chain `chain_getHeader` 0x601f2 → 0x601f4 (393682 → 393684, ~1 block/6 s), `system_health` peers 3 / isSyncing false, `system_version` 0.3.88; `scripts/check-site-version.sh` rc 0 (every version-bearing surface 0.3.88), `scripts/check-spec-version.sh` rc 0 (registry 55 == runtime 55); `GET :8092/providers` 5 rows — 3 healthy non-ejected, 2 `ejected: true` with `operator: out of service (denylist)` (5Fh75o8N, 5FCwsM — intended), 0 active; `GET :8092/jobs?limit=1024` 256 rows = Completed 223 / Cancelled 17 / Failed 16, **0 non-terminal**.
+Observation, not filed: the `/jobs` list payload carries only `id/lease_provider/provider/state` — no timestamps or failure reason — so the 16 `Failed` rows cannot be attributed from the API alone (their reasons live in the AP/provider logs). No evidence of an active defect; noted so the next run does not re-derive it.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 20:36 PT A0 in-flight (not red) — no box to work; batch 4/5; fleet + site/spec/box-1 surfaces measured healthy
 
 **CI.** origin/main HEAD `407eb061` (fix(soak): name every job bucket, row 329) ⇒ run **46574631638**
