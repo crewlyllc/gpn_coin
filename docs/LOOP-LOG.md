@@ -1,3 +1,16 @@
+## 01:14 PT RUN — A0 no run (docs-only SHA), last code run green on the batch tree, soak day 7 fires 09:07 (7h out), nothing tickable
+
+**A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `dba7623e` (docs(loop) 00:54). `GET /actions/runs?head_sha=dba7623eb857c5cc85369ce7d0f594a88d1c21c5` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red to fix.
+Last five runs: `46574631638` success (`407eb061`, 2026-12-01T04:17Z) · `46548461261` success (`1ece3602`) · `46543543667` + `46540373563` cancelled (queued, superseded) · `46530338148` failure (`49ddad4a`, repaired by `1ece3602`). `407eb061` is the tree carrying all four batch fixes (326–329) and it is green. Nothing in flight, nothing red.
+
+**In-progress scan.** `awk -F'|'` status column ⇒ exactly one IN-PROGRESS row: **273** (seven-day soak). No release open — 0.3.88 published `2026-11-30T19:23:39Z`, `docs/releases/archive/0.3.88.md` archived and fully ticked. Batch stands at **4/5 NEW** (326–329), below the five-fix threshold; no bump, no new version, no unrelated commit.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (7h out). `~/.gpn/soak-state.json` ⇒ `days` = 2026-11-25 … 2026-11-30 = **6/7 days**, last height 390,904, peers 2. Day 7 is a calendar gate the loop cannot pull forward; the row cannot be ticked before 09:07 today.
+
+**Live health (measured this run).** `system_version` ⇒ **`0.3.88`**. `chain_getHeader` ⇒ `0x605c2` (394,690) — advancing. `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434). `df -h /` ⇒ 123G avail, 28% free (above the 25% clean threshold, no deletion).
+
+**Ticked:** none (nothing was tickable — the only open row is a calendar gate, the only other rows are the 4/5 batch waiting for a fifth). **Blockers:** none. **[TRIAGE]:** none.
+
 ## 00:54 PT RUN — A0 no run (docs-only SHA), last code run green on the identical tree, soak day 7 still 8h out, nothing tickable
 
 **A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `750ead59` (docs(loop) 00:34). `GET /actions/runs?head_sha=750ead5978a711e6335b410ac3e0742c56776688` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red to fix.
