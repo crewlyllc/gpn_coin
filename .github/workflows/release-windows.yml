@@ -86,6 +86,12 @@ jobs:
           rustup component add rust-src --toolchain 1.98.1
       - name: build agent
         working-directory: gpn-agent
+        # Pin the stamp from the workflow. On box 1 the runner's `.git` is
+        # owned by BUILTIN\Administrators, so build.rs's `git rev-parse` can
+        # return nothing and the artifact stamps `sha=unknown` -- which
+        # release-cut then refuses to sign (run 46758085743, 2026-12-01).
+        env:
+          GPN_GIT_SHA: ${{ github.sha }}
         run: cargo build --release --bins
       # Win32 long paths for cargo's git checkouts. The body lives in
       # scripts/prepare-polkadot-sdk-checkout.ps1 because ci.yml's Windows job
@@ -100,6 +106,8 @@ jobs:
           & (Join-Path $env:GITHUB_WORKSPACE 'scripts\prepare-polkadot-sdk-checkout.ps1') -RepoDir 'gpn-node'
       - name: build node
         working-directory: gpn-node
+        env:
+          GPN_GIT_SHA: ${{ github.sha }}
         run: cargo build --release -p gpn-node
       - name: prune old artifacts (keep newest 2)
         if: ${{ always() }}

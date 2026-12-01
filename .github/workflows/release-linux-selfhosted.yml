@@ -70,6 +70,9 @@ jobs:
         # (signal 9, ~900 MB RSS rustc) -- cap the job count so the box survives.
         env:
           CARGO_BUILD_JOBS: "2"
+          # Same pin as release-windows.yml: one version must mean one commit,
+          # and the two bundles are compared by this stamp at cut time.
+          GPN_GIT_SHA: ${{ github.sha }}
         # -w 7200 waits up to 2 h for a local build to finish, then fails loudly
         # instead of stacking a second heavyweight cargo build on the box.
         run: |

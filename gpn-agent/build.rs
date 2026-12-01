@@ -80,6 +80,11 @@ fn extract_spec_version(src: &str) -> Option<u32> {
 /// release manifest pins), and a local dirty worktree would otherwise leak into
 /// every build — including test builds — and make builds non-reproducible.
 fn git_sha() -> String {
+    // Re-run when the pin changes, otherwise a cached build keeps the stamp it
+    // produced last time (2026-12-01: box 1's cached target dir kept
+    // sha=unknown after the workflow started passing GPN_GIT_SHA).
+    println!("cargo:rerun-if-env-changed=GPN_GIT_SHA");
+
     // A CI/release build can pin the SHA when `.git` is not there.
     if let Ok(pinned) = std::env::var("GPN_GIT_SHA") {
         let pinned = pinned.trim().to_owned();
