@@ -1,3 +1,43 @@
+## 15:2x PT 0.3.89 — windows build green but stamped sha=unknown; release-cut refused; pin fixed (dfdde874), both builds re-dispatched
+
+**A0 / CI:** HEAD `f99b4de6` (docs-only) ⇒ no run, expected. But the CI run for the release sha
+`3a35782a` (**46758075247**) ended `failure` on job 143039008391 `Build + unit tests (windows,
+self-hosted)` — **zero steps, no log blob** (`BlobNotFound`). Cause read from box 1's own logs, not
+guessed: `Runner_20261201-184345-utc.log` ⇒ `22:17:20Z Running job: Build + unit tests` then
+`22:17:54Z JobDispatcher … Job request message sending for job … been cancelled, kill running worker`;
+the matching `Worker_20261201-221746-utc.log` ends 1 s after it starts, before any step. Class =
+**environment** (runner/job assignment), not our code; the same sha compiled green on linux CI
+(143039663864) and on the windows release job (steps 9 and 11). **Re-ran the failed job**
+(`rerun-failed-jobs`, attempt 2 `in_progress`) — handle recorded, not waited on. Also confirmed only
+one `Runner.Listener` (pid 23856) remains: two duplicate listeners started at 22:34:20Z/22:35:31Z both
+died on `A session for this runner already exists` (the TOOLS.md duplicate-launch signature).
+
+**Box worked (§5, windows artifact):** run **46758085743** finished **success**, all 24 steps green
+(9 build agent, 10 pre-checkout, 11 build node, 17 deploy+restart, 23 provenance gate, 24 publish),
+asset `gpn-windows.zip` 264,061,551 B sha256 `68318a6f…` + `.bundle` 8,725 B.
+
+**Then `release-cut` refused it — this was the real finding:**
+`ABORT: bundles were built from different commits (543d72f vs unknown)`. The zip's stamp is
+`gpn-build-v1 version=0.3.89 sha=unknown spec=55`. Cause: `build.rs` shells `git rev-parse` inside the
+workspace and box 1's runner tree has `.git` owned by `BUILTIN\Administrators` while the job runs as
+`desktop-usbuadl\jeremy guo`; `build.rs` supports a `GPN_GIT_SHA` pin and nothing set it. Fixed in
+**`dfdde874`**: both release workflows pass `GPN_GIT_SHA: ${{ github.sha }}`, and `build.rs` emits
+`cargo:rerun-if-env-changed=GPN_GIT_SHA` (without it a cached target dir keeps the old stamp — measured:
+the stale output still read `version=0.3.88 sha=54f92ed`). Proven locally: build-script output ⇒
+`gpn-build-v1 version=0.3.89 sha=3a35782a…spec=55`; `cargo fmt --check` clean; both workflows parse and
+are pure ASCII.
+
+**Re-dispatched on `dfdde874` (one commit for both legs, so the stamps agree):** `Windows binaries`
+run **46768238623** (queued), `Linux binaries (self-hosted)` run **46768234080** (in_progress). CI run
+46768227155 is the workflow-change verification. Not waited on.
+
+**Unrequested but measured, and it passes:** both currently-published assets verify by hand —
+sha256 `5c811a5c…` (linux) / `68318a6f…` (windows) match the API digests and `cosign verify-blob`
+prints **Verified OK** for each, against the bundle each release carries. `/tmp/gpnlinux/gpn-node
+--version` ⇒ `gpn-node 0.3.89`.
+
+**No boxes ticked this run** (the artifacts those boxes describe are being rebuilt). No triage items.
+
 ## 14:49 PT 0.3.89 — windows build past both prior failure points (steps 9–10 green), step 11 building; not waited on
 
 **A0 / CI:** `origin/main` HEAD `37d00bc2` (docs-only) ⇒ `?head_sha=37d00bc2…` ⇒ `total_count 0` — expected
