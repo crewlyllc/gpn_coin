@@ -285,21 +285,35 @@ def gate6_counts(since):
     return out
 
 
+JOB_OK_STATES = ("completed", "complete", "settled", "succeeded", "done")
+JOB_FAIL_STATES = ("failed", "expired", "rejected")
+JOB_CANCEL_STATES = ("cancelled", "canceled")
+
+
 def jobs_numbers():
-    """attempted/succeeded from the AP job API and the local assignment store."""
-    attempted = succeeded = failed = None
+    """attempted/completed/failed/cancelled/other from the AP job API.
+
+    Every row lands in exactly one bucket. `other` counts rows whose state none of the
+    three named buckets claims; it is printed by name when non-zero, because a job
+    category that is not printed is a job category that vanishes from the gate's own
+    evidence: on 2026-11-30 the line read `attempted=256, succeeded=223, failed=16`
+    while the API held 17 `Cancelled` rows, i.e. 17 jobs unaccounted for in a gate
+    whose job is to name what it cannot explain.
+    """
+    attempted = succeeded = failed = cancelled = other = None
     try:
         req = urllib.request.Request("http://127.0.0.1:8092/jobs")
         data = json.load(urllib.request.urlopen(req, timeout=15))
         rows = data if isinstance(data, list) else data.get("jobs", [])
+        states = [str(r.get("state", "")).lower() for r in rows]
         attempted = len(rows)
-        succeeded = sum(1 for r in rows if str(r.get("state", "")).lower() in
-                        ("completed", "complete", "settled", "succeeded", "done"))
-        failed = sum(1 for r in rows if str(r.get("state", "")).lower() in
-                     ("failed", "expired", "rejected"))
+        succeeded = sum(1 for s in states if s in JOB_OK_STATES)
+        failed = sum(1 for s in states if s in JOB_FAIL_STATES)
+        cancelled = sum(1 for s in states if s in JOB_CANCEL_STATES)
+        other = attempted - succeeded - failed - cancelled
     except Exception:  # noqa: BLE001
         pass
-    return attempted, succeeded, failed
+    return attempted, succeeded, failed, cancelled, other
 
 
 UPDATE_UNIT = "gpn-update.service"
@@ -684,6 +698,8 @@ _DAY_FIELDS = {
     "jobs_att": r"^- jobs: attempted=(\d+)",
     "jobs_ok": r"^- jobs: attempted=\d+, succeeded=(\d+)",
     "jobs_fail": r"^- jobs: attempted=\d+, succeeded=\d+, failed=(\d+)",
+    "jobs_cancel": r"failed=\d+, cancelled=(\d+)",
+    "jobs_other": r"other=(\d+)",
     "box1": r"^- box 1: (.+)$",
     "update": r"^- update: (.+)$",
     "gate6": r"^- gate 6 \(silent failures\) in 24 h: (.+)$",
@@ -843,6 +859,20 @@ def replace_verdict(text, section):
     return head.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
 
 
+def jobs_line(att, succ, fail, canc, other):
+    """The one line the gate reads. Every bucket is printed or named: a category that is
+    dropped here is a category the gate cannot see."""
+    if att is None:
+        return "- jobs: n/a (AP :8092/jobs unreachable)"
+    line = f"- jobs: attempted={att}, succeeded={succ}, failed={fail}"
+    if canc is not None:
+        line += f", cancelled={canc}"
+    if other:
+        line += (f", other={other} — states none of completed/failed/cancelled names; "
+                 f"count them before calling the gate green")
+    return line + " (AP :8092/jobs)"
+
+
 def main():
     global RPC
     ap = argparse.ArgumentParser()
@@ -921,7 +951,7 @@ def main():
     n_imports, worst_gap, gap_at = import_gaps(since)
     g6 = gate6_counts(since)
     props = systemd_props()
-    att, succ, fail = jobs_numbers()
+    att, succ, fail, canc, other = jobs_numbers()
     box1 = box1_snapshot(args.root)
     day = day_index(start, now)
 
@@ -963,7 +993,7 @@ def main():
                  f"state={props.get('SubState','?')}, active since {props.get('ActiveEnterTimestamp','?')}, "
                  f"**{n_start} systemd starts / {n_stop} stops in 24 h** "
                  f"(manual or deploy restarts, not crashes — NRestarts counts only failed units)")
-    lines.append(f"- jobs: attempted={att}, succeeded={succ}, failed={fail} (AP :8092/jobs)")
+    lines.append(jobs_line(att, succ, fail, canc, other))
     lines.append("- update: " + "; ".join(update_outcome()))
     lines.append(f"- `Reason:`/ban lines in 24 h: **{len([l for l in bans.splitlines() if l.strip()])}**")
     lines.append("- gate 6 (silent failures) in 24 h: " + ", ".join(

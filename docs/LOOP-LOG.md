@@ -1,3 +1,29 @@
+## 20:2x PT — batch 4/5: the soak gate's job line hid 17 jobs (row 329 fixed in tree)
+
+**CI.** origin/main HEAD `4353ef58` (docs: loop log) ⇒ `GET /actions/runs?head_sha=4353ef58b78196be6d2ec2534a2531acaccde909` = **total_count 0** (paths-ignore, expected). Nothing in flight, nothing red.
+
+**Checklist.** `docs/releases/archive/0.3.88.md` — no unticked box; releases.json serves 0.3.88 and the node reports it. No new version opened (batch rule).
+
+**Row worked (evidence for a queued row → new defect).** Row 273's day-6 line reads
+`jobs: attempted=256, succeeded=223, failed=16` — 239, not 256. Asked the AP:
+`GET :8092/jobs` ⇒ `Counter({'Completed': 223, 'Cancelled': 17, 'Failed': 16})`, 256 rows.
+`scripts/soak-record.py::jobs_numbers()` counted only two buckets, so 17 `Cancelled` jobs
+(6.6 %) vanished from the gate's own evidence. Fixed: five buckets, `jobs_line()` prints
+`cancelled=`, names `other=N` when a state is unclassified, prints `n/a` when the API is
+unreachable, and `parse_day` can read them. Proof: `python3 scripts/tests/test-soak-record.py`
+⇒ **144 checks passed, 0 failed** (138 before; pre-fix module has no `jobs_line`, so the new
+checks fail before and pass after); live ⇒ `- jobs: attempted=256, succeeded=223, failed=16,
+cancelled=17 (AP :8092/jobs)`, `reconciles: True`. Filed as row 329, marked FIXED IN TREE
+(unreleased, rides the next batch).
+
+**Batch 4/5.** 326/327/328/329 fixed in tree, unreleased. One more real fix (or a critical
+rule) opens the next version. No version bumped, no release commit.
+
+**Soak (row 273, only IN-PROGRESS row).** Day 7 cannot be recorded before
+`gpn-soak-record.timer` fires Tue 2026-12-01 09:09:20 PST; the day-6 verdict stands.
+
+**Blockers:** none. **TRIAGE:** none.
+
 ## 19:56 PT A0 green — no box to work (batch 3/5; soak day 7 is a calendar gate at Tue 09:09 PST)
 
 **CI.** origin/main HEAD `a6a388ab` (docs: loop log) ⇒ `GET /actions/runs?head_sha=a6a388ab…` =

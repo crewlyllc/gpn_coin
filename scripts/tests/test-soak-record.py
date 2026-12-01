@@ -472,6 +472,44 @@ eq(two_writes.count("## Verdict"), 1, "a re-written verdict replaces the earlier
 eq("## Verdict — b" in two_writes, True, "the newest verdict is the one kept")
 eq(two_writes.count("### Day "), 2, "the day sections survive a verdict write")
 
+# ---- job buckets: a dropped category is a job that vanished (2026-11-30) ----------
+# The recorded day read `attempted=256, succeeded=223, failed=16` while the API held
+# 17 `Cancelled` rows. Print every bucket, and say so when one is not classified.
+eq(sr.jobs_line(256, 223, 16, 17, 0),
+   "- jobs: attempted=256, succeeded=223, failed=16, cancelled=17 (AP :8092/jobs)",
+   "cancelled jobs are printed, not dropped from the gate's evidence")
+eq("cancelled=0" in sr.jobs_line(4, 3, 1, 0, 0), True,
+   "a zero cancelled count is still printed")
+eq("other=" in sr.jobs_line(5, 3, 1, 0, 1), True,
+   "an unclassified state is named rather than silently omitted")
+eq(sr.jobs_line(None, None, None, None, None),
+   "- jobs: n/a (AP :8092/jobs unreachable)", "an unreachable API says n/a, never zeros")
+eq("jobs_cancel" in sr._DAY_FIELDS, True, "parse_day can read the cancelled count")
+
+
+class _FakeResp:
+    def __init__(self, body):
+        import io
+        self._b = io.BytesIO(body)
+
+    def read(self, *a):
+        return self._b.read(*a)
+
+
+def _fake_api(rows):
+    import json as _json
+    return lambda req, timeout=0: _FakeResp(_json.dumps({"jobs": rows}).encode())
+
+
+_real_urlopen = sr.urllib.request.urlopen
+sr.urllib.request.urlopen = _fake_api([
+    {"state": "Completed"}, {"state": "completed"}, {"state": "Failed"},
+    {"state": "Cancelled"}, {"state": "Pending"},
+])
+eq(sr.jobs_numbers(), (5, 2, 1, 1, 1),
+   "jobs_numbers buckets every row: completed/failed/cancelled/other reconcile to attempted")
+sr.urllib.request.urlopen = _real_urlopen
+
 if fails:
     print("\n".join(fails))
     print(f"{checks - len(fails)} passed, {len(fails)} failed")
