@@ -11,7 +11,9 @@
 
 **Loss this run (mechanism, not a scratch):** the mandatory `git reset --hard origin/main` at run start discarded the 09:08 PT timer's **uncommitted** day-7 write (`recorded day 7 at height 396535`, `~/.gpn/soak-record.log` line 26; journal confirms it). Re-recorded at 18:20 UTC — same document, live numbers, a later stamp — so no data was invented, but the 17:08 stamp is gone. Fix filed in TOOLS.md: the loop must commit or stash `docs/soak-*.md` before the reset.
 
-**Next run:** A0 (run 46698125144 by `head_sha`, act only on a conclusion), then the last unticked §3b box: row 331 (checklist generator drops an unparsed row silently).
+**Pushed:** `9e1d40d2` (one commit: script + tests + verdict regen + checklist tick + list row). It is a **code** SHA, so CI run **46713879688** is now on it (`status: pending`) — noted, not waited on. This also means the queued release build `46698125144` (`7fd0da50`) no longer contains the tree that §5 must publish; the build for the checklist has to be cut from `9e1d40d2` or later.
+
+**Next run:** A0 (ask `46713879688` once, act only on a conclusion), then the last unticked §3b box: row 331 (checklist generator drops an unparsed row silently).
 
 ## 10:05 PT RUN — A0: no run for docs HEAD, release run still queued; box 4 of 0.3.89 worked: row 329
 
