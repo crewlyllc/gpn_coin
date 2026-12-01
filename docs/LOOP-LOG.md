@@ -1,3 +1,15 @@
+## 02:34 PT RUN — A0 no run (docs-only SHA), no red, soak day 7 in 6.5h (09:07), 4/5 batch, nothing tickable
+
+**A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `125d01ef` (docs(loop) 02:14). `GET /actions/runs?head_sha=125d01ef0b9eb62e3bff4b0f93a7e683590b5014` ⇒ `total_count: 0` — `docs/**` commit, `ci.yml` paths-ignore skips builds by design. No red. Last code run remains `46574631638` success on `407eb061` (the tree carrying all four batch fixes 326–329).
+
+**In-progress scan.** `grep '\- \[ \]' docs/releases/` ⇒ no open release checklist (0.3.88 archived, fully ticked). GPN-LIST: one `IN-PROGRESS` row — **273** (seven-day soak); rows 256/295 AWAITING-OWNER; `NEW` = 326, 327, 328, 329 ⇒ batch **4/5**, below the five-fix threshold ⇒ no bump, no new version, no unrelated commit.
+
+**Row 273.** `systemctl --user list-timers gpn-soak-record.timer` ⇒ LAST `Mon 2026-11-30 09:07:58 PST`, NEXT `Tue 2026-12-01 09:07:35 PST` (~6.5h out). `~/.gpn/soak-state.json` `day_last` ⇒ 2026-11-25 … 2026-11-30 = **6/7 days**, day 6 height 390,904. Day 7 is a calendar gate; not tickable before 09:07 PST.
+
+**Live health (measured).** `system_version` ⇒ **`0.3.88`**; `releases.json` ⇒ `0.3.88` published `2026-11-30T19:23:39Z` (published == running); `chain_getHeader` ⇒ `0x606df` (394,975) — advancing past 394,906 at 02:14; `state_getRuntimeVersion` ⇒ specVersion 55; `ss -ltn` ⇒ **5/5** expected ports (9944/8092/8093/8099/11434); `df -h /` ⇒ 123G avail, 28% free (above the 25% clean threshold, no deletion); working tree clean.
+
+**Ticked:** none — the only open row is a calendar gate; everything else is a 4/5 batch awaiting a fifth real fix. **Blockers:** none. **[TRIAGE]:** none.
+
 ## 02:14 PT RUN — A0 no run (docs-only SHA), batch 4/5 green on 407eb061, soak day 7 6h out, nothing tickable
 
 **A0 CI.** `git fetch && reset --hard origin/main` ⇒ HEAD `5d485a14` (docs(loop) 01:56). `GET /actions/runs?head_sha=5d485a14a2a6985e90ead5f381d67895ef266b2d` ⇒ `total_count: 0` — `docs/**` commit, skipped by `ci.yml` paths-ignore by design. No red. The batch's code is proven green by the last code run: `407eb061` ⇒ CI `completed success`; the two intermediate fixes `45f1caa1` and `44b840b0` show `cancelled` (queued/superseded, 407eb061 is a strict descendant and compiles the whole tree).
