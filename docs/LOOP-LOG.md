@@ -1,3 +1,44 @@
+## 23:47 PT (07:47Z) — 0.3.90 §0e re-measured (venue still absent), §5 five of eight boxes landed; Linux artifact published, verified, scanned
+
+**A0 (CI):** `origin/main` HEAD `89dd01c7` is docs-only (checklist + loop log) ⇒ no `ci.yml` run for
+the full 40-char sha, as designed (`paths-ignore`). Nothing waited on.
+
+**§0e (stranger gate) — DONE 3/3, box 1 blocked-venue.** Venue re-measured over SSH this run:
+`scripts/box4.sh 'Write-Output BOXFOUR'` ⇒ `box4: unreachable over the tailnet (ssh rc=255) after 2
+attempt(s)` + `nc: … SOCKSv5 error: General SOCKS server failure` (exit 3 — proxy path checked, box 4
+is powered off); `scripts/box3.sh 'Get-Process gpn_node,gpn-node'` ⇒ live pids 7024/4816 (a running
+node, not wipeable); box 1 is the single-slot release runner and was busy with run 46830791844.
+`test-lifecycle-fail-actions.py` ⇒ `PASS: 16 Fail call site(s) all name a cause and an action to take`
+(exit 0, tree `89dd01c7`). Item 256 stays AWAITING-OWNER, 10th carry.
+
+**§5 — Linux build finished and verified.** Run `46830788332` (linux) **completed success**;
+`gpn-linux.tar.gz` 354,283,864 B published 07:28:46Z, API digest `sha256:b7211a89ce79563d5adfcc7cfef14a2a6b46912c74d16451212ff7490dcdbc29`
+== local `sha256sum`. Extracted binaries: `gpn-node 0.3.90` and `gpn_node 0.3.90 (spec 55,
+6ad5e50c3d27…)` — the build sha is this release's sha. `cosign verify-blob` against the published
+`.bundle` ⇒ **Verified OK** (repo is private, so the keyless/cosign path is the correct one; the
+workflow's `Provenance gate` step has no `if:` and sits at line 781, before publish at 809).
+
+**§6 string scan (Linux half).** `strings -a gpn_node | grep -c 'WEDGED: no output for'` ⇒ 1, `'silent for'`
+⇒ 1 (row 336 shipped). The single added literal in `service.rs` is the *test-only* assert message
+`ours={ours} theirs={theirs} base={base}` (service.rs:4440, `#[cfg(test)]` from 4393) and is correctly
+absent from the release `gpn-node` (`grep -c` ⇒ 0).
+
+**§5 Windows** run `46830791844` still `in_progress` at 07:47Z — steps 1–10 green (`encoding guard`
+passed, `build agent` succeeded), step 11 `build node` running on DESKTOP-USBUADL. Not waited on:
+this run ends with the box carrying the run id.
+
+**Per-item Windows evidence over SSH:** `(Get-Process gpn-node).Path` ⇒
+`C:\gpn\data\update\current\gpn-node.exe`, `--version` ⇒ `gpn-node.exe 0.3.89`; providers and
+supervisor live (gpn-node 71768, gpn_node 10788); no `secondary-status.json` under `C:\gpn`.
+Exactly two runner dispatches exist for this release and both are the release builds — no per-item
+dispatch. Row 321's second-miner re-proof needs the 0.3.90 deploy, so that box stays open for §10.
+
+**Ticked:** §0e (3/3), §5 per-item-SSH, §5 same-SHA, §5 attestation-ordering (visibility + step
+order), plus note-only updates on the Linux/windows build boxes and the artefact boxes.
+Checklist now **30/62**; §5 at 5/8.
+
+No `[TRIAGE]` item; no decision outstanding.
+
 ## 23:17 PT (07:17Z) — 0.3.90: §1–§4 plus all five item boxes ticked; both release builds dispatched
 
 **A0 (CI):** `origin/main` HEAD `6ad5e50c` is docs-only (loop log + checklist) ⇒ `total_count: 0`
