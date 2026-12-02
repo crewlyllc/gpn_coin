@@ -2376,10 +2376,15 @@ impl RepeatCollapser {
 }
 
 /// Forward a child's stdout/stderr, line by line, with `[prefix] ` prepended.
+///
+/// `silence` is the chain node's output clock when this pump belongs to the
+/// node child (row 336): the silence watchdog reads it to tell a wedge from a
+/// slow start.
 fn pump<R: std::io::Read + Send + 'static>(
     r: R,
     prefix: &'static str,
     learn: Option<Arc<PruneLearning>>,
+    silence: Option<Arc<NodeSilence>>,
 ) -> std::thread::JoinHandle<()> {
     std::thread::spawn(move || {
         let reader = BufReader::new(r);
@@ -2388,6 +2393,9 @@ fn pump<R: std::io::Read + Send + 'static>(
         for line in reader.lines() {
             match line {
                 Ok(l) => {
+                    if let Some(clock) = &silence {
+                        clock.observe(&l);
+                    }
                     emit.clear();
                     collapser.feed(&l, &mut emit);
                     for e in &emit {
@@ -2894,6 +2902,13 @@ fn supervise(
     let label = spec.label;
     let prefix = spec.prefix;
     let learn = spec.prune_learn.clone();
+    // Only the chain node's wordless freeze matters (row 336); the other
+    // children have their own progress watchdogs.
+    let silence = if label == "node" {
+        Some(node_silence())
+    } else {
+        None
+    };
     let mut backoff_ms: u64 = 1000;
     const BACKOFF_MAX_MS: u64 = 30_000;
 
@@ -2930,10 +2945,10 @@ fn supervise(
         set_status(&shared, label, true, pid);
 
         if let Some(out) = child.stdout.take() {
-            pump(out, prefix, learn.clone());
+            pump(out, prefix, learn.clone(), silence.clone());
         }
         if let Some(err) = child.stderr.take() {
-            pump(err, prefix, learn.clone());
+            pump(err, prefix, learn.clone(), silence.clone());
         }
 
         // If this spawn used a mode learned from a failed start, say so once it
@@ -3068,7 +3083,7 @@ fn sleep_or_shutdown(shutdown: &Arc<AtomicBool>, ms: u64) {
 }
 
 fn log_event(label: &str, msg: &str) {
-    let ts = now_hms();
+    let ts = now_stamp();
     asciiprintln!("[supervisor {ts}] {label}: {msg}");
 }
 
@@ -3925,15 +3940,42 @@ fn persist_auto_update(cfg: &Config, enabled: bool) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-fn now_hms() -> String {
-    // Local-ish HH:MM:SS from the system clock (UTC is fine for log lines).
+/// `YYYY-MM-DD HH:MM:SS` from a unix timestamp, UTC, **always** (civil-from-days).
+///
+/// Pure and dependency-free so it is testable without a clock.
+fn date_time_utc(secs: u64) -> String {
+    let days = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    let (h, mi, s) = (rem / 3600, (rem / 60) % 60, rem % 60);
+    // Howard Hinnant's `civil_from_days`, with the epoch shifted to 1970-01-01.
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64; // [0, 146096]
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365; // [0, 399]
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // [0, 365]
+    let mp = (5 * doy + 2) / 153; // [0, 11]
+    let d = doy - (153 * mp + 2) / 5 + 1; // [1, 31]
+    let m = if mp < 10 { mp + 3 } else { mp - 9 }; // [1, 12]
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{y:04}-{m:02}-{d:02} {h:02}:{mi:02}:{s:02}")
+}
+
+/// The supervisor's own log stamp.
+///
+/// Row 336 burned an hour of a run because this used to be a bare `HH:MM:SS` in
+/// **UTC** while every child line in the same file carried a **local**
+/// `YYYY-MM-DD HH:MM:SS` (box 1: `[supervisor 03:51:20]` sat between child lines
+/// stamped `2026-12-01 19:51:20`, so the supervisor looked 8 h off and the gap
+/// looked like it had two different owners). A stamp now carries its date and
+/// says which base it is in; child lines keep their own local format.
+fn now_stamp() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let (h, m, s) = ((secs / 3600) % 24, (secs / 60) % 60, secs % 60);
-    format!("{h:02}:{m:02}:{s:02}")
+    format!("{}Z", date_time_utc(secs))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3995,6 +4037,162 @@ fn sleep_steps(shutdown: &Arc<AtomicBool>, ms: u64) {
         std::thread::sleep(Duration::from_millis(s));
         left -= s;
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Silence watchdog (row 336)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// The node child can stop dead — every thread of it — and say nothing at all:
+// box 1, 2026-12-01, 486 s between two `[zzz] Idle` beats, RPC unanswerable the
+// whole time (`best=?` in the supervisor's status line), then one burst of
+// catch-up and `[blk] Prepared block for proposing at 398973 (546098 ms)`. The
+// supervisor had a stall watchdog, but it resets its clock whenever the RPC does
+// not answer ("starting / restarting"), so an 8-minute wedge read as "still
+// starting" and nothing was logged. This watchdog is the missing signal: it
+// watches what the child actually *said*, which is the one thing a wedged node
+// stops doing, and names the last line when it stops.
+
+/// Last output seen from the chain-node child, and that line.
+#[derive(Default)]
+struct NodeSilence {
+    last: Mutex<Option<(Instant, String)>>,
+}
+
+impl NodeSilence {
+    fn observe(&self, line: &str) {
+        if let Ok(mut g) = self.last.lock() {
+            *g = Some((Instant::now(), line.to_string()));
+        }
+    }
+
+    /// How long since the child last wrote, and the line it wrote.
+    fn snapshot(&self) -> Option<(Duration, String)> {
+        self.last
+            .lock()
+            .ok()
+            .and_then(|g| g.as_ref().map(|(t, l)| (t.elapsed(), l.clone())))
+    }
+}
+
+fn node_silence() -> Arc<NodeSilence> {
+    static CLOCK: std::sync::OnceLock<Arc<NodeSilence>> = std::sync::OnceLock::new();
+    CLOCK
+        .get_or_init(|| Arc::new(NodeSilence::default()))
+        .clone()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SilenceVerdict {
+    /// Nothing worth saying: the child is down (the supervise loop reports
+    /// exits), too young to judge, or simply still talking.
+    Quiet,
+    /// No output for a while, but the node answers RPC — a raised log level or
+    /// a slow block, not a wedge. Said once per episode.
+    SilentRpcOk,
+    /// No output **and** no RPC while the process is up: the row-336 signature.
+    Wedged,
+}
+
+/// Pure so the thresholds are testable without a node.
+fn silence_verdict(
+    node_up: bool,
+    silent_for: Duration,
+    had_rpc: bool,
+    rpc_ok: bool,
+) -> SilenceVerdict {
+    const WARN_AFTER: Duration = Duration::from_secs(60);
+    if !node_up || silent_for < WARN_AFTER {
+        return SilenceVerdict::Quiet;
+    }
+    // A first start after an update rebuilds the DAG and can be quiet for many
+    // minutes; `spawn_auto_updater` owns that window (CONFIRM_FIRST_START_SECS).
+    // Only a node that has *had* a working RPC can be "wedged".
+    if !had_rpc {
+        return SilenceVerdict::Quiet;
+    }
+    if rpc_ok {
+        SilenceVerdict::SilentRpcOk
+    } else {
+        SilenceVerdict::Wedged
+    }
+}
+
+fn spawn_silence_watchdog(
+    cfg: &Config,
+    shared: Shared,
+    shutdown: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
+    let port = cfg.rpc_port;
+    let clock = node_silence();
+    std::thread::spawn(move || {
+        let check = Duration::from_secs(env_u64("GPN_SILENCE_CHECK_SECS").unwrap_or(15).max(5));
+        let mut seen_pid: u32 = 0;
+        let mut had_rpc = false;
+        let mut prev: Option<SilenceVerdict> = None;
+        let mut last_emit_secs: u64 = 0;
+        while !shutdown.load(Ordering::SeqCst) {
+            sleep_steps(&shutdown, check.as_millis() as u64);
+            if shutdown.load(Ordering::SeqCst) {
+                break;
+            }
+            let (node_up, pid) = {
+                let m = shared.lock().unwrap();
+                m.get("node").map(|s| (s.up, s.pid)).unwrap_or((false, 0))
+            };
+            if pid != seen_pid {
+                // A new child: forget everything the previous one taught us.
+                seen_pid = pid;
+                had_rpc = false;
+                prev = None;
+                last_emit_secs = 0;
+            }
+            let rpc_ok = node_up && best_block(port).is_some();
+            if rpc_ok {
+                had_rpc = true;
+            }
+            let (silent_for, last_line) = match clock.snapshot() {
+                Some(v) => v,
+                None => (Duration::ZERO, String::new()),
+            };
+            let verdict = silence_verdict(node_up, silent_for, had_rpc, rpc_ok);
+            let secs = silent_for.as_secs();
+            let changed = prev != Some(verdict);
+            // Wedged repeats every 5 min so a long freeze shows its length.
+            let due = verdict == SilenceVerdict::Wedged && secs >= last_emit_secs + 300;
+            if verdict != SilenceVerdict::Quiet && (changed || due) {
+                let tail = last_line.trim();
+                let tail: String = tail.chars().take(180).collect();
+                match verdict {
+                    SilenceVerdict::Wedged => log_event(
+                        "node",
+                        &format!(
+                            "WEDGED: no output for {secs}s and the RPC on :{port} does not answer, \
+                             while pid {pid} is up — the process is stalled, not starting. \
+                             Last line: {tail}"
+                        ),
+                    ),
+                    SilenceVerdict::SilentRpcOk => log_event(
+                        "node",
+                        &format!(
+                            "silent for {secs}s but the RPC answers (pid {pid}) — a slow block or a \
+                             raised log level, not a wedge. Last line: {tail}"
+                        ),
+                    ),
+                    SilenceVerdict::Quiet => {}
+                }
+                prev = Some(verdict);
+                last_emit_secs = secs;
+            } else if verdict == SilenceVerdict::Quiet && changed && prev.is_some() {
+                log_event(
+                    "node",
+                    &format!("output resumed after {secs}s of silence (pid {pid})"),
+                );
+                prev = Some(verdict);
+            }
+        }
+        log_event("node", "silence watchdog exiting");
+    })
 }
 
 /// Sync-stall watchdog ("never silently wedge again"). GPN has no finality, so a
@@ -6084,6 +6282,10 @@ async fn main() {
     // Sync-stall watchdog (auto-recover a silently wedged node).
     let watchdog_handle = spawn_stall_watchdog(&cfg, shared.clone(), shutdown.clone());
 
+    // Silence watchdog (row 336): a node that stops *speaking* while its RPC is
+    // also dead is wedged, and says so in the log instead of passing silently.
+    let silence_handle = spawn_silence_watchdog(&cfg, shared.clone(), shutdown.clone());
+
     // Divergence self-heal (#157): a node on a fork cannot sync out of it, and
     // being banned by peers does not fix it either. Check the signed checkpoint
     // at startup and every 5 minutes; repair only on a verified mismatch.
@@ -6131,6 +6333,7 @@ async fn main() {
     let _ = auto_idle_handle.join();
     let _ = status_handle.join();
     let _ = watchdog_handle.join();
+    let _ = silence_handle.join();
     let _ = selfheal_handle.join();
     if let Some(h) = secondary_handle {
         let _ = h.join();
@@ -6211,6 +6414,74 @@ mod tests {
     }
     fn args(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
+    }
+
+    // ── row 336: a wedged node must never be silent again ───────────────────
+
+    #[test]
+    fn the_supervisor_stamp_carries_its_date_and_its_time_base() {
+        // Known-answer values, so a broken civil-from-days cannot pass by being
+        // "a string that looks like a date".
+        assert_eq!(date_time_utc(0), "1970-01-01 00:00:00");
+        assert_eq!(date_time_utc(1_795_549_580), "2026-11-24 19:46:20");
+        assert_eq!(date_time_utc(1_796_153_840), "2026-12-01 19:37:20");
+        // Leap day: 2028-02-29.
+        assert_eq!(date_time_utc(1_835_395_200), "2028-02-29 00:00:00");
+        let stamp = now_stamp();
+        assert!(stamp.ends_with('Z'), "stamp must name its base: {stamp}");
+        assert_eq!(
+            stamp.len() - 1,
+            "1970-01-01 00:00:00".len(),
+            "stamp must carry a date, not a bare HH:MM:SS: {stamp}"
+        );
+    }
+
+    #[test]
+    fn a_silent_node_with_a_dead_rpc_is_reported_wedged() {
+        let s = |n| std::time::Duration::from_secs(n);
+        // The row-336 case: process up, 8 min without a word, RPC dead.
+        assert_eq!(
+            silence_verdict(true, s(486), true, false),
+            SilenceVerdict::Wedged
+        );
+        // Over the 60 s line, RPC dead.
+        assert_eq!(
+            silence_verdict(true, s(61), true, false),
+            SilenceVerdict::Wedged
+        );
+        // Under it: quiet (a 20 s block is normal).
+        assert_eq!(
+            silence_verdict(true, s(59), true, false),
+            SilenceVerdict::Quiet
+        );
+        // Silent but still answering: a slow block / raised log level, said once.
+        assert_eq!(
+            silence_verdict(true, s(120), true, true),
+            SilenceVerdict::SilentRpcOk
+        );
+        // A child that has never answered RPC is *starting* (first boot after an
+        // update rebuilds the DAG; the updater owns that window) — not wedged.
+        assert_eq!(
+            silence_verdict(true, s(600), false, false),
+            SilenceVerdict::Quiet
+        );
+        // A down child is the supervise loop's business, not this watchdog's.
+        assert_eq!(
+            silence_verdict(false, s(600), true, false),
+            SilenceVerdict::Quiet
+        );
+    }
+
+    #[test]
+    fn the_output_clock_remembers_the_last_line_and_its_age() {
+        let clock = NodeSilence::default();
+        assert!(clock.snapshot().is_none());
+        clock.observe("2026-12-01 19:43:14 [zzz] Idle (1 peers), best: #398975");
+        let (age, line) = clock.snapshot().expect("a line was observed");
+        assert!(age < std::time::Duration::from_secs(5));
+        assert!(line.contains("best: #398975"), "{line}");
+        clock.observe("19:51:23 Timeout while trying to acquire a write lock");
+        assert!(clock.snapshot().unwrap().1.contains("write lock"));
     }
 
     // ── #326: an update-check failure must name its class ───────────────────
@@ -6524,7 +6795,9 @@ mod tests {
             .spawn()
             .expect("sh runs on this host");
         let err = child.stderr.take().expect("stderr piped");
-        pump(err, "[test]", Some(learn.clone())).join().unwrap();
+        pump(err, "[test]", Some(learn.clone()), None)
+            .join()
+            .unwrap();
         let _ = child.wait();
         assert_eq!(learn.mode().as_deref(), Some("256"));
     }
