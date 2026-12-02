@@ -1,3 +1,21 @@
+## 15:22 PT (23:22Z) — §7b site-version box: found and fixed stale 0.3.90 stamps on gpncoin.ai
+
+**A0 CI.** Session start: reset to `6671f447` (docs commit) — `head_sha` runs `total_count: 0`
+(paths-ignore), expected. Gating run `46939156678` finished `success` earlier; 0.3.91 was published
+at 22:47Z.
+
+**Box ticked — §7b `gpncoin.ai serves the new version`.** `scripts/check-site-version.sh` was RED:
+`/download` fallback literal `0.3.90` and `/docs/downloads` stamp `0.3.90` while `releases.json` served
+`0.3.91`. Cause: `bump-version.py` stamps `network.json` and `website/releases.json` but not the
+human-readable literals. Fixed in `728cbc51` (three files) with facts measured this run — spec 55
+(`state_getRuntimeVersion`), block 403,571 at 23:21Z (`chain_getHeader`), anonymous HEAD on both
+assets `HTTP/2 200` with content-length equal to the manifest (linux 354,213,162 B; windows
+264,125,000 B). After Cloudflare deploy (~100 s): script **exit 0**, all five checks OK; live
+`/docs/run-a-node` reads `release 0.3.91`, block 403,571.
+
+**Next box:** §7b `GitHub carries the same version` (linux-latest/windows-latest on `jeremyzguo/gpn_coin`,
+mirror `crewlyllc/gpn_coin`, `network.json latest_version`).
+
 ## 15:02 PT (23:02Z) — §7 version-surface boxes ticked (manifest + repo agree, 0.3.91)
 
 **A0 CI.** Reset to `4572ae71` (docs commit) — no CI run for that SHA (paths-ignore), expected.
