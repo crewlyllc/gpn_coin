@@ -1,3 +1,23 @@
+## 14:48 PT (22:48Z) — **CI gate cleared (run 46939156678 = success); 0.3.91 CUT AND PUBLISHED**
+
+**A0 CI.** Reset to `0b2ef383` (loop-log/docs commit) — no CI run expected for it (`paths-ignore`).
+The gating run `46939156678` (sha `2662cd84`) is now **`completed success`** at `2026-12-02T22:24:03Z`:
+secret-scan success, fmt+clippy success, linux `143725671969` success, windows `143724275317`
+success after step 8 `Build + test gpn-agent (release)` finished (2h18m on the job — it was
+compiling, not hung, exactly as the 13:40/14:00 SSH probes measured).
+
+**Box ticked — §7 `scripts/release-cut.sh --timeout 300`.** With the gate green,
+`./scripts/release-cut.sh --version 0.3.91 --timeout 300 --yes` ran to **exit 0**:
+- mirror `crewlyllc/gpn_coin` renamed both assets into place — linux-latest `gpn-linux.tar.gz`
+  `sha256 d39419c1…` 354,213,162 B; windows-latest `gpn-windows.zip` `e3fd1960…` 264,125,000 B;
+  mirror digests re-verified after the rename (`.old-*` kept as previous build).
+- manifest signed, committed `4e02748b`, pushed `0b2ef383..4e02748b HEAD -> main`.
+- `https://gpncoin.ai/releases.json` serves **0.3.91**; anonymous re-download both assets ⇒
+  `206` + sha256 match; stranger check (no token/cookie) passed; `release-lock: released (0.3.91)`.
+
+**Next box:** §7 `network.json` `latest_version` equals the published version — repo `network.json`
+already reads `0.3.91` (commit `5e29d23a`); remaining work is proving the served surface.
+
 ## 14:00 PT (22:00Z) — **windows CI job 114 min in but demonstrably compiling (new binaries + examples written); cut still gated**
 
 **A0 CI.** Reset to `9ec54924` (docs/log commit) — `GET /actions/runs?head_sha=9ec54924…`
