@@ -8,6 +8,52 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.90] - 2026-12-01
+
+Bumped from 0.3.89 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
+(owner, 2026-11-25): five fixes were ready and none is critical (no connect/AI rule applied), so
+they ship together as one fleet restart. Four of them are about the same failure — a chain hole
+that took a day to attribute — so this release is mostly about the node and its gates telling the
+truth about what they measured.
+
+### Added
+- `spawn_silence_watchdog` + the `NodeSilence` output clock in `gpn_node` (row 336): when the
+  process is up, has had a working RPC, and then goes silent for more than 60 s, the supervisor
+  prints `WEDGED: no output for Ns and the RPC on :P does not answer … Last line: <child's last
+  line>` and repeats every 5 min, so an 8-minute freeze shows its own length instead of leaving
+  nothing in the log. Silent-but-answering gets one milder line; a child that never answered RPC
+  stays quiet, because the updater owns the first-start window.
+
+### Changed
+- The sealer heartbeat reports the throughput it measured instead of asserting a GPU health
+  check it never performs (row 333, part 1): `… (1611 nonce window(s) searched, 7.3 Mhash/s
+  measured over the last 20.1s, no seal yet)`, and a beat that got no batch back prints `… NO
+  batch returned in the last 20.1s — the GPU is not completing work`. The old line said `GPU
+  healthy` identically during a 220 s stall and during healthy mining.
+- A slow solve states its multiple of *this* miner's expected time (row 333, part 2), so `13.7×`
+  is visible in the log rather than inferred later from a nonce count.
+- `scripts/check-block-cadence.py` clause 1 is sample-size-aware and carries a correlation test
+  (row 333, part 3), so a 100-block window is not judged by a threshold built for a different
+  sample size.
+
+### Fixed
+- A disabled second-coin config no longer skips validation entirely (row 332):
+  `SecondaryState::validate` applies `enabled` to exactly one rule ("no card configured"), so
+  `POST :8099/api/secondary` with `enabled:false` and an invalid address now answers **400**
+  instead of writing a state file the API would refuse.
+- Fork choice compares work over one shared base height instead of a fixed block count ending at
+  each branch's own tip (row 334): `common_work_base = min(tip) − WORK_WINDOW`, so a longer
+  branch can no longer sum to *less* work and lose — measured live as a 5-block reorg backwards
+  onto a branch that had been stuck 405 s. The fork-import log line prints `work base #N`.
+- `twox128` in five of our own evidence scripts ignored its seed and started the hash from
+  `len(data)` (row 335), so every `state_getStorage` key built from it was wrong, every read
+  returned null, and the null was written down as "the runtime has no such storage". Real
+  xxHash64 now (empty-input vector `0xef46db3751d8e999`, `twox128(b"System")` =
+  `26aa394eea5630e07c48ae0c9558cef7`), asserted by `check-block-cadence.py --self-test`.
+- Supervisor log stamps carry the local date (row 336): `[supervisor 03:51:20]` sat between child
+  lines stamped `2026-12-01 19:51:20`, so the supervisor looked 8 h off during the incident that
+  row exists to explain. Now `YYYY-MM-DD HH:MM:SSZ`.
+
 ## [0.3.89] - 2026-12-01
 
 Bumped from 0.3.88 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
