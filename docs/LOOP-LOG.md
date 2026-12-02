@@ -1,3 +1,27 @@
+## 23:57 PT (07:57Z) — 0.3.90 §5 7/8 + §6 complete on BOTH platforms (windows zip verified on box 1); §7 cut attempted, refused by the CI gate, retry next run
+
+**A0 (CI):** run `46827711985` on `d6c0e7b9` is live, not waited on. Windows release build
+`46830791844` concluded **success** at 07:39Z, so the artifact work below could proceed.
+
+**Boxes ticked this run (all with pasted evidence):**
+- §5 attestation-for-the-published-digest: `windows-latest` asset `gpn-windows.zip` 264,053,051 B,
+  API digest `sha256:108a3543…d7db`; downloaded with `Accept: application/octet-stream` (the first
+  1,812 B fetch was the *metadata* JSON — a 200 that is not the artifact), local `sha256sum` matches.
+- §5 verify-with-the-matching-verifier: `cosign verify-blob --bundle gpn-windows.zip.bundle …` ⇒
+  **`Verified OK`** (linux half was already `Verified OK`). Both halves green.
+- §6 strings scan, windows: `WEDGED: no output for` ⇒ 1, `silent for` ⇒ 1, test-only assert ⇒ 0.
+- §6 `--version`: uploaded the two release exes to box 1 with `scp` over the userspace SOCKS proxy
+  (41 s for 85 MB, no runner dispatch, temp copies deleted) ⇒ `gpn-node.exe 0.3.90` and
+  `gpn_node 0.3.90 (spec 55, 6ad5e50c…)`. Both platforms agree with the crate version.
+
+**§7 cut: attempted 23:52 PT, refused (not failed).** `release-cut.sh --version 0.3.90` downloaded and
+sha256-matched both assets, then the CI-verification gate stopped it: `ABORT: no CI run for 6ad5e50;
+its nearest verified ancestor d6c0e7b is 'in_progress:None' -- refusing to sign an unverified build`.
+Correct behaviour — `6ad5e50c` is docs-only; the verifying CI run `46827711985` is still building.
+Next run: re-run the same command once that run is `success`. No code change needed.
+
+**Next first unticked box:** §5 second-miner re-proof (row 321) — needs 0.3.90 deployed (after §9).
+
 ## 23:47 PT (07:47Z) — 0.3.90 §0e re-measured (venue still absent), §5 five of eight boxes landed; Linux artifact published, verified, scanned
 
 **A0 (CI):** `origin/main` HEAD `89dd01c7` is docs-only (checklist + loop log) ⇒ no `ci.yml` run for
