@@ -1,3 +1,31 @@
+## 10:4x PT (18:4xZ) — **0.3.91 §4 closed out; both release builds dispatched at `f047419f` and the run ended (no waiting)**
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `f047419f` ("list: 343 …"), one file changed
+(`GPN-LIST.md | 2 +-`) ⇒ docs-only, so `GET /actions/runs?head_sha=f047419f…` returns `total_count: 0`,
+the expected answer. The last code push (`2662cd84`, §3 seed-parity fix) has run `46939156678`, read
+once at 18:36Z ⇒ `pending` (created 18:22:11Z, ~14 min queued). Logged, not waited on.
+
+**Boxes ticked — §4 (4/4).**
+- *Docs-only must not start a build*: `paths-ignore` (ci.yml:28-36) intact, `f047419f` ⇒ 0 runs, while
+  the code push `2662cd84` did get a run — narrow, not broken.
+- *Batch docs edits*: this run's §4/§5 edits are one `docs(0.3.91)` commit.
+- *CI observed, not waited on*: `46939156678` noted and left queued; both dispatches below followed the
+  same discipline.
+- *The run that matters is the one for this SHA*: full 40-char sha queried; docs SHA none, expected.
+
+**§5 — dispatched, handles recorded, run ended.**
+- `release-linux-selfhosted.yml` run **46942318026** @ 18:37:20Z, head `f047419f`, `queued`.
+- `release-windows.yml` run **46942354773** @ 18:37:32Z, head `f047419f`, `queued`.
+- Same-SHA box ticked: both report `head_sha f047419f…`, = `git rev-parse HEAD`.
+- Both runners were `busy` at dispatch (CI `46939156678` on the linux runner, box 1's single slot) —
+  contention, not a fault. Nothing was waited inside this run.
+
+**Next run:** read `46942318026` and `46942354773` conclusions only. `failure` ⇒ failing job log, quote
+the line, classify, fix, re-dispatch. `success` ⇒ §5 artifact checks (attestation present for the
+published digest, cosign verify), then §6 scan/`--version`, then §7 cut.
+
+No blockers, no [TRIAGE] items.
+
 ## 10:2x PT (18:2xZ) — **0.3.91 §3 seed parity: a test that did not exist, and the drift it caught (Windows boot launcher had half the seeds)**
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `27f92c5f` (docs-only tip, the 10:0x log).
