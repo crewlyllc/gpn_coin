@@ -1,3 +1,42 @@
+## 21:57 PT (05:57Z) — the sealer's nonce counter is honest; a red fmt step on main fixed
+
+**A0 (CI):** HEAD `23a66d99` had one run, `46817905083` — and the runs list showed something no
+summary had mentioned: **every push run since 05:11 is `cancelled` with 0 jobs**. The cause is the
+single-slot runner plus GitHub's own concurrency rule: a newly *queued* run cancels a previously
+*pending* run in the same group (not `cancel-in-progress`, which ci.yml only sets for PRs). So each
+push supersedes the last. Then `46813525887` (`76f14f31`, still running the Windows job on box 1)
+turned out to carry a real failure: job `fmt + clippy`, step **`rustfmt (check, agent)` FAILED**
+at 05:04:15. Cause: the row-332 fix (03:5xZ) added tests that were never rustfmt'd. Proof on the
+tree: `cd gpn-agent && cargo fmt -- --check` printed three diffs (`gui.rs:1306`, `gui.rs:1315`,
+`secondary.rs:2103`); after `cargo fmt`, both crates read clean. Fixed in `ca9e4ba8`, run
+**46820951327** queued. That was this run's A0 box.
+
+**Release state:** 0.3.89 published + archived; no open checklist. Batch rule ⇒ **4 ready fixes
+(332, 333, 334, 335)**, one short of five ⇒ no version opened.
+
+**Box worked — row 333 part 2, "the 13.7× search itself": the premise was arithmetic, not a bug.**
+- **The counter reconciles with the blocks we win.** 14,076 sealer beats since 2026-11-25
+  (10,097 templates, mean 165.5 windows) ⇒ **1.752e12 nonces searched**; 6-day mean target
+  4.82e8 attempts/block (87 samples through row 335's fixed `twox128` key) ⇒ **3,636 expected
+  wins vs 3,995 blocks actually authored** by our account (`f063394e…`, pinned by matching the
+  21:38:05 `slow solve` to block #399413 ts 05:38:05Z; 25.6 % of the last 15,600 blocks).
+  9 % agreement ⇒ row 333's hypothesis (b) ("windows cover fewer nonces than counted") is refuted
+  at the only level that matters: the observed block count.
+- **The 220.8 s search is a 3.1× tail.** At that window's difficulty (5.416e8 attempts) one miner
+  at 7.67 Mhash/s expects **70.6 s**, so 220.8 s = **3.13×, p = 0.044** — the row's 13.7× came
+  from dividing by the *fleet* mean block interval (16 s), which is the wrong denominator for a
+  single miner. Same correction as the 163.62 s gap (3.0×, p≈5 %).
+- **Code:** `SealWatch::solved` now takes the template's target and prints the multiple against
+  this sealer's measured rate — `took 62.2s to find a nonce (3.1x the 20.1s this target expects
+  at 7.67 Mhash/s measured)` — and omits it rather than invent one. `cargo test --release
+  -p gpn-node --bin gpn-node -- slow_solve seal_watch` ⇒ **9 passed / 0 failed**, `cargo fmt
+  --check` clean, `cargo clippy --release --all-targets` with CI's allow-list ⇒ no warnings.
+  Commit `c9dd0dac`.
+
+**Still open on 333:** the *shared* pause (all miners silent together), which is not this miner's
+arithmetic; the cadence gate's clause 3 is its detector and the 05:32Z run reads PASS (max gap
+87.8 s, tail 2 vs 0.67 expected, p 0.144). No `[TRIAGE]` item this run.
+
 ## 21:35 PT (05:35Z) — the cadence gate was testing a property a healthy chain cannot hold (row 333 part 3)
 
 **A0 (CI):** `origin/main` HEAD `1e3b8b97` is a docs commit (row 335 + loop log) ⇒ `total_count 0`
