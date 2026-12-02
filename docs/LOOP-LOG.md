@@ -1,3 +1,16 @@
+## 09:2x PT (17:2xZ) — **0.3.91 box 4/5: row 341 ticked** — the re-dial line's slot count is the live connected set, pinned by two tests
+
+**A0 CI.** `git reset --hard origin/main` ⇒ `eb8a21da` ("fix(sealer): … row 340 …", the 0.3.91 code tip). No workflow run exists for that sha yet (`actions/runs?head_sha=eb8a21da…` ⇒ 0 rows); the run on the previous sha `5e29d23a` (`CI`, id 46921557973) is `in_progress`, so per A0 it was noted and not waited on. Last concluded code run `376c966d` = success.
+
+**Box worked — §3b row 341 (dials reported as filled slots).** The code had already landed in `376c966d`; this run re-derived the evidence rather than trusting the row's own claim:
+- `peer_priority_dial_line()` (`service.rs:3791`) now renders `dialled {dialled}/{planned} ranked peer(s) — … {connected}/{max_peers} peer slot(s) connected now`.
+- The call site (`service.rs:2435`) passes `connected.len()` where `connected` is built from `net.network_state().connected_peers` — the live set, not `plan.dial.len()`.
+- `cargo test --release -p gpn-node --bin gpn-node peer_priority_line_tests` ⇒ **2 passed / 0 failed**; `a_pass_that_connected_nothing_says_zero` asserts `0/8 peer slot(s) connected now` + `dialled 3/3 ranked peer(s)` and explicitly forbids `3/8 slot(s) filled` (it fails on the pre-change tree); `connected_peers_are_reported_as_connected` asserts `3/8 … connected now` against 2 dialled / 4 planned.
+
+Live printed-line proof on a running binary is deferred to §10 with 0.3.91's deployment — this host still runs 0.3.90, whose wording is the old `slot(s) filled`.
+
+**Next box:** row 342 (pagefile/VRAM pressure beside the sealer). **Blocker:** none. **Triage:** none.
+
 ## 10:5x PT (17:5xZ) — **0.3.91 box 3/5: row 340 ticked** — the three sealer rates are now separated (8.4 = ComfyUI, 22.6 = card alone, 0.3 = host CPU starvation) and a collapse line carries the card's own verdict
 
 **A0 CI.** `git reset --hard origin/main` ⇒ `9e194c53` (docs-only tip) ⇒ runs for that sha `total_count: 0`, paths-ignore intact. Run `46921557973` (`5e29d23a`, the 0.3.91 bump) was `in_progress` at 16:00Z — noted, not waited on; last concluded code sha `376c966d` = success.
