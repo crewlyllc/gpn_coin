@@ -1,3 +1,29 @@
+## 11:4x PT (19:4xZ) — **0.3.91 §0e closed out honestly (2/3, box 1 blocked-venue — item 256); windows build still queued behind box 1's CI job**
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `a558bee1` ("list: gpn_update cannot locate a
+Windows install …"), docs-only ⇒ `GET /actions/runs?head_sha=a558bee1…` ⇒ `total_count: 0` — expected
+(no build started). The one check-run on that sha is Cloudflare's `Workers Builds: gpn-coin` ⇒
+`completed success` (19:34Z).
+
+**Boxes ticked — §0e (2 of 3).**
+- *Stranger lifecycle on a clean Windows guest* — **blocked — venue**, not passed. Venue re-measured
+  this run: `scripts/box4.sh` ⇒ `box4: unreachable … SOCKSv5 error: General SOCKS server failure`
+  (exit 3, box 4 still powered off); `scripts/box3.sh 'Get-Process gpn_node,gpn-node'` ⇒ **two live
+  pids** (10788/13212) — a running node, not wipeable. Box 1 is build-priority (`busy=True`). Item
+  **256** (AWAITING-OWNER, 12th carry) holds the question; not re-escalated, per the standing note
+  that the loop will not spend further runs on it.
+- *Every step failure names a cause a stranger can act on* — `/usr/bin/python3
+  scripts/tests/test-lifecycle-fail-actions.py` ⇒ `PASS: 16 Fail call site(s) all name a cause and an
+  action to take` (exit 0); also green in CI (`46935527255` step 23, 18:45:01Z).
+- *If the lifecycle cannot be run, say so and do not tick it* — ticked: it is stated, and box 1
+  carries `blocked — venue` instead of a false pass.
+
+**Still open — §5 windows build.** `release-windows.yml` run `46942354773` is `queued` at 19:4xZ
+(66 min); box 1's runner is executing CI `46935527255`'s windows job (`Build + unit tests (windows,
+self-hosted)` `in_progress` since 18:15:41Z, `Build + test gpn-agent` step since 18:56Z). Single-slot
+contention, under the 90-minute rule — left queued, nothing waited on.
+
+No blockers, no new [TRIAGE] items.
 ## 11:2x PT (19:2xZ) — **0.3.91 §5 progressed: linux build success ticked, second-miner Windows proof done; windows build still queued (contention)**
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `4b494639` ("docs(0.3.91): attestation-ordering
