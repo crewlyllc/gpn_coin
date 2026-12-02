@@ -1,3 +1,36 @@
+## 03:05 PT (11:05Z) — row 338 code half landed (`a7013296`); no bundle (2 NEW < 5); GPU still on CPU, owner-scheduled
+
+**A0/CI:** HEAD `a737fcb6` check-runs ⇒ `Workers Builds: gpn-coin` `completed/success` (docs-only sha).
+No red to work. `a7013296` had no check-runs yet when this run ended — noted, not waited on.
+
+**Checklist/bundle:** 0 `IN-PROGRESS`; 298 `COMPLETE`, 5 `BLOCKED`, 2 `AWAITING-OWNER`, **2 `NEW`
+(337, 338)**. Batch rule (2026-11-25) forbids opening a version for <5 non-critical items, and both
+are non-critical (AI up, peering healthy), so no bump, no checklist, no box to tick.
+
+**Worked the queued row 338 (code half, unshipped — rides the next batch).** The 02:00:53 gate called
+two gaps "nothing in the node's output explains it"; both were our own 0.3.90 restart. Root cause in
+the gate, not the node: it read the journal in the default short format, whose lines start
+`Dec 02 01:51:50` with no ISO date, so `parse_log_lines` skipped **every** systemd `Stopping`/
+`Started` line — the restart was invisible by construction.
+
+- `scripts/check-block-cadence.py`: journal read now `-o short-iso`; new `parse_restart_events()`
+  (`Stopping|Started <unit>.service`, `version X.Y.Z`, `block sealing is PAUSED`) and a restart cause
+  in `analyse()` naming stop/start times, version, and the PAUSED span.
+- **Tested, not asserted:** self-test **14/14** (4 new cases incl. restart-outside-gap and
+  stop-without-start). Replayed the real `gpn-fleet` journal 01:48–01:57 over the real 131.37 s gap ⇒
+  `ok #400423 -> #400424 131.37 s (7.77x) — explained: host restart: stopped 01:51:50 / started
+  01:51:50; version 0.3.90; sealing PAUSED 01:52:43..01:53:13`, RESULT **PASS**.
+- **No masking:** the live window (no restart in it) still FAILs with **5 unexplained gaps**
+  (#400574→575 50.56 s, #400602→603 55.20 s, #400604→605 66.01 s, #400612→613 76.77 s,
+  #400628→629 56.79 s), and the caller `cadence-gate-watch.sh` ran end-to-end writing state
+  (exit 1, violations 5). Those gaps are the CPU-mining degradation, not restarts.
+
+**GPU:** still broken and unchanged — `/proc/driver/nvidia/version` **580.178.04** vs userspace
+**580.196.07** (`nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library version mismatch`). On-disk
+module for 7.0.0-44 is 580.196.07, so a reload/reboot is still all it needs; that stays owner-scheduled
+per `NEEDS-TRIAGE.md ROW-337-driver` (recommendation B). Row 337's code half (alarm + repeatable CPU-
+fallback WARN) is still queued.
+
 ## 02:36 PT (10:36Z) — CI green on HEAD; 0.3.90 closed; no bundle (2 NEW < 5, neither critical)
 
 **A0/CI:** `67d6dd7a` check-runs ⇒ `Workers Builds: gpn-coin` `completed/success`. No red to work.
