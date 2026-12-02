@@ -1,3 +1,26 @@
+## 11:5x PT (19:5xZ) — **0.3.91 windows build is genuinely running (not queued); linux artifact verified: 0.3.91, spec 55, sha f047419f**
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `c88598f7` ("list: apply cannot replace itself
+…"), docs-only ⇒ `GET /actions/runs?head_sha=c88598f7…` ⇒ `total_count: 0` — expected, no build started.
+The one check-run on that sha is Cloudflare's `Workers Builds: gpn-coin` ⇒ `completed success`.
+
+**Box worked — §5 windows build (still in flight, left running).** Run `46942354773` is no longer queued:
+its job started **19:39:05Z** after 62 min behind CI `46939156678` (still `queued`, sha `2662cd84`),
+and is 17 min in with step 11 `build node` `in_progress`, steps 12–24 pending. 79 min from creation,
+17 min of real work — under the 90-minute stale-run rule, healthy; conclusion read next run, nothing waited on.
+
+**§6 advanced without ticking — linux half measured.** `gpn-linux.tar.gz` (asset 823613972) downloaded
+through the asset API: `sha256:d39419c1f4070bb317323118c87582c41babe80f18f8feb60ddceade2e26ce50` = the
+API digest. Extracted: `gpn-node 0.3.91`; `gpn_node 0.3.91 (spec 55, f047419f6e21f77d719ba31f29ad957d36bfe7f8)`
+— same sha as both dispatches. Code literals from the bundle: `sealing at CPU speed` (337),
+`third-party process is holding the card beside the sealer` (342b), `connected now` (341),
+`CUDA clients: ` (340) all FOUND. Windows half of §6/§5-attestation stays open until the zip exists.
+
+**Scanner lesson recorded in the checklist:** rustc splits `format!` literals around their args, so
+whole-sentence greps falsely report MISSING on a correct binary; search a literal fragment instead.
+
+No blockers, no [TRIAGE] items.
+
 ## 11:4x PT (19:4xZ) — **0.3.91 §0e closed out honestly (2/3, box 1 blocked-venue — item 256); windows build still queued behind box 1's CI job**
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `a558bee1` ("list: gpn_update cannot locate a
