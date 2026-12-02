@@ -1,3 +1,18 @@
+## 04:3x PT (12:3xZ) — no bundle (2 NEW < 5); superseded RED run cancelled so the fmt fix can build
+
+**A0/CI:** HEAD `0f3a1054` is docs-only ⇒ no run for it. The fmt+clippy fix `92ea07c3` has run
+`46879954578` = `queued` (created 12:19:35Z) — not waited on, per rule. The superseded red run
+`46873552975` (head `3eb40337`, `fmt + clippy` job already `failure` at 12:18) was still
+`in_progress` on the single self-hosted runner, so it was **cancelled** (API 202, now
+`completed/cancelled`) to unblock the fix's run. That cancellation says nothing about `3eb40337`'s
+status — its failure was already read and fixed in `92ea07c3` (previous run's log).
+
+**Bundle:** 0 `IN-PROGRESS`, 2 `NEW` (337 GPU-backend alarm, 338 cadence-gate restart attribution),
+both non-critical ⇒ batch rule forbids a bump. Both rows' code is already landed and unshipped;
+their live proof needs the next release, which is correct.
+
+**No blocking decisions.**
+
 ## 04:2x PT (12:2xZ) — CI was RED on fmt+clippy: row 337's code landed unformatted; fixed in `92ea07c3`
 
 **A0/CI:** HEAD `0995f306` is docs-only ⇒ no run exists for it. But run `46873552975` (head `3eb40337`,
