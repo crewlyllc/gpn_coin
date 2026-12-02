@@ -1,3 +1,66 @@
+## 06:10 PT (14:10Z) AUDIT — fixed 1 (disk), 1 known fault unchanged (GPU driver), otherwise clean
+
+**Disk first, as required.** `df -h /` before: **98 G avail / 439 G, 77 % used (22.3 % free)** — under the
+25 % "clean immediately" line. After the safe-list cleanup: **104 G avail, 76 % used (23.7 % free)**,
++6.5 G. Sequence (all `lsof +D` idle, no `cargo`/`rustc` running, no release build in flight —
+release loop's last run finished `ok`, runner queue only the docs-less Windows job):
+
+| deleted | size | why safe |
+|---|---|---|
+| `/tmp/v389` (extracted 0.3.89 verification tree) | 1.4 G | re-downloadable from GitHub; >12 h old |
+| `/tmp/vcheck` | 998 M | same |
+| `/tmp/gpnwin` | 863 M | extracted Windows build; same |
+| `/tmp/attest7` | 590 M | attestation bundle copies (tarball+zip+bundles); same |
+| `/tmp/gpnlin2` | 465 M | extracted linux build; same |
+| `/tmp/gpn-art-0390` | 334 M | 0.3.90 artifact extraction; same |
+| `/tmp/gpn-linux.tar.gz`, `/tmp/gpn-windows.zip` | 338 M + 252 M | the duplicated tarballs those dirs came from |
+| `/tmp/gpnlinux`, `/tmp/p8c2702..04`, `/tmp/fleet.log` | 104 M + 350 M + 72 M | stale extractions / page-8 captures / old log |
+| `~/.cache/gpn-release-cut/*`, `~/.cache/gpn-artifact-verify/*` | 590 M + ~ | re-downloadable caches |
+
+**Deliberately left** (owner-protected or not mine to decide): `~/.ci-cache` **88 G** (gpn-agent-target 72 G,
+gpn-node-target 16 G — owner 2026-11-20: stays, report growth), `~/.cache/huggingface` **53 G** (models, in use),
+`~/.openclaw/workspace/shared` **15 G** (data), `~/ollama` **8.1 G** (served weights), `~/.openclaw/plugin-runtime-deps`
+**1.5 G**, `~/.openclaw/agents/main/sessions` **443 M** (>30 d archive is an owner call — **counted, not deleted**),
+`~/gpn-loop/gpn-node/target` **14 G** + `gpn-agent/target/debug` **3.6 G** (build cache; no need at 23.7 % free).
+Top five tenants now: `.ci-cache` 88 G · `.cache/huggingface` 53 G · `workspace/shared` 15 G · `gpn-loop/gpn-node/target` 14 G · `~/ollama` 8.1 G.
+
+**What should be running vs what is — clean.** `systemctl --user list-units 'gpn*' --all`: every *enabled*
+unit active (fleet, accesspoint, provider, provider-heartbeat, diffusion, finetune, explorer, faucet,
+fleet-directive, oracle). No enabled-but-dead unit. `gpn-node.service` is `disabled` (fleet supervisor owns
+the node) — expected, not a fault. All timer units: `Result=success`, `ExecMainStatus=0`
+(cadence-gate, incident-alarm, deploy-drift, soak-record, runner-watch, canary-auto, pools-refresh, ci-cache-prune, update).
+Ports 9944/8092/8093/8099/11434 all LISTEN.
+
+**Chain.** `system_chain` GPN Public Testnet, `system_version` **0.3.90**, `system_health`
+`{"peers":2,"isSyncing":false}`; head advanced #401362 → #401373 during the audit (imports at 06:05:53,
+06:06:06, … in `journalctl --user -u gpn-fleet`); incident-alarm's own read: `peers=2 height=401373 jobs_seen=256 / ok: no incident conditions`.
+`grep -iE "panic|Reason:|Incompatible pruning|taskkill" ` over the last 300 `gpn-fleet` lines: **0 matches**.
+Access point `GET :8092/v1/models` lists 6 ollama models; `/jobs` served by :8092. Heartbeat `{"status":"ok"}`,
+dashboard :8099 → 200.
+
+**Box 1 (SSH).** `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`,
+`system_version` ⇒ **0.3.90** — same version as this host and as published.
+
+**Updater.** `~/.gpn/update/update-attempts.json` last entry: 0.3.90, `outcome: "confirmed"`, `attempts: 1`,
+`reason: ""` (release_id b7211a89…). Release loop `cron runs`: last 4 runs `status: ok`, none timed out.
+
+**Release record — consistent.** site `releases.json` ⇒ `0.3.90` (published 2026-12-02T09:12:58Z);
+`docs/releases/INDEX.md:8` has the 0.3.90 row; `docs/releases/archive/0.3.90.md` exists (59,778 B);
+`GPN-LIST.md` rows 332–336 `COMPLETE 0.3.90`; tree `gpn-agent/Cargo.toml`/`gpn-node/Cargo.toml` = 0.3.90;
+running node (this host and box 1) = 0.3.90. No mismatch.
+
+**The one fault — unchanged, already escalated, NOT mine to fix.**
+`nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library version mismatch`; kernel `NVRM version … 580.178.04`,
+userspace `libnvidia-ml.so.580.196.07` (`/proc/driver/nvidia/version` vs the .so symlink); kernel log repeats
+`NVRM: API mismatch: the client 'nvidia-smi'`. GPU providers (diffusion/finetune/provider) are up but on CPU;
+`/status` reports `gflops_measured 823 … gflops_conditions: idle`, node seals on CPU light-cache. This is
+`NEEDS-TRIAGE ROW-337-driver` (raised 2026-12-02 02:2xZ): the fix is `modprobe -r`/reboot (Xorg on `:0` holds
+the card), which is an owner window — an unattended reboot of the host that also runs the AP + AI provider is
+not an auditor action. Nothing new to escalate; noted here so the 6-hourly record keeps the number.
+
+**Remaining / decided:** nothing else. Disk is at 23.7 % free (above the 20 % stop line) with the only growth
+in owner-protected tenants; no [TRIAGE] from me beyond the already-filed ROW-337.
+
 ## 06:2x PT (14:2xZ) — 04:30 gate FAIL ATTRIBUTED (box 1 GPU at 1/38 rate); row 340 filed + sealer rate-collapse WARN landed; no bundle (3/5)
 
 **A0/CI:** HEAD `6139d0f7` is a docs commit ⇒ no `ci.yml` run. Run `46879954578` (head `92ea07c3`):
