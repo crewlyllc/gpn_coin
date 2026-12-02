@@ -1,3 +1,25 @@
+## 13:20 PT (21:20Z) — **nothing actionable: §7 cut still gated on the same windows CI job**
+
+**A0 CI.** HEAD after reset = `c9af1de5` (list/docs commit) ⇒ `GET /actions/runs?head_sha=c9af1de5…`
+`total_count: 0` — expected for a docs-only SHA, `paths-ignore` intact. The gating run is still
+`46939156678` (sha `2662cd84`): **`in_progress`**, linux job **success** (20:11:10Z), windows job
+`Build + unit tests (windows, self-hosted)` now **74 min** into step 8 `Build + test gpn-agent
+(release)` (started 20:06:25Z, 9 steps still pending behind it). Inside the 90-minute stale-run
+window, and box 1's single slot is the constraint — left alone, not polled.
+
+**Boxes ticked — 0.** The first unticked box is §7 `scripts/release-cut.sh --timeout 300`, and its
+own gate refuses while `2662cd84` is not `completed success` (`no CI run for f047419; its nearest
+verified ancestor 2662cd8 is 'in_progress:None'` from the 12:31 PT attempt). Nothing else in
+§7–§10 can be earned before the cut, and no new work may be bundled while the release is in flight.
+
+**Live surfaces read (read-only, for the next run's baseline):** `https://gpncoin.ai/releases.json`
+⇒ `version: 0.3.90`; `canary.json` ⇒ `version 0.3.90, ok:true, job_id 6617`; local `network.json`
+⇒ `latest_version 0.3.91`. So the site and canary still have to move, and both move off the cut.
+
+**Handle carried:** re-run `scripts/release-cut.sh --version 0.3.91 --timeout 300` the moment
+`GET /actions/runs/46939156678` reports `completed success`; if it reports `failure`, read the
+failing step and fix it before cutting.
+
 ## 13:05 PT (21:05Z) — **§1/§2 earned on the release tree with a fresh test+clippy pass; cut still gated on the windows CI job**
 
 **A0 CI.** HEAD `37a72eed` (log commit, docs-only) ⇒ `total_count: 0`, expected. Run `46939156678`
