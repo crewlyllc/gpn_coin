@@ -1,3 +1,28 @@
+## 13:40 PT (21:40Z) — **windows CI job proved alive (rustc linking), so not cancelled; cut still gated**
+
+**A0 CI.** HEAD after reset = `db004a77` (docs/log commit) — no CI run expected for it
+(`paths-ignore`). The gating run is still `46939156678` (sha `2662cd84`): `in_progress`,
+`updated_at 20:06:26Z`. Jobs: secret-scan / fmt+clippy / linux **success**, windows job
+`143724275317` (`Build + unit tests (windows, self-hosted)`) **94 min** in step 8
+`Build + test gpn-agent (release)` (started 20:46:57Z; step 7 gpn-node release build took 39 min).
+
+**Diagnosis of the 90-minute stale-run rule — it is NOT stale, so it was NOT cancelled.**
+`scripts/box1.sh "Get-Process rustc,cargo,link"` at 13:41:34 PT returned live compiler processes
+started 13:28:18/13:28:44/13:28:54 PT (rustc pid 73732, 30.7 s CPU; two `link` children) — i.e. a
+fresh rustc invocation 13 min old, actively linking the agent release build. Cancelling here would
+discard ~54 min of completed compile work and, worse, destroy the only run the §7 gate can accept
+(`require_green_ci` → `verify_docs_only_gap` walks `f047419f`'s first-parent ancestors and stops at
+`2662cd84`; a cancelled verdict is `completed:cancelled`, which the gate refuses). Under the
+cancel-to-avoid-waiting rule the intent is to avoid *waiting inside the run*, not to kill healthy
+work — so the run stays and this run ends.
+
+**Boxes ticked — 0.** First unticked box is still §7 `scripts/release-cut.sh --timeout 300`; its
+gate aborts while `2662cd84` is `in_progress:None`. Nothing in §7–§10 can be earned before the cut
+and no new work may be bundled while a release is in flight.
+
+**Handle carried:** re-run `scripts/release-cut.sh --version 0.3.91 --timeout 300` as soon as
+`GET /actions/runs/46939156678` ⇒ `completed success`; on `failure`, quote the failing step first.
+
 ## 13:20 PT (21:20Z) — **nothing actionable: §7 cut still gated on the same windows CI job**
 
 **A0 CI.** HEAD after reset = `c9af1de5` (list/docs commit) ⇒ `GET /actions/runs?head_sha=c9af1de5…`
