@@ -1,3 +1,33 @@
+## 06:2x PT (14:2xZ) — no IN-PROGRESS, batch still 3/5; HEAD verified fmt+clippy clean under CI's REAL allow-list; cadence gate PASS; no bundle
+
+**A0 CI.** HEAD `740493da` is docs-only → 0 runs (correct: `paths-ignore docs/**`). The one code commit in
+flight, `47288973` (row 340 sealer rate-collapse WARN), run **46898632905** is `in_progress` at 14:05Z — noted,
+not waited on. Last completed code run **46879954578** on `92ea07c3` ⇒ **success**.
+
+**Lint gate verified locally on HEAD, and the first attempt was a FALSE RED.** Read `CLIPPY_ALLOWS` out of
+`.github/workflows/ci.yml` by hand and CUT IT AT THE VISIBLE WINDOW: `grep -A6` stopped after 6 lines of a
+folded `>-` block, so `-A clippy::clone_on_copy`, `-A clippy::manual_div_ceil`, `-A clippy::assign_op_pattern`
+and seven others were missing. `cargo clippy --release --workspace --all-targets` then reported 9 `-D warnings`
+errors in `gpn-shield/src/blake2s.rs` + `ec_ops.rs` + `pallet-gpn-liveness` — none of which CI has ever
+reported, because it allows exactly those lints. Re-ran with the block parsed whole (python over the YAML,
+not `grep -A6`) ⇒ **`Finished` in 18.4 s, no warnings**. Lesson: never hand-copy or grep-window a folded YAML
+scalar; parse it. A truncated allow-list manufactures a red that does not exist and costs a run's budget.
+Same for `cargo fmt --all -- --check` in `gpn-node` ⇒ rc 0.
+
+**Batch: 3 of 5, no cut.** NEW/ready = 337 (GPU-backend alarm, kernel/userspace NVRM pair), 338 (gate
+attributes a gap to a host restart), 340 (sealer names a throughput collapse against its own session peak).
+All three are code-complete and unshipped; the batch rule needs five (or one critical — none of these is:
+peering/AI paths are unaffected). No rows IN-PROGRESS, so nothing to work in §3b. Released 0.3.90 stands
+complete and filed: `releases.json` 0.3.90, `archive/0.3.90.md` 62/62 boxes, INDEX row present, node
+`system_version` ⇒ 0.3.90.
+
+**Chain/ops evidence.** Cadence gate 14:00:43Z window 401238..401337: mean 15.07 s, max 93.96 s, clause 1
+0 violations, clause 2 5 suspect / 0 unexplained, clause 3 observed 1 vs 0.67 expected (p 0.487) ⇒ **PASS**.
+Timer next fires 06:31 PT. `gpn_fleet`/AP/provider units up; peers 2.
+
+No bundle, nothing blocked, nothing needing Jeremy. Next run: A0, then the first IN-PROGRESS row — which
+appears only when the batch reaches five and §C cuts it.
+
 ## 06:10 PT (14:10Z) AUDIT — fixed 1 (disk), 1 known fault unchanged (GPU driver), otherwise clean
 
 **Disk first, as required.** `df -h /` before: **98 G avail / 439 G, 77 % used (22.3 % free)** — under the
