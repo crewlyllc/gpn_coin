@@ -1,3 +1,34 @@
+## 18:17 PT — 0.3.89 canary proof published (05304b12); fleet gate now open
+
+**Box worked: §7c (publish the canary proof) — boxes 1-3 ticked, box 4 awaiting box 1's next tick.**
+
+- **Why this was the box:** `releases.json` served 0.3.89 but `canary.json` still named 0.3.88, so
+  `update::canary_gate` held every non-canary node — the release was published and unreachable, the
+  exact failure of 0.3.82/0.3.83. `gpn-canary-auto.timer` logged `waiting: canary runs 0.3.88, the site
+  publishes 0.3.89 — nothing to prove yet` every 10 min, because the canary host had not yet taken the
+  release.
+- **Canary updated itself:** `gpn-update.timer` fired 18:11:33 → `gpn-update.service` logged
+  `confirm: process=up rpc=yes 18s version=0.3.89` / `confirmed 0.3.89 is running` at 18:13:04; RPC
+  `system_version` ⇒ `0.3.89` (0.3.88 at 18:12:42). No hand-run updater.
+- **Post-update job served:** `POST :8092/v1/chat/completions` with `"mode":"onchain"` (retried once —
+  first attempt returned `gpn_warming`, `provider is loading qwen2.5:0.5b after a restart`) ⇒
+  `{"gpn":{"job_id":"6616","payment":"onchain"}}`; `/jobs` ⇒ `6616 Completed` for provider
+  `5HVtpoz…` (loopback `channel_url 127.0.0.1:8095`).
+- **Proof generated from the running process:** `canary-report.py --auto --min-job-id 6615` ⇒
+  `0.3.89 confirmed by the running node (system_version)` + `job #6616 is Completed`, exit 0.
+- **Published:** `canary-publish.sh --report …` ⇒ `canary proof for 0.3.89 is green`, commit
+  **05304b12**, pushed `52904fb7..05304b12`.
+- **Live twice, 10 s apart:** `https://gpncoin.ai/canary.json` ⇒ `{"version":"0.3.89","ok":true,
+  "job_served":true,"job_id":6616}` at 18:16:10 and again 10 s later.
+- **§7b box 4 ticked N/A:** rows 273/326-331 are fixes, docs and tooling — no capability shipped, so
+  there is no capability page to write.
+- **Box 4 of §7c left open, on purpose:** box 1's 18:06:01 tick was before the gate opened and
+  correctly logged `HELD here: … the published canary proof is for 0.3.88 not 0.3.89`, which verifies
+  the gate but is not an observed install. Its next hourly tick installs 0.3.89; next run reads
+  `C:\gpn\update.log` and ticks it.
+- **CI:** `GET /actions/runs?head_sha=52904fb7` ⇒ `total_count: 0` — docs-only HEAD, no run expected
+  (`paths-ignore` intact), nothing waited on.
+
 ## 18:14 PT AUDIT — clean (nothing to fix)
 
 **Disk first (6-hourly cadence):** `df -h /` → **112 G free of 439 G (74 % used, 25.5 % free)** —
