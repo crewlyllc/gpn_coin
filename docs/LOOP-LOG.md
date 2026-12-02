@@ -1,3 +1,27 @@
+## 01:20 PT (09:20Z) RELEASE 0.3.90 PUBLISHED — §7 cut+publish ticked (38/62)
+
+**CI first:** run on main's HEAD `763d923f` = docs-only, `total_count: 0` (expected, paths-ignore).
+The release-gating run `46827711985` on `d6c0e7b9` was `in_progress` when the loop started (78 min
+in) — did NOT cancel it: box 1 showed live `cargo`/`rustc` churn throughout (step 7 `gpn-node`
+green at 08:20Z, step 8 `gpn-agent` compiled 08:20–09:03Z), so it was slow, not stalled. Concluded
+**success** 09:03:03Z.
+
+**Boxes ticked (3):** §7 `release-cut`, `network.json`, `releases.json` twice.
+
+- `scripts/release-cut.sh --version 0.3.90 --timeout 300` → **exit 0**, commit `0941cf4c`, last line
+  `released 0.3.90 — https://gpncoin.ai/releases.json`. Artifact-carry-codes gate OK on both
+  platforms (5/5 markers each), mirrored to `crewlyllc/gpn_coin`, anonymous range GET 206 for both
+  assets, sha256 matches the signed manifest.
+- `releases.json` ⇒ `0.3.90` on two polls 10 s apart (linux `b7211a89` 354,283,864 B; windows
+  `108a3543` 264,053,051 B). `network.json` `latest_version` 0.3.90.
+- Previous run's ABORT was correct and is now cleared: it refused to sign `6ad5e50c` (docs-only,
+  no run) while ancestor `d6c0e7b9` was unverified. No code change was needed.
+
+**Next run:** §7b (surfaces), §7c (canary publish — the fleet cannot auto-update until it lands),
+then §8/§9 (deploy + the second-miner Windows re-proof that §5 is waiting on).
+
+No [TRIAGE].
+
 ## 00:10 PT (08:10Z) AUDIT — fixed 4 (disk), otherwise clean
 
 **Disk first: 107 G free (75 % used) → 113 G free (73 % used).** Free was 24.4 %, i.e. under the
