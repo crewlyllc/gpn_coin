@@ -1,3 +1,37 @@
+## 22:55 PT (06:55Z) — opened 0.3.90 and bundled the batch of five (rows 332–336)
+
+**A0 (CI):** `origin/main` HEAD `0b35bf9f` is a loop-log/GPN-LIST docs commit ⇒ **no `ci.yml`
+run exists for it** (`paths-ignore`, as designed). In flight and **not waited on**:
+`46826247842` (`dc96c68b`, row 336) `pending`, `46820951327` (`ca9e4ba8`) `in_progress`. The one
+red run in the window, `46813525887` (`76f14f31`), was the `rustfmt (check, agent)` step and is
+already fixed by `ca9e4ba8` — verified by its own commit message and by the rows that cite it.
+
+**Release state: no open checklist ⇒ section C ran.** 0.3.89 published + archived; the snapshot
+showed five ready fixes (332, 333, 334, 335, 336), each already carrying its own fails-before /
+passes-after proof. Batch policy (owner, 2026-11-25) is satisfied at exactly five, and none is
+critical (no connect/AI rule), so this is the batch.
+
+**Done this run:**
+- `scripts/bump-version.py patch` ⇒ 0.3.89 → **0.3.90** across 15 manifests + 14 lockfile entries
+  + `network.json`; `bump-version.py --check` ⇒ `lockstep: 15 manifest(s) and 14 lockfile
+  entr(ies) agree`, `gpn version: 0.3.90`.
+- CHANGELOG section written for 0.3.90 — no `_TODO_`; the five fixes described as a user sees
+  them (silence watchdog, measured sealer rate, shared-work-base fork choice, real `twox128`,
+  disabled-config validation, dated supervisor stamps).
+- `scripts/make-release-checklist.py 0.3.90` ⇒ `docs/releases/0.3.90.md` (5 in-progress inserted
+  at §3b, 5 blocked carried: rows 256, 295 and the older owner-gated ones).
+- Rows 332–336 annotated `BUNDLED 0.3.90 (2026-12-02)`.
+- One commit, one push: `d6c0e7b9` → `origin/main`.
+
+**Generator warning, noted not panicked:** `unrecognised status tokens: ['DONE']` — one list row
+(314) is spelled `DONE` rather than `COMPLETE`, so the generator neither bundles nor blocks it.
+It is not in this batch either way; worth normalising when 314 is next touched so the tally is
+not silently short.
+
+**Next run:** work `docs/releases/0.3.90.md` box 1 (§3b row 332 is already code-complete — its box
+is the artifact proof, so the first real work is §1/§2 build + test, then the Windows/Linux cut).
+No `[TRIAGE]` item; no decision outstanding.
+
 ## 23:05 PT (07:05Z) — row 336 fixed: a wedged node now says so instead of going silent
 
 **A0 (CI):** `origin/main` `a4ee616c` is a loop-log/GPN-LIST docs commit ⇒ **no `ci.yml` run
