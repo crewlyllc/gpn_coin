@@ -3666,10 +3666,7 @@ fn write_miner_backend(base: &std::path::Path, json: &str) {
 
 /// Which cause does an unusable GPU backend have — asked once, so boot and the
 /// timer never disagree.
-pub fn classify_backend_failure(
-    gpu: bool,
-    nv: &NvidiaVersions,
-) -> (&'static str, String) {
+pub fn classify_backend_failure(gpu: bool, nv: &NvidiaVersions) -> (&'static str, String) {
     if let Some((k, u)) = nv.mismatch() {
         return (
             "driver_module_mismatch",
@@ -3707,8 +3704,12 @@ pub fn cpu_fallback_line(base: &std::path::Path, mins: u64) -> String {
         .and_then(|c| c.as_str())
         .unwrap_or("unknown");
     let pair = match (
-        rec.as_ref().and_then(|r| r.get("kernel_driver")).and_then(|v| v.as_str()),
-        rec.as_ref().and_then(|r| r.get("userspace_driver")).and_then(|v| v.as_str()),
+        rec.as_ref()
+            .and_then(|r| r.get("kernel_driver"))
+            .and_then(|v| v.as_str()),
+        rec.as_ref()
+            .and_then(|r| r.get("userspace_driver"))
+            .and_then(|v| v.as_str()),
     ) {
         (Some(k), Some(u)) if k != u => format!("kernel {k} vs userspace {u}; "),
         _ => String::new(),
@@ -4016,10 +4017,9 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                             log::error!("GPU mine error: {e}");
                             let now = std::time::Instant::now();
                             let since = *gpu_err_since.get_or_insert(now);
-                            let due = gpu_err_last_report
-                                .map_or(true, |t| {
-                                    now.duration_since(t).as_secs() >= GPU_ERROR_REPEAT_SECS
-                                });
+                            let due = gpu_err_last_report.is_none_or(|t| {
+                                now.duration_since(t).as_secs() >= GPU_ERROR_REPEAT_SECS
+                            });
                             if due && now.duration_since(since).as_secs() >= 10 {
                                 gpu_err_last_report = Some(now);
                                 let nv = live_nvidia_versions();
@@ -4810,7 +4810,10 @@ mod miner_backend_tests {
         assert_eq!(parse_nvrm_kernel(""), None);
         assert_eq!(parse_nvrm_kernel("no driver here\n"), None);
         // A word where the version belongs is not a version.
-        assert_eq!(parse_nvrm_kernel("NVRM version: NVIDIA UNIX Kernel Module  unknown\n"), None);
+        assert_eq!(
+            parse_nvrm_kernel("NVRM version: NVIDIA UNIX Kernel Module  unknown\n"),
+            None
+        );
     }
 
     #[test]
@@ -4822,12 +4825,16 @@ mod miner_backend_tests {
             "libcuda.so.1",
             "libnvidia-egl-wayland.so.1.1.13",
         ];
-        assert_eq!(parse_userspace_driver(&names).as_deref(), Some("580.196.07"));
+        assert_eq!(
+            parse_userspace_driver(&names).as_deref(),
+            Some("580.196.07")
+        );
         assert_eq!(parse_userspace_driver(&["libcuda.so.1"]), None);
         assert_eq!(parse_userspace_driver(&[]), None);
         // Full paths are accepted too.
         assert_eq!(
-            parse_userspace_driver(&["/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.580.178.04"]).as_deref(),
+            parse_userspace_driver(&["/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.580.178.04"])
+                .as_deref(),
             Some("580.178.04")
         );
     }
@@ -4867,7 +4874,10 @@ mod miner_backend_tests {
             kernel: Some("580.196.07".into()),
             userspace: Some("580.196.07".into()),
         };
-        assert_eq!(classify_backend_failure(true, &same).0, "gpu_backend_failed");
+        assert_eq!(
+            classify_backend_failure(true, &same).0,
+            "gpu_backend_failed"
+        );
         // No card at all is expected behaviour, not a fault.
         assert_eq!(classify_backend_failure(false, &same).0, "no_gpu");
     }
@@ -4910,7 +4920,10 @@ mod miner_backend_tests {
         let line = cpu_fallback_line(&dir, 30);
         assert!(line.contains("still online after 30 min"), "{line}");
         assert!(line.contains("driver_module_mismatch"), "{line}");
-        assert!(line.contains("kernel 580.178.04 vs userspace 580.196.07"), "{line}");
+        assert!(
+            line.contains("kernel 580.178.04 vs userspace 580.196.07"),
+            "{line}"
+        );
         assert!(line.contains("CPU speed"), "{line}");
         // No record at all: still a line, marked unknown rather than invented.
         let empty = dir.join("none");
