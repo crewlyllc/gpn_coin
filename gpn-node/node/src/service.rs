@@ -3498,6 +3498,227 @@ impl ParkLog {
     }
 }
 
+// ---------- row 337: the miner reports which backend it actually runs ----------
+
+/// The CPU fallback is stated on a timer, not once at boot (row 337): an
+/// operator reading a log hours later must still see the box is on CPU.
+const CPU_FALLBACK_WARN_SECS: u64 = 1800;
+/// How often a persistently failing GPU seam reports itself (row 337).
+const GPU_ERROR_REPEAT_SECS: u64 = 120;
+
+/// The two NVIDIA driver versions a box is running: the **loaded kernel
+/// module** (from `/proc/driver/nvidia/version`) and the **userspace clients**
+/// (from the installed `libnvidia-*.so.<ver>` libraries). They diverge whenever
+/// a package upgrade lands without a module reload — the failure behind row 337.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct NvidiaVersions {
+    pub kernel: Option<String>,
+    pub userspace: Option<String>,
+}
+
+impl NvidiaVersions {
+    /// `Some((kernel, userspace))` only when both are known AND differ. An
+    /// unknown side is not a mismatch — it is an unknown, and saying otherwise
+    /// would put a version pair in a log line that nobody measured.
+    pub fn mismatch(&self) -> Option<(&str, &str)> {
+        match (&self.kernel, &self.userspace) {
+            (Some(k), Some(u)) if k != u => Some((k.as_str(), u.as_str())),
+            _ => None,
+        }
+    }
+}
+
+/// `580.178.04` — three dot-separated numeric components, nothing else.
+pub fn is_driver_version(s: &str) -> bool {
+    let parts: Vec<&str> = s.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Pull the loaded module's version out of `/proc/driver/nvidia/version`:
+/// `NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.178.04  Wed Nov 12 …`
+pub fn parse_nvrm_kernel(text: &str) -> Option<String> {
+    let line = text.lines().find(|l| l.contains("Kernel Module"))?;
+    let after = line.split("Kernel Module").nth(1)?;
+    after
+        .split_whitespace()
+        .next()
+        .filter(|v| is_driver_version(v))
+        .map(str::to_string)
+}
+
+/// The userspace driver version from installed library names:
+/// `libnvidia-compute.so.580.196.07`, `libnvidia-glcore.so.580.196.07`.
+/// Newest wins when several are present (an upgrade leaves the old one too).
+pub fn parse_userspace_driver(names: &[&str]) -> Option<String> {
+    let mut found: Vec<String> = names
+        .iter()
+        .filter_map(|n| {
+            let file = n.rsplit('/').next()?;
+            if !file.starts_with("libnvidia-") {
+                return None;
+            }
+            let v = file.split(".so.").nth(1)?;
+            is_driver_version(v).then(|| v.to_string())
+        })
+        .collect();
+    found.sort_by_key(|v| {
+        let mut nums = v.split('.').map(|p| p.parse::<u32>().unwrap_or(0));
+        (nums.next(), nums.next(), nums.next())
+    });
+    found.pop()
+}
+
+#[cfg(target_os = "linux")]
+fn live_nvidia_versions() -> NvidiaVersions {
+    let kernel = std::fs::read_to_string("/proc/driver/nvidia/version")
+        .ok()
+        .and_then(|t| parse_nvrm_kernel(&t));
+    let mut names: Vec<String> = Vec::new();
+    for dir in ["/usr/lib/x86_64-linux-gnu", "/usr/lib64", "/usr/lib"] {
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            if let Some(n) = e.file_name().to_str() {
+                if n.starts_with("libnvidia-") && n.contains(".so.") {
+                    names.push(n.to_string());
+                }
+            }
+        }
+    }
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    NvidiaVersions {
+        kernel,
+        userspace: parse_userspace_driver(&refs),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn live_nvidia_versions() -> NvidiaVersions {
+    NvidiaVersions::default()
+}
+
+/// Is an NVIDIA display device physically present? Answer from PCI, not from
+/// the driver: the whole point of row 337 is that the card can be there while
+/// its backend is unusable.
+#[cfg(target_os = "linux")]
+fn gpu_present() -> bool {
+    let Ok(rd) = std::fs::read_dir("/sys/bus/pci/devices") else {
+        return false;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        let Ok(vendor) = std::fs::read_to_string(p.join("vendor")) else {
+            continue;
+        };
+        if !vendor.trim().eq_ignore_ascii_case("0x10de") {
+            continue;
+        }
+        if let Ok(class) = std::fs::read_to_string(p.join("class")) {
+            if class.trim().starts_with("0x03") {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[cfg(not(target_os = "linux"))]
+fn gpu_present() -> bool {
+    false
+}
+
+/// One record of what the miner is doing and why — the same JSON the dashboard
+/// and the incident alarm read, so all three see the node's own words.
+pub fn miner_backend_json(
+    backend: &str,
+    gpu_present: bool,
+    cause: &str,
+    nv: &NvidiaVersions,
+    detail: &str,
+    at: u64,
+) -> String {
+    serde_json::json!({
+        "backend": backend,
+        "gpu_present": gpu_present,
+        "cause": cause,
+        "kernel_driver": nv.kernel,
+        "userspace_driver": nv.userspace,
+        "detail": detail,
+        "at": at,
+        "version": env!("CARGO_PKG_VERSION"),
+    })
+    .to_string()
+}
+
+/// Write the record next to the node's other state. Staged then renamed, so a
+/// reader never sees half a file.
+fn write_miner_backend(base: &std::path::Path, json: &str) {
+    let _ = std::fs::create_dir_all(base);
+    let tmp = base.join(".miner-backend.json.tmp");
+    if std::fs::write(&tmp, json).is_ok() {
+        let _ = std::fs::rename(&tmp, base.join("miner-backend.json"));
+    }
+}
+
+/// Which cause does an unusable GPU backend have — asked once, so boot and the
+/// timer never disagree.
+pub fn classify_backend_failure(
+    gpu: bool,
+    nv: &NvidiaVersions,
+) -> (&'static str, String) {
+    if let Some((k, u)) = nv.mismatch() {
+        return (
+            "driver_module_mismatch",
+            format!(
+                "GPU present but the loaded NVIDIA module ({k}) does not match the \
+                 userspace driver ({u}) — NVRM API mismatch (an upgrade landed without a \
+                 module reload)"
+            ),
+        );
+    }
+    if gpu {
+        (
+            "gpu_backend_failed",
+            "GPU present but no OpenCL platform could be initialised".to_string(),
+        )
+    } else {
+        (
+            "no_gpu",
+            "no NVIDIA display device on the PCI bus — CPU mining is expected".to_string(),
+        )
+    }
+}
+
+/// The repeatable CPU-fallback warning. Reads the record so the line names the
+/// same cause the boot line gave; a missing record still produces a line, marked
+/// unknown rather than guessed.
+pub fn cpu_fallback_line(base: &std::path::Path, mins: u64) -> String {
+    let path = base.join("miner-backend.json");
+    let rec = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+    let cause = rec
+        .as_ref()
+        .and_then(|r| r.get("cause"))
+        .and_then(|c| c.as_str())
+        .unwrap_or("unknown");
+    let pair = match (
+        rec.as_ref().and_then(|r| r.get("kernel_driver")).and_then(|v| v.as_str()),
+        rec.as_ref().and_then(|r| r.get("userspace_driver")).and_then(|v| v.as_str()),
+    ) {
+        (Some(k), Some(u)) if k != u => format!("kernel {k} vs userspace {u}; "),
+        _ => String::new(),
+    };
+    format!(
+        "CPU light-cache miner still online after {mins} min ({cause}: {pair}no GPU backend) \
+         — this box is sealing at CPU speed"
+    )
+}
+
 /// Spawn a dedicated miner thread: poll `worker.metadata()`, run real Ethash
 /// mining to find a valid nonce + mix_hash, then submit the seal. Runs on its
 /// own OS thread because the submit future holds a non-`Send` mutex guard
@@ -3514,9 +3735,39 @@ fn spawn_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: std::p
             None => "none (runtime BlockRewardBeneficiary fallback)",
         }
     );
+    let gpu = gpu_present();
+    let nv = live_nvidia_versions();
     match EthashGpuMiner::new(0) {
-        Ok(_) => spawn_gpu_miner(worker, author, base_path),
+        Ok(_) => {
+            write_miner_backend(
+                &base_path,
+                &miner_backend_json(
+                    "opencl",
+                    gpu,
+                    "ok",
+                    &nv,
+                    "OpenCL device 0 initialised",
+                    now_unix(),
+                ),
+            );
+            spawn_gpu_miner(worker, author, base_path)
+        }
         Err(e) => {
+            let (cause, detail) = classify_backend_failure(gpu, &nv);
+            write_miner_backend(
+                &base_path,
+                &miner_backend_json("cpu", gpu, cause, &nv, &detail, now_unix()),
+            );
+            // Row 337: the alarm has to read these two lines. Name the version
+            // pair only when the pair is what is wrong.
+            if let Some((k, u)) = nv.mismatch() {
+                log::warn!(
+                    "GPU present but the NVIDIA driver is split: loaded kernel module {k}, \
+                     userspace {u} — NVRM API mismatch. Falling back to CPU light-cache miner"
+                );
+            } else {
+                log::warn!("GPU backend unusable: {detail}");
+            }
             log::warn!("GPU miner unavailable ({e}); falling back to CPU light-cache miner");
             spawn_cpu_miner(worker, author, base_path);
         }
@@ -3570,6 +3821,14 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                 Ok(m) => m,
                 Err(e) => {
                     // Never leave the proposer without a miner: fall back to CPU.
+                    // Row 337: the record must say the GPU path failed, not that
+                    // this box has no card.
+                    let nv = live_nvidia_versions();
+                    let (cause, detail) = classify_backend_failure(gpu_present(), &nv);
+                    write_miner_backend(
+                        &base_path,
+                        &miner_backend_json("cpu", gpu_present(), cause, &nv, &detail, now_unix()),
+                    );
                     log::error!("GPU miner init failed: {e}; falling back to CPU light-cache miner");
                     spawn_cpu_miner(worker, author, base_path.clone());
                     return;
@@ -3588,6 +3847,18 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                 Err(e) => {
                     // e.g. OpenCL OOM when the GPU is busy with an inference job:
                     // keep producing blocks via the CPU miner rather than idling.
+                    let nv = live_nvidia_versions();
+                    write_miner_backend(
+                        &base_path,
+                        &miner_backend_json(
+                            "cpu",
+                            gpu_present(),
+                            "gpu_dag_failed",
+                            &nv,
+                            &format!("GPU device initialised but its DAG build failed: {e}"),
+                            now_unix(),
+                        ),
+                    );
                     log::error!(
                         "GPU DAG build failed: {e}; falling back to CPU light-cache miner"
                     );
@@ -3605,6 +3876,11 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
             let mut watch = SealWatch::new(SEAL_HEARTBEAT_MS);
             let mut batches: u64 = 0;
             let mut watch_fp: Option<u128> = None;
+            // Row 337: a GPU that keeps erroring is a different failure from one
+            // that never initialised — report it, repeatedly, with the backend
+            // record saying so.
+            let mut gpu_err_since: Option<std::time::Instant> = None;
+            let mut gpu_err_last_report: Option<std::time::Instant> = None;
             loop {
                 // Full stop when the GPU belongs to something else: an AI job
                 // (the provider holds the yield flag) or an operator idle window
@@ -3738,6 +4014,35 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                         }
                         Err(e) => {
                             log::error!("GPU mine error: {e}");
+                            let now = std::time::Instant::now();
+                            let since = *gpu_err_since.get_or_insert(now);
+                            let due = gpu_err_last_report
+                                .map_or(true, |t| {
+                                    now.duration_since(t).as_secs() >= GPU_ERROR_REPEAT_SECS
+                                });
+                            if due && now.duration_since(since).as_secs() >= 10 {
+                                gpu_err_last_report = Some(now);
+                                let nv = live_nvidia_versions();
+                                write_miner_backend(
+                                    &base_path,
+                                    &miner_backend_json(
+                                        "opencl",
+                                        gpu_present(),
+                                        "gpu_error",
+                                        &nv,
+                                        &format!(
+                                            "GPU backend has returned errors for {}s; last: {e}",
+                                            now.duration_since(since).as_secs()
+                                        ),
+                                        now_unix(),
+                                    ),
+                                );
+                                log::warn!(
+                                    "GPU backend failing for {}s ({e}) — no batch is \
+                                     completing; this box is not sealing",
+                                    now.duration_since(since).as_secs()
+                                );
+                            }
                             std::thread::sleep(Duration::from_millis(100));
                         }
                     }
@@ -3757,11 +4062,22 @@ fn spawn_cpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
             let cache = ethash_cache();
             let full_size = ethash_full_size();
             log::info!("CPU light-cache miner online (epoch {DEV_EPOCH}); no GPU backend");
+            // Row 337: this used to be one line at boot. State it again on a
+            // timer so a box that silently came up on CPU hours ago is still
+            // visible in today's log.
+            let cpu_started = std::time::Instant::now();
+            let mut cpu_warned_at: u64 = 0;
             let mut nonce: u64 = 0;
             let mut park = ParkLog::new();
             let started_at = std::time::Instant::now();
             let mut gap = TemplateGap::new();
             loop {
+                if cpu_started.elapsed().as_secs() >= CPU_FALLBACK_WARN_SECS
+                    && cpu_started.elapsed().as_secs() - cpu_warned_at >= CPU_FALLBACK_WARN_SECS
+                {
+                    cpu_warned_at = cpu_started.elapsed().as_secs();
+                    log::warn!("{}", cpu_fallback_line(&base_path, cpu_warned_at / 60));
+                }
                 // Full stop (same contract as the GPU miner): an AI job's yield
                 // flag or an operator idle window means we search no nonces at
                 // all, then resume the instant it clears. Thread stays alive.
@@ -4472,5 +4788,134 @@ mod force_branch_best_tests {
     fn a_lighter_fork_stays_a_side_block() {
         assert!(!force_branch_best(true, 281_429, 10_768_460));
         assert!(!force_branch_best(true, 5, 5));
+    }
+}
+
+/// Row 337: the miner's own report must name the backend and the cause, and it
+/// must be able to tell "no card" from "card present, driver split" from "card
+/// errored mid-run". These are the parsers and classifiers behind that report.
+#[cfg(test)]
+mod miner_backend_tests {
+    use super::*;
+
+    #[test]
+    fn nvrm_kernel_version_parses_the_real_proc_line() {
+        let text = "NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.178.04  Wed Nov 12 09:14:22 UTC 2025\n\
+                    GCC version:  gcc version 13.3.0\n";
+        assert_eq!(parse_nvrm_kernel(text).as_deref(), Some("580.178.04"));
+    }
+
+    #[test]
+    fn nvrm_kernel_version_is_none_when_absent_or_malformed() {
+        assert_eq!(parse_nvrm_kernel(""), None);
+        assert_eq!(parse_nvrm_kernel("no driver here\n"), None);
+        // A word where the version belongs is not a version.
+        assert_eq!(parse_nvrm_kernel("NVRM version: NVIDIA UNIX Kernel Module  unknown\n"), None);
+    }
+
+    #[test]
+    fn userspace_driver_takes_the_newest_installed_library() {
+        let names = [
+            "libnvidia-compute.so.580.178.04",
+            "libnvidia-glcore.so.580.196.07",
+            "libnvidia-ml.so.580.196.07",
+            "libcuda.so.1",
+            "libnvidia-egl-wayland.so.1.1.13",
+        ];
+        assert_eq!(parse_userspace_driver(&names).as_deref(), Some("580.196.07"));
+        assert_eq!(parse_userspace_driver(&["libcuda.so.1"]), None);
+        assert_eq!(parse_userspace_driver(&[]), None);
+        // Full paths are accepted too.
+        assert_eq!(
+            parse_userspace_driver(&["/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.580.178.04"]).as_deref(),
+            Some("580.178.04")
+        );
+    }
+
+    #[test]
+    fn a_mismatch_needs_both_sides_and_they_must_differ() {
+        let split = NvidiaVersions {
+            kernel: Some("580.178.04".into()),
+            userspace: Some("580.196.07".into()),
+        };
+        assert_eq!(split.mismatch(), Some(("580.178.04", "580.196.07")));
+        let agree = NvidiaVersions {
+            kernel: Some("580.196.07".into()),
+            userspace: Some("580.196.07".into()),
+        };
+        assert_eq!(agree.mismatch(), None);
+        // One unknown side is an unknown, never a mismatch.
+        let half = NvidiaVersions {
+            kernel: Some("580.178.04".into()),
+            userspace: None,
+        };
+        assert_eq!(half.mismatch(), None);
+    }
+
+    #[test]
+    fn classification_distinguishes_no_card_split_driver_and_failed_backend() {
+        let split = NvidiaVersions {
+            kernel: Some("580.178.04".into()),
+            userspace: Some("580.196.07".into()),
+        };
+        let (cause, detail) = classify_backend_failure(true, &split);
+        assert_eq!(cause, "driver_module_mismatch");
+        assert!(detail.contains("580.178.04"), "{detail}");
+        assert!(detail.contains("580.196.07"), "{detail}");
+
+        let same = NvidiaVersions {
+            kernel: Some("580.196.07".into()),
+            userspace: Some("580.196.07".into()),
+        };
+        assert_eq!(classify_backend_failure(true, &same).0, "gpu_backend_failed");
+        // No card at all is expected behaviour, not a fault.
+        assert_eq!(classify_backend_failure(false, &same).0, "no_gpu");
+    }
+
+    #[test]
+    fn the_record_carries_every_field_the_dashboard_and_alarm_read() {
+        let nv = NvidiaVersions {
+            kernel: Some("580.178.04".into()),
+            userspace: Some("580.196.07".into()),
+        };
+        let s = miner_backend_json(
+            "cpu",
+            true,
+            "driver_module_mismatch",
+            &nv,
+            "detail text",
+            1_764_000_000,
+        );
+        let v: serde_json::Value = serde_json::from_str(&s).expect("valid json");
+        assert_eq!(v["backend"], "cpu");
+        assert_eq!(v["gpu_present"], true);
+        assert_eq!(v["cause"], "driver_module_mismatch");
+        assert_eq!(v["kernel_driver"], "580.178.04");
+        assert_eq!(v["userspace_driver"], "580.196.07");
+        assert_eq!(v["at"], 1_764_000_000u64);
+    }
+
+    #[test]
+    fn the_repeatable_cpu_line_names_the_version_pair_from_the_record() {
+        let dir = std::env::temp_dir().join(format!("gpn-row337-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("tmp dir");
+        let nv = NvidiaVersions {
+            kernel: Some("580.178.04".into()),
+            userspace: Some("580.196.07".into()),
+        };
+        write_miner_backend(
+            &dir,
+            &miner_backend_json("cpu", true, "driver_module_mismatch", &nv, "d", 1),
+        );
+        let line = cpu_fallback_line(&dir, 30);
+        assert!(line.contains("still online after 30 min"), "{line}");
+        assert!(line.contains("driver_module_mismatch"), "{line}");
+        assert!(line.contains("kernel 580.178.04 vs userspace 580.196.07"), "{line}");
+        assert!(line.contains("CPU speed"), "{line}");
+        // No record at all: still a line, marked unknown rather than invented.
+        let empty = dir.join("none");
+        let line = cpu_fallback_line(&empty, 60);
+        assert!(line.contains("unknown"), "{line}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

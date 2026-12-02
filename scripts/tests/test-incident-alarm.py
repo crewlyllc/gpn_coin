@@ -43,10 +43,10 @@ def ok(cond, label):
 T0 = datetime(2026, 11, 26, 0, 0, 0, tzinfo=timezone.utc)
 
 
-def sample(peers=3, height=364500, jobs=None, mins=0):
+def sample(peers=3, height=364500, jobs=None, mins=0, mb=None):
     """A sample at minute `mins`; the height advances unless a test freezes it."""
     return {"peers": peers, "height": None if height is None else height + mins,
-            "jobs": jobs or []}
+            "jobs": jobs or [], "miner_backend": mb}
 
 
 def run(samples):
@@ -202,6 +202,50 @@ eq(st2["last"]["jobs_window"], 0,
 alarms, st3, _ = ia.evaluate(T0 + timedelta(minutes=71),
                              sample(jobs=jobs_a + [{"id": 3, "state": "Failed"}], mins=71), st2)
 eq(sorted(st3["job_events"]), ["1", "2", "3"], "a newly observed job is still dated")
+
+# ---- row 337: a GPU box that came up on the CPU backend ---------------------
+def mb(cause="driver_module_mismatch", backend="cpu", gpu=True,
+       k="580.178.04", u="580.196.07"):
+    return {"backend": backend, "cause": cause, "gpu_present": gpu,
+            "kernel_driver": k, "userspace_driver": u, "at": 1764000000}
+
+
+# 9 min is not yet news; 10 min is.
+res = run([(0, sample(mb=mb())), (9, sample(mb=mb(), mins=9))])
+eq([a for alarms, _, _ in res for a in alarms], [],
+   "GPU fallback for 9 min: no alarm yet (the duration is the threshold)")
+alarms = run([(0, sample(mb=mb())), (10, sample(mb=mb(), mins=10))])[-1][0]
+eq([a["key"] for a in alarms], ["gpu"], "GPU fallback for 10 min: the gpu alarm fires")
+ok("580.178.04" in alarms[0]["text"] and "580.196.07" in alarms[0]["text"],
+   f"the alarm names the driver version pair: {alarms[0]['text']!r}")
+ok("CPU speed" in alarms[0]["text"], "the alarm says what the box is actually doing")
+
+# A box with no card is expected behaviour, not a fault.
+res = run([(0, sample(mb=mb("no_gpu", gpu=False, k=None, u=None))),
+           (30, sample(mb=mb("no_gpu", gpu=False, k=None, u=None), mins=30))])
+eq([a for alarms, _, _ in res for a in alarms], [],
+   "no GPU present: CPU mining is expected, never an alarm")
+
+# No record at all (an older node) is no measurement, not a fault.
+res = run([(0, sample(mb=None)), (30, sample(mb=None, mins=30))])
+eq([a for alarms, _, _ in res for a in alarms], [],
+   "a node without a backend record raises nothing")
+
+# A working GPU backend is silent.
+res = run([(0, sample(mb=mb("ok", "opencl"))), (30, sample(mb=mb("ok", "opencl"), mins=30))])
+eq([a for alarms, _, _ in res for a in alarms], [], "opencl backend: no alarm")
+
+# A GPU that started failing mid-run is its own cause.
+alarms = run([(0, sample(mb=mb("gpu_error", "opencl"))),
+              (10, sample(mb=mb("gpu_error", "opencl"), mins=10))])[-1][0]
+eq([a["key"] for a in alarms], ["gpu"], "a GPU failing mid-run raises the gpu alarm")
+
+# Recovery: back on the GPU is recorded, and the clock restarts.
+res = run([(0, sample(mb=mb())), (10, sample(mb=mb(), mins=10)),
+           (11, sample(mb=mb("ok", "opencl"), mins=11)),
+           (12, sample(mb=mb(), mins=12))])
+eq([r["key"] for r in res[2][1]], ["gpu"], "back on opencl: a recovery line is emitted")
+eq([a for a in res[3][0]], [], "a later fallback must hold 10 min again before it pages")
 
 print(f"{checks} checks run, {len(fails)} failed")
 for f in fails:

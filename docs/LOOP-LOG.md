@@ -1,3 +1,40 @@
+## 03:25 PT (11:25Z) — row 337 code half landed; no bundle (2 NEW < 5); GPU still split, owner-scheduled
+
+**A0/CI:** HEAD `4ae4c476` is a docs-only sha — 0 workflow runs for it (docs commits do not build,
+by design). No red to work.
+
+**Checklist/bundle:** 0 `IN-PROGRESS`; 2 `NEW` (337, 338), both non-critical (AI up, peering healthy,
+2 blocks unaffected in substance) → batch rule (five-or-one-critical) forbids a bump. No checklist,
+no box to tick.
+
+**Worked row 337's queued code half (unshipped — rides the next batch).** The host's GPU has been on
+the CPU miner since the 01:51 restart and the only trace was one boot line; the dashboard said
+`gpu: … RTX 4060` beside `gpu_vram_gb: 0.0` and nothing named the backend.
+
+- `gpn-node/node/src/service.rs`: every miner start writes `<base>/miner-backend.json`
+  (`backend`, `gpu_present` from PCI vendor `0x10de` + display class, `cause`
+  ok/no_gpu/driver_module_mismatch/gpu_backend_failed/gpu_dag_failed/gpu_error,
+  `kernel_driver` from `/proc/driver/nvidia/version`, `userspace_driver` from installed
+  `libnvidia-*.so.<ver>`). A split driver is named at boot:
+  `NVIDIA driver is split: loaded kernel module 580.178.04, userspace 580.196.07 — NVRM API
+  mismatch`; the CPU fallback repeats every 30 min (`still online after N min … sealing at CPU
+  speed`); a GPU erroring mid-run reports `GPU backend failing for Ns — no batch is completing`.
+- `gpn-agent`: `/api/status` gains `miner_backend`, rendered on the dashboard beside the card
+  (`⚠ CPU fallback · driver_module_mismatch`), "unknown" when there is no record — never guessed.
+- `scripts/incident-alarm.py`: fourth condition `gpu_backend_unusable`, 10-min hold, ALARM line
+  naming the version pair; silent for `no_gpu`, for a healthy `opencl` backend, and for a node
+  with no record.
+- **Tested, not asserted:** `cargo test --release -p gpn-node --bin gpn-node miner_backend_tests`
+  ⇒ **7 passed**; `cargo test --bin gpn_node backend` ⇒ **2 passed**;
+  `scripts/tests/test-incident-alarm.py` ⇒ **54 checks, 0 failed**; `incident-alarm.py --dry-run`
+  against the live host ⇒ `ok: no incident conditions` (old binary has no record — correctly
+  silent, not a false alarm).
+
+**GPU:** unchanged, owner-scheduled (`docs/NEEDS-TRIAGE.md` ROW-337-driver): loaded module
+580.178.04 vs userspace 580.196.07; a reload/reboot is all it needs. The live half of row 337 is
+earned by the next release — this host is the exact failing state, so its first start on that
+binary must log the pair and the alarm must fire.
+
 ## 03:05 PT (11:05Z) — row 338 code half landed (`a7013296`); no bundle (2 NEW < 5); GPU still on CPU, owner-scheduled
 
 **A0/CI:** HEAD `a737fcb6` check-runs ⇒ `Workers Builds: gpn-coin` `completed/success` (docs-only sha).

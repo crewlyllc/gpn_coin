@@ -57,7 +57,19 @@ DEFAULT_THRESHOLDS = {
     # min_sample: a rate over three jobs is not a rate. 10 keeps a two-job hour from
     # paging anyone while still catching a real 20 % failure rate within an hour.
     "jobs": {"min_success": 0.90, "window_s": 3600, "min_sample": 10},
+    # Row 337: a GPU box that came up on the CPU backend must hold that state
+    # for 10 min before it pages — a restart's first seconds are not news.
+    "gpu": {"for_s": 600},
 }
+
+# Causes that mean "the card is there but this box cannot use it". A box with no
+# card at all (`no_gpu`) is expected behaviour and never alarms.
+GPU_BAD_CAUSES = (
+    "driver_module_mismatch",  # an upgrade landed without a module reload
+    "gpu_backend_failed",      # no OpenCL platform could be initialised
+    "gpu_dag_failed",          # device initialised but the DAG build failed
+    "gpu_error",               # the backend started failing mid-run
+)
 
 
 # ---------- collection ------------------------------------------------------
@@ -71,6 +83,19 @@ def rpc(method, params=None, url=None, timeout=5):
     if d.get("error"):
         raise RuntimeError(f"{method}: {d['error']}")
     return d.get("result")
+
+
+def miner_backend_path():
+    """Where the chain node writes its own backend record (row 337)."""
+    explicit = os.environ.get("GPN_MINER_BACKEND")
+    if explicit:
+        return explicit
+    base = os.environ.get("GPN_BASE_PATH") or os.path.expanduser("~/.gpn")
+    for p in (os.path.join(base, "miner-backend.json"),
+              os.path.join(base, "node", "miner-backend.json")):
+        if os.path.exists(p):
+            return p
+    return os.path.join(base, "node", "miner-backend.json")
 
 
 def collect(rpc_url=None, ap_url=None):
@@ -93,6 +118,13 @@ def collect(rpc_url=None, ap_url=None):
         s["jobs"] = d.get("jobs") or []
     except Exception as e:  # noqa: BLE001
         s["ap_error"] = f"/jobs: {e}"
+    # Row 337: the node's own account of its mining backend. Absent is None —
+    # an older node without the record is not a fault, it is no measurement.
+    try:
+        with open(miner_backend_path()) as f:
+            s["miner_backend"] = json.load(f)
+    except Exception:  # noqa: BLE001
+        s["miner_backend"] = None
     return s
 
 
@@ -229,8 +261,44 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
         else:
             clear("jobs", f"job success back to {rate * 100:.0f}% ({done}/{n})")
 
+    # ---- GPU present but the miner is not using it -------------------------
+    # Row 337: an unattended driver upgrade left the loaded kernel module behind,
+    # the node came back on the CPU miner, and nothing in the fleet said so — it
+    # quietly fell from 37 % of blocks to 11 %. The node now records its backend;
+    # this is the page.
+    g = th["gpu"]
+    mb = sample.get("miner_backend")
+    gpu_bad = None
+    if isinstance(mb, dict):
+        if mb.get("gpu_present") and mb.get("cause") in GPU_BAD_CAUSES:
+            gpu_bad = mb
+    if gpu_bad is not None:
+        since = float(st.get("gpu_since") or ts)
+        st["gpu_since"] = since
+        dur = ts - since
+        if dur >= g["for_s"]:
+            cause = gpu_bad.get("cause")
+            backend = gpu_bad.get("backend") or "unknown"
+            k, u = gpu_bad.get("kernel_driver"), gpu_bad.get("userspace_driver")
+            pair = (f"; loaded kernel module {k} vs userspace driver {u}"
+                    f" (NVRM API mismatch)" if k and u and k != u else "")
+            raise_alarm(
+                "gpu", "gpu_backend_unusable",
+                f"GPU present but the miner is on the {backend} backend for "
+                f"{_mins(dur)} (cause {cause}{pair}) — this box is sealing at "
+                f"CPU speed",
+                {"backend": backend, "cause": cause,
+                 "kernel_driver": k, "userspace_driver": u,
+                 "since": _num_iso(since), "for_s": dur})
+    else:
+        st.pop("gpu_since", None)
+        if isinstance(mb, dict):
+            clear("gpu", f"miner backend {mb.get('backend') or 'unknown'}"
+                  + (" (no GPU present)" if not mb.get("gpu_present") else ""))
+
     st["last"] = {"at": ts, "peers": peers, "height": st.get("height"),
-                  "jobs_window": n, "jobs_completed": done}
+                  "jobs_window": n, "jobs_completed": done,
+                  "miner_backend": (mb.get("backend") if isinstance(mb, dict) else None)}
     return alarms, st, recovered
 
 

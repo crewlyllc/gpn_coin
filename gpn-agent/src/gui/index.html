@@ -483,7 +483,13 @@
     text($("serving"), servingOk ? "yes" : "no");
     text($("servingSub"), (sv.reason || "unknown") + (sv.ap_url ? " · " + sv.ap_url : ""));
     text($("gpu"), s.gpu || "—");
-    text($("gpuSub"), s.vram || "");
+    // Row 337: name the mining backend beside the card. "GPU: RTX 4060 / VRAM 0.0"
+    // used to be all the dashboard said while the node was sealing on the CPU.
+    var mb = s.miner_backend || {};
+    var mbTxt = (mb.backend && mb.backend !== "unknown")
+      ? (mb.gpu_present && mb.backend === "cpu" ? "⚠ CPU fallback · " : "mining backend " + mb.backend + " · ") + (mb.cause || "unknown")
+      : "";
+    text($("gpuSub"), [s.vram || "", mbTxt].filter(Boolean).join(" · "));
     var job = s.current_job;
     text($("job"), job ? (job.kind || "job") + " #" + job.id : "none");
     text($("jobSub"), job ? (job.model || "") : "");

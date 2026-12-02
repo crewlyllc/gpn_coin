@@ -4553,6 +4553,36 @@ fn gpu_summary() -> (String, String, f64) {
     }
 }
 
+/// Row 337: which backend the **chain node** is sealing with, from the record it
+/// writes at `<base>/miner-backend.json` (or `<base>/node/miner-backend.json`).
+/// A missing record is "unknown" — never a guessed "cpu" or "opencl".
+fn miner_backend_doc(base: &std::path::Path) -> serde_json::Value {
+    let read = |p: std::path::PathBuf| std::fs::read_to_string(p).ok();
+    let raw = read(base.join("miner-backend.json"))
+        .or_else(|| read(base.join("node").join("miner-backend.json")));
+    parse_miner_backend(raw.as_deref())
+}
+
+/// Pure half of [`miner_backend_doc`], so the absent-record case has a test.
+fn parse_miner_backend(raw: Option<&str>) -> serde_json::Value {
+    use serde_json::{json, Value};
+    let Some(v) = raw.and_then(|t| serde_json::from_str::<Value>(t).ok()) else {
+        return json!({
+            "backend": "unknown",
+            "cause": "no record",
+            "gpu_present": Value::Null,
+        });
+    };
+    json!({
+        "backend": v.get("backend").cloned().unwrap_or(json!("unknown")),
+        "cause": v.get("cause").cloned().unwrap_or(json!("unknown")),
+        "gpu_present": v.get("gpu_present").cloned().unwrap_or(Value::Null),
+        "kernel_driver": v.get("kernel_driver").cloned().unwrap_or(Value::Null),
+        "userspace_driver": v.get("userspace_driver").cloned().unwrap_or(Value::Null),
+        "as_of": v.get("at").cloned().unwrap_or(Value::Null),
+    })
+}
+
 /// Models the local ollama reports as present (best effort, short timeout —
 /// the dashboard must never hang on a slow engine).
 fn ollama_models(ollama_url: &str) -> Vec<String> {
@@ -4722,6 +4752,10 @@ fn status_doc(cfg: &Config, shared: &Shared) -> serde_json::Value {
         // Nominal card VRAM in GB — the second-coin fit rule is computed from
         // this in the dashboard (row 294: an unfit card is never offered a coin).
         "gpu_vram_gb": vram_gb,
+        // Row 337: the miner's own account of its backend (cpu/opencl), the
+        // cause when it is not the intended one, and the NVIDIA version pair
+        // when that pair is the reason. Read from the node's record file.
+        "miner_backend": miner_backend_doc(&cfg.base_path),
         "current_job": job,
         "models": ollama_models(&cfg.ollama),
         "children": children,
@@ -6414,6 +6448,34 @@ mod tests {
     }
     fn args(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
+    }
+
+    // ── row 337: the dashboard names the miner's backend ──────────────────
+
+    #[test]
+    fn a_missing_backend_record_reads_unknown_not_a_guess() {
+        let v = parse_miner_backend(None);
+        assert_eq!(v["backend"], "unknown");
+        assert_eq!(v["cause"], "no record");
+        // And from a real path with no file, the same answer.
+        let d = td("mb-absent");
+        let v = miner_backend_doc(&d);
+        assert_eq!(v["backend"], "unknown");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_dashboard_doc_carries_the_pair_that_explains_the_fallback() {
+        let raw = r#"{"backend":"cpu","gpu_present":true,
+            "cause":"driver_module_mismatch","kernel_driver":"580.178.04",
+            "userspace_driver":"580.196.07","at":1764000000}"#;
+        let v = parse_miner_backend(Some(raw));
+        assert_eq!(v["backend"], "cpu");
+        assert_eq!(v["gpu_present"], true);
+        assert_eq!(v["cause"], "driver_module_mismatch");
+        assert_eq!(v["kernel_driver"], "580.178.04");
+        assert_eq!(v["userspace_driver"], "580.196.07");
+        assert_eq!(v["as_of"], 1_764_000_000u64);
     }
 
     // ── row 336: a wedged node must never be silent again ───────────────────
