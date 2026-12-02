@@ -1,3 +1,29 @@
+## 02:30 PT (10:30Z) 0.3.90 CLOSED — 62/62, canary bridged, box 1 updated itself, checklist filed
+
+**CI first:** no run for HEAD `a6f50c88` (docs-only sha, expected).
+
+**Boxes ticked (23): §5** second-miner re-proof; **§7b** GitHub+mirror+`network.json`, surface agreement,
+capability box n/a; **§7c** all four (canary proof generated from the running node, published, live twice,
+non-canary node updated unattended); **§8** all four (`--verify-published` exit 0, anonymous download,
+sha256/size, docs stamps); **§9** all four; **§10** three; **§10b** two; **§0b** filing; rows 332–336
+marked COMPLETE 0.3.90.
+
+- Deploy: canary (this host) updated itself 01:52 — `confirmed 0.3.90 is running`; new onchain job #6617
+  (`Completed`) ⇒ `canary-auto.sh` ⇒ commit `37fc3194`, `canary.json` serves 0.3.90 twice.
+- Box 1: its 01:41 tick was `HELD here … proof is for 0.3.89`; the next tick after the proof went
+  `downloading → installed → copied 68 binaries → CONFIRMED 0.3.90 after 128 s`, no hand-copying.
+- Second miner on box 1 (0.3.90): one Ergo card ⇒ `state:"mining"`, lolMiner pid 44520, AUTOLYKOS2
+  device 0 — then disabled again so box 1 stays a build box.
+- Note: PowerShell on box 1 is in the `Access is denied.` outage class again; all of the above was done
+  through `ssh … cmd /c`, which works. Body must arrive via `curl --data-binary @-` on stdin (a quoted
+  `-d` silently stored `{}` and still answered `ok:true`).
+- Cadence gate at 02:00:53 still FAILed clause 2 on two 0.3.89-era gaps (131.4 s / 8.90x, 60.4 s / 4.09x)
+  — pre-fix binary; clause 1 clean. Next 0.3.90 gate run is the one to read for row 336.
+
+Checklist filed: `docs/releases/archive/0.3.90.md`, INDEX row added, timing recorded (`0.3.90.json/.md`).
+
+No [TRIAGE].
+
 ## 01:31 PT (09:31Z) §7b box 1 — site surfaces now show 0.3.90 (39/62)
 
 **CI first:** run on main's HEAD `0ce22d06` = docs-only, `actions/runs?head_sha` → `total_count: 0` (expected).
