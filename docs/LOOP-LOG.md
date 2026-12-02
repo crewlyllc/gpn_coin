@@ -1,3 +1,24 @@
+## 11:2x PT (19:2xZ) — **0.3.91 §5 progressed: linux build success ticked, second-miner Windows proof done; windows build still queued (contention)**
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `4b494639` ("docs(0.3.91): attestation-ordering
+box ticked …"), docs-only ⇒ `GET /actions/runs?head_sha=4b494639…` ⇒ `total_count: 0` — expected, no
+build started, nothing waited on.
+
+**Boxes ticked — §5.**
+- *The second miner actually starts on a Windows box* (row 321): PASS on box 1 (production 0.3.90),
+  enabled from the dashboard API (`ok:true`, `vram_gb 15.92`), `secondary-status.json` ⇒
+  `state: mining, pid 43440`, detail `19:17:44Z starting ergo via C:\gpn\lolminer\1.98a\lolMiner.exe
+  (algo AUTOLYKOS2, device 0, intensity 30%)`; miner live (pid 60716) and its log shows
+  `Mining: Autolykos V2 (Ergo)` / `Connected to: de.ergo.herominers.com:1180`. Speed 0.00 Mh/s —
+  the known co-located python workload (row 340). Box left clean (`enabled:false`, lolMiner count 0).
+- *`release-linux-selfhosted.yml` run 46942318026*: `completed success` at 18:58:56Z, head `f047419f`.
+
+**Still open.** `release-windows.yml` run `46942354773` is `queued` at 19:20Z (42 min); box 1's runner is
+`busy` with CI `46935527255` (`77e4a2cb`). Single-slot contention, not a fault — under the 90-minute
+rule it stays queued; next run reads its conclusion.
+
+No blockers, no [TRIAGE] items.
+
 ## 10:4x PT (18:4xZ) — **0.3.91 §4 closed out; both release builds dispatched at `f047419f` and the run ended (no waiting)**
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `f047419f` ("list: 343 …"), one file changed
