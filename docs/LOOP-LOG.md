@@ -1,3 +1,39 @@
+## 02:25 PT (10:25Z) [TRIAGE] — 0.3.90 filed and confirmed live; the GPU fell off this host at 00:40 and the fleet has been mining on the CPU since 01:51
+
+**CI first:** no run for HEAD `c92ec5a9` (docs-only sha, expected — `total_count: 0`).
+
+**Checklist state:** 0.3.90 has no open boxes (archived, `INDEX.md` row present), `releases.json` serves
+`0.3.90` (`published_at 2026-12-02T09:12:58Z`) and the running node answers `system_version ⇒ "0.3.90"`.
+No item is `NEW` or `IN-PROGRESS` (only 5 `BLOCKED` and 2 `AWAITING-OWNER`), so there was no bundle to
+open — per the batch rule the run went to measurement instead. Rows 332–336 are already `COMPLETE 0.3.90`.
+
+**What the measurement found (this is the real content of the run).** The 02:00:53 cadence gate FAILed
+clause 2 twice with `nothing in the node's output explains it` (`131.37 s / 8.90x`, `60.38 s / 4.09x`).
+Both gaps sit in 01:51–01:56 — our own update window — and chasing them uncovered a live fleet
+degradation:
+
+- `dpkg` upgraded the NVIDIA userspace **580.178.04 → 580.196.07 at 00:40:11–00:40:39Z**; the kernel
+  module loaded at boot stayed **580.178.04**, so every new client fails the ABI check
+  (`NVRM: API mismatch: the client 'nvidia-smi' … 580.196.07 … module … 580.178.04`, kernel log 00:41:01).
+- The running node kept its old libraries mapped, so mining was fine until the update restarted it at
+  01:51:50. The new process logged, once: `GPU miner unavailable (no OpenCL platforms:
+  CL_PLATFORM_NOT_FOUND_KHR); falling back to CPU light-cache miner`.
+- Measured cost: this host (`0x664c6e12…`) went from **37.4 % → 10.8 %** of blocks (400280..400378 vs
+  400380..400481, author digests read from the chain), and the retarget at #400481 read
+  `avg_ms 26535` against 15 000 ms. Dashboard: `gpu: … RTX 4060` beside `gpu_vram_gb: 0.0`.
+- The 131 s gate gap is now fully attributed: `Stopping gpn-fleet.service` 01:51:50 → `version 0.3.90`
+  01:51:51 → `sealing is PAUSED` (0 peers) 01:52:43 and 01:53:13 → first peer 01:53:26 → #400423
+  01:53:47. `no run`/`nothing explains it` was the gate not seeing its own restart.
+
+**Filed:** row **337** (silent CPU downgrade: no alarm, one boot line, indistinguishable from "no GPU")
+and row **338** (the gate must attribute a gap to a host restart — "restart" is already in its own
+accepted-cause list). **[TRIAGE]** `docs/NEEDS-TRIAGE.md` ROW-337-driver: restoring the GPU needs root
+(`modprobe -r nvidia*` + probe-restart, or a reboot); sudo needs a password here and the Xorg session on
+`:0` holds the card, so it is owner-scheduled. Recommendation: B (a deliberate window), chain degraded
+but sealing.
+
+**Nothing else ticked** — no checklist was open, no version opened (0 ready fixes ⇒ batch waits).
+
 ## 02:30 PT (10:30Z) 0.3.90 CLOSED — 62/62, canary bridged, box 1 updated itself, checklist filed
 
 **CI first:** no run for HEAD `a6f50c88` (docs-only sha, expected).
