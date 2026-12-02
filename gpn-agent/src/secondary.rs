@@ -2103,7 +2103,9 @@ mod tests {
                 intensity_percent: 30,
             }],
         };
-        let err = bad.validate().expect_err("a disabled invalid card is not valid");
+        let err = bad
+            .validate()
+            .expect_err("a disabled invalid card is not valid");
         assert!(err.contains("base58"), "{err}");
 
         // The same rule the enabled body gets, so the two cannot diverge.

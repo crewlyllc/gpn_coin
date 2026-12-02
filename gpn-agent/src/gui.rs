@@ -1306,7 +1306,11 @@ mod tests {
         }]})
         .to_string();
         let r = handle("POST", "/api/secondary", &off_bad, &src, &o, 100);
-        assert_eq!(r.code, 400, "a disabled invalid card must be refused: {}", r.body);
+        assert_eq!(
+            r.code, 400,
+            "a disabled invalid card must be refused: {}",
+            r.body
+        );
         assert!(r.body.contains("base58"), "{}", r.body);
 
         // Switching mining off (no card configured) still saves — that is the
@@ -1315,7 +1319,10 @@ mod tests {
         let r = handle("POST", "/api/secondary", &off_empty, &src, &o, 100);
         assert_eq!(r.code, 200, "{}", r.body);
         let saved = std::fs::read_to_string(dir.join("secondary.json")).unwrap();
-        assert!(!saved.contains("9fSgJ7Bm"), "the refused address reached disk: {saved}");
+        assert!(
+            !saved.contains("9fSgJ7Bm"),
+            "the refused address reached disk: {saved}"
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }
