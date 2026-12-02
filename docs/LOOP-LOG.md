@@ -1,3 +1,16 @@
+## 10:0x PT (18:0xZ) — **0.3.91 box 5/5: row 342 ticked** — a 19 GB commit storm survived on box 1, and the CUDA tenant holding the card is now named
+
+**A0 CI.** reset to `420de275` (docs tip) ⇒ `actions/runs?head_sha=420de275…` ⇒ 0 rows, paths-ignore intact. Run `46921557973` (`5e29d23a`) windows job `in_progress` from 16:50Z; noted, not waited on.
+
+**Box worked — §3b row 342 (ComfyUI + on-device model share the sealer's card; 2026-12-01 paging killed two children).**
+- **(a) storm survived on box 1.** `scripts/storm342.ps1` (new, uploaded; scheduled via schtasks because an SSH session kills Start-Process children) committed **19,200 MiB in 13.7 s**, every page touched, held 120 s: free physical **13.3 GB → 263 MB**, released at 134.8 s. In 09:58:48→10:01:30 PT: 11 × `[status] children=6` with every pid unchanged, best #402277→#402286, 7 sealer beats at 8.6–8.8 Mhash/s, 6 `GPU sealed block`, 14 imports, **0** error/panic/fatal/WEDGED/watchdog lines. Pagefile *usage* held ~3.1 GB (Windows trimmed idle ComfyUI) — stated, not glossed.
+- **(b) holder named in code.** New `gpn-agent/src/gputenant.rs` + `spawn_gpu_tenant_watch` in `gpn_node.rs`: 60 s `nvidia-smi --query-compute-apps` probe, our own + child pids dropped, one log line per newly-seen client, one line when the card clears, `status_doc.gpu_other_clients` published (`measured:false` when the driver cannot be asked). Box 1's verbatim WDDM rows (`ChatGPT.exe`, `python.exe`, `gpn-node.exe`, all `[N/A]` VRAM, total 16303 MiB) are a test fixture. `cargo test --lib gputenant -- --include-ignored` ⇒ **8 passed**; fmt clean; clippy with ci.yml's allow-list `-D warnings` ⇒ Finished.
+- Live printed line from a shipped binary is §10 with 0.3.91 (this host's split driver answers exit 18 — the probe then reports `measured:false` by design).
+
+**Pushed** `44a6772e` (code) + `77e4a2cb` (checklist + list evidence), one push. CI run `46935527255` created for `77e4a2cb` (the push carried code); queued run `46932339113` for `eb8a21da` was cancelled by GitHub's concurrency group — superseded, not a failure.
+
+**Next box:** §3 seed-list parity, then §4 push verification/§5 build. **Blocker:** none. **Triage:** none (the ComfyUI-vs-mining choice is the owner's, non-blocking; the node now names who to stop).
+
 ## 09:2x PT (17:2xZ) — **0.3.91 box 4/5: row 341 ticked** — the re-dial line's slot count is the live connected set, pinned by two tests
 
 **A0 CI.** `git reset --hard origin/main` ⇒ `eb8a21da` ("fix(sealer): … row 340 …", the 0.3.91 code tip). No workflow run exists for that sha yet (`actions/runs?head_sha=eb8a21da…` ⇒ 0 rows); the run on the previous sha `5e29d23a` (`CI`, id 46921557973) is `in_progress`, so per A0 it was noted and not waited on. Last concluded code run `376c966d` = success.
