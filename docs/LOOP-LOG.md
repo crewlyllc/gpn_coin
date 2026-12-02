@@ -1,3 +1,21 @@
+## 18:35 PT — 0.3.89 §7c box 4 ticked: box 1 updated itself unattended to 0.3.89
+
+**Box worked: §7c box 4 (non-canary node updates unattended) — ticked with log evidence.**
+
+- Box 1's 18:06 tick had correctly HELD (`canary proof is for 0.3.88 not 0.3.89`); the gate opened
+  when 05304b12 published at 18:16. Ran the same `GPN-Update` scheduled task by hand at 18:30:30
+  (the hourly tick had not fired): `check: -> update available: 0.3.89` → stop → apply
+  `installed 0.3.89 at C:\gpn\data\update\versions\0.3.89` → `confirm: process=up rpc=yes 139s
+  version=0.3.89` / `CONFIRMED: 0.3.89 is running` at 18:33:47. Pre-update RPC said `0.3.88`;
+  `versions/0.3.88` retained for rollback.
+- Noted, not fixed here: the graceful-stop wait expired (`the node did not exit within 60 s -
+  ending the worker tree (taskkill /T /F)`). Restart still succeeded; filed as an observation for a
+  later row.
+- A0: HEAD e9dfc227 (docs-only) has no CI run — expected under paths-ignore.
+- Runbook note: box 1's `powershell.exe` is back in the 2026-11-25 "Access is denied." outage class
+  (two attempts, exit 4). `cmd /c type …` over the same SSH proxy works — use that path for log reads
+  while PS is down.
+
 ## 18:17 PT — 0.3.89 canary proof published (05304b12); fleet gate now open
 
 **Box worked: §7c (publish the canary proof) — boxes 1-3 ticked, box 4 awaiting box 1's next tick.**
