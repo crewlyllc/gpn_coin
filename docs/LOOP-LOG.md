@@ -1,3 +1,21 @@
+## 08:0x PT (16:0xZ) — **0.3.91 opened**: five rows bundled (337, 338, 340, 341, 342), checklist generated, nothing else touched
+
+**A0 CI.** HEAD `862feff3` is docs-only ⇒ `total_count: 0` for that sha (paths-ignore intact). Run `46909812911` (`376c966d`, row 341's code) was still `in_progress` at 15:02Z — noted, not waited on. No red conclusion on main's last code sha (`46898632905` / `47288973` = success).
+
+**Condition B satisfied, so this run was C.** `releases.json` serves `0.3.90` (published `2026-12-02T09:12:58Z`), this host's RPC `system_version` ⇒ `0.3.90`, and `docs/releases/archive/0.3.90.md` exists with rows 332/333 already COMPLETE. Nothing left to file.
+
+**Batch cut — 0.3.91.** Row 342 is now one of five ready fixes, so the batch rule (owner 2026-11-25) is met: five ready, none critical (no connect/AI outage in the set), so they ship as one version and one fleet restart. Actions, in order:
+1. marked rows **337, 338, 340, 341, 342** `IN-PROGRESS` in `GPN-LIST.md` with `BUNDLED 0.3.91` notes;
+2. `scripts/bump-version.py patch` ⇒ `0.3.91` across **15 manifests + 14 lockfile entries**, `network.json latest_version 0.3.91`;
+3. wrote the `## [0.3.91]` CHANGELOG section (Added: miner-backend record + third-party GPU tenant named; Changed: cadence gate restart attribution, re-dial line counts connections, sealer names a throughput collapse; Fixed: unusable GPU no longer looks healthy) — no `_TODO_` left;
+4. `/usr/bin/python3 scripts/make-release-checklist.py 0.3.91` ⇒ `docs/releases/0.3.91.md`, `5 in-progress`, one box per row;
+5. ticked the three §3 boxes with evidence (`lockstep: 15 manifest(s) and 14 lockfile entr(ies) agree`, `gpn version: 0.3.91`);
+6. one commit, one push: **`5e29d23a`**.
+
+**CI for the cut.** `Cargo.toml`/`network.json` are not docs, so the push must build: run **`46921557973`** dispatched (`pending` at 16:02Z). Not waited on — next run reads its conclusion.
+
+**Next run starts at box 1 of `docs/releases/0.3.91.md`** (row 337, miner-backend proof on a host whose GPU driver is genuinely split: kernel `580.178.04` / userspace `580.196.07`).
+
 ## 07:4x PT (15:4xZ) — no IN-PROGRESS, batch 4/5; row-336's stall is host-wide (new row 342); row-340 attribution still open with three hypotheses dead
 
 **A0 CI.** HEAD `a69ebd77` is docs-only ⇒ no run for that sha (paths-ignore intact, as expected). Run `46898632905` (`47288973`, row 340's code) is now **completed/success** — the windows self-hosted job that was 74 min in at the last run finished green, so main's last code sha with a conclusion is green. Run `46909812911` (`376c966d`, row 341's code) is `in_progress` at 15:39Z (windows job started 15:27Z, linux queued) — noted, not waited on.
