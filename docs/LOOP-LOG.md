@@ -1,3 +1,25 @@
+## 12:10 PT (20:10Z) AUDIT — clean (2 carry-overs, no new faults)
+
+**Cadence:** 6-hourly audit run. Nothing restarted — both runners `busy` (`DESKTOP-USBUADL`, `openclawassist`), 0.3.91 build in flight; no `~/.gpn/release-in-flight` lock, `docs/releases/0.3.91.md` present (in-progress bundle).
+
+**Ports (all LISTEN):** 9944, 8092, 8093, 8099, 11434.
+`ss -ltn` grep each. Chain `system_chain` = "GPN Public Testnet", `system_version` = 0.3.90, `system_health` peers=3 isSyncing=false; blocks advanced #402767 → #402769 in 12 s (`chain_getHeader` twice). Fleet log `journalctl --user -u gpn-fleet -n 300`: 0 lines matching panic/`Reason:`/restart/`Incompatible pruning`/update-fail/taskkill; self-heal divergence verdict `match` at #400900.
+
+**Units:** `systemctl --user list-units 'gpn*' --all` — 33 units; all enabled services active. `gpn-node.service` inactive/dead is expected (fleet supervises the node); `gpn-update.service` inactive (timer-driven).
+
+**Updater:** `~/.gpn/update/update-attempts.json` last entry 0.3.90 `outcome: confirmed`, `reason: ""`. `journalctl --user -u gpn-update` last four runs (07:08, 08:15, 09:33, 11:00) all `Finished`.
+**Release loop:** `openclaw cron runs --id feff1358…` last = `status ok`; 0.3.91 mid-flight (windows build running).
+
+**Release records:** 0.3.90 has an INDEX row and `archive/0.3.90.md`; GPN-LIST rows 332/333/336 `COMPLETE`; `website/releases.json` 0.3.90 == running node 0.3.90 == box 1 running 0.3.90. Tree `Cargo.toml` 0.3.91 is the in-flight dev bump, not a published mismatch.
+
+**Disk (free FIRST): 119 G / 439 G = 27 % free** (>25 %, no cleanup required; nothing deleted). Top consumers: `~/.ci-cache` 90 G (keep — owner rule), `~/.cache/huggingface` 53 G (models, keep — owner rule), `workspace/shared` 15 G (keep), `~/ollama` 8.1 G (keep), `plugin-runtime-deps` 1.5 G (keep); `/tmp` only 414 M (`gw.zip` 252 M, `fleet4d.log` 41 M — all recent, no files >7 d, no scratch dirs >3 d). No `*/target/debug` reappeared (one `cargo test --test gpn_update_cli` live, pid 1229494 — target dirs untouched). Sessions: `agents/main/sessions` 444 M, **200 `.jsonl` >30 d = 175.5 M** (report only, not deleted). `cron/runs` 34 M. `state/bin-snapshots` absent.
+
+**Box 1 (SSH):** PowerShell interpreter `Access is denied.` on launch (the 2026-11-25 outage class, exit 4) — proxy healthy (`tailscale-userspace` active, :1055 LISTEN, connect OK), so it is the Windows PS layer, not the tailnet. Fell back to `cmd`/`tasklist`/`dir`: box alive, `gpn-node.exe` pid 67764 running from `C:\gpn\data\update\current` = **0.3.90**, plus all five providers (`gpn_llm_provider`, `gpn_diffusion_provider`, `gpn_ml_provider`, `gpn_finetune_provider`, `gpn_provider_status`). Observation (not a fault): `C:\gpn\bin\gpn-node.exe` reports **0.3.91** (in-flight build's deploy step?) while the running node is 0.3.90 — running process uses `data\update\current`, so box 1 still serves 0.3.90; flagged for the release loop.
+
+**GPU (this host):** `nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library version mismatch` (580.178.04 kernel / 580.196.07 userspace) — row 337, already filed `docs/NEEDS-TRIAGE.md` ROW-337-driver, owner-scheduled. NOT new.
+
+**Verdict: clean.** No new faults, nothing fixed (nothing needed it). Carry-overs: (1) box-1 PS interpreter transient — retry in ~30 min, node unaffected; (2) row-337 GPU driver mismatch awaiting the owner-scheduled root/Xorg restore.
+
 ## 11:5x PT (19:5xZ) — **0.3.91 windows build is genuinely running (not queued); linux artifact verified: 0.3.91, spec 55, sha f047419f**
 
 **A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `c88598f7` ("list: apply cannot replace itself
