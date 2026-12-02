@@ -365,11 +365,16 @@ impl SecondaryState {
     /// Validation shared by the dashboard endpoint and the supervisor, so the
     /// API can never accept what the supervisor would refuse to run.
     pub fn validate(&self) -> Result<(), String> {
-        if !self.enabled {
-            return Ok(());
-        }
+        // Row 332: `enabled` decides **one** rule only — whether "no card
+        // configured" is an error. A card that is present is validated whether
+        // or not mining is switched on, because the dashboard documents its
+        // refusal as happening "when typed" and the state file it writes must
+        // never hold a value the API would reject once enabled.
         if self.cards.is_empty() {
-            return Err("concurrent mining is enabled but no card is configured".into());
+            if self.enabled {
+                return Err("concurrent mining is enabled but no card is configured".into());
+            }
+            return Ok(());
         }
         let mut seen = Vec::new();
         for c in &self.cards {
@@ -2074,12 +2079,45 @@ mod tests {
             cards: vec![],
         };
         assert!(st.validate().is_err());
-        // Off is always valid, whatever the cards say.
+        // Off with no card is valid (nothing to run, nothing to validate).
         let off = SecondaryState {
             enabled: false,
             cards: vec![],
         };
         assert_eq!(off.validate(), Ok(()));
+    }
+
+    /// Row 332: a card that is present is validated whether or not the feature
+    /// is enabled. Measured on box 1 on published 0.3.89: with `enabled:false`,
+    /// `POST :8099/api/secondary` answered 200 and wrote an address the same
+    /// body was refused (`-` is not a base58 character) for when enabled.
+    #[test]
+    fn a_present_card_is_validated_even_when_disabled() {
+        let bad = SecondaryState {
+            enabled: false,
+            cards: vec![CardConfig {
+                device: 0,
+                coin: "ergo".into(),
+                address: "9fSgJ7Bm-xUxBQJ454".into(),
+                pool: "herominers".into(),
+                intensity_percent: 30,
+            }],
+        };
+        let err = bad.validate().expect_err("a disabled invalid card is not valid");
+        assert!(err.contains("base58"), "{err}");
+
+        // The same rule the enabled body gets, so the two cannot diverge.
+        let mut on = bad.clone();
+        on.enabled = true;
+        assert_eq!(on.validate().unwrap_err(), err);
+
+        // A valid card is accepted whether off or on: saving a choice and
+        // switching it on later are two separate clicks on the dashboard.
+        let good = SecondaryState {
+            enabled: false,
+            cards: vec![ergo_card()],
+        };
+        assert_eq!(good.validate(), Ok(()));
     }
 
     #[test]

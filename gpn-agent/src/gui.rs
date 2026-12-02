@@ -1295,6 +1295,28 @@ mod tests {
         assert_eq!(r.code, 400, "{}", r.body);
         assert!(r.body.contains("de.ergo.herominers.com:1180"), "{}", r.body);
 
+        // Row 332: `enabled:false` skips one rule only ("no card configured").
+        // A card that is present is still validated, so the same invalid body
+        // that is refused when on must be refused when off — the file must not
+        // hold a value the API would reject the moment it is enabled.
+        let off_bad = json!({"enabled": false, "cards": [{
+            "device": 0, "coin": "ergo",
+            "address": "9fSgJ7Bm-xUxBQJ454",
+            "pool": "herominers", "intensity_percent": 30
+        }]})
+        .to_string();
+        let r = handle("POST", "/api/secondary", &off_bad, &src, &o, 100);
+        assert_eq!(r.code, 400, "a disabled invalid card must be refused: {}", r.body);
+        assert!(r.body.contains("base58"), "{}", r.body);
+
+        // Switching mining off (no card configured) still saves — that is the
+        // dashboard's off switch and it must not regress.
+        let off_empty = json!({"enabled": false, "cards": []}).to_string();
+        let r = handle("POST", "/api/secondary", &off_empty, &src, &o, 100);
+        assert_eq!(r.code, 200, "{}", r.body);
+        let saved = std::fs::read_to_string(dir.join("secondary.json")).unwrap();
+        assert!(!saved.contains("9fSgJ7Bm"), "the refused address reached disk: {saved}");
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 

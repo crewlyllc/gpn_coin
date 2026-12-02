@@ -1,3 +1,35 @@
+## 19:48 PT (03:48Z) — row 332 fixed on main (disabled second-coin config now validates its cards); soak day 7 recorded, gate 5.6 h short
+
+**A0 (CI):** no check-runs exist for `origin/main@6b16b116` — docs-only commit, `paths-ignore` working as
+designed. Nothing to act on.
+
+**Release state:** 0.3.89 published (`releases.json` `published_at 2026-12-02T01:57:09Z`) and the running
+node answers `system_version` ⇒ `0.3.89`; `docs/releases/archive/0.3.89.md` has 0 unticked boxes. No open
+release → nothing to bundle yet (batch rule: 1 ready fix, needs 5).
+
+**Box worked — row 332 (code + test):**
+- Cause, read in the code: `SecondaryState::validate` (`gpn-agent/src/secondary.rs:367`) returned `Ok(())`
+  on its first line when `!self.enabled`, so the endpoint's `state.validate()` (`gui.rs:581`) never looked
+  at a card unless mining was switched on.
+- Fix: `enabled` now decides **one** rule only — whether "no card configured" is an error. A card that is
+  present is validated whether or not the feature is on, and `write_state_at` (which also validates)
+  enforces the same rule on the disk path.
+- Proof (fails before, passes after): with the pre-fix `validate` restored the two new tests FAILED —
+  `a disabled invalid card must be refused: {"ok":true,…"address":"9fSgJ7Bm-xUxBQJ454"…}` (the invalid
+  address was normalised and written) — and with the fix they pass:
+  `cargo test --lib -- a_present_card_is_validated_even_when_disabled second_coin_can_be_enabled
+  enabling_with_no_card` ⇒ **3 passed, 0 failed**. Full suite `cargo test --lib` ⇒ **911 passed, 0 failed,
+  14 ignored**. Clippy: 0 findings in `secondary.rs`/`gui.rs` (the 35 `-D warnings` errors this host's
+  rustc 1.98.1 raises are pre-existing in other modules, none in the files touched).
+- Row 332 marked IN-PROGRESS with the sha; it rides the next bundle.
+
+**Row 273 (seven-day soak, IN-PROGRESS):** day 7 was already recorded (2026-12-01 18:20 UTC, height
+396799). Verdict regenerated then is honest and unchanged: gate **NOT MET YET** — test 2 PASS (6 distinct
+versions confirmed by the updater: 0.3.81/83/85/86/87/88), tests 3 and 6 INCOMPLETE because the seven day
+sections span 6 d 18.4 h of wall time (5.6 h short; the soak started 23:39Z on 2026-11-25, so full 7 days
+lands 2026-12-02 23:39Z), tests 1/4/5 NOT-COVERED with the pointers to where their evidence lives. Nothing
+to do but let the timer run; the record which crosses seven days is the 2026-12-03 17:09 UTC pass.
+
 ## 03:45Z (19:45 PT) — 0.3.89 §9/§10/§10b ticked, release FILED to archive (12/12 remaining boxes)
 
 **Boxes worked: §9 (4/4), §10 (3/3), §10b (2/2), §0b filing (2/2).**
