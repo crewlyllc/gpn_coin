@@ -1,4 +1,23 @@
-## 07:0x PT (15:0xZ) — no IN-PROGRESS, batch 4/5; row 341 landed (re-dial line counted attempts, not connections); restart-cost measured
+## 07:19 PT (15:19Z) — no IN-PROGRESS, batch 4/5 still; nothing to cut; CI windows job long-running
+
+**A0 CI.** HEAD `376c966d` (row 341 code) → run `46909812911`, created 15:02Z, **pending** at 15:19Z — not
+waited on. Run `46879954578` (`92ea07c3`, the row-337 fmt/clippy fix) is **completed/success**, so main is
+green on the last code SHA that has a conclusion; `3eb40337` was the red run and is superseded. Run
+`46898632905` (`47288973`, row 340): fmt+clippy **success**, secret-scan **success**, linux **success**,
+windows self-hosted still `in_progress` at 14:05Z start (~74 min) — single-slot build, not a fault.
+
+**0.3.90 re-checked (condition B).** `releases.json` ⇒ `version 0.3.90`, published
+`2026-12-02T09:12:58Z`, linux sha256 `b7211a89…`, windows `108a3543…`; node RPC `system_version` ⇒
+`0.3.90`; `docs/releases/archive/0.3.90.md` has **0 unticked boxes**; rows 332–336 read `COMPLETE 0.3.90`
+and `INDEX.md` carries the 0.3.90 row. Nothing left to file.
+
+**No bundle opened.** Zero `IN-PROGRESS` rows; four fixes are ready and landed but unshipped — 337
+(miner-backend record + alarm, `92ea07c3`), 338 (restart attribution in the cadence gate, `a7013296`),
+340 (throughput-collapse WARN, `47288973`), 341 (re-dial line reports connections, `376c966d`). Batch rule
+needs five; none is CRITICAL (no peering/registration failure, no AI path down — 337/340 are mining-speed
+hazards with alarms now in code). Waited deliberately; no manufactured fifth.
+
+ (re-dial line counted attempts, not connections); restart-cost measured
 
 **A0 CI.** HEAD `d7f7defb` is docs-only → no `ci.yml` run for it (paths-ignore intact). The code run in
 flight, `46898632905` (head `47288973`, row 340), at 15:05Z: `fmt + clippy` **success**, `secret-scan`
