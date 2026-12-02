@@ -13,6 +13,9 @@ assets `HTTP/2 200` with content-length equal to the manifest (linux 354,213,162
 264,125,000 B). After Cloudflare deploy (~100 s): script **exit 0**, all five checks OK; live
 `/docs/run-a-node` reads `release 0.3.91`, block 403,571.
 
+**CI handle:** the website fix `728cbc51` DID start `CI` run `46993998226` (created 23:22:23Z,
+`pending` at 15:23 PT). Not waited on — next run reads its conclusion first.
+
 **Next box:** §7b `GitHub carries the same version` (linux-latest/windows-latest on `jeremyzguo/gpn_coin`,
 mirror `crewlyllc/gpn_coin`, `network.json latest_version`).
 
