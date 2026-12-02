@@ -1,3 +1,17 @@
+## 08:4x PT (16:4xZ) — **0.3.91 box 2/5: row 338 ticked** — cadence gate attributes a gap to our own restart, proven on today's real journal + a negative control
+
+**A0 CI.** `git reset --hard origin/main` ⇒ `62c2d7b1` (docs-only tip) ⇒ runs for that sha `total_count: 0`, paths-ignore intact. Run `46921557973` on `5e29d23a` (the 0.3.91 bump) is `pending` — noted, not waited on. Last concluded runs: `46909812911`/`376c966d` in_progress, `46898632905`/`47288973` success.
+
+**Box worked — §3b row 338 (a restart by our own supervisor reads as "nothing explains it").**
+- Code is in the tree being released: `a7013296` and its follow-up `39de5c8b` are ancestors of HEAD; `git log -1 -- scripts/check-block-cadence.py` ⇒ `39de5c8b`.
+- `check-block-cadence.py --self-test` ⇒ **`self-test: PASSED (16/16 cases)`**, incl. `153 s stop caused by our own restart: pass=True` and `restart outside the gap does not count`.
+- **Replay on today's real journal** (`-o short-iso`, 01:48–01:57 PT): 5 lifecycle events parsed (Stopping 01:51:50, Started 01:51:50, `version 0.3.90` 01:51:51, PAUSED 01:52:43 / 01:53:13). Feeding those with the real 131.37 s gap `#400423 -> #400424` ⇒ `pass: True, unexplained: 0`, cause `host restart: stopped 01:51:50 / started 01:51:50; version 0.3.90; sealing PAUSED 01:52:43..01:53:13`.
+- **Negative control** (same rows, restart events withheld) ⇒ `pass: False, unexplained: 1` — an ordinary silent gap is still unattributed.
+- **Deployed behaviour:** `gpn-cadence-gate.service` ran from this repo twice today (Finished 08:01:27, 08:30:27); `~/.gpn/cadence-gate.state` ⇒ `"checked_at":"2026-12-02T16:30:27Z","exit":0,"violations":0,"must_explain":0`, live mid-tail gaps listed as sub-threshold info only — no false attribution introduced.
+- Noted, not a blocker: the gate is an ops script run by the user timer from the repo, not a file in the shipped tarball.
+
+**Next box:** row 340 (sealer rate collapse). **Blocker:** none. **Triage:** none.
+
 ## 08:2x PT (16:2xZ) — **0.3.91 box 1/5: row 337 ticked** with an executed alarm proof against this host's real split driver; live-node half deferred to §10
 
 **A0 CI.** `git reset --hard origin/main` ⇒ `d2cbedec` (docs-only tip) ⇒ `total_count: 0`, paths-ignore intact. Run `46921557973` on `5e29d23a` (the 0.3.91 bump) is `pending` — noted, not waited on; last concluded code sha `47288973` = success.
