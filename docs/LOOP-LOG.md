@@ -1,3 +1,44 @@
+## 03:40 PT (11:40Z) — row 339 filed+fixed: the cadence gate was failing healthy chains (tooling, live on push)
+
+**A0/CI:** HEAD `c2a1eb65` (row 337) — CI run `46871122471` `pending` at 11:37Z, 12 min in,
+single-runner queue. Not a conclusion, so not blocking; it is a code sha, so it will be read
+next run.
+
+**Checklist/bundle:** 0 `IN-PROGRESS`, 2 `NEW` (337, 338), both non-critical → the five-or-one-critical
+batch rule still forbids a bump. No box to tick, so the run went to data collection, which is what
+the batch rule asks for while a batch fills.
+
+**Found and fixed a false-alarm generator.** The 03:30:26 `gpn-cadence-gate` run FAILed clause 2 on a
+single 68.82 s gap (#400716→#400717) at 5.78× the mean with "nothing in the node's output explains
+it". That gap is ordinary Poisson: in 99 gaps a memoryless chain produces `99·e^-5.78 = 0.31` such
+gaps, i.e. P(≥1) = 0.27 — the gate's own clause 3 printed `P(X>=1) = 0.487`. The 03:00:52 run failed
+harder: mean 15.51 s, 6 suspects, 5 unexplained (50.6, 55.2, 66.0, 76.8, 56.8 s) — and `99·e^-3 ≈ 5`
+is exactly what a healthy chain produces in that band.
+
+Root cause: clause 2 required a logged cause for *every* gap above 3× the mean, while the script's
+own docstring argues that a fixed ratio measures the arrival process rather than us. So the gate
+FAILed most half-hours on a chain with no stall in it — alarm noise that would have hidden the real
+case (row 218's 153 s silent stop).
+
+Fix (`39de5c8b`, `scripts/check-block-cadence.py` + its caller `cadence-gate-watch.sh`): the
+must-explain threshold is now derived from the sample size — `−ln(EXPLAIN_ALPHA/n)` = 7.59× for 99
+gaps, 4.38× for 4 — mirroring clause 1's existing false-alarm budget; gaps between the 3× reporting
+floor and that ratio are printed as `info … memoryless tail` and never fail. The 153 s stop is
+unaffected (9.3× at a 16 s mean, still above the threshold, still FAILs when unexplained). The
+wrapper's state file now carries `must_explain` alongside `violations`.
+
+Evidence: self-test **16/16** (new: five ordinary 3–5× gaps PASS; a 9.3× silent stop with an
+unrelated log still FAILs; threshold shrinks with window size); the *same* live window
+400714..400813 that FAILed at 03:30 re-renders as `4 suspect gap(s), 0 must-explain, 0 unexplained`
+⇒ **PASS**, and `cadence-gate-watch.sh` exits 0 with `"violations": 0, "must_explain": 0`.
+Row **339** filed COMPLETE with that evidence. No version was bumped: scripts are read from the repo
+by the 30-min timer, so the fix is live on push.
+
+**Observation for the batch, not a new row:** this host's share of block authoring is still down
+(GPU on the CPU miner since 01:51, `docs/NEEDS-TRIAGE.md` ROW-337-driver, owner option A/B/C), and
+the window mean fell to 13.44 s from 15.51 s with 3 gaps in the 5–6.3× band — consistent with three
+miners instead of four-ish, not with a new stall.
+
 ## 03:25 PT (11:25Z) — row 337 code half landed; no bundle (2 NEW < 5); GPU still split, owner-scheduled
 
 **A0/CI:** HEAD `4ae4c476` is a docs-only sha — 0 workflow runs for it (docs commits do not build,
