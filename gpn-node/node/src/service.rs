@@ -3302,6 +3302,9 @@ pub(crate) struct SealWatch {
     template: Option<u128>,
     since_ms: u128,
     last_beat_ms: u128,
+    /// Windows searched at the previous beat, so each beat reports a *measured*
+    /// throughput for its own interval rather than repeating a claim.
+    last_batches: u64,
     period_ms: u128,
 }
 
@@ -3311,6 +3314,7 @@ impl SealWatch {
             template: None,
             since_ms: 0,
             last_beat_ms: 0,
+            last_batches: 0,
             period_ms,
         }
     }
@@ -3327,16 +3331,35 @@ impl SealWatch {
             self.template = Some(fp);
             self.since_ms = now_ms;
             self.last_beat_ms = now_ms;
+            self.last_batches = batches;
             return None;
         }
         if now_ms.saturating_sub(self.last_beat_ms) < self.period_ms {
             return None;
         }
+        let win_ms = now_ms.saturating_sub(self.last_beat_ms);
+        let win_secs = win_ms as f64 / 1000.0;
+        let delta = batches.saturating_sub(self.last_batches);
         self.last_beat_ms = now_ms;
+        self.last_batches = batches;
         let secs = now_ms.saturating_sub(self.since_ms) as f64 / 1000.0;
+        // Row 333 (2026-12-01): the old line asserted "GPU healthy" as a literal —
+        // it named a health check the sealer never performs, so a GPU that stopped
+        // returning batches printed the same words as a healthy one. Report what
+        // was actually measured for this interval instead: the batch rate, and a
+        // distinct line when the sealer got nothing back at all.
+        if delta == 0 {
+            return Some(format!(
+                "sealer: still searching template 0x{fp:032x} after {secs:.1}s \
+                 ({batches} nonce window(s) searched, NO batch returned in the last \
+                 {win_secs:.1}s — the GPU is not completing work)"
+            ));
+        }
+        let mhash_s = (delta as f64 * GPU_BATCH as f64) / win_secs / 1e6;
         Some(format!(
             "sealer: still searching template 0x{fp:032x} after {secs:.1}s \
-             ({batches} nonce window(s) searched, GPU healthy, submit not yet attempted)"
+             ({batches} nonce window(s) searched, {mhash_s:.1} Mhash/s measured over the \
+             last {win_secs:.1}s, no seal yet)"
         ))
     }
 
@@ -4138,6 +4161,37 @@ mod seal_watch_tests {
             w.update(Some(2), 50_000, 3).is_some(),
             "20 s into template 2"
         );
+    }
+
+    /// Row 333: the beat must report a *measured* rate for its own interval. The
+    /// old line asserted "GPU healthy" unconditionally, which is a claim the
+    /// sealer never checks — a 220 s stall on 2026-12-01 printed it eleven times
+    /// while finding no seal at ~13x the expected number of windows.
+    #[test]
+    fn heartbeat_reports_the_rate_it_measured_not_a_health_claim() {
+        let mut w = SealWatch::new(20_000);
+        let t = Some(0x1234u128);
+        w.update(t, 0, 0);
+        // 2 windows in 20 s = 2 * 1 MiB / 20 s = 0.1 Mhash/s.
+        let line = w.update(t, 20_000, 2).expect("first beat");
+        assert!(line.contains("Mhash/s measured"), "line: {line}");
+        assert!(line.contains("0.1 Mhash/s"), "line: {line}");
+        assert!(!line.contains("GPU healthy"), "no unverified claim: {line}");
+        // The next beat measures its own interval (4 windows in the next 20 s).
+        let line = w.update(t, 40_000, 6).expect("second beat");
+        assert!(line.contains("0.2 Mhash/s"), "line: {line}");
+    }
+
+    /// A beat that got no batch back at all is the signal row 218/333 needed:
+    /// silence from the GPU during a stall is named, not dressed up as health.
+    #[test]
+    fn a_beat_with_no_batch_back_names_the_stall() {
+        let mut w = SealWatch::new(20_000);
+        let t = Some(0x9999u128);
+        w.update(t, 0, 40);
+        let line = w.update(t, 20_000, 40).expect("stalled beat is emitted");
+        assert!(line.contains("NO batch returned"), "line: {line}");
+        assert!(!line.contains("GPU healthy"), "no unverified claim: {line}");
     }
 
     /// No template (consensus gave us nothing) is `TemplateGap`'s story, not ours.
