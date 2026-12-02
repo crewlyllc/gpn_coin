@@ -1,3 +1,50 @@
+## 23:05 PT (07:05Z) — row 336 fixed: a wedged node now says so instead of going silent
+
+**A0 (CI):** `origin/main` `a4ee616c` is a loop-log/GPN-LIST docs commit ⇒ **no `ci.yml` run
+exists for it** (`paths-ignore` as designed). In flight and **not waited on**: `46820951327`
+(`ca9e4ba8`, the rustfmt fix for the row-332 tests) still `pending`, `46813525887` (`76f14f31`)
+`in_progress` 1 h 31 m on the single-slot runner. Neither is a build/publish box, so per the rule
+neither is cancelled.
+
+**Release state:** 0.3.89 published + archived, no open checklist. Batch rule: 332/333/334/335
+were 4 ready fixes; **row 336 is now the 5th** ⇒ the next run opens 0.3.90 and bundles all five.
+Nothing opened this run.
+
+**Box worked — row 336 (NEW → IN-PROGRESS, fixed on `dc96c68b`).** The 8-minute silent freeze on
+box 1 is an **in-process stall**, and I ruled out the three explanations that would have made it
+unfixable from here:
+- **not sleep**: `Power-Troubleshooter` has one resume on 2026-12-01 (10:26:31) and
+  `LastBootUpTime` is 2026-11-10 — nothing at 19:43–19:51;
+- **not Defender**: `AntivirusEnabled=False`, `ExclusionPath` empty;
+- **not the supervisor**: its status printer wrote `children=6 node=up(pid 71768) … best=?` at
+  both edges of the gap — process up, RPC gone.
+What the log shows instead: 486 s of total child silence (`[zzz] Idle … best: #398975` 19:43:14 →
+19:51:20), the child's own proposer measuring it (`[blk] Prepared block for proposing at 398973
+(546098 ms)`), then one `Timeout while trying to acquire a write lock for the shared trie cache`
+(upstream `sp-trie 26.0.0`, a 100 ms `try_write_for` — a symptom, not the cause).
+
+**The fix is the part that was ours:** `spawn_stall_watchdog` treats an unanswered RPC as
+"starting/restarting" and resets its clock, so a wedge is indistinguishable from a slow start and
+was logged as nothing for 8 minutes. New `spawn_silence_watchdog` + `NodeSilence` output clock:
+process up + had a working RPC + silent >60 s ⇒ `WEDGED: no output for Ns and the RPC on :P does
+not answer … Last line: <the child's own last line>`, repeated every 5 min so a long freeze shows
+its length. Silent-but-answering gets one milder line; a child that never answered RPC stays quiet
+(the updater owns the first-start window). Also fixed the stamp that cost this run time:
+`log_event` printed a bare UTC `HH:MM:SS` while child lines carry a local date — `[supervisor
+03:51:20]` sat between `2026-12-01 19:51:20` lines, so the supervisor looked 8 h off. It now
+prints `YYYY-MM-DD HH:MM:SSZ`.
+
+**Evidence:** 3 new tests (known-answer date conversion incl. leap day; the verdict matrix with the
+486 s case, the silent-but-answering case and the never-had-RPC start; the output clock);
+`cargo test --release --bin gpn_node` ⇒ **48 passed / 0 failed**; `cargo clippy --release
+--all-targets` with CI's `CLIPPY_ALLOWS` + `-D warnings` ⇒ **clean**; `cargo fmt --all -- --check`
+⇒ clean. Live proof (the WEDGED line on a real box-1 freeze) needs the 0.3.90 binary — the row
+stays IN-PROGRESS until then.
+
+**Still unattributed:** what stalls the node's threads for 8 minutes. Next step when it recurs on
+0.3.90: the WEDGED line will carry the child's last line, and a `RUST_LOG=substrate_service=debug`
+start on box 1 should name the holder. No `[TRIAGE]` item; no decision outstanding.
+
 ## 22:13 PT (06:13Z) — row 333's "shared pause" attributed: the peer froze for 8 min, holding the trie-cache lock
 
 **A0 (CI):** `origin/main` HEAD `850e2a41` is a loop-log docs commit ⇒ no `ci.yml` run for it
