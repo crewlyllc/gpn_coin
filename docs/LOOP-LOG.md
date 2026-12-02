@@ -1,3 +1,31 @@
+## 04:2x PT (12:2xZ) — CI was RED on fmt+clippy: row 337's code landed unformatted; fixed in `92ea07c3`
+
+**A0/CI:** HEAD `0995f306` is docs-only ⇒ no run exists for it. But run `46873552975` (head `3eb40337`,
+`queued` overall) had job `fmt + clippy` = **`completed/failure`** on this host. Not a docs push
+starting a build: the pushed range `c2a1eb65...3eb40337` carries `scripts/check-block-cadence.py`
+(commit `39de5c8b`), so `paths-ignore` is intact — this is the row-337 code.
+
+**Failure read:** `cargo fmt --all -- --check` diffs in `gpn-node/node/src/service.rs` (3666, 3707,
+4829, 4867, 4910) — `c2a1eb65` touched 447 lines there and never ran rustfmt. Formatted, then
+clippy surfaced the next one: `error: this map_or can be simplified --> node/src/service.rs:4020:39`
+(`-D warnings`). Classified: **our code** (unformatted/unlinted commit, not environment).
+
+**Fix + proof (`92ea07c3`, pushed once):** `cargo fmt --all`, then `is_none_or` for the `map_or(true, …)`;
+`cargo fmt --all -- --check` clean in `gpn-node` and `gpn-agent`; `cargo clippy --release --workspace
+--all-targets -- <ci.yml CLIPPY_ALLOWS> -D warnings` ⇒ `Finished` no warnings (and the agent's
+`--all-targets` too). CI dispatched for the new sha; not waited on.
+
+**Checklist/bundle:** 0 `IN-PROGRESS`, 2 `NEW` (337, 338), both non-critical → five-or-one-critical
+batch rule still forbids a bump. 0.3.90 verified complete this run: `releases.json` serves it
+(published 09:12:58Z), `canary.json` proves it (job 6617, ok/job_served true), a node reports
+`system_version` ⇒ `0.3.90`, checklist archived 62/62 ticked, INDEX row present, rows 332-336 COMPLETE.
+
+**Open, already triaged:** this host's GPU has been dead to new processes since 00:40Z (userspace
+580.196.07 vs loaded module 580.178.04; `nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library
+version mismatch`) and the node mines on CPU — the 04:00 PT cadence gate still PASSes (mean 16.35 s,
+max 4.48×), so the chain is degraded but healthy. No passwordless sudo here, so the module reload is
+not mine to perform; `NEEDS-TRIAGE.md` ROW-337-driver already puts it in front of Jeremy (recommend B).
+
 ## 04:03 PT (12:03Z) — no bundle (2 NEW < 5); row 339's live claim confirmed by the timer
 
 **A0/CI:** HEAD `3eb40337` (docs/loop) — run `46873552975` `pending` 21 min (scheduled CI, `head_sha`
