@@ -1,3 +1,26 @@
+## 17:29 PT 0.3.89 — §7 box 2 still gated on the build-sha CI run; the run is alive, so not cancelled
+
+**A0 / CI:** HEAD `46d7501d` docs-only ⇒ `head_sha` query returns **0 runs** (paths-ignore intact).
+
+**§7 (still 1/4).** The first unticked box needs `scripts/release-cut.sh`, which refuses to sign while
+CI for the **build** sha is unfinished. Checked GitHub once: run **46768227155** (`dfdde874`) is still
+`in_progress` / conclusion `None`; its windows job 143092536314 is still on step 8
+`Build + test gpn-agent (release)` (started 00:56:11Z). Its other jobs are green (`fmt + clippy`,
+`secret-scan`, `Build + unit tests (linux)`).
+
+**Why no cancel-and-redispatch (the >90-min rule):** the run is measurably alive, not stale. Box 1 at
+17:29 PT: `cargo` 62396 since 17:17:46, `rustc` 16544/27192 since 17:25:20/17:25:37 (30/32 s CPU),
+`link` 49676/46452 since 17:29:01/17:29:12. Killing it would throw away ~2 h of compile and queue a
+fresh 40-75 min build behind nothing. Job logs are unreadable until the job finishes
+(`BlobNotFound`), so the process table is the only live signal — and it shows linking.
+
+**Handle:** CI run 46768227155 / job 143092536314. Not waited on; run ends here.
+
+**Blockers:** none. **TRIAGE:** none.
+
+**Next run:** ask GitHub once for 46768227155; on `completed success`, run
+`scripts/release-cut.sh --version 0.3.89 --timeout 300`, then §7 boxes 3-4 and §7b.
+
 ## 17:12 PT 0.3.89 — §7 box 2 attempted: release-cut refused its own CI gate (CI for the build sha still running)
 
 **A0 / CI:** HEAD `a49883e7` docs-only ⇒ `head_sha` query returns **0 runs** (paths-ignore intact).
