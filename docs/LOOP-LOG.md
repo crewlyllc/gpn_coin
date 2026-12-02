@@ -1,3 +1,29 @@
+## 23:17 PT (07:17Z) — 0.3.90: §1–§4 plus all five item boxes ticked; both release builds dispatched
+
+**A0 (CI):** `origin/main` HEAD `6ad5e50c` is docs-only (loop log + checklist) ⇒ `total_count: 0`
+for the full 40-char sha, as designed. The code SHA `d6c0e7b9`'s run `46827711985` was still
+`pending`; its predecessor `46820951327` (`ca9e4ba8`) had been `in_progress` **94 min** with the
+Windows build job holding the single slot, so it was cancelled at 07:12Z — §5 is a build box and
+the release dispatch was queued behind it.
+
+**Verification on `6ad5e50c`:** `gpn-agent --lib` **911 passed / 0 failed / 14 ignored**;
+`--bin gpn_node` 48 passed; `gpn-node --bin gpn-node` **314 passed / 2 ignored**; targeted
+`secondary::` 46, `seal_watch` 9/9, `fork_choice` 15/15, `--test launcher_bootnodes` 4/4,
+`test_versioning.py` 36 OK, `check-block-cadence.py --self-test` 10/10 (incl.
+`twox128(System)=26aa394eea5630e07c48ae0c9558cef7`). `cargo fmt --all -- --check` clean and clippy
+`--release --all-targets` with ci.yml's own `CLIPPY_ALLOWS` + `-D warnings` clean in both
+workspaces.
+
+**Ticked:** §1 Test first (3/3), §2 Implement (6/6), §3b items 332–336 (5/5, each with its commit
+sha and test evidence), §3 Bump and record (4/4), §4 Push (4/4). Checklist now **24/62**.
+
+**Dispatched, not waited:** `release-linux-selfhosted` **46830788332** and `release-windows`
+**46830791844**, both on `6ad5e50c` at 07:12 PT. Next run reads their conclusions, then §5's
+remaining boxes (per-item Windows SSH evidence, second-miner live state, attestation + verify)
+and §6.
+
+No `[TRIAGE]` item; no decision outstanding.
+
 ## 22:55 PT (06:55Z) — opened 0.3.90 and bundled the batch of five (rows 332–336)
 
 **A0 (CI):** `origin/main` HEAD `0b35bf9f` is a loop-log/GPN-LIST docs commit ⇒ **no `ci.yml`
