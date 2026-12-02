@@ -1,3 +1,49 @@
+## 22:13 PT (06:13Z) — row 333's "shared pause" attributed: the peer froze for 8 min, holding the trie-cache lock
+
+**A0 (CI):** `origin/main` HEAD `850e2a41` is a loop-log docs commit ⇒ no `ci.yml` run for it
+(`paths-ignore` as designed; the only check on the sha is Cloudflare `Workers Builds` = success).
+Run `46820951327` (`ca9e4ba8`, the rustfmt fix) was still `pending` and `46813525887` still
+`in_progress` at the start of this run: noted, **not waited on** — CI is in flight most of the time
+on a single-slot runner and blocking on it is the stall the rule forbids.
+
+**Release state:** 0.3.89 published + archived, no open checklist, **4 ready fixes** (332, 333
+parts 1–2, 334, 335), one short of the batch of five ⇒ no version opened, nothing manufactured to
+reach five.
+
+**Verified the queued fixes are green on HEAD rather than trusting their commit messages:**
+- row 332: `cargo test --release -p gpn-agent --lib -- a_present_card_is_validated_even_when_disabled`
+  ⇒ **1 passed**.
+- row 334: `cargo test --release -p gpn-node --bin gpn-node -- fork_choice` ⇒ **15 passed**; the
+  three `service::work_window_tests` ⇒ **3 passed** (`a_per_tip_window_inverts_when_difficulty_is_easing`,
+  `a_shared_base_never_prefers_the_shorter_branch`, `the_base_is_the_shorter_tips_window`).
+- row 335: all five scripts now hash correctly — `twox128(b"System")` ⇒
+  `26aa394eea5630e07c48ae0c9558cef7` in `retarget-steps.py`, `retarget-sim.py`,
+  `block-time-sampler.py`, `soak-record.py`, `check-block-cadence.py` (5/5 OK).
+
+**Box worked — row 333, the "shared pause": attributed, and it is not this node.**
+- Scanned 1,300 blocks (398265..399564) with the now-correct timestamp read: exactly **one gap
+  >120 s, 163.6 s, #398988 19:45:35 → #398989 19:48:19**. No `Reorg` anywhere near it (19:41:29
+  was #398971/72, 21:20:47 was later) — so unlike the 405.84 s gap (row 334's backwards reorg),
+  this one is *not* a reorg artefact.
+- This node searched the whole 164 s at a steady rate: `sealer: still searching template
+  0x2a4f68d7… after 164.2s (980 nonce window(s) searched, GPU healthy, submit not yet attempted)`
+  ⇒ 5.98 windows/s = **6.3 Mhash/s**, no park line, no error.
+- **Box 1 went silent.** Its log has no line at all between `2026-12-01 19:43:14 [zzz] Idle
+  (1 peers), best: #398975` and `19:51:20 conn: connected peers = 0` — 8 min 6 s with no 5 s Idle
+  beats either, so the whole runtime stopped, not just the sealer. First line after it:
+  `19:51:23 Timeout while trying to acquire a write lock for the shared trie cache`, then
+  `[blk] Prepared block for proposing at 398973 (546098 ms)`. Same pair at `11:29:04`.
+- **Why that makes a 164 s gap:** box 1 hashes 21.6 windows/s (1732 windows / 80.1 s) against this
+  node's 6.0 — it is ~78 % of the fleet. Frozen, the fleet mean goes from 16 s to ~80 s, so 163.6 s
+  is **2.0× the remaining fleet's mean**, not 10×. The row's "10× the mean" alarm was being computed
+  against a mean the fleet could not hold while its fastest miner was dead.
+- Filed **row 336** (node freezes silently for 8 min, trie-cache write-lock timeout on recovery,
+  546 s proposer stall) with a measurable done-when: no silent window >60 s, a WARN naming the lock,
+  and the 546 s prepare gone or attributable.
+
+Batch count after this run: 4 ready fixes + row 336 as NEW work (not a fix yet) ⇒ still no release.
+No `[TRIAGE]` item; no decision outstanding.
+
 ## 21:57 PT (05:57Z) — the sealer's nonce counter is honest; a red fmt step on main fixed
 
 **A0 (CI):** HEAD `23a66d99` had one run, `46817905083` — and the runs list showed something no
