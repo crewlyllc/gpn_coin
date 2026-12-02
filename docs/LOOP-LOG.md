@@ -1,3 +1,24 @@
+## 04:03 PT (12:03Z) — no bundle (2 NEW < 5); row 339's live claim confirmed by the timer
+
+**A0/CI:** HEAD `3eb40337` (docs/loop) — run `46873552975` `pending` 21 min (scheduled CI, `head_sha`
+is main's tip). No conclusion, so not blocking and not read: docs commits change nothing buildable.
+
+**Checklist/bundle:** 0 `IN-PROGRESS`, 2 `NEW` (337 unattended driver upgrade → silent CPU fallback,
+338 restart invisible to the cadence gate), both non-critical → the five-or-one-critical batch rule
+still forbids a bump. Both code halves are already on `main` and unshipped; 3 more real fixes needed.
+
+**Evidence added, no new code.** Row 339 claimed "live on push" from a replay of a window that had
+already failed. This run waited for the 30-min timer to prove it on its own:
+`04:00:26 PT` run over blocks 400790..400889 (mean 16.35 s, max 73.32 s) ⇒ **exit 0, RESULT: PASS**,
+`clause 2 (> 3x mean reported, > 7.59x mean must be explained): 6 suspect gap(s), 0 must-explain,
+0 unexplained`; the six ordinary 3.0–4.5× gaps print as `info … memoryless tail`, and
+`~/.gpn/cadence-gate.state` ⇒ `{"exit":0,"violations":0,"must_explain":0}`. The 03:00 and 03:30 runs
+FAILed on the same file; nothing changed in between but the 03:40 fix. Row 339 evidence column now
+carries that line.
+
+**Observation:** the new window's mean rose to 16.35 s with the max at 4.48×, consistent with the
+documented three-miner state (row 337: this host on the CPU miner since 01:51) — no new stall.
+
 ## 03:40 PT (11:40Z) — row 339 filed+fixed: the cadence gate was failing healthy chains (tooling, live on push)
 
 **A0/CI:** HEAD `c2a1eb65` (row 337) — CI run `46871122471` `pending` at 11:37Z, 12 min in,
