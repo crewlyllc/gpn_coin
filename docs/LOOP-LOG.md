@@ -1,3 +1,24 @@
+## 16:33 PT 0.3.89 — §5 and §6 CLOSED: windows zip landed from dfdde874, both assets stamped identically and signed
+
+**A0 / CI:** HEAD `41689106` docs-only ⇒ 0 runs (paths-ignore intact). No red.
+
+**§5 DONE (8/8).** `Windows binaries` run 46768238623 / job 143074597528 ⇒ `completed success` on
+`dfdde874` (23:50:54Z→00:16:21Z, 25 min), 25 steps green including the three that decide it: step 10
+`pre-checkout polkadot-sdk via git CLI` (the 46728860907 `dubious ownership` failure, gone), step 11
+`build node`, step 23 `Provenance gate`. Step 21 attest skipped (private repo), step 22 keyless sign
+success. Asset: `gpn-windows.zip` 264,063,682 B `sha256:4c1a571f…d48a` + `.bundle` 8,725 B.
+
+**§6 DONE (2/2).** `read_bundle_stamp` — the reader release-cut itself uses — on both downloaded
+assets returns the *identical* dict: `{'version': '0.3.89', 'sha': 'dfdde874648aa61d9ace2f694127b3328dba87b1'}`.
+That is the defect that refused the 46758085743 zip (`sha=unknown`), gone. `cosign verify-blob` on the
+windows zip + its bundle ⇒ **Verified OK** (same on the rebuilt linux asset). Zip scan: `gpn_node.exe`
+carries `NODE DOWN`/`re-exec failed`/`LOCAL permission/antivirus denial`/`is not a curated`/`choose one of:`
+1 each and `de.ergo.herominers.com:1180` 3; `gpn-node.exe` 0 for all six — the linux shape. Version:
+linux `gpn-node 0.3.89`, windows bytes carry `User-Agent: gpn-node/0.3.89` (exe not executable here).
+
+**Next run:** §7 cut and publish — `scripts/release-cut.sh --timeout 300`, then §7b surfaces, §7c canary.
+
+No blockers. No [TRIAGE] items.
 ## 16:14 PT 0.3.89 — rebuilt linux asset verified end-to-end from dfdde874; windows build in flight
 
 **A0 / CI:** HEAD `41689106` is docs-only ⇒ 0 runs, expected (paths-ignore intact).
