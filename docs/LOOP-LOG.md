@@ -1,3 +1,43 @@
+## 00:10 PT (08:10Z) AUDIT — fixed 4 (disk), otherwise clean
+
+**Disk first: 107 G free (75 % used) → 113 G free (73 % used).** Free was 24.4 %, i.e. under the
+25 % trigger, so the safe list ran. Deleted, all with `pgrep -x cargo`/`rustc` empty and `lsof +D`
+clean: `~/.cache/gpn-release-cut` 590 M (re-downloadable), `/tmp/p8c2700` 209 M + `/tmp/p8c2701`
+145 M (0.3.88-era scratch, >12 h old), `~/gpn-loop/gpn-agent/target/debug` 5.6 G (incl. 1.6 G
+incremental; release artefacts and `~/.ci-cache` untouched per owner decision). Deliberately left:
+`~/.cache/huggingface` 53 G, `~/ollama` 8.1 G, `~/.ci-cache` 87 G (`gpn-agent-target` 71 G +
+`gpn-node-target` 16 G, hottest cache — prune unit skips when hot), `/tmp/{v389,gpnwin,attest7,
+gpnlin2,gpn-art-0390,gpn-*.tar.gz,zip}` 3.7 G — all 4–9 h old and the Windows release runner is
+`busy: true`, so they may be live verification copies; and `~/.openclaw/workspace/shared` 15 G.
+
+**Top five consumers (post-clean):** `~/.ci-cache` 87 G · `~/.cache` 54 G (huggingface 53 G) ·
+`~/.openclaw` 17 G (workspace/shared 15 G, plugin-runtime-deps 1.5 G, agents/*/sessions 444 M,
+cron/runs 34 M) · `~/ollama` 8.1 G · `/tmp` 4.7 G.
+
+**Services:** `systemctl --user list-units 'gpn*' --all` — every enabled unit active; no
+enabled-but-dead. Ports 9944/8092/8093/8099/11434 all LISTEN. AP `GET /v1/models` lists 5 models;
+heartbeat `GET :8093/health` ⇒ `{"status":"ok"}` and `/status` reports `disk_free_pct 25`,
+capabilities LLM/Image/Video/ML/FineTuning/Audio; dashboard :8099 ⇒ 200.
+
+**Chain:** `system_chain` = "GPN Public Testnet", `system_version` = 0.3.89, `system_peers` = 2,
+height 400000 → 400006 across this audit (advancing). GPU: RTX 4060, 1552/8188 MiB, 100 % util.
+
+**Logs:** `journalctl --user -u gpn-fleet -n 300` — 300 lines, zero matching
+panic/`Reason:`/restart/`Incompatible pruning`/taskkill/error. `~/.gpn/update/update-attempts.json`
+last row: 0.3.89, `outcome: confirmed`, `attempts: 1`, empty reason. `journalctl --user -u gpn-update`
+last apply 18:13Z `confirmed 0.3.89 is running`. Release loop (cron feff1358) last two runs `status: ok`.
+
+**Consistency:** site `releases.json` version 0.3.89 == running node 0.3.89 == box 1
+`system_version` 0.3.89 (`C:\gpn\data\update\current\gpn-node.exe`, 1 process) == GPN-LIST rows for
+0.3.89 all COMPLETE. `docs/releases/INDEX.md` row 0.3.89 present, `docs/releases/archive/0.3.89.md`
+present. Local HEAD `ba5e47cb` == origin/main, working tree clean, no uncommitted soak doc.
+
+**Observation, not a fault:** swap is 2.0 G/2.0 G used while `available` memory is 25 Gi and load
+3.8–5.3 — pages parked, no reclaim pressure. Worth watching, no action.
+
+**Remaining:** nothing needing an owner decision. 0.3.90 §7 cut sits refused by the CI gate until
+run `46827711985` finishes; that is the release loop's job, unchanged.
+
 ## 23:57 PT (07:57Z) — 0.3.90 §5 7/8 + §6 complete on BOTH platforms (windows zip verified on box 1); §7 cut attempted, refused by the CI gate, retry next run
 
 **A0 (CI):** run `46827711985` on `d6c0e7b9` is live, not waited on. Windows release build
