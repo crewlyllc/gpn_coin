@@ -1,6 +1,6 @@
 # GPN — Downloads
 
-*Verified against: chain spec 55 / release 0.3.88 — release facts (version, spec, live block height) checked 2026-11-30 21:33Z at block 391,965. The download commands below were run end-to-end, anonymously, against 0.3.88: `release-cut.sh --verify-published --version 0.3.88` fetched both archives (linux 354432854 B sha256 4648654a…a16183, windows 264025279 B sha256 bd0f55a1…4bd43) and both matched the manifest.*
+*Verified against: chain spec 55 / release 0.3.89 — release facts (version, spec, live block height) checked 2026-12-02 03:20Z at block 398,811. The download commands below were run end-to-end, anonymously, against 0.3.89: `release-cut.sh --verify-published --version 0.3.89` fetched both archives (linux 354,179,875 B sha256 91e2c631…aa03, windows 264,063,682 B sha256 4c1a571f…d48a) and both matched the manifest.*
 
 Every GPN build publishes a **rolling GitHub Release**, so there is always a stable, downloadable URL.
 
