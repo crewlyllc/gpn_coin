@@ -1,3 +1,33 @@
+## 12:16 PT (20:16Z) — **0.3.91 both builds published + independently verified; cut refused only by the CI gate (windows CI job still running)**
+
+**A0 CI.** `reset --hard origin/main` ⇒ `4eb518c3` (audit doc, docs-only) ⇒ `total_count: 0` for that sha —
+expected. Run `46939156678` (sha `2662cd84`, the release commit's nearest CI ancestor) had been `queued` since
+18:22Z; it started 19:39Z and at 20:35Z is `in_progress` with linux `success` (20:11:10Z) and windows on
+step 7/8. Not stale (30 min of real work), so left running.
+
+**Boxes ticked — 6 (§5 ×3, §6 ×2, §7 ×1), all windows-side, all with pasted output.**
+- §5 windows build: run `46942354773` ⇒ **completed success** (`updated_at 20:06:24Z`), sha `f047419f`;
+  assets `gpn-windows.zip` 264,125,000 B + `.bundle` 8,705 B on `windows-latest`.
+- §5 attestation (private-repo path): the published bundle verifies the published zip; API digest
+  `sha256:e3fd1960…` == local `sha256sum`.
+- §5 verifier: `cosign verify-blob --bundle gpn-windows.zip.bundle … --certificate-identity-regexp
+  '^https://github\.com/jeremyzguo/gpn_coin/\.github/workflows/release-windows\.yml@.*$'` ⇒ **`Verified OK`**.
+  Linux half re-verified the same way on `gpn-linux.tar.gz` (`sha256:d39419c1…`) ⇒ `Verified OK`.
+- §6 string scan (windows): `sealing at CPU speed` / `connected now` / `CUDA clients: ` in `gpn-node.exe`;
+  the 342b literal `a third-party process is holding the card beside the sealer: ` is in **`gpn_node.exe`**
+  (`gpn_node.rs:4244`) — 2 hits there, 0 in `gpn-node.exe`, which is the correct split, not a miss.
+- §6 `--version` (windows, artifact bytes): `Get-FileHash` on box 1 ⇒ `C:\gpn\bin\gpn-node.exe` `122497C2…`,
+  `gpn_node.exe` `06C97BA4…` — byte-identical to the exes unzipped from the published zip. Ran those bytes:
+  `gpn-node.exe 0.3.91`, `gpn_node 0.3.91 (spec 55, f047419f6e21f77d719ba31f29ad957d36bfe7f8)`.
+- §7 attestation gate: both assets re-downloaded and cosign-verified by hand **before** any cut.
+
+**Blocked box (not a blocker):** `release-cut.sh --version 0.3.91` aborted at its own CI gate —
+`no CI run for f047419; its nearest verified ancestor 2662cd8 is 'in_progress:None' -- refusing to sign an
+unverified build`. Correct behaviour: `f047419` is a list commit, so the gate maps to `2662cd84` and that run is
+still working. Handle written in the box; next run re-runs the cut when `46939156678` completes. Lock released.
+
+No blockers, no [TRIAGE] items.
+
 ## 12:10 PT (20:10Z) AUDIT — clean (2 carry-overs, no new faults)
 
 **Cadence:** 6-hourly audit run. Nothing restarted — both runners `busy` (`DESKTOP-USBUADL`, `openclawassist`), 0.3.91 build in flight; no `~/.gpn/release-in-flight` lock, `docs/releases/0.3.91.md` present (in-progress bundle).
