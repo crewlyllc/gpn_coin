@@ -122,6 +122,14 @@ CAUSE_RE = re.compile(
 
 LOG_TIME_RE = re.compile(r"(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})")
 
+# Row 338: a gap caused by OUR OWN restart is invisible to the child-output scan,
+# because the child is not running while it is down. systemd writes the lifecycle
+# lines into the same unit journal, so they are read and matched separately.
+RESTART_EVENT_RE = re.compile(
+    r"(?:Stopping (?P<stop>[\w@.\-]+\.service)|Started (?P<start>[\w@.\-]+\.service)|"
+    r"\bversion (?P<ver>\d+\.\d+\.\d+)\b|(?P<paused>block sealing is PAUSED))"
+)
+
 
 def rpc(method, params=None, timeout=10):
     req = urllib.request.Request(
@@ -182,9 +190,56 @@ def parse_log_lines(text):
     return out
 
 
+def parse_restart_events(text):
+    """-> [{'t': datetime, 'kind': 'stop'|'start'|'version'|'paused', 'text': line}]
+
+    Read from the SAME captured output as the cause scan. systemd's 'Stopping X.service'
+    and 'Started X.service' are the only record of a restart from the child's journal:
+    the child writes nothing while it is not running (row 338).
+    """
+    out = []
+    for t, line in parse_log_lines(text):
+        m = RESTART_EVENT_RE.search(line)
+        if not m:
+            continue
+        kind = ('stop' if m.group('stop') else 'start' if m.group('start')
+                else 'version' if m.group('ver') else 'paused')
+        out.append({'t': t, 'kind': kind, 'text': line.strip(),
+                    'version': m.group('ver')})
+    return out
+
+
+def _restart_summary(events):
+    """One line naming the stop/start times, the version change, and the PAUSED span."""
+    hhmmss = lambda e: e['t'].strftime('%H:%M:%S')
+    stops = [e for e in events if e['kind'] == 'stop']
+    starts = [e for e in events if e['kind'] == 'start']
+    vers = [e for e in events if e['kind'] == 'version']
+    pauses = [e for e in events if e['kind'] == 'paused']
+    parts = []
+    if stops or starts:
+        bits = []
+        if stops:
+            bits.append('stopped ' + ','.join(hhmmss(e) for e in stops[:2]))
+        if starts:
+            bits.append('started ' + ','.join(hhmmss(e) for e in starts[:2]))
+        parts.append(' / '.join(bits))
+    if vers:
+        parts.append('version ' + ','.join(sorted({e['version'] for e in vers})))
+    if pauses:
+        span = hhmmss(pauses[0])
+        if len(pauses) > 1:
+            span += '..' + hhmmss(pauses[-1])
+        parts.append(f'sealing PAUSED {span}')
+    if not parts:
+        return ''
+    return 'host restart: ' + '; '.join(parts)
+
+
 def read_journal(unit, since_s):
     since = (dt.datetime.now() - dt.timedelta(seconds=since_s)).strftime("%Y-%m-%d %H:%M:%S")
-    p = subprocess.run(["journalctl", "--user", "-u", unit, "--since", since, "--no-pager"],
+    p = subprocess.run(["journalctl", "--user", "-u", unit, "--since", since,
+                        "--no-pager", "-o", "short-iso"],
                        capture_output=True, text=True)
     if p.returncode != 0:
         raise RuntimeError(f"journalctl --user -u {unit} failed: {p.stderr.strip()[:200]}")
@@ -232,10 +287,14 @@ def poisson_sf(k, lam):
     return max(0.0, 1.0 - cdf)
 
 
-def analyse(rows, max_ratio=None, attribute_ratio=3.0, log_lines=None):
+def analyse(rows, max_ratio=None, attribute_ratio=3.0, log_lines=None,
+            restart_events=None):
     """Pure function: blocks -> verdict. `rows` is [{'number','hash','ts'}].
 
     `max_ratio=None` means "derive it from the gap count" (see auto_max_ratio).
+    `restart_events` are systemd lifecycle entries (parse_restart_events): a gap
+    containing one is attributed to the host restart even though the child was
+    silent -- that silence is the restart, not an unexplained stall.
     """
     gaps = []
     for a, b in zip(rows, rows[1:]):
@@ -264,6 +323,13 @@ def analyse(rows, max_ratio=None, attribute_ratio=3.0, log_lines=None):
                     causes.append(line.strip())
                     if len(causes) == 3:
                         break
+        inside = [e for e in (restart_events or [])
+                  if g["t_from"] < e["t"].timestamp() <= g["t_to"]]
+        if inside:
+            g["restart_events"] = inside
+            # A lifecycle event is a cause even with no child log line; keep the
+            # child lines too, but put the restart first -- it names the mechanism.
+            causes = [_restart_summary(inside)] + causes
         g["causes"] = causes
         g["unexplained"] = not causes
 
@@ -273,6 +339,7 @@ def analyse(rows, max_ratio=None, attribute_ratio=3.0, log_lines=None):
         "max_gap": mx["gap"], "over_ratio": over_ratio, "suspect": suspect,
         "unexplained": unexplained,
         "attribution_available": log_lines is not None,
+        "restart_attribution_available": restart_events is not None,
         "max_ratio": max_ratio, "max_ratio_auto": auto,
         "false_alarm_per_window": len(gaps) * math.exp(-max_ratio),
         "attribute_ratio": attribute_ratio,
@@ -462,6 +529,44 @@ def self_test():
     check("an exponential window is not a fat tail", rep, rep["pass"])
     assert not rep["tail_fail"], "an exponential sample must not fail clause 3"
 
+    # 12. row 338: the gap IS our own update. The child writes nothing while it is
+    #     down, so only the systemd lifecycle lines explain it -- and they must.
+    base = dt.datetime.fromtimestamp(T0)
+
+    def _jline(off, text):
+        return (base + dt.timedelta(seconds=off)).strftime("%Y-%m-%d %H:%M:%S") + " " + text
+
+    raw = "\n".join([
+        _jline(610, "Stopping gpn-fleet.service..."),
+        _jline(611, "Stopped gpn-fleet.service."),
+        _jline(612, ":robot: version 0.3.90"),
+        _jline(613, "Started gpn-fleet.service - GPN fleet."),
+        _jline(660, "[WARN] No peers - block sealing is PAUSED. This node is not"),
+        _jline(700, "[WARN] No peers - block sealing is PAUSED. This node is not"),
+    ])
+    rep = analyse(rows, log_lines=parse_log_lines(raw),
+                  restart_events=parse_restart_events(raw))
+    check("153 s stop caused by our own restart", rep, True)
+    assert len(rep["unexplained"]) == 0
+    cause = rep["suspect"][0]["causes"][0]
+    for want in ("stopped", "started", "0.3.90", "sealing PAUSED"):
+        assert want in cause, f"{want!r} missing from {cause!r}"
+    print(f"  ok   restart attribution text: {cause[:150]}")
+
+    # 13. a lifecycle event OUTSIDE the gap must not be borrowed as its cause
+    far_raw = "\n".join([_jline(-3600, "Stopping gpn-fleet.service..."),
+                         _jline(-3599, "Started gpn-fleet.service")])
+    check("restart outside the gap does not count",
+          analyse(rows, restart_events=parse_restart_events(far_raw)), False)
+
+    # 14. a plain 'Stopping' with no 'Started' yet is still a host restart
+    half_raw = _jline(610, "Stopping gpn-fleet.service...")
+    check("stop without start still explains the gap",
+          analyse(rows, restart_events=parse_restart_events(half_raw)), True)
+
+    # 15. no restart supplied at all: the same gap stays unexplained (no silent pass)
+    check("no restart evidence keeps the gap unexplained", analyse(rows), False)
+
     print(f"self-test: {'FAILED' if failures else 'PASSED'} "
           f"({cases - failures}/{cases} cases)")
     return 1 if failures else 0
@@ -516,17 +621,23 @@ def main():
         return 2
 
     log_lines = None
+    restart_events = None
     if args.log:
         with open(args.log, "r", errors="replace") as f:
-            log_lines = parse_log_lines(f.read())
+            raw = f.read()
+        log_lines = parse_log_lines(raw)
+        restart_events = parse_restart_events(raw)
     elif args.journal_unit:
         try:
-            log_lines = parse_log_lines(read_journal(args.journal_unit, 2 * 3600))
+            raw = read_journal(args.journal_unit, 2 * 3600)
         except Exception as e:
             print(f"ERROR: could not read {args.journal_unit}: {e}", file=sys.stderr)
             return 2
+        log_lines = parse_log_lines(raw)
+        restart_events = parse_restart_events(raw)
 
-    rep = analyse(rows, _parse_ratio(args.max_ratio), args.attribute_ratio, log_lines)
+    rep = analyse(rows, _parse_ratio(args.max_ratio), args.attribute_ratio, log_lines,
+                  restart_events)
     print(render(rep))
 
     if args.json:
