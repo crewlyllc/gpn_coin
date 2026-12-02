@@ -1,3 +1,36 @@
+## 06:4x PT (14:4xZ) — no IN-PROGRESS, batch 3/5; 0.3.90 re-verified complete; cadence gate 06:31 PASS; row 337's hazard observed live on this host; no bundle
+
+**A0 CI.** HEAD `c1499943` is docs-only → **0 runs** for this sha (correct, `paths-ignore docs/**`). The code
+commit in flight, `47288973` (row 340 sealer rate-collapse), run **46898632905** is `in_progress` at 14:39Z —
+noted, not waited on. Last completed code run **46879954578** on `92ea07c3` ⇒ **success**.
+
+**0.3.90 stands complete and filed.** `https://gpncoin.ai/releases.json` ⇒ `"version": "0.3.90"`,
+`published_at 2026-12-02T09:12:58Z`, linux asset `b7211a89…`; running node answers
+`system_version` ⇒ `0.3.90` on `127.0.0.1:9944`; `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all `active`.
+
+**Batch: 3 of 5, no cut.** NEW/unshipped = 337 (GPU-backend alarm for a CPU fallback), 338 (cadence gate
+attributes a gap to our own restart), 340 (sealer names a throughput collapse against its own session peak).
+None is critical under the 2026-11-25 rule (peering/AI paths unaffected), so the batch waits for two more.
+No rows IN-PROGRESS ⇒ nothing to work in §3b. (Row 314 is `DONE` and needed no release: its fix is
+`scripts/incident-alarm.py` + tests, verified by the 44/44 suite, not a binary.)
+
+**Cadence gate 06:31 PASS.** Window blocks 401395..401494: mean gap 17.32 s, median 11.99 s, max 88.76 s;
+clause 1 ($\le$ 11.50x mean = 199.3 s) **0 violations**; clause 2 5 gaps >3x mean, all below the significance
+threshold (memoryless tail); clause 3 observed 1 vs 0.67 expected, P(X$\ge$1) = 0.487. `RESULT: PASS`.
+
+**Row 337 corroborated live on this host — the hazard is real here, the AI path is not affected.**
+`/proc/driver/nvidia/version` ⇒ module **580.178.04**, userspace now **580.196.07**; the new client refuses the
+old module: `nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library version mismatch`, `NVML library version:
+580.196`. This is exactly the split the 00:40Z unattended `dpkg` upgrade created. It does **not** break serving
+today because ollama kept its pre-upgrade CUDA context: `POST :8092/v1/chat/completions` ⇒ 200 in **4.33 s**
+(`eval time 98.76 ms / 8 tokens`, prompt 130.57 ms / 36 tokens). Consequence recorded, no service surgery done:
+a reboot here loads 580.196 and clears the split, while restarting ollama/node now would throw away a working
+context for no gain. Next host restart is the fix; row 337's code half (the alarm that makes this visible) rides
+the batch.
+
+**Triage cleanup.** `NEEDS-TRIAGE.md` item 194 closed — row 194 was proved and shipped COMPLETE in 0.3.75
+(both halves: shallow reorg + `reorg=refused:deep-fork`), so the open question was stale.
+
 ## 06:2x PT (14:2xZ) — no IN-PROGRESS, batch still 3/5; HEAD verified fmt+clippy clean under CI's REAL allow-list; cadence gate PASS; no bundle
 
 **A0 CI.** HEAD `740493da` is docs-only → 0 runs (correct: `paths-ignore docs/**`). The one code commit in
