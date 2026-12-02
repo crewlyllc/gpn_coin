@@ -1,3 +1,35 @@
+## 20:35 PT (04:35Z) — the cadence gate has been FAILing all day; filed row 333, fixed the dishonest heartbeat line
+
+**A0 (CI):** `origin/main@5e12800a` is a docs commit (soak close) ⇒ no run for it, `paths-ignore` as designed.
+The code commit behind it, `654fabb2` (row 332), still has run `46805702503` **pending** behind a busy Windows
+runner (`DESKTOP-USBUADL busy=true`) — noted, not waited on.
+
+**Release state:** 0.3.89 published, checklist archived with 0 unticked boxes, node answers `system_version`
+⇒ `0.3.89`, `releases.json` serves it. No open release; batch rule ⇒ **1 fix ready (332), 4 short of a cut**,
+so this run collected evidence rather than inventing a version.
+
+**Box worked — the cadence gate (row 217/218 acceptance), which is red and nobody had read:**
+- `journalctl --user -u gpn-cadence-gate` ⇒ FAIL ×3 today: `max gap 162.97 s` (01:31), `405.84 s` (11:31,
+  window 396946..397045, mean 23.11 s = 17.56x) and `163.62 s` (20:01, 10.18x).
+- The 405 s gap is real chain time: my own `chain_getBlock` reads ⇒ `#397033` ts 11:20:19.156 PT,
+  `#397034` ts 11:27:04.991 PT (+405.8 s), monotonic, and the chain otherwise tracks wall clock (head
+  ts 20:30:07 vs wall 20:30:19). Inside it this node logged eleven sealer beats on one template, 20.1 s → 220.8 s,
+  **1611 nonce windows**, no park line, no error — then `Imported #397035` at 11:25:01.
+- Arithmetic: 1611 × `GPU_BATCH` (1<<20) = 1.69e9 nonces vs ~117 windows expected for a seal at a 16 s mean ⇒
+  **≈13.7× the expected search, p ≈ 1.1e-6**. Nonce-space skipping is ruled out (`gpu_miner/mod.rs` launches
+  `round_up(batch,256)`, counter advances by `batch`). Not arrival noise, not coverage: mechanism open.
+- Fixed the part that is fixable now: the heartbeat's `GPU healthy` was a **literal** — it printed identically
+  during a 220 s stall and during healthy mining. It now reports the rate it actually measured
+  (`7.3 Mhash/s measured over the last 20.1s`) and names a beat that got nothing back
+  (`NO batch returned in the last 20.1s — the GPU is not completing work`). Fails-before/passes-after proven:
+  the two new tests panic on the pre-fix tree quoting the old line; after, `cargo test --release -p gpn-node
+  --bin gpn-node seal_watch` ⇒ 7 passed, fmt clean, clippy with ci.yml's own allow-list ⇒ no warnings.
+- Filed **row 333** (IN-PROGRESS, part 2 open) with all of the above plus the three hypotheses and the cheapest
+  next measurement.
+
+**Queue afterwards:** 332 ready (1/5), 333 needs work (not a batch candidate), 256/295 AWAITING-OWNER,
+5 BLOCKED (12/13/17/26/153 — all owner decisions). No `[TRIAGE]` item this run.
+
 ## 20:10 PT (04:10Z) — row 273 CLOSED: seven-day soak GREEN on day 8
 
 **Box worked: row 273 (seven-day soak) — the only workable IN-PROGRESS row; 332 already fixed and waiting for a 5-item batch.**
