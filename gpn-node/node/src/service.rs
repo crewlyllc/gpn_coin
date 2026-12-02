@@ -2431,13 +2431,15 @@ pub async fn new_full<
                             .filter(|c| c.tier == Tier::OracleSeed)
                             .count();
                         log::info!(
-                            "peer-priority: dialled {dialled}/{} ranked peer(s) — {reserved} \
-                             reserved, {} on-chain/unknown, {} with no slot this round; \
-                             {}/{max_peers} slot(s) filled",
-                            plan.dial.len(),
-                            plan.dial.len() - reserved,
-                            plan.skipped.len(),
-                            plan.dial.len()
+                            "{}",
+                            peer_priority_dial_line(
+                                dialled,
+                                plan.dial.len(),
+                                reserved,
+                                plan.skipped.len(),
+                                connected.len(),
+                                max_peers
+                            )
                         );
                     }
                 }
@@ -3669,6 +3671,30 @@ fn gpu_present() -> bool {
     false
 }
 
+/// One line per ranked re-dial pass.
+///
+/// The last count is the **connected peer set**, never the number of dials this
+/// pass issued. The old wording printed `plan.dial.len()/max_peers slot(s)
+/// filled`, so a pass that dialled three addresses and connected nothing logged
+/// `3/8 slot(s) filled` while the peer heartbeat two lines later said
+/// `Idle (0 peers)` — measured 2026-12-02 01:52:13Z on 0.3.90, after which the
+/// node sat peerless for 73 s with `block sealing is PAUSED`.
+fn peer_priority_dial_line(
+    dialled: usize,
+    planned: usize,
+    reserved: usize,
+    skipped: usize,
+    connected: usize,
+    max_peers: usize,
+) -> String {
+    format!(
+        "peer-priority: dialled {dialled}/{planned} ranked peer(s) — {reserved} reserved, \
+         {} on-chain/unknown, {skipped} with no slot this round; \
+         {connected}/{max_peers} peer slot(s) connected now",
+        planned - reserved
+    )
+}
+
 /// One record of what the miner is doing and why — the same JSON the dashboard
 /// and the incident alarm read, so all three see the node's own words.
 pub fn miner_backend_json(
@@ -4875,6 +4901,33 @@ mod force_branch_best_tests {
     fn a_lighter_fork_stays_a_side_block() {
         assert!(!force_branch_best(true, 281_429, 10_768_460));
         assert!(!force_branch_best(true, 5, 5));
+    }
+}
+
+/// Row 341: the ranked re-dial line must report connections, not attempts.
+#[cfg(test)]
+mod peer_priority_line_tests {
+    use super::*;
+
+    /// The 2026-12-02 01:52:13Z pass: three dials issued, nothing connected.
+    #[test]
+    fn a_pass_that_connected_nothing_says_zero() {
+        let line = peer_priority_dial_line(3, 3, 1, 0, 0, 8);
+        assert!(line.contains("0/8 peer slot(s) connected now"), "{line}");
+        assert!(line.contains("dialled 3/3 ranked peer(s)"), "{line}");
+        assert!(line.contains("1 reserved, 2 on-chain/unknown"), "{line}");
+        assert!(
+            !line.contains("3/8 slot(s) filled"),
+            "attempts must not be reported as filled slots: {line}"
+        );
+    }
+
+    /// A pass where the peer set really is populated reports it.
+    #[test]
+    fn connected_peers_are_reported_as_connected() {
+        let line = peer_priority_dial_line(2, 4, 0, 1, 3, 8);
+        assert!(line.contains("3/8 peer slot(s) connected now"), "{line}");
+        assert!(line.contains("0 reserved, 4 on-chain/unknown"), "{line}");
     }
 }
 

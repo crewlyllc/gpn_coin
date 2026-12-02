@@ -1,3 +1,39 @@
+## 07:0x PT (15:0xZ) — no IN-PROGRESS, batch 4/5; row 341 landed (re-dial line counted attempts, not connections); restart-cost measured
+
+**A0 CI.** HEAD `d7f7defb` is docs-only → no `ci.yml` run for it (paths-ignore intact). The code run in
+flight, `46898632905` (head `47288973`, row 340), at 15:05Z: `fmt + clippy` **success**, `secret-scan`
+**success**, `Build + unit tests (linux)` **success**, `Build + unit tests (windows, self-hosted)` still
+`in_progress` (started 14:05Z on DESKTOP-USBUADL). Not waited on — read it next run.
+
+**Measured row 338's second-order note (restart → first import).** Six restarts in the `gpn-fleet` journal
+(4 d, 213,726 lines): 0.3.85 **50 s**, 0.3.86 **26 s**, 0.3.87 **30 s**, 0.3.88 **32 s**, 0.3.88 (reboot)
+**26 s**, 0.3.89 **30 s**, 0.3.90 **116 s**. The 0.3.90 start is the only one that went through zero peers:
+`conn: connected peers = 0` at 01:52:13, `No peers — block sealing is PAUSED` at **01:52:43** and
+**01:53:13**, first peer 01:53:26, first import 01:53:47 — so the 131.37 s gate gap in row 338 is one of
+these, and the peerless window is ~85 s longer than a normal restart. Two `No peers` lines exist in four
+days, both from that start.
+
+**New row 341 filed and its code landed (unshipped — 4 of 5).** The line an operator reads to answer "did
+the re-dial work" answered with attempts: at 01:52:13Z 0.3.90 logged
+`peer-priority: dialled 3/3 ranked peer(s) … 3/8 slot(s) filled` while the heartbeat two lines later said
+`Idle (0 peers)` for the next 65 s. Cause: the count was `plan.dial.len()` (addresses handed to
+`add_known_address`), and nothing in that 73 s window logs a dial failure or timeout — which is why
+attributing the gap needed the journal rather than the node's own words. Fix: `peer_priority_dial_line()`
+in `gpn-node/node/src/service.rs` now renders `{connected}/{max_peers} peer slot(s) connected now` from the
+live peer set, attempts stay labelled `dialled`. Proof: `cargo test --release -p gpn-node --bin gpn-node
+peer_priority_line_tests` ⇒ **2 passed / 0 failed** (`a_pass_that_connected_nothing_says_zero` forbids the
+exact old string; `connected_peers_are_reported_as_connected` pins the populated case); `cargo fmt --all --
+--check` clean; `cargo clippy --release --workspace --all-targets` with ci.yml's `CLIPPY_ALLOWS … -D
+warnings` ⇒ `Finished`, no warnings.
+
+**Batch: 4 of 5, no cut.** Ready and unshipped = 337 (GPU-backend alarm), 338 (gate attributes its own
+restart), 340 (sealer throughput collapse), 341 (re-dial line). None is critical under the 2026-11-25 rule
+(no peering or AI path is down; 341 is the line, not the peering), so no version cut. No row IN-PROGRESS.
+
+**Unchanged, owner-scheduled:** `NEEDS-TRIAGE ROW-337-driver` — the loaded NVIDIA module is still
+580.178.04 against userspace 580.196.07, so this host seals on the CPU miner. Nothing touched (the ollama
+CUDA context is the only reason AI still serves); the next host restart is the fix.
+
 ## 06:4x PT (14:4xZ) — no IN-PROGRESS, batch 3/5; 0.3.90 re-verified complete; cadence gate 06:31 PASS; row 337's hazard observed live on this host; no bundle
 
 **A0 CI.** HEAD `c1499943` is docs-only → **0 runs** for this sha (correct, `paths-ignore docs/**`). The code
