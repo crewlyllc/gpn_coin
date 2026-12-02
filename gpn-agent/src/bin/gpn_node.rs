@@ -4195,6 +4195,73 @@ fn spawn_silence_watchdog(
     })
 }
 
+/// Row 342: name a third-party CUDA client once, from the supervisor itself.
+///
+/// Measured 2026-12-02 on box 1: ComfyUI (28.86 GB working set) and a ChatGPT
+/// on-device model held CUDA contexts on the sealer's RTX 5070 Ti; the sealer
+/// fell from 22.6 to 0.3 Mhash/s and the only mention was a rate collapse.
+/// This thread probes `nvidia-smi --query-compute-apps` (present on every
+/// Windows/Mac/Linux box we ship) every minute, drops our own process tree,
+/// logs one line per newly-seen tenant, and stores the report for the
+/// dashboard (`gpu_other_clients`). No driver ⇒ no line, no invented tenant.
+fn spawn_gpu_tenant_watch(
+    shared: Shared,
+    shutdown: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let every = Duration::from_secs(env_u64("GPN_GPU_TENANT_SECS").unwrap_or(60).max(15));
+        let mut announced: std::collections::BTreeSet<(u32, String)> = Default::default();
+        while !shutdown.load(Ordering::SeqCst) {
+            let own: Vec<u32> = {
+                let m = shared.lock().unwrap();
+                let mut v = vec![std::process::id()];
+                for st in m.values() {
+                    if st.pid > 0 {
+                        v.push(st.pid);
+                    }
+                }
+                v
+            };
+            let report = gpn_agent::gputenant::probe(&own);
+            gpn_agent::gputenant::store_report(report.clone());
+            if let Some(r) = &report {
+                let now: std::collections::BTreeSet<(u32, String)> =
+                    r.clients.iter().map(|t| (t.pid, t.name.clone())).collect();
+                let fresh: Vec<gpn_agent::gputenant::GpuTenant> = r
+                    .clients
+                    .iter()
+                    .filter(|t| !announced.contains(&(t.pid, t.name.clone())))
+                    .cloned()
+                    .collect();
+                if !fresh.is_empty() {
+                    let seen = gpn_agent::gputenant::GpuTenantReport {
+                        clients: fresh,
+                        total_vram_mb: r.total_vram_mb,
+                    };
+                    log_event(
+                        "gpu",
+                        &format!(
+                            "a third-party process is holding the card beside the sealer: {} \
+                             — a shared card seals at a fraction of its rate; stop it to get the \
+                             full card back",
+                            seen.summary()
+                        ),
+                    );
+                }
+                if now.is_empty() && !announced.is_empty() {
+                    log_event(
+                        "gpu",
+                        "the card is clear again — no third-party CUDA clients",
+                    );
+                }
+                announced = now;
+            }
+            sleep_steps(&shutdown, every.as_millis() as u64);
+        }
+        log_event("gpu", "GPU tenant watchdog exiting");
+    })
+}
+
 /// Sync-stall watchdog ("never silently wedge again"). GPN has no finality, so a
 /// node can stay p2p-connected while its best block silently freezes (a
 /// state/block request loop → the sync peer bans it → it can't sync from its
@@ -4756,6 +4823,10 @@ fn status_doc(cfg: &Config, shared: &Shared) -> serde_json::Value {
         // cause when it is not the intended one, and the NVIDIA version pair
         // when that pair is the reason. Read from the node's record file.
         "miner_backend": miner_backend_doc(&cfg.base_path),
+        // Row 342: every process holding a CUDA context that is not ours, with
+        // its VRAM share. `measured: false` means the driver could not be
+        // asked — never read as "the card is clear".
+        "gpu_other_clients": gpn_agent::gputenant::cached_doc(),
         "current_job": job,
         "models": ollama_models(&cfg.ollama),
         "children": children,
@@ -6320,6 +6391,10 @@ async fn main() {
     // also dead is wedged, and says so in the log instead of passing silently.
     let silence_handle = spawn_silence_watchdog(&cfg, shared.clone(), shutdown.clone());
 
+    // Row 342: a third-party CUDA client (ComfyUI, an on-device model) shares
+    // the sealer's card and nothing said so. Probe standing, name it once.
+    let gpu_tenant_handle = spawn_gpu_tenant_watch(shared.clone(), shutdown.clone());
+
     // Divergence self-heal (#157): a node on a fork cannot sync out of it, and
     // being banned by peers does not fix it either. Check the signed checkpoint
     // at startup and every 5 minutes; repair only on a verified mismatch.
@@ -6368,6 +6443,7 @@ async fn main() {
     let _ = status_handle.join();
     let _ = watchdog_handle.join();
     let _ = silence_handle.join();
+    let _ = gpu_tenant_handle.join();
     let _ = selfheal_handle.join();
     if let Some(h) = secondary_handle {
         let _ = h.join();

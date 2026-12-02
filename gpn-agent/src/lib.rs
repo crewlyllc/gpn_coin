@@ -23,6 +23,7 @@ pub mod firstrun;
 pub mod gov;
 pub mod gpu;
 pub mod gpu_yield;
+pub mod gputenant;
 pub mod gui;
 pub mod hub_ap;
 pub mod hub_channel;
