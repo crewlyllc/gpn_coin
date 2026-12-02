@@ -145,28 +145,61 @@ fn last_adjustment_at(client: &FullClient, hash: <Block as BlockT>::Hash) -> Opt
 /// same way, so the figures are comparable.
 pub const WORK_WINDOW: u64 = 512;
 
+/// The lowest height both branches must be measured from.
+///
+/// Row 333 (measured 2026-12-02): a *per-tip* window is not comparable between
+/// two branches. With a sliding window of a fixed block COUNT ending at each
+/// tip, a branch that is 5 blocks ahead has dropped 5 expensive (harder) blocks
+/// out of its window and added 5 cheap (easier) ones — so the LONGER branch
+/// sums to LESS work and loses the comparison. That is not hypothetical: at
+/// 11:27:04 PT on 2026-12-01 this node reorged 5 blocks BACKWARDS onto a branch
+/// that had been stuck for 405 s (`import: the branch at #397033 … carries work
+/// 268581666240 vs our best #397038 267825589790` → `Reorg on #397038 … to
+/// #397033`), which is exactly the 405.8 s cadence gap row 333 is chasing.
+///
+/// The fix is to measure both branches from the same low height: `base` is
+/// derived from the SHORTER of the two tips, so the longer branch always
+/// contains everything the shorter one does plus its extra blocks.
+pub(crate) fn common_work_base(our_tip: u64, their_tip: u64) -> u64 {
+    our_tip.min(their_tip).saturating_sub(WORK_WINDOW)
+}
+
+/// Work credited to one constant-target span `[lo, p]`.
+fn span_work(target: U256, p: u64, lo: u64) -> u128 {
+    if lo > p {
+        return 0;
+    }
+    crate::fork_choice::block_work(target).saturating_mul((p - lo + 1) as u128)
+}
+
 /// Exact cumulative work of the last [`WORK_WINDOW`] blocks ending at
-/// `best_height`.
+/// `best_height` (a per-tip window, used for the observability cache only —
+/// comparisons must use [`chain_work_from`] with a [`common_work_base`]).
+fn chain_work(client: &FullClient, best_height: u64) -> Option<u128> {
+    chain_work_from(client, best_height, best_height.saturating_sub(WORK_WINDOW))
+}
+
+/// Exact cumulative work of the blocks in `[base, best_height)` on our chain.
 ///
 /// `pallet-gpu-pow` stores a **target** and only rewrites it on a retarget
 /// boundary (`LastAdjustmentBlock`), so work is constant between boundaries.
 /// We walk boundaries backwards and multiply each constant-target span by its
 /// length. A block's PoW is sealed against the target stored at its PARENT, so
 /// the sum is over parent heights.
-fn chain_work(client: &FullClient, best_height: u64) -> Option<u128> {
-    let base = best_height.saturating_sub(WORK_WINDOW);
+fn chain_work_from(client: &FullClient, best_height: u64, base: u64) -> Option<u128> {
     let mut work = 0u128;
     let Some(mut p) = best_height.checked_sub(1) else {
         return Some(0);
     };
     loop {
+        if p < base {
+            break;
+        }
         let hash_p = client.hash(u32::try_from(p).ok()?).ok().flatten()?;
         let target_p = difficulty_target_at(client, hash_p)?;
         let boundary = last_adjustment_at(client, hash_p).unwrap_or(0);
         let lo = boundary.max(base);
-        let count = p - lo + 1;
-        work = work
-            .saturating_add(crate::fork_choice::block_work(target_p).saturating_mul(count as u128));
+        work = work.saturating_add(span_work(target_p, p, lo));
         if boundary <= base || boundary == 0 {
             break;
         }
@@ -187,10 +220,12 @@ fn chain_work(client: &FullClient, best_height: u64) -> Option<u128> {
 /// ([`crate::fork_choice::MAX_REORG_DEPTH`] is 288).
 fn branch_work(client: &FullClient, tip: <Block as BlockT>::Hash) -> Option<u128> {
     let tip_header = client.header(tip).ok().flatten()?;
+    let tip_number = u64::from(*tip_header.number());
     branch_work_from_parent(
         client,
-        u64::from(*tip_header.number()),
+        tip_number,
         *tip_header.parent_hash(),
+        tip_number.saturating_sub(WORK_WINDOW),
     )
 }
 
@@ -204,18 +239,19 @@ fn branch_work_from_parent(
     client: &FullClient,
     tip_number: u64,
     tip_parent: <Block as BlockT>::Hash,
+    base: u64,
 ) -> Option<u128> {
-    let base = tip_number.saturating_sub(WORK_WINDOW);
     let mut p = tip_number.checked_sub(1)?;
     let mut hash_p = tip_parent;
     let mut work = 0u128;
     loop {
+        if p < base {
+            break;
+        }
         let target_p = difficulty_target_at(client, hash_p)?;
         let boundary = last_adjustment_at(client, hash_p).unwrap_or(0);
         let lo = boundary.max(base);
-        let count = p - lo + 1;
-        work = work
-            .saturating_add(crate::fork_choice::block_work(target_p).saturating_mul(count as u128));
+        work = work.saturating_add(span_work(target_p, p, lo));
         if boundary <= base || boundary == 0 {
             break;
         }
@@ -320,14 +356,20 @@ impl BlockImport<Block> for WorkFirstImport {
             if parent != info.best_hash {
                 let hash = block.post_hash.unwrap_or_else(|| block.header.hash());
                 let number = u64::from(*block.header.number());
-                let ours = chain_work(&self.client, u64::from(info.best_number));
-                let theirs = branch_work_from_parent(&self.client, number, parent);
+                // Row 333: both branches are measured from ONE low height, the
+                // shorter tip's window. Per-tip windows are not comparable when
+                // difficulty moves — the longer branch drops expensive blocks
+                // out of its window and sums LOWER, which is how a branch that
+                // was stuck for 405 s beat a 5-block-longer chain at 11:27:04.
+                let base = common_work_base(u64::from(info.best_number), number);
+                let ours = chain_work_from(&self.client, u64::from(info.best_number), base);
+                let theirs = branch_work_from_parent(&self.client, number, parent, base);
                 // Run 8 (05:17:15) again produced no decision line. Whether that
                 // is a wrapper that is never called or a measurement that
                 // returns `None` cannot be told from a silent guard, so say
                 // which, per block. Cheap, and it is the experiment.
                 log::info!(
-                    "import: fork block #{number} (parent {parent:?}, best #{best}) — \
+                    "import: fork block #{number} (parent {parent:?}, best #{best}, work base #{base}) — \
                      branch_work={theirs:?} chain_work={ours:?} (#228)",
                     best = info.best_number
                 );
@@ -4262,6 +4304,65 @@ mod accepted_fork_tests {
     fn an_ordinary_claim_starts_and_stays_closed() {
         assert!(!next_accepted_fork(false, false, false));
         assert!(!next_accepted_fork(false, false, true));
+    }
+}
+
+#[cfg(test)]
+mod work_window_tests {
+    use super::{common_work_base, span_work, WORK_WINDOW};
+    use sp_core::U256;
+
+    /// Per-block work for the target in force at every height in `[base, tip)`.
+    fn work_at_each(target: impl Fn(u64) -> U256, tip: u64, base: u64) -> u128 {
+        let mut sum = 0u128;
+        for p in base..tip {
+            sum = sum.saturating_add(span_work(target(p), p, p));
+        }
+        sum
+    }
+
+    /// A realistic `Difficulty` target: the pallet stores a 4-limb `U256` and
+    /// `stored[3]` (the top limb) is the figure the ADJUST log prints, ~3-6e10.
+    fn target_for(limb3: u64) -> U256 {
+        U256::from(limb3) << 192
+    }
+
+    /// The measured 2026-12-01 11:27:04 inversion, as arithmetic: the target was
+    /// being EASED (raised) at each retarget, so blocks get cheaper over time.
+    /// A branch 5 blocks longer, measured on its own 512-block window, drops 5
+    /// expensive blocks and adds 5 cheap ones and therefore sums LOWER.
+    #[test]
+    fn a_per_tip_window_inverts_when_difficulty_is_easing() {
+        let target = |h: u64| target_for(30_000_000_000 + 20_000_000 * h.saturating_sub(396_000));
+        let (ours_tip, theirs_tip) = (397_038u64, 397_033u64);
+        let ours_per_tip = work_at_each(target, ours_tip, ours_tip - WORK_WINDOW);
+        let theirs_per_tip = work_at_each(target, theirs_tip, theirs_tip - WORK_WINDOW);
+        assert!(
+            ours_per_tip < theirs_per_tip,
+            "the old per-tip window must reproduce the inversion: ours={ours_per_tip} theirs={theirs_per_tip}"
+        );
+    }
+
+    /// With both branches measured from the SHORTER tip's window, the branch
+    /// that is 5 blocks longer can never sum lower — it contains every block the
+    /// shorter one does, plus five more.
+    #[test]
+    fn a_shared_base_never_prefers_the_shorter_branch() {
+        let target = |h: u64| target_for(30_000_000_000 + 20_000_000 * h.saturating_sub(396_000));
+        let (ours_tip, theirs_tip) = (397_038u64, 397_033u64);
+        let base = common_work_base(ours_tip, theirs_tip);
+        assert_eq!(base, theirs_tip - WORK_WINDOW);
+        let ours = work_at_each(target, ours_tip, base);
+        let theirs = work_at_each(target, theirs_tip, base);
+        assert!(ours > theirs, "ours={ours} theirs={theirs} base={base}");
+    }
+
+    #[test]
+    fn the_base_is_the_shorter_tips_window() {
+        assert_eq!(common_work_base(1010, 1010), 1010 - WORK_WINDOW);
+        assert_eq!(common_work_base(1010, 900), 900 - WORK_WINDOW);
+        // Near genesis it saturates instead of underflowing.
+        assert_eq!(common_work_base(10, 3), 0);
     }
 }
 
