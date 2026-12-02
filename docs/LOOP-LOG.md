@@ -1,3 +1,20 @@
+## 01:31 PT (09:31Z) §7b box 1 — site surfaces now show 0.3.90 (39/62)
+
+**CI first:** run on main's HEAD `0ce22d06` = docs-only, `actions/runs?head_sha` → `total_count: 0` (expected).
+
+**Box ticked (1):** §7b "gpncoin.ai serves the new version". It was NOT satisfied: `scripts/check-site-version.sh`
+exited 1 with `/download fallback literal 0.3.89` and `/docs/downloads stamp 0.3.89` (releases.json already
+served 0.3.90 twice). Fixed in `237251a1` — download.html `#current-release` literal, docs/downloads and
+docs/run-a-node "Verified against" stamps (height 400,318, spec 55, sizes 354,283,864 B linux / 264,053,051 B
+windows, re-checked anonymously against the manifest). Cloudflare deployed within ~90 s; the check now exits
+0 with every surface at 0.3.90.
+
+**Next run:** §7b box 2 (GitHub + mirror + network.json), box 3 (binary `--version` agreement), then §7c
+canary publish (canary.json still 0.3.89, which matches the running node — it becomes 0.3.90 only when a node
+actually updates).
+
+No [TRIAGE].
+
 ## 01:20 PT (09:20Z) RELEASE 0.3.90 PUBLISHED — §7 cut+publish ticked (38/62)
 
 **CI first:** run on main's HEAD `763d923f` = docs-only, `total_count: 0` (expected, paths-ignore).
