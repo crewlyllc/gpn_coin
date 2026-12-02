@@ -1,3 +1,27 @@
+## 14:00 PT (22:00Z) — **windows CI job 114 min in but demonstrably compiling (new binaries + examples written); cut still gated**
+
+**A0 CI.** Reset to `9ec54924` (docs/log commit) — `GET /actions/runs?head_sha=9ec54924…`
+`total_count: 0`, expected under `paths-ignore`. Gating run unchanged: `46939156678`
+(sha `2662cd84`) `status=in_progress`, `updated_at 2026-12-02T20:06:26Z`. Jobs: secret-scan,
+fmt+clippy, linux (`143725671969`, all 34 steps) **success**; windows job `143724275317`
+still step 8 `Build + test gpn-agent (release)` (started 20:46:57Z, 74 min in that step,
+114 min on the job).
+
+**Is it stale? No — measured, not assumed.** `box1.sh` at 14:01:41 PT: `cargo` pid 11268 since
+13:09:15 PT with rustc pids 75160/37284 at 13:56:14 / 13:56:45 PT still live; target-dir writes
+prove forward motion, not a hung link — `gpn_ml_provider.exe` written 13:56:37 PT,
+`examples/entry_state_probe.d` 13:58:22 PT, `.fingerprint/gpn-agent-…/output-example-entry_state_probe`
+13:59:01 PT. The build has moved past library metadata (last `.rmeta` 13:13:54 PT) into
+binaries/examples, i.e. the tail of `--all-targets`. Cancelling would discard ~2 h of compile work
+and hand the §7 gate a `completed:cancelled` verdict that `verify_docs_only_gap` refuses.
+
+**Boxes ticked — 0.** First unticked box remains §7 `scripts/release-cut.sh --timeout 300`; its gate
+aborts while `2662cd84` is `in_progress:None`. Nothing in §7–§10 can be earned before the cut, and
+§0 forbids bundling new work while a release is in flight.
+
+**Handle carried:** re-run `scripts/release-cut.sh --version 0.3.91 --timeout 300` the moment
+`GET /actions/runs/46939156678` ⇒ `completed success`; if `failure`, quote the failing step first.
+
 ## 13:40 PT (21:40Z) — **windows CI job proved alive (rustc linking), so not cancelled; cut still gated**
 
 **A0 CI.** HEAD after reset = `db004a77` (docs/log commit) — no CI run expected for it
