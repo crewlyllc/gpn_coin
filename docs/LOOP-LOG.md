@@ -1,3 +1,15 @@
+## 08:2x PT (16:2xZ) — **0.3.91 box 1/5: row 337 ticked** with an executed alarm proof against this host's real split driver; live-node half deferred to §10
+
+**A0 CI.** `git reset --hard origin/main` ⇒ `d2cbedec` (docs-only tip) ⇒ `total_count: 0`, paths-ignore intact. Run `46921557973` on `5e29d23a` (the 0.3.91 bump) is `pending` — noted, not waited on; last concluded code sha `47288973` = success.
+
+**Box worked — §3b row 337 (GPU present, no working GPU backend).** Re-derived the whole claim rather than trusting the row's notes:
+- `cargo test --release -p gpn-node --bin gpn-node miner_backend_tests` ⇒ **7 passed / 0 failed** (NVRM parse, newest userspace lib, no-card vs split-driver vs failed-backend classification, record carries every dashboard/alarm field, repeatable CPU line names the pair).
+- `scripts/tests/test-incident-alarm.py` ⇒ **54 checks, 0 failed**; `incident-alarm.py --self-test` ⇒ **3 of 3 alarms raised → PASS**.
+- **Live alarm proof, no release binary required.** This host is still on the split driver: `/proc/driver/nvidia/version` ⇒ kernel `580.178.04`, newest installed lib is `libnvidia-glcore.so.580.196.07`. Feeding that as the node's `miner-backend.json` (`GPN_MINER_BACKEND`) with a 25-min-old `gpu_since` produced:
+  `ALARM gpu: GPU present but the miner is on the cpu backend for 25.0 min (cause driver_module_mismatch; loaded kernel module 580.178.04 vs userspace driver 580.196.07 (NVRM API mismatch)) — this box is sealing at CPU speed` — exit 1, one `- [ ] ALARM-…` line appended.
+- Deferred to §10 (stated in the box, not smuggled): the node writing that record on its own first start, and the dashboard field rendering it — both need the shipped binary.
+
+**Next box:** row 338 (cadence gate restart attribution). **Blocker:** none. **Triage:** none.
 ## 08:0x PT (16:0xZ) — **0.3.91 opened**: five rows bundled (337, 338, 340, 341, 342), checklist generated, nothing else touched
 
 **A0 CI.** HEAD `862feff3` is docs-only ⇒ `total_count: 0` for that sha (paths-ignore intact). Run `46909812911` (`376c966d`, row 341's code) was still `in_progress` at 15:02Z — noted, not waited on. No red conclusion on main's last code sha (`46898632905` / `47288973` = success).
