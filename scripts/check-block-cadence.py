@@ -8,9 +8,10 @@ after the arithmetic showed an absolute ceiling is unsatisfiable on a healthy ch
   `Timestamp::Now` (chain time, not our import time):
 
     1. no inter-block gap exceeds 10 x the window mean  (blunt detector), AND
-    2. every gap above 3 x the window mean has a *cause in the node's own output*
+    2. every gap large enough to be *significant* has a *cause in the node's own output*
        inside that window: a sealer heartbeat, a slow-solve WARN, a blocked-submit WARN,
-       a GPU error, a panic, a restart, or a self-heal window.
+       a GPU error, a panic, a restart, or a self-heal window. "Significant" is derived
+       from the window size (EXPLAIN_ALPHA), not fixed at 3x: see the note below.
 
 Why clause 2 is attribution and not an absolute ceiling: at a 15-16 s mean a memoryless
 hashing race produces a gap >45 s about 5.4 % of the time, i.e. ~5 offending gaps per 99 and
@@ -18,6 +19,15 @@ a 0.4 % chance of a clean window. Both live samples (11:12 PT: 4 violations, 12:
 matched that prediction exactly, so an absolute ceiling measures the arrival process, not us.
 What is *ours* to answer for is the silent stop: a 153 s hole with nothing in the log is a
 failure, and a 153 s hole with `SealWatch ... unsolved 153 s` in the log is explained.
+
+That reasoning applies to the *threshold* too, and clause 2 originally did not (fixed
+2026-12-02, row 339): "every gap above 3x the mean needs a cause" demands attribution for
+n*e^-3 = ~5 ordinary gaps per 99-gap window, so a healthy chain failed it most runs (03:00
+PT 2026-12-02: 6 suspects, 5 unexplained, mean 15.5 s and no stall anywhere). A gap is now
+*required* to be explained only when a memoryless chain would produce one that large in
+fewer than EXPLAIN_ALPHA windows (~1 in 20); gaps between the reporting floor and that
+ratio are printed for context and never fail the gate. The 153 s silent stop is unaffected:
+at a 16 s mean it is 9.3x, well above the ~7.6x explain threshold for a 99-gap window.
 
 Exit codes: 0 pass, 1 fail (with the offending gaps printed), 2 RPC/collection error.
 
@@ -264,6 +274,7 @@ FA_TARGET = 1e-3        # windows in which clause 1 is allowed to fire by chance
 TAIL_RATIO = 5.0        # the band whose count clause 3 tests
 TAIL_ALPHA = 1e-3       # Poisson tail probability for clause 3
 MIN_RATIO = 6.0         # never set clause 1 below the historic fixed ceiling/1.7
+EXPLAIN_ALPHA = 0.05    # windows in which a memoryless chain may produce a gap that big
 
 
 def auto_max_ratio(n_gaps):
@@ -273,6 +284,21 @@ def auto_max_ratio(n_gaps):
     if p >= 1.0:
         p = 1.0
     return max(MIN_RATIO, -math.log(p))
+
+
+def derive_explain_ratio(n_gaps, floor=3.0):
+    """Gap/mean above which clause 2 *requires* a cause.
+
+    A memoryless chain produces n*e^-r gaps above r x the mean per window, so r =
+    ln(n/EXPLAIN_ALPHA) is the ratio an ordinary window exceeds only EXPLAIN_ALPHA of the
+    time. Below it a gap is reported but not held against the node; above it, silence is a
+    finding.
+    """
+    n = max(1, int(n_gaps))
+    p = min(1.0, EXPLAIN_ALPHA / n)
+    if p >= 1.0:
+        return float(floor)
+    return max(floor, -math.log(p))
 
 
 def poisson_sf(k, lam):
@@ -314,6 +340,9 @@ def analyse(rows, max_ratio=None, attribute_ratio=3.0, log_lines=None,
     tail_p = poisson_sf(tail_obs, tail_lam)
     tail_fail = tail_p < TAIL_ALPHA
     suspect = [g for g in gaps if g["gap"] > attribute_ratio * mean]
+    explain_ratio = derive_explain_ratio(len(gaps), attribute_ratio)
+    for g in suspect:
+        g["must_explain"] = g["gap"] > explain_ratio * mean
 
     for g in suspect:
         causes = []
@@ -333,13 +362,16 @@ def analyse(rows, max_ratio=None, attribute_ratio=3.0, log_lines=None,
         g["causes"] = causes
         g["unexplained"] = not causes
 
-    unexplained = [g for g in suspect if g["unexplained"]]
+    # Only a statistically significant gap is held against the node. `suspect` stays
+    # whole so the render can show the ordinary mid-tail for context.
+    unexplained = [g for g in suspect if g["unexplained"] and g["must_explain"]]
     return {
         "rows": rows, "gaps": gaps, "mean": mean, "median": median,
         "max_gap": mx["gap"], "over_ratio": over_ratio, "suspect": suspect,
         "unexplained": unexplained,
         "attribution_available": log_lines is not None,
         "restart_attribution_available": restart_events is not None,
+        "explain_ratio": explain_ratio,
         "max_ratio": max_ratio, "max_ratio_auto": auto,
         "false_alarm_per_window": len(gaps) * math.exp(-max_ratio),
         "attribute_ratio": attribute_ratio,
@@ -370,14 +402,19 @@ def render(rep):
                    f"{len(rep['suspect'])} suspect gap(s), NO LOG SUPPLIED — "
                    "every one counts as unexplained")
     else:
-        out.append(f"clause 2 (> {rep['attribute_ratio']:g}x mean must be explained): "
+        out.append(f"clause 2 (> {rep['attribute_ratio']:g}x mean reported, "
+                   f"> {rep['explain_ratio']:.2f}x mean must be explained): "
                    f"{len(rep['suspect'])} suspect gap(s), "
+                   f"{sum(1 for g in rep['suspect'] if g.get('must_explain'))} must-explain, "
                    f"{len(rep['unexplained'])} unexplained")
     for g in rep["suspect"]:
         ratio = g["gap"] / rep["mean"]
-        if g["unexplained"]:
+        if g["unexplained"] and g.get("must_explain"):
             out.append(f"   FAIL #{g['from']} -> #{g['to']}  {g['gap']:.2f} s ({ratio:.2f}x) "
                        "— nothing in the node's output explains it")
+        elif g["unexplained"]:
+            out.append(f"   info #{g['from']} -> #{g['to']}  {g['gap']:.2f} s ({ratio:.2f}x) "
+                       "— no cause line, below the significance threshold (memoryless tail)")
         else:
             out.append(f"   ok   #{g['from']} -> #{g['to']}  {g['gap']:.2f} s ({ratio:.2f}x) "
                        f"— explained: {g['causes'][0][:110]}")
@@ -567,6 +604,27 @@ def self_test():
     # 15. no restart supplied at all: the same gap stays unexplained (no silent pass)
     check("no restart evidence keeps the gap unexplained", analyse(rows), False)
 
+    # 16. row 339: clause 2's threshold is statistical, not absolute. The 03:00 PT
+    #     2026-12-02 run FAILed with mean 15.51 s and five ordinary gaps in the 3-5x band
+    #     (50.6, 55.2, 66.0, 76.8, 56.8 s) -- n*e^-3 = ~5 such gaps per window is exactly
+    #     what a memoryless chain produces, so demanding a cause for each is a false alarm.
+    ordinary = [15.0] * 94 + [50.6, 55.2, 66.0, 76.8, 56.8]
+    rep = analyse(synthetic(ordinary), log_lines=_log([(0, "fleet: heartbeat ok")]))
+    check("five ordinary 3-5x gaps do not fail clause 2", rep, True)
+    assert len(rep["suspect"]) >= 4, rep["suspect"]
+    assert rep["unexplained"] == [], rep["unexplained"]
+    assert 7.0 < rep["explain_ratio"] < 8.2, rep["explain_ratio"]
+
+    # 17. ... but a single significant silent gap still fails, with a log supplied
+    rep = analyse(synthetic(stall), log_lines=_log([(0, "fleet: heartbeat ok")]))
+    check("a 9.3x silent stop still fails with an unrelated log", rep, False)
+    assert len(rep["unexplained"]) == 1
+
+    # 18. the explain threshold scales with the window: fewer gaps, fewer chances
+    assert derive_explain_ratio(99) > derive_explain_ratio(20) > derive_explain_ratio(4)
+    print(f"  ok   explain ratio: 99 gaps -> {derive_explain_ratio(99):.2f}x, "
+          f"20 -> {derive_explain_ratio(20):.2f}x, 4 -> {derive_explain_ratio(4):.2f}x")
+
     print(f"self-test: {'FAILED' if failures else 'PASSED'} "
           f"({cases - failures}/{cases} cases)")
     return 1 if failures else 0
@@ -587,7 +645,9 @@ def main():
                     help="clause 1: gap / window-mean ceiling, or 'auto' (default) to derive it "
                          "from the gap count so a healthy chain trips it ~1 window in 1000")
     ap.add_argument("--attribute-ratio", type=float, default=3.0,
-                    help="clause 2: gaps above this multiple of the mean need a logged cause")
+                    help="clause 2: gaps above this multiple of the mean are reported; those "
+                         "above the derived significance ratio (EXPLAIN_ALPHA) need a logged "
+                         "cause")
     ap.add_argument("--log", default=None, help="captured node log to attribute gaps from")
     ap.add_argument("--journal-unit", default=None,
                     help="systemd --user unit to read for attribution (e.g. gpn-fleet)")

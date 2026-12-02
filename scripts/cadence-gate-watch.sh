@@ -43,12 +43,17 @@ state, tmp, code = sys.argv[1], sys.argv[2], int(sys.argv[3])
 msg = os.environ.get("GATE_OUT", "")
 flat = " | ".join(l.strip() for l in msg.splitlines() if l.strip())[:2048]
 m = re.search(r"max gap\s*:\s*([0-9.]+)\s*s", msg)
-ratio = re.search(r"([0-9]+) suspect gap\(s\), ([0-9]+) unexplained", msg)
+# clause 2 line (2026-12-02, row 339): "N suspect gap(s), K must-explain, M unexplained"
+# Older output was "N suspect gap(s), M unexplained"; accept both, and treat only
+# *unexplained* as the failure count (a reported-but-ordinary gap is information).
+ratio = re.search(r"([0-9]+) suspect gap\(s\), ([0-9]+)(?: must-explain, ([0-9]+))? unexplained", msg)
 if ratio:
-    viol = int(ratio.group(2))
+    viol = int(ratio.group(3) if ratio.group(3) is not None else ratio.group(2))
+    must_explain = int(ratio.group(2)) if ratio.group(3) is not None else None
 else:
     ratio = re.search(r"([0-9]+) violation\(s\)", msg)
     viol = int(ratio.group(1)) if ratio else None
+    must_explain = None
 # clause 3 (the correlation test) has no count form: it either failed or it did not.
 tail = re.search(r"FAIL a fat tail means", msg)
 tail_fail = bool(tail)
@@ -59,6 +64,7 @@ payload = {
                   .replace(microsecond=0).isoformat().replace("+00:00", "Z"),
     "exit": code,
     "violations": viol,
+    "must_explain": must_explain,
     "max_gap_s": float(m.group(1)) if m else None,
     "tail_fail": tail_fail,
     "tail_observed": int(tail_stat.group(1)) if tail_stat else None,
