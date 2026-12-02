@@ -1,3 +1,17 @@
+## 02:36 PT (10:36Z) — CI green on HEAD; 0.3.90 closed; no bundle (2 NEW < 5, neither critical)
+
+**A0/CI:** `67d6dd7a` check-runs ⇒ `Workers Builds: gpn-coin` `completed/success`. No red to work.
+
+**0.3.90:** checklist archived 62/62, `releases.json` serves `0.3.90` (`published_at 2026-12-02T09:12:58Z`),
+running node `system_version ⇒ "0.3.90"`; rows 332–336 already `COMPLETE 0.3.90`; `INDEX.md` row present.
+Nothing to tick.
+
+**Bundle:** zero `IN-PROGRESS`; only 2 `NEW` (row 337 GPU silent-downgrade alarm, row 338 cadence-gate
+restart attribution). Batch rule needs five (or one critical). Neither is critical: AI is up and answering
+(`POST :8092/v1/chat/completions` ⇒ `Ok.` in 1.9 s, `channel_charge` present) and peering is healthy
+(`system_health` peers 2, not syncing). So no version opened — waiting for the batch to fill.
+GPU restore remains owner-scheduled (NEEDS-TRIAGE ROW-337-driver, option B); the code half rides the next batch.
+
 ## 02:25 PT (10:25Z) [TRIAGE] — 0.3.90 filed and confirmed live; the GPU fell off this host at 00:40 and the fleet has been mining on the CPU since 01:51
 
 **CI first:** no run for HEAD `c92ec5a9` (docs-only sha, expected — `total_count: 0`).
