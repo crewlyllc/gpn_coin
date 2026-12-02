@@ -1,3 +1,25 @@
+## 17:12 PT 0.3.89 — §7 box 2 attempted: release-cut refused its own CI gate (CI for the build sha still running)
+
+**A0 / CI:** HEAD `a49883e7` docs-only ⇒ `head_sha` query returns **0 runs** (paths-ignore intact).
+
+**§7 (still 1/4).** `scripts/release-cut.sh --version 0.3.89 --timeout 300` ran: detect + download +
+sha256 + version-stamp all passed (linux 354,179,875 B `91e2c631…`, windows 264,063,682 B `4c1a571f…`,
+both == API digest; stamp `version=0.3.89 sha=dfdde874`), then stopped at 3/6:
+`ABORT: CI for dfdde87 is 'in_progress:None' -- refusing to sign an unverified build`.
+
+**Why that is correct, not a bug:** CI run **46768227155** (`dfdde874`) queued behind the release job on
+box 1's single slot; its windows job 143092536314 started **00:16:23Z**, step 7 `gpn-node (release)`
+took 39 min, step 8 `gpn-agent (release)` in progress since 00:56:11Z. Its other jobs are green
+(`fmt + clippy`, `secret-scan`, `Build + unit tests (linux)` 34/34). Nothing failed anywhere.
+
+**Handle:** CI run 46768227155 / job 143092536314. Not waited on (dispatch rule). Release lock released
+by the script on exit — verified absent.
+
+**Blockers:** none. **TRIAGE:** none.
+
+**Next run:** ask GitHub once for run 46768227155; on `completed success`, re-run
+`scripts/release-cut.sh --version 0.3.89 --timeout 300`.
+
 ## 16:55 PT 0.3.89 — §7 box 1: attestation re-verified by hand on the re-downloaded bytes (both `Verified OK`)
 
 **A0 / CI:** HEAD `76222a92` is a docs-only commit ⇒ `head_sha` query returns **0 runs**
