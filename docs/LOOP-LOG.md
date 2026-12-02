@@ -1,3 +1,17 @@
+## 15:02 PT (23:02Z) — §7 version-surface boxes ticked (manifest + repo agree, 0.3.91)
+
+**A0 CI.** Reset to `4572ae71` (docs commit) — no CI run for that SHA (paths-ignore), expected.
+Previous gating run stayed `success`.
+
+**Boxes ticked — §7 tail (two verification boxes, one measurement act):**
+- `network.json` `latest_version` — `network.json:25` ⇒ `0.3.91` on `origin/main` @ `4572ae71`;
+  live `releases.json` ⇒ `version 0.3.91`, `published_at 2026-12-02T22:47:06Z`. Agree.
+- `releases.json` twice, 10 s apart — both `HTTP/2 200`, `0.3.91`, identical
+  `published_at`, byte-identical bodies (`md5 13eba971…356f`). No cache skew.
+
+**Next box:** §7b `gpncoin.ai serves the new version` (poll `releases.json`, `download.html`,
+`docs/run-a-node`, `seeds.json`).
+
 ## 14:48 PT (22:48Z) — **CI gate cleared (run 46939156678 = success); 0.3.91 CUT AND PUBLISHED**
 
 **A0 CI.** Reset to `0b2ef383` (loop-log/docs commit) — no CI run expected for it (`paths-ignore`).
