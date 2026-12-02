@@ -1,3 +1,22 @@
+## 16:55 PT 0.3.89 — §7 box 1: attestation re-verified by hand on the re-downloaded bytes (both `Verified OK`)
+
+**A0 / CI:** HEAD `76222a92` is a docs-only commit ⇒ `head_sha` query returns **0 runs**
+(paths-ignore intact). Nothing red, nothing waited on.
+
+**§7 (1/4).** The cut gate is closed: rather than trusting §5's earlier verification, both source
+assets were downloaded again from `jeremyzguo/gpn_coin` (`linux-latest` / `windows-latest` — the exact
+bytes `release-cut.sh` step 2 pulls) and checked by hand:
+- `sha256sum` linux `91e2c631…aa03` (354,179,875 B), windows `4c1a571f…d48a` (264,063,682 B) — both
+  equal the GitHub API `digest` for the assets.
+- `cosign verify-blob --bundle … --certificate-identity-regexp '^https://github\.com/jeremyzguo/gpn_coin/\.github/workflows/release-(linux-selfhosted|windows)\.yml@.*$' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
+  ⇒ **`Verified OK`** on both (linux bundle 8,873 B, windows bundle 8,725 B), exit 0 each.
+
+**Blockers:** none. **TRIAGE:** none. (Item 256, the stranger-lifecycle venue, is still AWAITING-OWNER and
+unchanged by this run.)
+
+**Next run:** §7 box 2 — `scripts/release-cut.sh --timeout 300` (mirror → sign → publish → verify),
+then §7b surfaces, §7c canary.
+
 ## 16:33 PT 0.3.89 — §5 and §6 CLOSED: windows zip landed from dfdde874, both assets stamped identically and signed
 
 **A0 / CI:** HEAD `41689106` docs-only ⇒ 0 runs (paths-ignore intact). No red.
