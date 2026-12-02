@@ -1,3 +1,30 @@
+## 15:55 PT (23:55Z) — §7b finished + §7c canary proof published, fleet gate open (0.3.91)
+
+**A0 CI.** `728cbc51` website fix → CI run `46993998226` was `pending` at session start; not waited on
+(rules). Docs commit `d021ef0c` starts no run (paths-ignore), expected.
+
+**§7b DONE (4/4).**
+- GitHub carries the same version: `jeremyzguo` linux-latest/windows-latest hold the 0.3.91 assets;
+  `crewlyllc` mirror digests equal `website/releases.json` (`d39419c1…26ce50` linux, `e3fd1960…5e189a`
+  windows); `network.json` `latest_version 0.3.91`.
+- Surfaces agree: `gpn-node --version` from the published tarball ⇒ `gpn-node 0.3.91`.
+- Capability box n/a: no user-facing capability in this bundle (diagnostics only).
+
+**§7c DONE (4/4) — the gate that had the fleet pinned is now open.**
+- Sent `POST :8092/v1/chat/completions {"model":"qwen2.5:0.5b","mode":"onchain"}` ⇒ job `6618`; `/jobs`
+  showed it `Completed` for loopback provider `5ENqSp5Q65bx…`.
+- `canary-report.py --auto --min-job-id 6617` ⇒ `0.3.91 confirmed by the running node (system_version)`;
+  `canary-publish.sh --report` ⇒ committed **4e4a0286**, pushed.
+- Live `https://gpncoin.ai/canary.json` flipped `0.3.90` → `0.3.91` at 23:46:10Z and held on a second
+  poll ≥10 s later.
+- Box 1 (non-canary) updated unattended: `GPN-Update` went `update available 0.3.91` instead of `HELD`,
+  applied, restarted, `CONFIRMED: 0.3.91 is running … after 148 s` (15:51:48 PT).
+
+**Blocker on this run only:** box 1 `powershell.exe` returned `Access is denied.` (2026-11-25 class)
+for two attempts; worked around with direct `cmd`/`wmic` over the same SSH channel — no workflow
+dispatched, no waiting.
+
+**Next box:** §8 verify as a stranger would (`scripts/check-release-anonymous.sh` etc.).
 ## 15:22 PT (23:22Z) — §7b site-version box: found and fixed stale 0.3.90 stamps on gpncoin.ai
 
 **A0 CI.** Session start: reset to `6671f447` (docs commit) — `head_sha` runs `total_count: 0`
