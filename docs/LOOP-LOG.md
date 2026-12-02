@@ -1,3 +1,26 @@
+## 13:05 PT (21:05Z) — **§1/§2 earned on the release tree with a fresh test+clippy pass; cut still gated on the windows CI job**
+
+**A0 CI.** HEAD `37a72eed` (log commit, docs-only) ⇒ `total_count: 0`, expected. Run `46939156678`
+(sha `2662cd84`) is still `in_progress`: linux `Build + unit tests` **success** at 20:11:10Z; windows
+job `143724275317` started **20:06:25Z** and is 54 min into step 8 `Build + test gpn-agent (release)`
+of 16. Box 1's runner is `online busy=true` on it. Actively advancing, not stale ⇒ left running, not
+polled. The §7 cut box keeps its handle: re-run `release-cut.sh --version 0.3.91` once that run is
+`completed success`.
+
+**Boxes ticked — 9 (§1 ×3, §2 ×6), evidence re-taken this run on the release tree.**
+- `cargo test --release --lib` (gpn-agent) ⇒ **918 passed, 0 failed, 15 ignored**.
+- Targeted: gpn-node `miner_backend_tests` 7/7, `seal_watch` 11/11, `peer_priority_line_tests` 2/2,
+  `gpu_collapse_context --include-ignored` 8/8, gpn-agent `gputenant --include-ignored` 8/8 ⇒ 36/36.
+- `cargo fmt --all -- --check` exit 0 both workspaces; clippy with **all 27** `CLIPPY_ALLOWS` flags
+  parsed out of `ci.yml` plus `-D warnings` ⇒ `Finished` in 11.42 s (gpn-agent) and 17.83 s (gpn-node
+  workspace), no warnings. (First attempt with a hand-shortened flag list gave 25 type_complexity
+  errors — my flag set, not the tree.)
+- §2 call-site / ancestry checked: `39de5c8b`, `eb8a21da`, `9e194c53`, `44a6772e`, `c2a1eb65` all
+  ancestors of HEAD; seed-parity guard's genuine first-run failure is quoted in §1.
+
+**Next run:** read `46939156678`'s conclusion only. `success` ⇒ cut (box §7). `failure` ⇒ failing
+job log, quote the line, fix before cutting.
+
 ## 12:16 PT (20:16Z) — **0.3.91 both builds published + independently verified; cut refused only by the CI gate (windows CI job still running)**
 
 **A0 CI.** `reset --hard origin/main` ⇒ `4eb518c3` (audit doc, docs-only) ⇒ `total_count: 0` for that sha —
