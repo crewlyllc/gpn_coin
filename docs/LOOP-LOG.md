@@ -1,3 +1,51 @@
+## 06:2x PT (14:2xZ) — 04:30 gate FAIL ATTRIBUTED (box 1 GPU at 1/38 rate); row 340 filed + sealer rate-collapse WARN landed; no bundle (3/5)
+
+**A0/CI:** HEAD `6139d0f7` is a docs commit ⇒ no `ci.yml` run. Run `46879954578` (head `92ea07c3`):
+`fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` success (13:06Z),
+`Build + unit tests (windows, self-hosted)` still `in_progress` since 12:37:53Z (~80 min — normal for
+the single runner; not waited on, and nothing this run needed from it).
+
+**Bundle:** 0 `IN-PROGRESS`, 2 `NEW` (337, 338) ⇒ after this run **3 ready fixes, 5 needed** — the
+five-or-one-critical rule still forbids a bump. No version cut.
+
+**The useful work — the 04:30 gate failure is now explained, and the explanation is on the other box.**
+`gpn-cadence-gate` FAILed at 04:30:13 on window `400901..401000`: `FAIL #400982 -> #400983 183.88 s
+(11.39x) — nothing in the node's output explains it`. Measured this run:
+- chain time from `state_getStorage(Timestamp::Now)`: `#400982` = `12:19:34.681Z`, `#400983` =
+  `12:22:38.561Z` ⇒ **183.88 s**, so the gap is real chain time, not a gate artefact.
+- this host: `Prepared block for proposing at 400982` at 04:19:34, then Idle beats only, **no
+  `sealer:` line at any point** — it has been on the CPU fallback since the 0.3.90 restart
+  (`GPU miner unavailable (no OpenCL platforms…)`, `CPU light-cache miner online`, 01:52:14) and has
+  sealed **0** blocks since, while `nvidia-smi` still answers `Failed to initialize NVML:
+  Driver/library version mismatch` (row 337).
+- box 1 over SSH: its own sealer beats name the mechanism — `still searching template 0xe7f559d1…
+  after 167.7s (92 nonce window(s) searched, 0.6 Mhash/s measured over the last 20.8s, no seal yet)`.
+  The whole day's rate series from that log: 8.40 steady 02:03–04:03, **22.60** 04:05–04:08, **0.9 →
+  0.3** 04:14–04:27, **22.60** 04:28–04:32, 8.7–8.8 after 04:33. Ruled out in the gap window: no
+  System event of any kind 04:10–04:30 (`count=0`), no `nvlddmkm`/Display/Kernel-Power/WHEA, boot is
+  2026-11-10. Only correlating event: a **1-second** `miner parked: GPU yielded to an AI job`
+  (04:17:29) → `miner resuming: GPU is free again` (04:17:30) while the card stayed slow for ten more
+  minutes.
+
+**Filed row 340** (NEW) with that evidence and the labelled hypothesis that caused it: the
+fine-tune/ML providers do GPU work without the one-GPU-one-job guard — `gpn_finetune.py:65` is
+`.to("cuda")` and only `gpn_llm_provider.rs` / `gpn_diffusion_provider.rs` ever acquire
+`GpuYieldGuard`.
+
+**Code landed for it (unshipped):** `SealWatch` keeps the session peak and WARNs
+`sealer: throughput collapsed — 0.6 Mhash/s …, 37.7x below this session's 22.6 Mhash/s peak …` at most
+once per 5 min, never for a card with no ≥1 Mhash/s history. `cargo test --release --bin gpn-node --
+seal_watch` ⇒ **11 passed / 0 failed** (2 new tests, both impossible to pass on the old tree),
+`cargo fmt --all -- --check` clean, `cargo clippy --release --all-targets` with ci.yml's
+`CLIPPY_ALLOWS … -D warnings` ⇒ clean (the first pass caught `map_or` ⇒ `is_none_or` — the exact lint
+that turned main red on row 337).
+
+**Still open / unchanged:** this host keeps sealing nothing until the 580.178.04 kernel module is
+replaced (root + Xorg session on `:0`, `docs/NEEDS-TRIAGE.md` ROW-337-driver); box 1's GPU rate states
+are the chain's single point of failure while that is true.
+
+**No blocking decisions.**
+
 ## 05:5x PT (13:5xZ) — no IN-PROGRESS, batch still 2/5; row 337's code half proven by test (9/9); cadence gate PASS; CI windows job still building
 
 **A0/CI:** HEAD `4c9a9ef6` docs-only ⇒ no run (paths-ignore). Run `46879954578` (head `92ea07c3`):

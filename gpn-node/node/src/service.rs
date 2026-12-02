@@ -3340,6 +3340,11 @@ pub(crate) fn template_fp(pre_hash: &[u8]) -> u128 {
 /// searched for it. It returns a line to log at most once per `period_ms` for
 /// an unsolved template, and one line when that template is finally solved.
 /// Nothing is returned for the normal sub-second case, so the log stays quiet.
+/// Row 340: a beat below this fraction of the session peak is a collapse.
+const RATE_COLLAPSE_RATIO: f64 = 0.25;
+/// ...and one warning per five minutes is enough to make it visible.
+const RATE_COLLAPSE_WARN_MS: u128 = 300_000;
+
 pub(crate) struct SealWatch {
     template: Option<u128>,
     since_ms: u128,
@@ -3352,6 +3357,15 @@ pub(crate) struct SealWatch {
     /// part 2: a duration alone is not attributable — `220 s` means nothing
     /// until it is divided by the expected time for this miner at this target).
     last_mhash_s: f64,
+    /// Best throughput this sealer has measured in this session (Mhash/s). A
+    /// collapse is only meaningful as a fraction of what the same card did
+    /// here minutes ago, so the baseline is this process's own peak, not a
+    /// constant (row 340: box 1's card ran 22.6 → 0.6 Mhash/s and nothing
+    /// said so, while the chain lost a 183.9 s no-block window).
+    peak_mhash_s: f64,
+    /// When this sealer last warned about a collapse (`None` = never), so the
+    /// first collapse warns immediately and later ones at most every 5 min.
+    last_collapse_warn_ms: Option<u128>,
     period_ms: u128,
 }
 
@@ -3363,6 +3377,8 @@ impl SealWatch {
             last_beat_ms: 0,
             last_batches: 0,
             last_mhash_s: 0.0,
+            peak_mhash_s: 0.0,
+            last_collapse_warn_ms: None,
             period_ms,
         }
     }
@@ -3405,6 +3421,28 @@ impl SealWatch {
         }
         let mhash_s = (delta as f64 * GPU_BATCH as f64) / win_secs / 1e6;
         self.last_mhash_s = mhash_s;
+        if mhash_s > self.peak_mhash_s {
+            self.peak_mhash_s = mhash_s;
+        }
+        // Row 340: report a card that is still completing batches but at a
+        // fraction of its own rate. Silent slowdowns are the expensive ones —
+        // the sealer keeps printing, the chain just stops producing blocks.
+        if self.peak_mhash_s >= 1.0
+            && mhash_s < self.peak_mhash_s * RATE_COLLAPSE_RATIO
+            && self
+                .last_collapse_warn_ms
+                .is_none_or(|last| now_ms.saturating_sub(last) >= RATE_COLLAPSE_WARN_MS)
+        {
+            self.last_collapse_warn_ms = Some(now_ms);
+            let ratio = self.peak_mhash_s / mhash_s.max(0.001);
+            return Some(format!(
+                "sealer: throughput collapsed — {mhash_s:.1} Mhash/s over the last \
+                 {win_secs:.1}s, {ratio:.1}x below this session's {:.1} Mhash/s peak; \
+                 the card is being shared or throttled and the chain's block rate \
+                 falls with it (row 340)",
+                self.peak_mhash_s
+            ));
+        }
         Some(format!(
             "sealer: still searching template 0x{fp:032x} after {secs:.1}s \
              ({batches} nonce window(s) searched, {mhash_s:.1} Mhash/s measured over the \
@@ -4588,6 +4626,55 @@ mod seal_watch_tests {
         let line = w.update(t, 20_000, 40).expect("stalled beat is emitted");
         assert!(line.contains("NO batch returned"), "line: {line}");
         assert!(!line.contains("GPU healthy"), "no unverified claim: {line}");
+    }
+
+    /// Row 340: a card that keeps completing batches at a fraction of its own
+    /// measured peak is named. Measured on box 1 2026-12-02: 22.6 Mhash/s at
+    /// 04:05, 0.6 at 04:19–04:23 (silent), and a 183.88 s window with no block.
+    #[test]
+    fn a_throughput_collapse_is_reported_against_the_session_peak() {
+        let mut w = SealWatch::new(20_000);
+        let t = Some(0x77u128);
+        w.update(t, 0, 0);
+        // 431 windows in 20 s = 22.6 Mhash/s: this is the baseline.
+        let line = w.update(t, 20_000, 431).expect("healthy beat");
+        assert!(
+            line.contains("still searching"),
+            "healthy beat is not a warning: {line}"
+        );
+        assert!(
+            !line.contains("throughput collapsed"),
+            "no warning while healthy: {line}"
+        );
+        // 12 windows in 20 s = 0.6 Mhash/s: the card is ~38x slower than it was.
+        let line = w.update(t, 40_000, 443).expect("collapsed beat is emitted");
+        assert!(line.contains("throughput collapsed"), "line: {line}");
+        assert!(line.contains("0.6 Mhash/s"), "line: {line}");
+        assert!(
+            line.contains("below this session's 22.6 Mhash/s peak"),
+            "line: {line}"
+        );
+        // One warning per five minutes, not one per beat.
+        let line2 = w.update(t, 60_000, 455).expect("beat still emitted");
+        assert!(
+            !line2.contains("throughput collapsed"),
+            "no repeat inside 5 min: {line2}"
+        );
+        let line3 = w.update(t, 400_000, 683).expect("warned again after 5 min");
+        assert!(line3.contains("throughput collapsed"), "line: {line3}");
+    }
+
+    /// A slow card with no faster history is not a collapse — a box that has
+    /// only ever managed 0.2 Mhash/s must not be told it collapsed.
+    #[test]
+    fn a_collapse_needs_a_peak_to_compare_against() {
+        let mut w = SealWatch::new(20_000);
+        let t = Some(0x11u128);
+        w.update(t, 0, 0);
+        let line = w.update(t, 20_000, 4).expect("beat");
+        assert!(!line.contains("throughput collapsed"), "line: {line}");
+        let line = w.update(t, 40_000, 6).expect("beat");
+        assert!(!line.contains("throughput collapsed"), "line: {line}");
     }
 
     /// No template (consensus gave us nothing) is `TemplateGap`'s story, not ours.
