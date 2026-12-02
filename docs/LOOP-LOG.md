@@ -1,3 +1,17 @@
+## 07:4x PT (15:4xZ) — no IN-PROGRESS, batch 4/5; row-336's stall is host-wide (new row 342); row-340 attribution still open with three hypotheses dead
+
+**A0 CI.** HEAD `a69ebd77` is docs-only ⇒ no run for that sha (paths-ignore intact, as expected). Run `46898632905` (`47288973`, row 340's code) is now **completed/success** — the windows self-hosted job that was 74 min in at the last run finished green, so main's last code sha with a conclusion is green. Run `46909812911` (`376c966d`, row 341's code) is `in_progress` at 15:39Z (windows job started 15:27Z, linux queued) — noted, not waited on.
+
+**0.3.90 re-checked (condition B).** `releases.json` ⇒ `0.3.90`, published `2026-12-02T09:12:58Z`; box 1's running process is `C:\gpn\data\update\current\gpn-node.exe` = `gpn-node.exe 0.3.90` (started 02:01 PT, GPU sealing, `Successfully mined block` at 07:39:45); this host's `gpn-node --version` ⇒ `0.3.90`, spec 55. Nothing left to file.
+
+**No bundle cut.** Four ready fixes (337, 338, 340, 341), batch rule needs five; none critical. New row 342 is filed but has no code yet, so it does not count toward the five.
+
+**Row 340 — the 04:14–04:27 PT rate collapse (22.6 → 0.3–0.9 Mhash/s) was measured end-to-end on box 1, and three candidate causes are now dead:** (a) no AI job (zero `[provider]`/`[diffuse]`/`[ml]`/`[finetune]` lines in 04:05–04:35, `assignments.json` last written 2026-11-30 09:47, and the only GPU guard event is a **1-second** park at 04:17:29→04:17:30); (b) the sealer was never parked — every beat says `still searching … N nonce window(s) searched`, so it was starved, not paused; (c) no OS event (`Get-WinEvent` System 04:05–04:35 ⇒ *No events were found*, verified two ways). What the box does carry: two long-lived third-party CUDA clients on the same card — ComfyUI `C:\Python310\python.exe -m main` (parent `C:\AI\ComfyUI_py310`, **28.9 GB** working set since 12-01 10:36) and the ChatGPT/Codex `on_device_model` service. They are a lead, not a finding: no ComfyUI render exists in the last 24 h, and the sealer recovered to 22.6 with both still resident. Evidence appended to row 340.
+
+**Row 336 reframed — the 486 s silence on 2026-12-01 was host-wide, not node-local.** `C:\gpn\node.log:117285` at 19:51:20Z: `[provider] ! [watchdog] provider made NO progress for 308s (phase "reconcile", 151 pass(es) completed, pid 70276, budget 300s) - the loop is wedged; exiting with 75`, then `provider: exited (exit code 75) after 4792s - restarting in 1000ms`, then `[node] 19:51:20 conn: connected peers = 0`. A second independent child stalled inside the same window and both resumed in the same second — so a node-process-only cause cannot be right. The box's `Win32_PageFileUsage` shows `PeakUsage 19257 MB` on 63.8 GB RAM with ComfyUI holding 28.9 GB: a paging storm stalls everything at once. Filed as **row 342** (sealer/liveness must survive a 19 GB pagefile storm, and the node must name a third-party process holding >20% of the card's VRAM). The `spawn_silence_watchdog` fix from row 336 still stands — silence is now reported rather than read as "starting".
+
+**No [TRIAGE] item.** Row 342's code half needs no decision; whether box 1's operator should stop ComfyUI while mining is an operator choice, not a build decision.
+
 ## 07:19 PT (15:19Z) — no IN-PROGRESS, batch 4/5 still; nothing to cut; CI windows job long-running
 
 **A0 CI.** HEAD `376c966d` (row 341 code) → run `46909812911`, created 15:02Z, **pending** at 15:19Z — not
