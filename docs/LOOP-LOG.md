@@ -1,3 +1,37 @@
+## 21:20 PT (05:20Z) — our own evidence scripts could not read chain storage: twox128 was wrong (row 335)
+
+**A0 (CI):** `origin/main` HEAD `a4aff586` is a docs commit (row 334 + loop log) ⇒ no run for it,
+`paths-ignore` as designed. The code commit behind it, `a783b72e` (row 334), has run
+**46813525887** in progress — noted, not waited on.
+
+**Release state:** 0.3.89 published + archived, no open checklist, node answers `system_version`
+⇒ 0.3.89. Batch rule ⇒ **3 ready fixes (332, 333 part 1, 334)** + this run's make **4** — still
+short of five, so no version was opened.
+
+**Box worked — row 333's third instance, then the defect that made the measurement impossible:**
+- The 163.62 s gap (gate window 398944..399043) is a **genuine no-block-authored window**, not a
+  submit failure: `#398988` ts 19:45:35 → `#398989` ts 19:48:19, this node on template `0x2a4f68`
+  for the whole 164.2 s, `140 nonce window(s)` at 23.8 s → **980 windows = 1.03e9 nonces** at the
+  end, then imports a peer's `#398988` and seals `#398989` itself 2 s later. Rate through it
+  **5.97 w/s** vs the healthy 7.31 (the 19:47–19:48 droop band — real, but only ~1.2× of the gap).
+- On-chain target measured (for the first time): `GPUPoW::Difficulty` at #398987 =
+  **3.4083406460e77** ⇒ 3.397e8 attempts ≈ 324 windows mean ≈ 44 s solo ⇒ the stall was **3.0× the
+  mean, p ≈ 5 %**. An ordinary tail for one node — but the peers sat on `best=#398987` too, so the
+  open question is what silences the *fleet* together. Part 2 stays open with that restated.
+- **Found and fixed the reason that number had never been read: `twox128` was wrong in five of our
+  own scripts.** `_xxh64(data, seed=0)` never used `seed` and started from `len(data)`, so
+  `twox128` returned one digest twice — `twox128(b"System")` ⇒ `9cc1f8093d697db5 9cc1f8093d697db5`
+  instead of `26aa394eea5630e07c48ae0c9558cef7`. Every `state_getStorage` key was therefore wrong,
+  every read returned null, and on 2026-11-20 that null was written into the cadence gate as
+  "*`state_getStorage` returned None for every block on spec 52*". It was our hash, not the runtime.
+  Fixed in `check-block-cadence.py`, `block-time-sampler.py`, `retarget-sim.py`,
+  `retarget-steps.py`, `soak-record.py`; self-test case 8 asserts both vectors (8/8 PASS); live
+  read works and `retarget-steps.py --blocks 120` now emits a real table (3 retarget events,
+  mean |step| 4.5 %, max +9.0 %) where it previously had no difficulty data at all. Row 335.
+
+**Queue afterwards:** 332, 333 (part 1), 334, 335 ready ⇒ 4/5; 256/295 AWAITING-OWNER; 5 BLOCKED
+(12/13/17/26/153, all owner decisions). No `[TRIAGE]` item this run.
+
 ## 20:58 PT (04:58Z) — row 333 mechanism FOUND: the 405 s gap was a backwards reorg (fork-choice work window)
 
 **A0 (CI):** HEAD `1d2748e6` (docs: row 333 + loop log) is covered by run `46811041492`, **pending** — noted, not waited on.

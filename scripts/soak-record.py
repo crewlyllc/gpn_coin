@@ -51,40 +51,63 @@ M64 = 0xFFFFFFFFFFFFFFFF
 
 # ---------- substrate helpers (same xxh64 as gpn-state-query.py) ----------
 def _xxh64(data, seed=0):
-    P1 = 0x9E3779B185EBCA87; P2 = 0xC2B2AE3D27D4EB4F; P3 = 0x165667B19E3779F9
-    P4 = 0x85EBCA77C2B2AE63; P5 = 0x27D4EB2F165667C5; M = M64
+    """Real xxHash64. (Until 2026-12-02 this ignored `seed` and started from `len(data)`,
+    so `twox128` returned xxh64(d,0) twice and every `state_getStorage` key built from it
+    was wrong -- reads returned null and the null was misread as "the runtime has no such
+    storage". Vectors: _xxh64(b"") == 0xef46db3751d8e999,
+    twox128(b"System") == 26aa394eea5630e07c48ae0c9558cef7.)"""
+    P1 = 0x9E3779B185EBCA87
+    P2 = 0xC2B2AE3D27D4EB4F
+    P3 = 0x165667B19E3779F9
+    P4 = 0x85EBCA77C2B2AE63
+    P5 = 0x27D4EB2F165667C5
 
     def rotl(x, r):
-        return ((x << r) | (x >> (64 - r))) & M
-    n = len(data); i = 0
+        return ((x << r) | (x >> (64 - r))) & M64
+
+    def rnd(acc, inp):
+        acc = (acc + inp * P2) & M64
+        return (rotl(acc, 31) * P1) & M64
+
+    def merge(acc, val):
+        acc ^= rnd(0, val)
+        return (acc * P1 + P4) & M64
+
+    n = len(data)
+    i = 0
     if n >= 32:
-        v1 = (seed + P1 + P2) & M; v2 = (seed + P2) & M; v3 = seed & M; v4 = (seed - P1) & M
+        v1 = (seed + P1 + P2) & M64
+        v2 = (seed + P2) & M64
+        v3 = seed
+        v4 = (seed - P1) & M64
         while i + 32 <= n:
-            v1 = (rotl((v1 + int.from_bytes(data[i:i + 8], 'little') * P2) & M, 31) * P1) & M
-            v2 = (rotl((v2 + int.from_bytes(data[i + 8:i + 16], 'little') * P2) & M, 31) * P1) & M
-            v3 = (rotl((v3 + int.from_bytes(data[i + 16:i + 24], 'little') * P2) & M, 31) * P1) & M
-            v4 = (rotl((v4 + int.from_bytes(data[i + 24:i + 32], 'little') * P2) & M, 31) * P1) & M
-            i += 32
-        h = (rotl(v1, 1) + rotl(v2, 7) + rotl(v3, 12) + rotl(v4, 18)) & M
-        for v in (v1, v2, v3, v4):
-            v = (rotl((v * P2) & M, 31) * P1) & M
-            h = ((h ^ v) * P1 + P4) & M
+            v1 = rnd(v1, int.from_bytes(data[i:i + 8], 'little')); i += 8
+            v2 = rnd(v2, int.from_bytes(data[i:i + 8], 'little')); i += 8
+            v3 = rnd(v3, int.from_bytes(data[i:i + 8], 'little')); i += 8
+            v4 = rnd(v4, int.from_bytes(data[i:i + 8], 'little')); i += 8
+        b = (rotl(v1, 1) + rotl(v2, 7) + rotl(v3, 12) + rotl(v4, 18)) & M64
+        b = merge(b, v1); b = merge(b, v2); b = merge(b, v3); b = merge(b, v4)
     else:
-        h = (seed + P5) & M
-    h = (h + n) & M
+        b = (seed + P5) & M64
+    b = (b + n) & M64
     while i + 8 <= n:
-        h = (rotl(h ^ ((rotl((int.from_bytes(data[i:i + 8], 'little') * P2) & M, 31) * P1) & M), 27) * P1 + P4) & M
+        b ^= rnd(0, int.from_bytes(data[i:i + 8], 'little'))
+        b = (rotl(b, 27) * P1 + P4) & M64
         i += 8
     if i + 4 <= n:
-        h = (rotl(h ^ ((int.from_bytes(data[i:i + 4], 'little') * P1) & M), 23) * P2 + P3) & M
+        b ^= (int.from_bytes(data[i:i + 4], 'little') * P1) & M64
+        b = (rotl(b, 23) * P2 + P3) & M64
         i += 4
     while i < n:
-        h = (rotl(h ^ (data[i] * P5 & M), 11) * P1) & M
+        b ^= (data[i] * P5) & M64
+        b = (rotl(b, 11) * P1) & M64
         i += 1
-    h ^= h >> 33; h = (h * P2) & M
-    h ^= h >> 29; h = (h * P3) & M
-    h ^= h >> 32
-    return h
+    b ^= b >> 33
+    b = (b * P2) & M64
+    b ^= b >> 29
+    b = (b * P3) & M64
+    b ^= b >> 32
+    return b
 
 
 def twox128(d):
