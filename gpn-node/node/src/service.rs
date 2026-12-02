@@ -3344,6 +3344,115 @@ pub(crate) fn template_fp(pre_hash: &[u8]) -> u128 {
 /// Nothing is returned for the normal sub-second case, so the log stays quiet.
 /// Row 340: a beat below this fraction of the session peak is a collapse.
 const RATE_COLLAPSE_RATIO: f64 = 0.25;
+
+/// Row 340, second half: a collapse line that only reports our own rate leaves
+/// the operator exactly where the 2026-12-02 event left us — `0.6 Mhash/s,
+/// 37.7x below peak` and no way to tell a shared card from a starved host.
+/// So when a collapse is logged, ask `nvidia-smi` what the card itself says:
+/// its clocks, temperature, power and throttle state, and every other process
+/// holding a CUDA context. `None` when the driver cannot be asked (no
+/// `nvidia-smi`, AMD, a container without the device), so a platform we cannot
+/// probe stays silent instead of printing a guess.
+pub(crate) fn gpu_collapse_context(own_pid: u32) -> Option<String> {
+    let clients = nvidia_smi_csv(&[
+        "--query-compute-apps=pid,process_name,used_memory",
+        "--format=csv,noheader",
+    ]);
+    let clocks = nvidia_smi_csv(&[
+        "--query-gpu=clocks.sm,clocks.max.sm,temperature.gpu,power.draw,clocks_throttle_reasons.active",
+        "--format=csv,noheader",
+    ]);
+    if clients.is_none() && clocks.is_none() {
+        return None;
+    }
+    let mut parts = Vec::new();
+    if let Some(raw) = clocks.as_deref() {
+        parts.push(format_clock_state(raw));
+    }
+    if let Some(raw) = clients.as_deref() {
+        parts.push(format!(
+            "other CUDA clients: {}",
+            format_compute_clients(raw, own_pid)
+        ));
+    }
+    Some(parts.join("; "))
+}
+
+fn nvidia_smi_csv(args: &[&str]) -> Option<String> {
+    let out = std::process::Command::new("nvidia-smi")
+        .args(args)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if text.is_empty() {
+        None
+    } else {
+        Some(text)
+    }
+}
+
+/// Render `--query-compute-apps=pid,process_name,used_memory` output, naming
+/// every client that is not this process. Our own pid is called out
+/// separately so "no other CUDA clients" can never be confused with "the
+/// node itself is using the card, as it should be".
+pub(crate) fn format_compute_clients(raw: &str, own_pid: u32) -> String {
+    let mut others: Vec<String> = Vec::new();
+    let mut own: Option<String> = None;
+    for line in raw.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let mut fields = line.split(',');
+        let pid = fields.next().unwrap_or("").trim();
+        let name = fields.next().unwrap_or("").trim();
+        let mem = fields.next().unwrap_or("").trim();
+        let Ok(pid) = pid.parse::<u32>() else {
+            continue;
+        };
+        let base = name.rsplit(['\\', '/']).next().unwrap_or(name);
+        if pid == own_pid {
+            own = Some(format!("{base} (this node, {mem})"));
+        } else {
+            others.push(format!("{pid} {base} ({mem})"));
+        }
+    }
+    match (others.is_empty(), own) {
+        (true, Some(o)) => format!("none besides {o}"),
+        (true, None) => "none".to_string(),
+        (false, _) => others.join(", "),
+    }
+}
+
+/// Render `--query-gpu=clocks.sm,clocks.max.sm,temperature.gpu,power.draw,
+/// clocks_throttle_reasons.active` into the one phrase an operator needs:
+/// is the card held back by its own power/thermal management, or not?
+pub(crate) fn format_clock_state(raw: &str) -> String {
+    let f: Vec<&str> = raw
+        .lines()
+        .next()
+        .unwrap_or(raw)
+        .split(',')
+        .map(str::trim)
+        .collect();
+    let get = |i: usize| f.get(i).copied().filter(|s| !s.is_empty()).unwrap_or("?");
+    let active = get(4);
+    let throttle = if active == "0x0000000000000000" || active.eq_ignore_ascii_case("not active") {
+        "not throttled".to_string()
+    } else {
+        format!("throttled ({active})")
+    };
+    format!(
+        "{throttle}, clocks {}/{} MHz, {}C, {}",
+        get(0),
+        get(1),
+        get(2),
+        get(3)
+    )
+}
 /// ...and one warning per five minutes is enough to make it visible.
 const RATE_COLLAPSE_WARN_MS: u128 = 300_000;
 
@@ -3976,7 +4085,19 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                     batches = 0;
                 }
                 if let Some(line) = watch.update(fp, now_ms, batches) {
-                    log::info!("{line}");
+                    if line.contains("throughput collapsed") {
+                        // Row 340 part 2: name what else is on the card. A card
+                        // that is not throttled and has no other CUDA client is
+                        // being starved by the host, not shared — the one
+                        // distinction that took a 13-minute box-1 investigation
+                        // to rule out by hand.
+                        match gpu_collapse_context(std::process::id()) {
+                            Some(ctx) => log::warn!("{line} — GPU: {ctx}"),
+                            None => log::warn!("{line}"),
+                        }
+                    } else {
+                        log::info!("{line}");
+                    }
                 }
                 if let Some(metadata) = metadata {
                     let pre_hash = metadata.pre_hash;
@@ -5070,5 +5191,106 @@ mod miner_backend_tests {
         let line = cpu_fallback_line(&empty, 60);
         assert!(line.contains("unknown"), "{line}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Row 340 part 2: the collapse line must say *what else is on the card*, so a
+/// reader can tell "a CUDA tenant took it" from "the host starved the sealer".
+#[cfg(test)]
+mod gpu_collapse_context_tests {
+    use super::{format_clock_state, format_compute_clients};
+
+    /// Box 1's real answer on 2026-12-02: ComfyUI's python and the ChatGPT
+    /// on-device model beside our own node.
+    #[test]
+    fn other_clients_are_named_with_pid_and_memory() {
+        let raw = "46568, C:\\Python310\\python.exe, N/A\n\
+                   15448, C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\\app\\ChatGPT.exe, N/A\n\
+                   23948, C:\\gpn\\data\\update\\versions\\0.3.90\\gpn-node.exe, 512 MiB";
+        let line = format_compute_clients(raw, 23948);
+        assert_eq!(
+            line, "46568 python.exe (N/A), 15448 ChatGPT.exe (N/A)",
+            "own pid must not be listed as someone else"
+        );
+    }
+
+    /// Our own process alone is not a "client" — the node is supposed to be
+    /// using the card. Saying "none" here is what makes a later tenant obvious.
+    #[test]
+    fn own_process_only_is_none_besides_this_node() {
+        let raw = "23948, C:\\gpn\\bin\\gpn-node.exe, 512 MiB";
+        let line = format_compute_clients(raw, 23948);
+        assert_eq!(line, "none besides gpn-node.exe (this node, 512 MiB)");
+    }
+
+    /// No CUDA context at all (the driver still answers) — a real state on a
+    /// box where the sealer is starved by host CPU, and the discriminator the
+    /// 2026-12-02 investigation needed.
+    #[test]
+    fn no_clients_reads_as_none() {
+        assert_eq!(format_compute_clients("", 23948), "none");
+        assert_eq!(format_compute_clients("\n\n", 23948), "none");
+    }
+
+    /// Garbage does not panic and does not invent a client.
+    #[test]
+    fn unparseable_rows_are_skipped() {
+        let raw = "No running processes found\n, , \nnotapid, x, y";
+        assert_eq!(format_compute_clients(raw, 1), "none");
+    }
+
+    #[test]
+    fn throttle_free_card_says_so_and_names_the_clock_pair() {
+        let line = format_clock_state("2805, 3090, 66, 223.19 W, 0x0000000000000000");
+        assert_eq!(line, "not throttled, clocks 2805/3090 MHz, 66C, 223.19 W");
+    }
+
+    /// Live probe: only meaningful on a host whose driver is loaded. Run
+    /// `cargo test --release -p gpn-node --bin gpn-node -- gpu_collapse_context --include-ignored --nocapture`.
+    /// On a host with the row-337 split driver `nvidia-smi` fails outright
+    /// (`Failed to initialize NVML: Driver/library version mismatch`, exit 18),
+    /// so the probe must report that instead of inventing a context — and the
+    /// collapse line then stays unadorned, which is correct: a CPU-fallback
+    /// miner has no card to attribute.
+    #[test]
+    #[ignore]
+    fn live_probe_against_this_hosts_driver() {
+        match super::gpu_collapse_context(std::process::id()) {
+            Some(ctx) => {
+                println!("gpu_collapse_context => {ctx}");
+                assert!(ctx.contains("clocks "), "names clocks: {ctx}");
+                assert!(
+                    ctx.contains("other CUDA clients: "),
+                    "names the clients: {ctx}"
+                );
+            }
+            None => {
+                println!(
+                    "nvidia-smi did not answer this host (row-337 split driver?) — \
+                     the collapse line would carry no GPU context, by design"
+                );
+            }
+        }
+    }
+
+    /// Box 1's verbatim `--query-compute-apps` answer at 09:05 PT 2026-12-02,
+    /// pasted as captured (CSV header off, Windows paths, `[N/A]` memory), so a
+    /// change in how the driver prints cannot silently break the parse.
+    #[test]
+    fn box1_verbatim_output_parses() {
+        let raw = "15448, C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\\app\\ChatGPT.exe, [N/A]\n\
+                   46568, C:\\Python310\\python.exe, [N/A]\n\
+                   23948, C:\\gpn\\data\\update\\versions\\0.3.90\\gpn-node.exe, [N/A]";
+        let line = format_compute_clients(raw, 23948);
+        assert_eq!(line, "15448 ChatGPT.exe ([N/A]), 46568 python.exe ([N/A])");
+    }
+
+    #[test]
+    fn active_throttle_is_named_with_its_reason_bits() {
+        let line = format_clock_state("1500, 3090, 89, 300.00 W, 0x0000000000000004");
+        assert!(
+            line.starts_with("throttled (0x0000000000000004), clocks 1500/3090 MHz"),
+            "{line}"
+        );
     }
 }

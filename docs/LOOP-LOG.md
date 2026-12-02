@@ -1,3 +1,20 @@
+## 10:5x PT (17:5xZ) — **0.3.91 box 3/5: row 340 ticked** — the three sealer rates are now separated (8.4 = ComfyUI, 22.6 = card alone, 0.3 = host CPU starvation) and a collapse line carries the card's own verdict
+
+**A0 CI.** `git reset --hard origin/main` ⇒ `9e194c53` (docs-only tip) ⇒ runs for that sha `total_count: 0`, paths-ignore intact. Run `46921557973` (`5e29d23a`, the 0.3.91 bump) was `in_progress` at 16:00Z — noted, not waited on; last concluded code sha `376c966d` = success.
+
+**Box worked — §3b row 340 (three rates, no explanation).** Part (a) re-proven from the tree: `cargo test --release -p gpn-node --bin gpn-node -- seal_watch` ⇒ **11 passed / 0 failed**; fmt clean; clippy with ci.yml's exact allow-list `-D warnings` ⇒ Finished.
+
+**Part (b), attribution — the earlier ComfyUI hypothesis is WRONG for the 0.3 collapse, and the split is clean:**
+- **8.4–8.8 Mhash/s = ComfyUI on the card.** `C:\AI\ComfyUI_py310\user\comfyui.log`: prompt `03:23:49 → 04:04:01` (`Prompt executed in 00:40:10`). Sealer 8.40 across exactly that span, **22.60** in the four minutes after it, **8.7–8.8** again from 04:33 — 0.8 min after the next `got prompt 04:32:04`.
+- **0.3–0.9 = host CPU starvation, not a CUDA tenant.** ComfyUI's log is silent for the whole 04:14–04:27 window; `System` log 04:05–04:35 empty; no CUDA job in the node log; no new compute-apps client. The decay starts 20 s before a **VS Code Inno Setup self-update** — `%TEMP%\Setup Log 2026-12-02 #001.txt` `04:14:44.243 Log opened … 04:15:25.559 Installation process succeeded`; prefetch `CODESETUP-STABLE`/`UNINS000`/`POWERSHELL`/`RUNDLL32` 04:14:46–04:15:25.
+- **Reproduced end-to-end on box 1** (production node, 20 logical cores): 20 CPU burners for 150 s ⇒ sealer **8.8 → 0.2 Mhash/s** (`153 windows/25.2 s`) while `nvidia-smi` read **2752/3090 MHz, 72 C, 270/300 W**, throttle `0x4` (SW power cap) and the *same three* pids; killing them ⇒ **8.8 within 35 s**. The measured rate is a CPU-round-trip metric as much as a GPU one.
+
+**Code this run:** a collapse now runs `gpu_collapse_context()` — `--query-gpu=clocks.sm,clocks.max.sm,temperature.gpu,power.draw,clocks_throttle_reasons.active` plus `--query-compute-apps=pid,process_name,used_memory` — and WARNs e.g. `… — GPU: not throttled, clocks 2805/3090 MHz, 66C, 223.19 W; other CUDA clients: 15448 ChatGPT.exe (N/A), 46568 python.exe (N/A)`, own pid marked `this node`. 8 tests green including box 1's verbatim CSV; `nvidia-smi` unavailable ⇒ `None` (this host's split driver answers `Failed to initialize NVML: Driver/library version mismatch`, exit 18), so a line is never invented.
+
+**Residual, in the box rather than hidden:** the 04:14–04:27 tail after the installer exited has no individually-named hog in any log readable on box 1. Class proven, onset named; the next collapse names its own holder. Live printed-line proof rides 0.3.91 deployment (§10).
+
+**Next box:** row 341 (re-dial line counts dials as slots). **Blocker:** none. **Triage:** none.
+
 ## 08:4x PT (16:4xZ) — **0.3.91 box 2/5: row 338 ticked** — cadence gate attributes a gap to our own restart, proven on today's real journal + a negative control
 
 **A0 CI.** `git reset --hard origin/main` ⇒ `62c2d7b1` (docs-only tip) ⇒ runs for that sha `total_count: 0`, paths-ignore intact. Run `46921557973` on `5e29d23a` (the 0.3.91 bump) is `pending` — noted, not waited on. Last concluded runs: `46909812911`/`376c966d` in_progress, `46898632905`/`47288973` success.
