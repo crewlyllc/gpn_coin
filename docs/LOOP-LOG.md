@@ -1282,3 +1282,26 @@ the platform that updates unattended most often has the least log of what it did
 - Next run: §9 box 1 (one node updates itself). Box 1's 18:30 unattended tick to 0.3.89 already
   provides that evidence (`CONFIRMED: 0.3.89 is running` at 18:33:47) — verify and tick, don't redo.
 
+
+## 10:56 PT (18:56Z) — **attestation ordering proven (private repo ⇒ cosign); linux build published past the gate, windows still queued**
+
+**A0 CI.** `reset --hard origin/main` ⇒ `15548ae7` (`docs/UPDATE-CHECKLIST.md` only) ⇒ docs-only, 0 runs
+for that sha, expected. Run `46939156678` (code sha `2662cd84`) is still `pending` from 18:22Z; noted,
+not waited on.
+
+**Box ticked — §5 *attestation runs before publish*.** `GET /repos/jeremyzguo/gpn_coin` ⇒
+`visibility: private, private: true` ⇒ cosign-bundle path, not GitHub-native. Observed in linux run
+`46942318026`: step 8 (GitHub attest, public only) `skipped`, step 9 keyless cosign `success`, step 10
+provenance gate `success`, step 12 publish `in_progress` — sign → gate → publish. `release-windows.yml:739-810`
+gate has no `if:` and throws on missing/short bundle or failed `verify-blob`, before the publish step.
+
+**Builds.**
+- linux `46942318026`: compiled, packaged (354 MB tarball), cosign-signed, gate PASSED; still in the
+  publish upload step when this run ended. Conclusion read next run.
+- windows `46942354773`: still `queued` (box 1 single slot busy with CI `46935527255`).
+
+**Why nothing else was boxed this run:** the first unticked box (row 321, second miner actually starts)
+must run against the 0.3.91 install, i.e. after this release deploys — and mutating SSH on box 1 yields
+while a release job is in flight. Artifact scan / `--version` / digest checks all need the two publishes.
+
+No blockers, no [TRIAGE] items.
