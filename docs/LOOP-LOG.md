@@ -1,3 +1,54 @@
+## 18:14 PT AUDIT — clean (nothing to fix)
+
+**Disk first (6-hourly cadence):** `df -h /` → **112 G free of 439 G (74 % used, 25.5 % free)** —
+above the 25 % clean-now line, so no deletions were required this run. `free -h` → 25 Gi available;
+`uptime` → load 3.95/3.37/2.56; `nvidia-smi` → RTX 4060 1,551/8,188 MiB, 100 % util.
+
+**Top five hidden consumers (measured, size + tenant):** `~/.ci-cache` **84 G** (gpn-agent-target 69 G,
+gpn-node-target 15 G — owner-protected, report-only) · `~/.cache` **54 G** (huggingface **53 G** models —
+owner-protected) · `~/.openclaw` **17 G** (workspace 15 G, of which `shared/artifacts` **15 G** — data,
+never delete) · `~/ollama` **8.1 G** (served models) · `/tmp` **4.4 G**. Nothing under
+`projectmanager07/*/target/debug` exists any more (already cleaned; `cargo`/`rustc` also running,
+so target dirs are hands-off regardless). `gpn-ci-cache-prune` ran 04:20 today: `reclaimed 3042 MiB;
+cache now 81 GiB`.
+
+**Left deliberately:** `/tmp/v389` 1.4 G, `/tmp/gpnwin` 863 M, `/tmp/attest7` 590 M, `/tmp/gpnlin2`
+465 M, plus the 0.3.89 tarballs — all are release-verification copies written 15:12–16:50 PT today
+(<3 h old, none >12 h), so they are not yet deletable dupes. `agents/*/sessions` **198 files >30 d =
+174 MiB** and `cron/runs` **18 files >30 d** — reported only, owner decision required.
+
+**What should be running vs what is:** `systemctl --user list-units 'gpn*'` — every enabled service is
+`active running` (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle,
+provider, provider-heartbeat). `gpn-node.service` is `disabled dead` as designed (the fleet supervisor
+owns the node child). No enabled-but-dead unit. Ports all answer: 9944, 8092, 8093, 8099, 11434 LISTEN.
+
+**Chain:** `system_chain` = `GPN Public Testnet`, `system_version` = **0.3.88**, `system_peers` = **2**
+AUTHORITY. Block advanced `0x614eb → 0x614ec` in 12 s (2 confirms).
+
+**Logs, read:** `journalctl --user -u gpn-fleet -n 300` → 300 lines, **0** matching
+panic/`Reason:`/restart/`Incompatible pruning`/taskkill/error. `journalctl --user --since -6h -p err` →
+2 lines, both unrelated pwsh `NamedPipeIPC_ServerListenerError … Operation canceled`. Update ledger:
+last attempt `0.3.88 / confirmed / attempts 1`, no retries pending.
+
+**Release consistency:** `website/releases.json` = **0.3.89** = live `gpncoin.ai/releases.json`;
+`scripts/check-site-version.sh` → `OK — every version-bearing surface serves 0.3.89`. `docs/releases/
+0.3.89.md` exists but is not yet in `archive/` or `INDEX.md` — correct for a bundle published 8 min
+ago (§10 files it), same pattern as 0.3.86–88. Running node (this host **0.3.88**, box 1 **0.3.88**,
+started 16:14 PT) trails the published version by design; the hourly update timer will pick 0.3.89 up.
+
+**Release loop:** `openclaw cron runs --id feff1358…` → last entries `status: ok` (0.3.89 published,
+release-cut exit 0, publish commit `d2338154`). No timeouts or errors.
+
+**Box 1 (SSH):** `(Get-Process gpn-node).Path` = `C:\gpn\data\update\current\gpn-node.exe`, start
+2026-12-01 16:14:44 PT, `system_version` = **0.3.88**.
+
+**Watch item (not a fault):** `gpn-provider` logged `local /status unreadable — … publish nothing`
+twice in 24 h (04:00, 16:16) — by design it publishes no caps rather than a false "serves nothing";
+worth watching, no action taken. Soak verdict stands at day 6 of 7 (span 6 d 18.4 h, 5.6 h short);
+the 09:07 PT record on 12-02 should close it.
+
+**Fixes this run:** none needed. **TRIAGE:** none.
+
 ## 18:10 PT 0.3.89 — CUT AND PUBLISHED: release-cut exit 0 (d2338154), §7 4/4, §7b version surfaces 3/3 green
 
 **A0 / CI:** HEAD `44e32428` docs-only ⇒ 0 runs for that sha (paths-ignore intact). The gate that
