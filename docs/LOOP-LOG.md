@@ -1,3 +1,29 @@
+## 18:10 PT 0.3.89 — CUT AND PUBLISHED: release-cut exit 0 (d2338154), §7 4/4, §7b version surfaces 3/3 green
+
+**A0 / CI:** HEAD `44e32428` docs-only ⇒ 0 runs for that sha (paths-ignore intact). The gate that
+blocked the last two runs cleared on its own: CI run **46768227155** (`dfdde874`) went
+`in_progress` → **`completed success` at 01:51Z**, watched one look at a time — box 1 was still
+compiling (`cargo` 62396, fresh `rustc` 26600 at 17:49 PT), so the >90-min cancel was *not* applied
+and that was right: it finished green ~20 min later.
+
+**§7 cut and publish — DONE 4/4.** `./scripts/release-cut.sh --version 0.3.89 --timeout 300` exit 0:
+detect (linux 354,179,875 B `91e2c631…`, windows 264,063,682 B `4c1a571f…`) → download+sha256 both
+match the API digest → sign (`version=0.3.89 min_version=0.1.0`, sha256 `cf564c7bc6…`) → publish
+commit **`d2338154`**, `live manifest is 0.3.89`, anonymous GET 206 + sha256 match on both assets,
+mirror `crewlyllc/gpn_coin@linux-latest|windows-latest` holds the exact names the manifest points at,
+`release-lock: released`.
+
+**§7b version surfaces — DONE 3/3, and box 1 caught a real drift.** `scripts/check-site-version.sh
+0.3.89` first read `/download fallback literal 0.3.88` and `/docs/downloads stamp 0.3.88` — the no-JS
+literal a crawler sees, one release behind. Fixed in `9185f137` (download.html literal, docs/downloads
+stamp with spec 55 / block 398,554 / the manifest's own byte sizes, run-a-node stamp), pushed, and the
+re-run at 02:02Z printed **`OK — every version-bearing surface serves 0.3.89`**.
+
+**Next run:** §7b box 4 (capability discoverability for rows 326–331), then §8 stranger checks, §9 deploy,
+§10 proof from a running node.
+
+**Blockers:** none. **TRIAGE:** none (item 256 still AWAITING-OWNER, untouched this run).
+
 ## 17:29 PT 0.3.89 — §7 box 2 still gated on the build-sha CI run; the run is alive, so not cancelled
 
 **A0 / CI:** HEAD `46d7501d` docs-only ⇒ `head_sha` query returns **0 runs** (paths-ignore intact).
