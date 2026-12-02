@@ -1,3 +1,36 @@
+## 05:5x PT (13:5xZ) — no IN-PROGRESS, batch still 2/5; row 337's code half proven by test (9/9); cadence gate PASS; CI windows job still building
+
+**A0/CI:** HEAD `4c9a9ef6` docs-only ⇒ no run (paths-ignore). Run `46879954578` (head `92ea07c3`):
+`fmt + clippy` **success**, `secret-scan` **success**, `Build + unit tests (linux)` **success**
+(13:06Z), `Build + unit tests (windows, self-hosted)` still `in_progress` since 12:37:53Z (~73 min —
+normal on the single runner). Not waited on, not cancelled (nothing this run needs from it).
+
+**Bundle:** 0 `IN-PROGRESS`, 2 `NEW` (337 GPU-backend alarm, 338 cadence-gate restart attribution),
+both non-critical ⇒ five-or-one-critical rule forbids a bump. Code for both is landed and unshipped.
+
+**Evidence added for row 337's code half (the useful work of this run):**
+- `cargo test --bin gpn_node -- tests::a_missing_backend_record_reads_unknown_not_a_guess
+tests::the_dashboard_doc_carries_the_pair_that_explains_the_fallback` ⇒ **2 passed** (dashboard read
+side: absent record ⇒ `backend=unknown`, and the NVRM pair is surfaced verbatim).
+- `cargo test -p gpn-node miner_backend_tests` ⇒ **7 passed, 0 failed**
+(`service::miner_backend_tests::*`: NVRM line parse, malformed/absent ⇒ None, userspace picks the
+newest lib, classification distinguishes no-card / split-driver / failed-backend, record carries
+the record carries every field the dashboard+alarm read, repeatable CPU line names the version pair).
+This is the first executed proof of that landed code; it was previously only asserted in the list row.
+
+**Evidence refresh:** `check-block-cadence.py --self-test` ⇒ **16/16 PASSED**; live
+`--blocks 100 --journal-unit gpn-fleet` on `401146..401245` ⇒ **PASS** — mean 17.65 s, max 73.60 s,
+clause 1 zero violations (ceiling 203.0 s), clause 2 2 suspects / 0 must-explain / 0 unexplained,
+clause 3 observed 0 vs 0.67 expected. `releases.json` still serves 0.3.90 (published 09:12:58Z) and
+this host's RPC `system_version` = `0.3.90`.
+
+**Open, unchanged:** row 337's environment is still broken — `/proc/driver/nvidia/version` =
+`580.178.04` vs installed `nvidia-driver-580-open 580.196.07`, so the node seals on CPU. Restoring the
+GPU needs root + the Xorg session on `:0` (reboot window) — owner-scheduled in
+`docs/NEEDS-TRIAGE.md` ROW-337-driver. The code half does not wait on it.
+
+**No blocking decisions.**
+
 ## 05:2x PT (13:2xZ) — no IN-PROGRESS, batch still 2/5; live cadence gate PASS; CI windows job still running
 
 **A0/CI:** HEAD `a7792bf8` docs-only ⇒ no run. Run `46879954578` (head `92ea07c3`): `fmt + clippy`
