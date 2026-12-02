@@ -3347,6 +3347,11 @@ pub(crate) struct SealWatch {
     /// Windows searched at the previous beat, so each beat reports a *measured*
     /// throughput for its own interval rather than repeating a claim.
     last_batches: u64,
+    /// The last throughput this sealer actually measured (Mhash/s), kept so a
+    /// slow solve can be compared with what its own target implies (row 333
+    /// part 2: a duration alone is not attributable — `220 s` means nothing
+    /// until it is divided by the expected time for this miner at this target).
+    last_mhash_s: f64,
     period_ms: u128,
 }
 
@@ -3357,6 +3362,7 @@ impl SealWatch {
             since_ms: 0,
             last_beat_ms: 0,
             last_batches: 0,
+            last_mhash_s: 0.0,
             period_ms,
         }
     }
@@ -3398,6 +3404,7 @@ impl SealWatch {
             ));
         }
         let mhash_s = (delta as f64 * GPU_BATCH as f64) / win_secs / 1e6;
+        self.last_mhash_s = mhash_s;
         Some(format!(
             "sealer: still searching template 0x{fp:032x} after {secs:.1}s \
              ({batches} nonce window(s) searched, {mhash_s:.1} Mhash/s measured over the \
@@ -3408,7 +3415,28 @@ impl SealWatch {
     /// Record that a solution was found for `template`. Returns a WARN-level
     /// line when the search took longer than `SLOW_SOLVE_WARN_MS` (row 218:
     /// a gap that long must be attributable from our own output).
-    fn solved(&mut self, template: Option<u128>, now_ms: u128) -> Option<String> {
+    /// The mean time this miner needs to find a nonce at `target`, from the
+    /// throughput it measured for itself. `None` when either side is unknown,
+    /// so the line never invents a multiple.
+    fn expected_secs_at(&self, target: U256) -> Option<f64> {
+        if target.is_zero() || self.last_mhash_s <= 0.0 {
+            return None;
+        }
+        // Expected tries = 2^256 / target (the target is a threshold, not a
+        // difficulty; see `initial_target`). At this rate that is the mean
+        // solve time for ONE miner — the fleet mean block interval is a
+        // different number and using it is what made row 333's "13.7x" wrong.
+        let tries = (U256::MAX / target).as_u128() as f64;
+        let secs = tries / (self.last_mhash_s * 1e6);
+        (secs > 0.0).then_some(secs)
+    }
+
+    fn solved(
+        &mut self,
+        template: Option<u128>,
+        now_ms: u128,
+        target: Option<U256>,
+    ) -> Option<String> {
         let fp = template?;
         let looked = self.template == Some(fp);
         let secs = now_ms.saturating_sub(self.since_ms) as f64 / 1000.0;
@@ -3416,8 +3444,17 @@ impl SealWatch {
         if !looked || now_ms.saturating_sub(self.since_ms) < SLOW_SOLVE_WARN_MS {
             return None;
         }
+        let context = match target.and_then(|t| self.expected_secs_at(t)) {
+            Some(expected) => format!(
+                " ({:.1}x the {:.1}s this target expects at {:.1} Mhash/s measured)",
+                secs / expected,
+                expected,
+                self.last_mhash_s
+            ),
+            None => String::new(),
+        };
         Some(format!(
-            "sealer: slow solve — template 0x{fp:032x} took {secs:.1}s to find a nonce"
+            "sealer: slow solve — template 0x{fp:032x} took {secs:.1}s to find a nonce{context}"
         ))
     }
 }
@@ -3619,7 +3656,8 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                     match miner.mine_batch(&dag, &header, &target_le, nonce, GPU_BATCH) {
                         Ok(Some(seal)) => {
                             let sealing_nonce = seal.nonce;
-                            if let Some(line) = watch.solved(Some(seal_fp), started_at.elapsed().as_millis())
+                            if let Some(line) =
+                                watch.solved(Some(seal_fp), started_at.elapsed().as_millis(), Some(target))
                             {
                                 log::warn!("{line}");
                             }
@@ -4252,14 +4290,59 @@ mod seal_watch_tests {
         let mut w = SealWatch::new(20_000);
         // Fast solve: silent.
         w.update(Some(7), 1_000, 1);
-        assert!(w.solved(Some(7), 2_000).is_none(), "2 s solve stays quiet");
+        assert!(
+            w.solved(Some(7), 2_000, None).is_none(),
+            "2 s solve stays quiet"
+        );
         // Slow solve: one line naming the template and the time.
         w.update(Some(8), 10_000, 1);
         let line = w
-            .solved(Some(8), 60_000)
+            .solved(Some(8), 60_000, None)
             .expect("50 s solve must be logged");
         assert!(line.contains("slow solve"), "line: {line}");
         assert!(line.contains("took 50.0s"), "line: {line}");
+    }
+
+    /// Row 333 part 2: a duration is not an attribution. When the target and a
+    /// measured rate are known, the line must divide one by the other and state
+    /// the multiple against **this miner's** expected solve time — not against
+    /// the fleet's block interval, which made an ordinary tail read as 13.7x.
+    #[test]
+    fn slow_solve_states_the_multiple_of_this_miners_expected_time() {
+        let mut w = SealWatch::new(20_000);
+        w.update(Some(11), 0, 147);
+        // 147 windows in 20.1 s = 7.67 Mhash/s measured for this sealer.
+        w.update(Some(11), 20_100, 294);
+        // Target ~2^227.7 => ~3.2e8 expected tries => ~41.7 s at 7.67 Mhash/s.
+        let target = U256::MAX / U256::from(3_200_000_000u64);
+        let line = w
+            .solved(Some(11), 145_000, Some(target))
+            .expect("145 s solve must be logged");
+        assert!(line.contains("slow solve"), "line: {line}");
+        assert!(
+            line.contains("Mhash/s measured"),
+            "names the measured rate: {line}"
+        );
+        assert!(line.contains("x the"), "states the multiple: {line}");
+        // 145 / 41.7 = 3.5x, i.e. an ordinary tail — not 13.7x.
+        assert!(
+            !line.contains("13."),
+            "must not repeat the fleet-mean error: {line}"
+        );
+    }
+
+    /// Without a target or a measured rate the multiple is omitted rather than
+    /// guessed — the same rule as the heartbeat's "never print a check you did
+    /// not run".
+    #[test]
+    fn slow_solve_without_target_or_rate_states_no_multiple() {
+        let mut w = SealWatch::new(20_000);
+        w.update(Some(12), 0, 5);
+        let line = w
+            .solved(Some(12), 50_000, None)
+            .expect("50 s solve must be logged");
+        assert!(!line.contains("x the"), "no invented multiple: {line}");
+        assert!(!line.contains("Mhash/s"), "no invented rate: {line}");
     }
 
     /// The watchdog is keyed on the template record, so a solve that belongs to a
@@ -4267,7 +4350,7 @@ mod seal_watch_tests {
     #[test]
     fn solve_for_an_unwatched_template_says_nothing() {
         let mut w = SealWatch::new(20_000);
-        assert!(w.solved(Some(9), 100_000).is_none());
+        assert!(w.solved(Some(9), 100_000, None).is_none());
     }
 }
 
