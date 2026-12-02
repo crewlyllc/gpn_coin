@@ -484,7 +484,26 @@ has a cause recorded somewhere.
 3. **Fix the cause** — change the code; correct or name the environment problem; add a guard on our
    side for upstream behaviour.
 4. **Re-run the narrowest thing that proves it.**
-5. Only if it genuinely cannot be fixed here: one line saying what it needs, then the next box.
+5. Only if it genuinely cannot be fixed here: **stop and hand over instructions a person can follow**
+   — see §0f below. "Needs a human" is a conclusion, not a shortcut past step 3.
+
+### 0f. A fix makes it work; "stop and notify" is not a fix (owner rule, 2026-12-02)
+
+**A fix is: work out what is actually wrong, then make it work correctly or as expected.** Exiting,
+refusing to start, disabling the feature or telling the user to do it themselves are *not* fixes —
+they are the failure with a better error message.
+
+- **First** find the cause with evidence (log line, exit code, reproduced failure).
+- **Then** make it behave correctly: repair the input, correct the assumption, add the fallback,
+  retry the transient, resolve to a consistent state and continue.
+- **Stopping is only legitimate when no software-side path exists** — a credential only the owner
+  has, a machine that is off, a decision that is genuinely theirs, a venue that does not exist.
+  Even then: the stop must come with **step-by-step instructions** (exact commands, expected output,
+  what to do if that output differs), not "the owner must fix this".
+- A node that exits because its state is inconsistent is **down**; a node that repairs itself to the
+  newest consistent state is **fixed**. Prefer the second in every design decision.
+- The same rule governs reports: "X is broken" is not a status. "X failed with <line>; I changed <Y>;
+  it now does <Z>" is.
 
 ### 0c. Long steps are dispatched, not waited on
 A build or deploy outlasts one run. Start it, **write the handle (run id / commit sha) into the
