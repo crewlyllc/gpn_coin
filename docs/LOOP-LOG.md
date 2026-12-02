@@ -1521,3 +1521,25 @@ must run against the 0.3.91 install, i.e. after this release deploys — and mut
 while a release job is in flight. Artifact scan / `--version` / digest checks all need the two publishes.
 
 No blockers, no [TRIAGE] items.
+
+## 14:20 PT (22:20Z) — **windows CI stepped to a fresh link at 14:21, still the only gate; §7 cut still refuses**
+
+**A0 CI.** HEAD after reset = `84084ba3` (docs/log commit) ⇒ `GET /actions/runs?head_sha=84084ba3…`
+`total_count: 0`, expected under `paths-ignore`. Gating run unchanged: `46939156678` (sha `2662cd84`)
+`in_progress`, `updated_at 20:06:26Z`. Jobs: secret-scan, fmt+clippy, linux (`143725671969`, all 34
+steps) **success**; windows job `143724275317` step 8 `Build + test gpn-agent (release)` now 93 min
+into the step (134 min on the job).
+
+**Alive, measured:** `scripts/box1.sh "Get-Process cargo,rustc,link"` at 14:22 PT ⇒ cargo pid 11268
+(since 13:09:15) with **fresh** `rustc` 32776/63792 and `link` 39064/52068 all started 14:21:06–14:21:11
+PT. A new child every minute is forward motion, not a hung link, so it was not cancelled. The §7 gate
+(`require_green_ci` → `ci_verdict_for`) only accepts `completed:success` for `2662cd84` or a docs-only
+gap to a green ancestor; a `cancelled` verdict is refused, so cancelling here would destroy the one
+run that can sign this release.
+
+**Boxes ticked — 0.** First unticked box is still §7 `scripts/release-cut.sh --timeout 300`. All 28
+unticked boxes are §7–§10b, i.e. downstream of the cut. No new work may be bundled while 0.3.91 is in
+flight (§0).
+
+**Handle carried:** re-run `scripts/release-cut.sh --version 0.3.91 --timeout 300` the moment
+`GET /actions/runs/46939156678` ⇒ `completed success`; on `failure`, quote the failing step first.
