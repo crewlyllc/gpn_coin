@@ -26,6 +26,13 @@ drift below survived unnoticed.
 - Wired the test into `ci.yml`'s lint job (after the portability guard) so this class cannot silently
   return. This is a code change (two workflows) — it must land before §5 builds the Windows artifact.
 
+**Pushed** `2662cd84` (code: two workflows + the new test; docs: checklist + this log) — one push.
+GitHub created **CI run `46939156678` at 18:22:11Z, `queued`** for that sha (the box was already
+`in_progress` on `46935527255`/`77e4a2cb` since 18:04:40Z). Not waited on; the run id is written into
+the checklist's §4 so the next run reads its conclusion. Worth noting: the run record appeared ~3.5 min
+after the push, so two earlier `head_sha` queries returned `total_count: 0` — a missing run for a fresh
+push is *lag*, not evidence that the push did not trigger.
+
 **Next box:** §4 push verification (docs-only / one-batch / CI observed). **Blocker:** none. **Triage:** none.
 
 ## 10:0x PT (18:0xZ) — **0.3.91 box 5/5: row 342 ticked** — a 19 GB commit storm survived on box 1, and the CUDA tenant holding the card is now named
