@@ -1,3 +1,23 @@
+## 20:10 PT (04:10Z) — row 273 CLOSED: seven-day soak GREEN on day 8
+
+**Box worked: row 273 (seven-day soak) — the only workable IN-PROGRESS row; 332 already fixed and waiting for a 5-item batch.**
+
+- A0: HEAD `77f69211` is a docs commit (loop log) ⇒ no run for it; the code commit behind it `654fabb2`
+  (row 332 fix) has CI run `46805702503` **queued** — noted, not waited on.
+- `scripts/soak-record.py` ⇒ `recorded day 8 at height 399064` (day 7's record was 5.6 h short of 7 d of wall time).
+  Day-8 numbers: effective **15.58 s/block** over 2265 blocks / 9.80 h vs the 13.4 s baseline (drift, named),
+  authored p50 **10.94 s** / p95 46.81 s, peers 2 (journal min 1 / max 2, **0 lines at 0 peers**), 3759 imports,
+  longest import gap 227 s, 1 termination / **0 unexplained**, 0 `Reason:`/ban lines, gate-6 strings all 0,
+  jobs 223/256 succeeded, updater `confirmed 0.3.89 is running`, box 1 peers=1 height=399065.
+- `--verdict --write-verdict` ⇒ **SOAK GREEN**: 8 sections spanning 2026-11-25 23:57 → 2026-12-02 04:09 UTC
+  (7 d 4.2 h). test 2 PASS (7 versions 0.3.81–0.3.89 confirmed), test 3 PASS, test 6 PASS; tests 1/4/5
+  NOT-COVERED by a soak by construction (recorded as such, not counted as passes).
+- Drift named, not hidden: peers 3→2 (−33.3 %), p50 8.39→10.94 s (+30.4 %) week over week; the p50 move is the
+  PoW seal-time tail already attributed in the 2026-11-26 note, not a stall (0 unexplained gaps).
+- Row 273 → **COMPLETE** in `GPN-LIST.md` with the evidence inline; `docs/releases/INDEX.md` 0.3.89 row amended.
+- Queue afterwards: 332 fixed on main awaiting the five-fix batch (1/5 ready); 12/13/17/26 BLOCKED, 256/295
+  AWAITING-OWNER, 314 DONE-but-unreleased.
+
 ## 19:48 PT (03:48Z) — row 332 fixed on main (disabled second-coin config now validates its cards); soak day 7 recorded, gate 5.6 h short
 
 **A0 (CI):** no check-runs exist for `origin/main@6b16b116` — docs-only commit, `paths-ignore` working as
