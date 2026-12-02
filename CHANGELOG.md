@@ -8,6 +8,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.91] - 2026-12-02
+
+Bumped from 0.3.90 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
+(owner, 2026-11-25): five fixes were ready and none is critical (no connect/AI rule applied), so
+they ship together as one fleet restart. All five come from one morning of measurement on the
+2 December chain holes: a miner that lost its GPU without saying so, gates that could not see a
+restart or a foreign GPU tenant, and a dial line that counted attempts as connections.
+
+### Added
+- A node records which miner backend it actually got and says so loudly when it is not the GPU
+  (row 337): `miner-backend.json` beside the node state carries `backend` (`opencl`/`cpu`),
+  `gpu_present` (from the PCI display class), a classified `cause` (`ok` / `no_gpu` /
+  `driver_module_mismatch` / `gpu_backend_failed` / `gpu_dag_failed` / `gpu_error`), and the
+  kernel (`/proc/driver/nvidia/version`) and userspace (`libnvidia-*.so.<ver>`) driver versions.
+  A CPU fallback is restated every 30 min (`CPU light-cache miner still online after N min …
+  this box is sealing at CPU speed`) instead of one line at boot, a split driver is named as the
+  pair it is, and `/api/status` exposes `miner_backend` for the dashboard and `scripts/incident-alarm.py`
+  raises `gpu_backend_unusable` after 10 min — silent for a box that genuinely has no card.
+- The node names a third-party GPU tenant (row 342, part b): when another process holds VRAM or a
+  CUDA context on the same card, the node reports it once through `nvidia-smi --query-compute-apps`
+  rather than silently sealing at a fraction of speed.
+
+### Changed
+- `scripts/check-block-cadence.py` attributes a gap to our own update when a host restart falls
+  inside it (row 338), naming the version change, the stop/start times and any `sealing is PAUSED`
+  span, and still reports a gap as unattributed when no restart exists.
+- The ranked re-dial line reports connections, not attempts (row 341): `… {connected}/{max_peers}
+  peer slot(s) connected now` comes from the live peer set, so a pass that connected nothing says
+  `0/8`, while the attempt count stays visible and labelled as dialled.
+- The sealer names a throughput collapse against its own session peak (row 340), so a card that
+  drops from 22.6 to 0.6 Mhash/s says so in the log that a 183.88 s chain hole would otherwise
+  need a second machine to explain.
+
+### Fixed
+- A GPU present but unusable is no longer indistinguishable from a healthy miner: the fallback is
+  repeatable, classified and alarmed (row 337), and the ALARM line carries the NVRM version pair
+  when that is the cause.
+
 ## [0.3.90] - 2026-12-01
 
 Bumped from 0.3.89 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
