@@ -1,3 +1,17 @@
+## 20:58 PT (04:58Z) — row 333 mechanism FOUND: the 405 s gap was a backwards reorg (fork-choice work window)
+
+**A0 (CI):** HEAD `1d2748e6` (docs: row 333 + loop log) is covered by run `46811041492`, **pending** — noted, not waited on.
+The code commit behind it, `188d669d` (sealer heartbeat), is what that run actually builds.
+
+**Release state:** 0.3.89 published + archived, no open checklist. Batch rule ⇒ 2 fixes ready (332, 334), 3 short. No version opened.
+
+**Box worked — row 333 part 2 (the 13.7× search, mechanism open):**
+- Nonce-rate measurement from the production journal (1810 beats / 4835 blocks / 1179 mined = 24.4 % share): rate is **flat at 7.31 windows/s** (p25 = p75 = 7.31), including 7.30/s through the 220.8 s / 1611-window stall ⇒ coverage hypothesis (b) **refuted**.
+- The 405.8 s gap itself is a **fork-choice defect, new row 334**: at 11:27:04 the node imported the 405 s-stale branch tip and `Reorg on #397038 → #397033`, five blocks BACKWARDS, because `chain_work`/`branch_work_from_parent` summed a fixed 512-block count ending at each tip — with difficulty easing the longer branch sums lower. Chain timestamps confirm the winning branch: `#397033` 11:20:19.156 → `#397034` 11:27:04.991.
+- **Fixed on `main` (`a783b72e`)**: `common_work_base = min(tip) − WORK_WINDOW`, both branches measured from it; log now prints `work base #N`. Tests: inversion reproduced by the old formula + new formula cannot prefer the shorter branch; `-- fork_choice service::` 47 passed / 0 failed; fmt clean; clippy no new findings in `service.rs`.
+- Side observation for a future row: 19:47–19:48 shows 5.5–6.0 windows/s (a 20 % GPU slowdown, likely AI contention).
+
+**Next run:** first unticked box when a version opens; batch needs 3 more ready fixes.
 ## 20:35 PT (04:35Z) — the cadence gate has been FAILing all day; filed row 333, fixed the dishonest heartbeat line
 
 **A0 (CI):** `origin/main@5e12800a` is a docs commit (soak close) ⇒ no run for it, `paths-ignore` as designed.
