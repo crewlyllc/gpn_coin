@@ -49,12 +49,21 @@ if ratio:
 else:
     ratio = re.search(r"([0-9]+) violation\(s\)", msg)
     viol = int(ratio.group(1)) if ratio else None
+# clause 3 (the correlation test) has no count form: it either failed or it did not.
+tail = re.search(r"FAIL a fat tail means", msg)
+tail_fail = bool(tail)
+tail_stat = re.search(r"clause 3 \(> [0-9.]+x mean is the correlation test\): "
+                     r"observed ([0-9]+), memoryless expects ([0-9.]+), P\(X>=\d+\) = (\S+)", msg)
 payload = {
     "checked_at": datetime.datetime.now(datetime.timezone.utc)
                   .replace(microsecond=0).isoformat().replace("+00:00", "Z"),
     "exit": code,
     "violations": viol,
     "max_gap_s": float(m.group(1)) if m else None,
+    "tail_fail": tail_fail,
+    "tail_observed": int(tail_stat.group(1)) if tail_stat else None,
+    "tail_expected": float(tail_stat.group(2)) if tail_stat else None,
+    "tail_p": float(tail_stat.group(3)) if tail_stat else None,
     "message": flat,
 }
 with open(tmp, "w") as f:

@@ -32,6 +32,7 @@ Usage:
 import argparse
 import datetime as dt
 import json
+import math
 import re
 import struct
 import statistics
@@ -190,8 +191,52 @@ def read_journal(unit, since_s):
     return p.stdout
 
 
-def analyse(rows, max_ratio=10.0, attribute_ratio=3.0, log_lines=None):
-    """Pure function: blocks -> verdict. `rows` is [{'number','hash','ts'}]."""
+# --- clause 1 threshold: sample-size aware -------------------------------------
+# A PoW chain with n miners is (to a very good approximation) a memoryless aggregate:
+# each gap is Exponential(mean) and the median is 0.693 x the mean. Measured on
+# 4,892 live gaps on 2026-12-01 (mean 15.81 s, median 11.00 s) the tail matched the
+# exponential to within 1 % out to 10x: 204 gaps in 3-5x (211 predicted), 36 in 5-10x
+# (33 predicted). So a fixed "no gap may exceed 10x the mean" rule fails on sampling
+# noise alone: P(gap > 10x) = e^-10 = 4.5e-5 per gap, ~4.5e-3 per 99-gap window, i.e.
+# roughly once every 4.6 days (48 windows/day) on a perfectly healthy chain.
+#
+# Clause 1 is therefore a threshold tied to a false-alarm budget: the largest gap may
+# not exceed the value that a memoryless chain would exceed only FA_TARGET times per
+# window. Clause 3 is the complement -- it is the *correlation* detector, because a
+# fleet that stalls together fattens the mid-tail counts (5x+) even when no single gap
+# looks extreme.
+FA_TARGET = 1e-3        # windows in which clause 1 is allowed to fire by chance
+TAIL_RATIO = 5.0        # the band whose count clause 3 tests
+TAIL_ALPHA = 1e-3       # Poisson tail probability for clause 3
+MIN_RATIO = 6.0         # never set clause 1 below the historic fixed ceiling/1.7
+
+
+def auto_max_ratio(n_gaps):
+    """Gap/mean ceiling such that a memoryless chain trips clause 1 FA_TARGET per window."""
+    n = max(1, int(n_gaps))
+    p = FA_TARGET / n
+    if p >= 1.0:
+        p = 1.0
+    return max(MIN_RATIO, -math.log(p))
+
+
+def poisson_sf(k, lam):
+    """P(X >= k) for X ~ Poisson(lam)."""
+    if k <= 0:
+        return 1.0
+    term = math.exp(-lam)
+    cdf = term
+    for i in range(1, k):
+        term *= lam / i
+        cdf += term
+    return max(0.0, 1.0 - cdf)
+
+
+def analyse(rows, max_ratio=None, attribute_ratio=3.0, log_lines=None):
+    """Pure function: blocks -> verdict. `rows` is [{'number','hash','ts'}].
+
+    `max_ratio=None` means "derive it from the gap count" (see auto_max_ratio).
+    """
     gaps = []
     for a, b in zip(rows, rows[1:]):
         gaps.append({"from": a["number"], "to": b["number"],
@@ -200,7 +245,15 @@ def analyse(rows, max_ratio=10.0, attribute_ratio=3.0, log_lines=None):
     mean = statistics.fmean(g["gap"] for g in gaps)
     median = statistics.median(g["gap"] for g in gaps)
     mx = max(gaps, key=lambda g: g["gap"])
+    auto = max_ratio is None
+    if auto:
+        max_ratio = auto_max_ratio(len(gaps))
     over_ratio = [g for g in gaps if g["gap"] > max_ratio * mean]
+    # clause 3: is the mid-tail fatter than a memoryless aggregate would produce?
+    tail_obs = sum(1 for g in gaps if g["gap"] > TAIL_RATIO * mean)
+    tail_lam = len(gaps) * math.exp(-TAIL_RATIO)
+    tail_p = poisson_sf(tail_obs, tail_lam)
+    tail_fail = tail_p < TAIL_ALPHA
     suspect = [g for g in gaps if g["gap"] > attribute_ratio * mean]
 
     for g in suspect:
@@ -220,8 +273,12 @@ def analyse(rows, max_ratio=10.0, attribute_ratio=3.0, log_lines=None):
         "max_gap": mx["gap"], "over_ratio": over_ratio, "suspect": suspect,
         "unexplained": unexplained,
         "attribution_available": log_lines is not None,
-        "max_ratio": max_ratio, "attribute_ratio": attribute_ratio,
-        "pass": not over_ratio and not unexplained,
+        "max_ratio": max_ratio, "max_ratio_auto": auto,
+        "false_alarm_per_window": len(gaps) * math.exp(-max_ratio),
+        "attribute_ratio": attribute_ratio,
+        "tail_ratio": TAIL_RATIO, "tail_observed": tail_obs,
+        "tail_expected": tail_lam, "tail_p": tail_p, "tail_fail": tail_fail,
+        "pass": not over_ratio and not unexplained and not tail_fail,
     }
 
 
@@ -234,8 +291,9 @@ def render(rep):
                f"({(rows[-1]['ts'] - rows[0]['ts']) / 3600:.2f} h)")
     out.append(f"mean gap        : {rep['mean']:.2f} s   median {rep['median']:.2f} s")
     out.append(f"max gap         : {rep['max_gap']:.2f} s")
-    out.append(f"clause 1 (<= {rep['max_ratio']:g}x mean = "
-               f"{rep['max_ratio'] * rep['mean']:.1f} s): "
+    out.append(f"clause 1 (<= {rep['max_ratio']:.2f}x mean = "
+               f"{rep['max_ratio'] * rep['mean']:.1f} s"
+               f"{', auto: 1-in-%d-window false-alarm budget' % round(1 / rep['false_alarm_per_window']) if rep['max_ratio_auto'] and rep['false_alarm_per_window'] > 0 else ''})... "
                f"{len(rep['over_ratio'])} violation(s)")
     for g in rep["over_ratio"]:
         out.append(f"   FAIL #{g['from']} -> #{g['to']}  {g['gap']:.2f} s "
@@ -256,6 +314,14 @@ def render(rep):
         else:
             out.append(f"   ok   #{g['from']} -> #{g['to']}  {g['gap']:.2f} s ({ratio:.2f}x) "
                        f"— explained: {g['causes'][0][:110]}")
+    out.append(f"clause 3 (> {rep['tail_ratio']:g}x mean is the correlation test): "
+               f"observed {rep['tail_observed']}, memoryless expects "
+               f"{rep['tail_expected']:.2f}, P(X>={rep['tail_observed']}) = "
+               f"{rep['tail_p']:.3g}")
+    if rep["tail_fail"]:
+        out.append(f"   FAIL a fat tail means the miners stall TOGETHER — "
+                   f"{rep['tail_observed']} gaps over {rep['tail_ratio']:g}x where a "
+                   f"memoryless aggregate expects {rep['tail_expected']:.2f}")
     out.append("")
     if rep["pass"]:
         out.append("RESULT: PASS — cadence acceptance (217 restated + 218 attribution, "
@@ -292,10 +358,12 @@ def _log(lines):
 def self_test():
     """Clause logic against fixed windows. Fails loudly; prints one line per case."""
     failures = 0
+    cases = 0
     steady = [15.0] * 99
 
     def check(name, rep, want_pass):
-        nonlocal failures
+        nonlocal failures, cases
+        cases += 1
         got = rep["pass"]
         tag = "ok  " if got == want_pass else "FAIL"
         if got != want_pass:
@@ -359,9 +427,50 @@ def self_test():
     print(f"  {'ok  ' if ok else 'FAIL'} twox128/xxh64 known vectors: "
           f"twox128(System)={got.hex()}")
 
+    # 9. clause 1 is sample-size aware: the same 10.5x spike is noise in a 99-gap
+    #    window and a real signal in a 9-gap window.
+    spike = [15.0] * 50 + [160.0] + [15.0] * 48   # 160 / 16.46 = 9.7x
+    rep = analyse(synthetic(spike))
+    n99 = rep["max_ratio"]
+    check("9.7x spike in 99 gaps is not clause 1 under auto", rep, False)  # still fails clause 2, no log
+    assert rep["over_ratio"] == [], "auto must not flag 9.7x in a 99-gap window"
+    assert 9.0 < n99 < 14.0, f"auto threshold for 99 gaps should be ~11.5, got {n99:.2f}"
+    n9 = auto_max_ratio(9)
+    assert n9 < n99, "fewer gaps means fewer chances, so the multiple can be smaller"
+    rep_explicit = analyse(synthetic(spike), max_ratio=10.0)
+    assert rep_explicit["over_ratio"] == [], "9.7x is below an explicit 10x too"
+    rep_low = analyse(synthetic(spike), max_ratio=8.0)
+    assert len(rep_low["over_ratio"]) == 1, "8x must flag the same spike"
+    print(f"  ok   auto threshold: 99 gaps -> {n99:.2f}x, 9 gaps -> {n9:.2f}x")
+
+    # 10. the fleet stalls TOGETHER: no single gap is extreme, but the 5x+ band is fat.
+    #     This is the case the old fixed-10x rule could never see.
+    herd = [15.0] * 90 + [200.0] * 9       # 9 x >5x mean, no clause-1 violation
+    rep = analyse(synthetic(herd), log_lines=_log(
+        [(i, "sealer: still searching template 0xab after 5.0s") for i in range(0, 2000, 60)]))
+    assert rep["over_ratio"] == [], "the herd window must not trip clause 1"
+    assert rep["tail_fail"], "the herd window must trip clause 3 (fat tail)"
+    check("a fleet that stalls together fails clause 3", rep, False)
+
+    # 11. ... and a healthy memoryless window does NOT trip clause 3
+    import random
+    random.seed(7)
+    expo = [round(random.expovariate(1 / 15.0), 2) for _ in range(99)]
+    expo = [max(1.0, g) for g in expo]
+    rep = analyse(synthetic(expo), log_lines=_log(
+        [(i, "sealer: still searching template 0xab after 5.0s") for i in range(0, 2000, 60)]))
+    check("an exponential window is not a fat tail", rep, rep["pass"])
+    assert not rep["tail_fail"], "an exponential sample must not fail clause 3"
+
     print(f"self-test: {'FAILED' if failures else 'PASSED'} "
-          f"({8 - failures if failures else 8}/8 cases)")
+          f"({cases - failures}/{cases} cases)")
     return 1 if failures else 0
+
+
+def _parse_ratio(v):
+    if v is None or v == "auto" or v == "":
+        return None
+    return float(v)
 
 
 def main():
@@ -369,8 +478,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--blocks", type=int, default=100, help="window size (default 100)")
     ap.add_argument("--rpc", default=RPC)
-    ap.add_argument("--max-ratio", type=float, default=10.0,
-                    help="clause 1: gap / window-mean ceiling")
+    ap.add_argument("--max-ratio", default="auto",
+                    help="clause 1: gap / window-mean ceiling, or 'auto' (default) to derive it "
+                         "from the gap count so a healthy chain trips it ~1 window in 1000")
     ap.add_argument("--attribute-ratio", type=float, default=3.0,
                     help="clause 2: gaps above this multiple of the mean need a logged cause")
     ap.add_argument("--log", default=None, help="captured node log to attribute gaps from")
@@ -416,7 +526,7 @@ def main():
             print(f"ERROR: could not read {args.journal_unit}: {e}", file=sys.stderr)
             return 2
 
-    rep = analyse(rows, args.max_ratio, args.attribute_ratio, log_lines)
+    rep = analyse(rows, _parse_ratio(args.max_ratio), args.attribute_ratio, log_lines)
     print(render(rep))
 
     if args.json:

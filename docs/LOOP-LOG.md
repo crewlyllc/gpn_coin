@@ -1,3 +1,42 @@
+## 21:35 PT (05:35Z) — the cadence gate was testing a property a healthy chain cannot hold (row 333 part 3)
+
+**A0 (CI):** `origin/main` HEAD `1e3b8b97` is a docs commit (row 335 + loop log) ⇒ `total_count 0`
+runs for it, `paths-ignore` as designed. Nothing to wait on.
+
+**Release state:** 0.3.89 published + archived, no open checklist, no `NEW` rows. Batch rule ⇒
+**4 ready fixes (332, 333 part 1, 334, 335)**, one short of five, so no version was opened and no
+row was invented to reach five.
+
+**Box worked — row 333 part 2/3, the fleet-correlation question, measured instead of guessed:**
+- **Only three miners exist, at roughly equal share** — read the author out of each block's
+  `PreRuntime`/`pow_` digest: 398944..399043 ⇒ 38/32/30 blocks; 396946..397045 ⇒ 59/23/18. "All
+  miners silent together" is three miners, and hypothesis (c) ("one fast miner carries the mean")
+  is refuted — no author exceeds 59 %.
+- **Difficulty is flat through the 163.62 s gap** (`GPUPoW::Difficulty` = `9.314823e+29` at every
+  block 398975..398999) ⇒ retarget overshoot is not the mechanism there.
+- **The gap distribution is exponential to within 1 % out to 10×**: 4,892 gaps on 2026-12-01, mean
+  15.81 s, median 11.00 s (0.696 vs 0.693) — 204 gaps in 3–5× (211 predicted), 36 in 5–10× (33).
+  Only ≥10× has excess: **3 observed vs 0.22 expected**, and one of those is row 334's reorg.
+- **Therefore the row's own acceptance test was wrong.** "No gap exceeds 10× the mean" fails by
+  pure sampling ~1 day in 4.6 on a healthy chain (e^-10 per gap × 99 gaps × 48 windows/day). A gate
+  that cries wolf 1 day in 5 stops being an alarm — the row-271/319 class in reverse.
+
+**Fix shipped to `main` (not released; rides the next batch):** `check-block-cadence.py` clause 1 is
+now sample-size aware — `--max-ratio auto` (default) = `-ln(FA_TARGET/n)` ⇒ **11.50× at 99 gaps**,
+printing its own false-alarm budget — and a **new clause 3** is the correlation detector: count gaps
+>5× the mean and fail only when the count is improbable for a memoryless aggregate (`p < 1e-3`).
+That is the only test that can see a *herd* stall, where no single gap is extreme.
+`cadence-gate-watch.sh` now writes `tail_fail`/`tail_observed`/`tail_expected`/`tail_p` to state.
+
+**Evidence:** self-test **10/10** (was 8) — cases 9/10/11 added (9.7× is not clause 1 at 99 gaps;
+a herd window with 9 × >5× and zero clause-1 violations ⇒ `tail_fail`; an exponential window ⇒ no
+tail failure). Real windows: 19:45–20:01 (10.18×) OLD FAIL → NEW PASS with clause 3 p = 0.144; 11:31
+(17.56×) **still FAIL** under both, so the genuine anomaly keeps its alarm. Live call site re-run:
+exit 0, `~/.gpn/cadence-gate.state` ⇒ `tail_observed 2 / expected 0.67 / p 0.144`.
+
+**Queue afterwards:** 332, 333, 334, 335 ready ⇒ 4/5; 256/295 AWAITING-OWNER; owner decisions
+elsewhere unchanged. No `[TRIAGE]` item this run.
+
 ## 21:20 PT (05:20Z) — our own evidence scripts could not read chain storage: twox128 was wrong (row 335)
 
 **A0 (CI):** `origin/main` HEAD `a4aff586` is a docs commit (row 334 + loop log) ⇒ no run for it,
