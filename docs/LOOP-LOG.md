@@ -23,6 +23,8 @@ release → nothing to bundle yet (batch rule: 1 ready fix, needs 5).
   rustc 1.98.1 raises are pre-existing in other modules, none in the files touched).
 - Row 332 marked IN-PROGRESS with the sha; it rides the next bundle.
 
+**CI handle:** push `654fabb2` started `CI` run **46805702503** (run_number 1147). Not waited on — next run reads its conclusion.
+
 **Row 273 (seven-day soak, IN-PROGRESS):** day 7 was already recorded (2026-12-01 18:20 UTC, height
 396799). Verdict regenerated then is honest and unchanged: gate **NOT MET YET** — test 2 PASS (6 distinct
 versions confirmed by the updater: 0.3.81/83/85/86/87/88), tests 3 and 6 INCOMPLETE because the seven day
