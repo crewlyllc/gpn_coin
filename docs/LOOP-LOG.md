@@ -1,3 +1,31 @@
+## 04:58 PT (12:58Z) — the RED is gone: `fmt + clippy` green on `92ea07c3`; no bundle (2 NEW < 5)
+
+**A0/CI:** HEAD `97bd8335` is docs-only ⇒ no run for it. Run `46879954578` (head `92ea07c3`, the
+fmt/clippy fix) is `in_progress`: **`fmt + clippy` = `completed/success`** — the 04:2x red is cleared
+and the fix validated. `Build + unit tests (linux)` and `Build + unit tests (windows)` still running
+(40 min in; normal for the single self-hosted runner). Not waited on, not cancelled — nothing this
+run needs from them.
+
+**B/0.3.90:** already closed (previous runs): checklist `archive/0.3.90.md` 62/62 ticked,
+`releases.json` serves 0.3.90 (published 09:12:58Z), node `system_version` ⇒ `0.3.90`. Nothing to tick.
+
+**Bundle:** 0 `IN-PROGRESS`, 2 `NEW` (337 GPU-backend alarm, 338 cadence-gate restart attribution),
+both non-critical ⇒ five-or-one-critical batch rule forbids a bump. Code for both is landed and
+unshipped; their live proof needs the next release.
+
+**Evidence refresh for the queued rows (the run's useful work):**
+- `check-block-cadence.py --self-test` ⇒ **16/16 PASSED** (incl. the new restart-attribution cases:
+only an in-gap stop/start explains a gap, and no restart evidence keeps it unexplained).
+- Live 100-block window `401005..401104`: **PASS** — mean 15.15 s, max 72.57 s, clause 1 zero
+  violations (ceiling 174.3 s), clause 2 four info gaps all below the significance threshold,
+  clause 3 observed 0 vs 0.67 expected. Chain cadence healthy without attribution noise.
+
+**Open, unchanged:** this host's GPU is still dead to new processes (row 337 driver mismatch,
+owner-scheduled in `docs/NEEDS-TRIAGE.md` ROW-337-driver — reboot or restore the Xorg-held module).
+Node mines on CPU; cadence still passes.
+
+**No blocking decisions.**
+
 ## 04:3x PT (12:3xZ) — no bundle (2 NEW < 5); superseded RED run cancelled so the fmt fix can build
 
 **A0/CI:** HEAD `0f3a1054` is docs-only ⇒ no run for it. The fmt+clippy fix `92ea07c3` has run
