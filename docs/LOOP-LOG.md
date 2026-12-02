@@ -1,3 +1,33 @@
+## 10:2x PT (18:2xZ) — **0.3.91 §3 seed parity: a test that did not exist, and the drift it caught (Windows boot launcher had half the seeds)**
+
+**A0 CI.** `git fetch && git reset --hard origin/main` ⇒ `27f92c5f` (docs-only tip, the 10:0x log).
+Check-runs for that sha ⇒ 1 row, `Workers Builds: gpn-coin completed success`; a docs SHA starts no
+`ci.yml` run (paths-ignore intact, expected). No failure to read.
+
+**Box worked — §3 "Seed lists still agree across network.json / installers / launchers / release workflow".**
+The box pointed at "the parity test" and **no such test existed in the repo** — which is exactly how the
+drift below survived unnoticed.
+- Wrote `scripts/tests/test-seed-parity.py` (stdlib only): extracts every `/dns4|ip4/.../tcp/N/(ws/)p2p/<id>`
+  from `install.sh`, `install.ps1`, `scripts/run-windows.cmd`, `scripts/gpn-autostart.sh`,
+  `run-windows-provider.ps1`, `.github/workflows/release-windows.yml`, `worker/worker.js`, normalises
+  `/ws/p2p/`≡`/p2p/`, skips truncated ids in prose, compares to `network.json`'s bootnodes +
+  `bootstrap_seeds`, and (when reachable) to the live `https://gpncoin.ai/seeds.json`. Offline is a SKIP,
+  never a pass.
+- **Failing first:** exit 1, `FAIL .github/workflows/release-windows.yml: 1 seed(s)` / `missing:
+  /ip4/142.129.54.88/tcp/30333/p2p/12D3KooWAFtUNxc…hSVFo` — six other launchers carried both seeds.
+- **Cause:** `release-windows.yml:415`'s inline cmd launcher — the one written to box 1 and started at
+  boot — has set `GPN_BOOTNODES` to the `/dns4` seed **only** since 0.3.69 (`git log -L 415,415` ⇒
+  `c8090a4d`). If duckdns were down that node could not peer at all, and the `/ip4` copy exists for
+  exactly that. Fixed to `/dns4…,/ip4…` (identical to `scripts/run-windows.cmd`).
+- **Green after:** `seed parity: PASSED (7/7 files match)`, including live `seeds.json` (2 multiaddrs,
+  genesis `0xb8e4636a…9a5c` == `network.json`); `getent hosts gpn-testnet.duckdns.org` ⇒ `142.129.54.88`,
+  i.e. the two seeds are one peer by two routes. Guards on the edited workflow: `check-workflow-ascii.sh`
+  OK, `check-workflow-run-size.py` 20,535/21,000 escaped chars, `yaml.safe_load` OK.
+- Wired the test into `ci.yml`'s lint job (after the portability guard) so this class cannot silently
+  return. This is a code change (two workflows) — it must land before §5 builds the Windows artifact.
+
+**Next box:** §4 push verification (docs-only / one-batch / CI observed). **Blocker:** none. **Triage:** none.
+
 ## 10:0x PT (18:0xZ) — **0.3.91 box 5/5: row 342 ticked** — a 19 GB commit storm survived on box 1, and the CUDA tenant holding the card is now named
 
 **A0 CI.** reset to `420de275` (docs tip) ⇒ `actions/runs?head_sha=420de275…` ⇒ 0 rows, paths-ignore intact. Run `46921557973` (`5e29d23a`) windows job `in_progress` from 16:50Z; noted, not waited on.

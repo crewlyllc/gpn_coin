@@ -157,6 +157,14 @@ jobs:
       - name: portability guard (no unguarded platform-specific code)
         run: python3 scripts/check-portability.py
 
+      # 2026-12-02: every launcher that hands a stranger a bootnode must name the
+      # same seeds as network.json. release-windows.yml's inline cmd launcher had
+      # carried only the /dns4 seed since 0.3.69 while install.sh/ps1 and
+      # run-windows.cmd carried /dns4 + /ip4 -- a node that cannot peer at all if
+      # duckdns is down, in the script that starts the Windows node at boot.
+      - name: Seed-list parity (launchers, installers, network.json, live seeds.json)
+        run: python3 scripts/tests/test-seed-parity.py
+
       - name: Show toolchain
         run: |
           # Repeated --component: rustup 1.29 rejects a space-separated component
