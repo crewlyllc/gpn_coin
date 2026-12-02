@@ -1,3 +1,21 @@
+## 05:2x PT (13:2xZ) — no IN-PROGRESS, batch still 2/5; live cadence gate PASS; CI windows job still running
+
+**A0/CI:** HEAD `a7792bf8` docs-only ⇒ no run. Run `46879954578` (head `92ea07c3`): `fmt + clippy`
+**success**, `Build + unit tests (linux)` **success**, `secret-scan` **success**; `Build + unit tests
+(windows, self-hosted)` still `in_progress` ~1 h in (normal, single runner). Not waited on.
+
+**Bundle:** 0 `IN-PROGRESS`, 2 `NEW` (337, 338) ⇒ five-or-one-critical rule forbids a bump. Both
+rows' code is landed and unshipped; their live proof needs the next release.
+
+**Evidence refresh:** live `check-block-cadence.py --blocks 100 --journal-unit gpn-fleet` on
+`401075..401174` ⇒ **PASS**: mean 18.10 s, max 73.60 s, clause 1 zero violations, clause 2
+3 info gaps / 0 must-explain / 0 unexplained (restart attribution armed). Self-test still 16/16.
+Fleet on 0.3.90 (`system_version`), `releases.json` serves 0.3.90.
+
+**Row 337 environment unchanged:** `nvidia-smi` still `Failed to initialize NVML: Driver/library
+version mismatch` (userspace 580.196 vs kernel module 580.178.04) — host keeps mining CPU-side;
+reboot window still awaiting owner (NEEDS-TRIAGE).
+
 ## 04:58 PT (12:58Z) — the RED is gone: `fmt + clippy` green on `92ea07c3`; no bundle (2 NEW < 5)
 
 **A0/CI:** HEAD `97bd8335` is docs-only ⇒ no run for it. Run `46879954578` (head `92ea07c3`, the
