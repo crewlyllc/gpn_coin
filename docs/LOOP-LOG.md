@@ -1,3 +1,23 @@
+## 16:14 PT 0.3.89 — rebuilt linux asset verified end-to-end from dfdde874; windows build in flight
+
+**A0 / CI:** HEAD `41689106` is docs-only ⇒ 0 runs, expected (paths-ignore intact).
+
+**§5 windows leg — still open, not waited on.** `GET /actions/runs/46768238623` ⇒ `Windows binaries
+in_progress None`, created 23:16:57Z, job slot acquired 23:50:54Z (18 min in at check). Companion runs
+from the same commit: `CI` 46768227155 `queued`, `Linux binaries (self-hosted)` 46768234080
+`completed success`. Handle stays in the box; next run asks GitHub once (steps 10/11/23 decide it).
+
+**§6 partially proven on the rebuilt linux asset (not ticked — the box covers both assets).**
+Downloaded `gpn-linux.tar.gz` fresh from `linux-latest` at 16:10 PT: **354,179,875 B**, sha256
+`91e2c631…aa03` = API digest; `cosign verify-blob` with its `.bundle` ⇒ **Verified OK**; extracted
+`gpn-node --version` ⇒ `gpn-node 0.3.89`; `strings gpn_node | grep gpn-build-v1` ⇒
+`gpn-build-v1 version=0.3.89 sha=dfdde874648aa61d9ace2f694127b3328dba87b1 spec=55` — the `GPN_GIT_SHA`
+pin is in the published bytes, not merely in the workflow. String scan re-measured on the same binary:
+`NODE DOWN` 1, `re-exec failed` 2, `LOCAL permission/antivirus denial` 1, `is not a curated` 1,
+`choose one of:` 1, `de.ergo.herominers.com:1180` 3 in `gpn_node`, all **0** in `gpn-node`.
+
+No blockers. No [TRIAGE] items.
+
 ## 15:50 PT 0.3.89 — stale CI holder (92 min) cancelled; windows release job started on dfdde874
 
 **A0 / CI:** HEAD `e2afd7bf` is docs-only ⇒ 0 runs, expected. The real blocker was CI run
