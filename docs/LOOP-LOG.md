@@ -1,3 +1,21 @@
+## 03:35 PT (11:35Z) windows release build died in a box-1 websocket dropout — diagnosed, re-dispatched as 47097206001
+
+- **A0 CI:** HEAD `bb266a8d` docs-only ⇒ no run (expected). Gate run **47080454006** (`c145a98f`) is
+  finally executing: `fmt + clippy` + `secret-scan` success, `Build + unit tests (windows,
+  self-hosted)` restarted 11:28:00Z, `Build + unit tests (linux)` in_progress. No conclusion ⇒ §4
+  box stays unticked.
+- **§5 windows failure diagnosed (environment, not code):** run **47083729436** job 144174126169
+  concluded `failure` 11:27:58Z after 10 min with `steps: []` and no `Worker_*` log; annotation:
+  `The self-hosted runner lost communication with the server.` Evidence it is box 1's network, not
+  our build: listener pid 23856 up since 12-01 22:43Z, `C:` 360.3 GB free, no System-log errors in
+  2 h, and `_diag` shows the chronic `GET wss://broker.actions.githubusercontent.com/_ws/ping.sock
+  failed` (14× 02:19Z→11:28Z). The same dropout ended CI's windows job at 11:17:01Z (GitHub retried
+  11:28:00Z). No cargo/rustc/git strays from the cancelled 11:12Z run.
+- **Action:** re-dispatched `release-windows.yml` on main ⇒ **run 47097206001** (11:34:16Z,
+  `bb266a8d`). Queued behind the CI windows retry on the single box-1 slot. Handle written into
+  `docs/releases/0.3.92.md` §5.
+- **No box ticked.** Next run: read 47097206001 and 47080454006 conclusions only.
+
 ## 03:12 PT (11:12Z) cancelled the stale red CI run that held box 1; gate + windows build now unblocked
 
 - **A0 CI:** HEAD `1da03576` docs-only ⇒ `total_count: 0` (expected). Gate run **47080454006**
