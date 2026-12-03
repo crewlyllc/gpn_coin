@@ -1290,16 +1290,17 @@ mod tests {
             .collect();
         assert_eq!(offered_small, vec!["alephium"], "{body}");
 
-        // An intensity outside the safe band is refused with a reason.
-        let bad = json!({"enabled": true, "cards": [{
+        // Row 354: intensity is fixed at 30 %, so an out-of-band value from an
+        // older client is coerced on write, not refused.
+        let stale = json!({"enabled": true, "cards": [{
             "device": 0, "coin": "ergo",
             "address": "9gmrKSEn7J1wcdUeFfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLe",
             "pool": "de.ergo.herominers.com:1180", "intensity_percent": 90
         }]})
         .to_string();
-        let r = handle("POST", "/api/secondary", &bad, &src, &o, 100);
-        assert_eq!(r.code, 400, "{}", r.body);
-        assert!(r.body.contains("intensity"), "{}", r.body);
+        let r = handle("POST", "/api/secondary", &stale, &src, &o, 100);
+        assert_eq!(r.code, 200, "{}", r.body);
+        assert!(r.body.contains("\"intensity_percent\":30"), "{}", r.body);
 
         // A valid choice is saved (the supervisor picks it up from the file).
         let good = json!({"enabled": true, "cards": [{
