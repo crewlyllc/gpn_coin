@@ -23,6 +23,16 @@ Also checks the live https://gpncoin.ai/seeds.json when the network is
 reachable (a mismatch there is what /access-points renders). Offline is a SKIP,
 never a pass.
 
+The live document is NOT a static copy of network.json: worker.js publishes
+`multiaddrs` as the compiled-in bootnodes PLUS every live, dialable provider it
+learnt from the access point (`source: "ap"`). So the live check is:
+  1. every network.json seed must appear in the live `multiaddrs` (nothing lost),
+  2. any extra live address must be one the document itself attributes to an
+     AP-published provider row - an unexplained address is drift.
+Treating the live list as an exact set makes the job red whenever the fleet has
+any dialable provider at all (first seen 2026-12-03: provider 172.117.107.91
+joined and the exact-match job failed while every launcher was still correct).
+
 Pure stdlib, no deps: `python3 scripts/tests/test-seed-parity.py`.
 """
 
@@ -86,7 +96,8 @@ def reference() -> set[str]:
     return seeds
 
 
-def live() -> set[str] | None:
+def live() -> tuple[set[str], set[str]] | None:
+    """(dialable multiaddrs, addresses the document attributes to AP rows)."""
     try:
         req = urllib.request.Request(
             "https://gpncoin.ai/seeds.json",
@@ -98,7 +109,16 @@ def live() -> set[str] | None:
     except Exception as exc:  # offline / 5xx / DNS: a SKIP, not a pass
         print(f"  SKIP  live seeds.json unreachable ({type(exc).__name__}: {exc})")
         return None
-    return {norm(a) for a in doc.get("multiaddrs", [])}
+    dialable = {norm(a) for a in doc.get("multiaddrs", [])}
+    ap_published: set[str] = set()
+    for key in ("seeds", "nodes"):
+        for row in doc.get(key) or []:
+            if not isinstance(row, dict):
+                continue
+            ma = row.get("multiaddr")
+            if isinstance(ma, str) and row.get("source") == "ap":
+                ap_published.add(norm(ma))
+    return dialable, ap_published
 
 
 def main() -> int:
@@ -131,15 +151,22 @@ def main() -> int:
 
     got_live = live()
     if got_live is not None:
-        if got_live == want:
-            print(f"  OK    https://gpncoin.ai/seeds.json ({len(got_live)} seed(s))")
-        else:
+        dialable, ap_published = got_live
+        missing = want - dialable
+        extra = dialable - want
+        unexplained = extra - ap_published
+        if missing or unexplained:
             failures += 1
-            print(f"  FAIL  https://gpncoin.ai/seeds.json: {len(got_live)} seed(s)")
-            for a in sorted(want - got_live):
+            print(f"  FAIL  https://gpncoin.ai/seeds.json: {len(dialable)} dialable address(es)")
+            for a in sorted(missing):
                 print(f"        missing: {a}")
-            for a in sorted(got_live - want):
-                print(f"        extra:   {a}")
+            for a in sorted(unexplained):
+                print(f"        extra (not an AP-published provider row): {a}")
+        else:
+            print(
+                f"  OK    https://gpncoin.ai/seeds.json ({len(dialable)} dialable, "
+                f"{len(extra)} AP-published provider(s))"
+            )
 
     print(
         f"seed parity: {'FAILED' if failures else 'PASSED'} "
