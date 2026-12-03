@@ -267,7 +267,9 @@
       <label class="row"><input type="checkbox" id="secEnable"> Enable concurrent mining</label>
       <label>Coin<select id="secCoin"></select></label>
       <label>Pool<select id="secPool"></select></label>
-      <label>Intensity (share of the card)<select id="secInt"></select></label>
+      <label>Intensity (share of the card)
+        <span class="mono" id="secIntFixed" title="Fixed so a second coin can never starve GPN or an AI job">30&nbsp;% (fixed)</span>
+      </label>
       <label>Payout address<input type="text" id="secAddr" placeholder="paste the coin's own address" spellcheck="false"></label>
       <div><button id="secSave" type="button">Save</button></div>
     </div>
@@ -732,15 +734,12 @@
     fillPools();
     coinSel.onchange = function () { fillPools(); };
 
-    var intSel = $("secInt");
-    intSel.innerHTML = "";
-    for (var p = j.min_intensity; p <= j.max_intensity; p += 5) {
-      var o = document.createElement("option");
-      o.value = p;
-      o.textContent = p + " %" + (p === j.default_intensity ? "  (default)" : "");
-      intSel.appendChild(o);
-    }
-    intSel.value = card.intensity_percent || j.default_intensity;
+    // 2026-12-03 (owner): intensity is FIXED at 30 %. It is not a preference:
+    // a second coin must never be able to starve GPN's own sealing or an AI job
+    // that arrives, and every extra knob is a support question. The number is
+    // still rendered, so the operator sees what the card is doing.
+    var fixedInt = j.default_intensity || 30;
+    text($("secIntFixed"), fixedInt + " % (fixed)");
     $("secEnable").checked = !!j.enabled;
     if (document.activeElement !== $("secAddr")) $("secAddr").value = card.address || "";
 
@@ -848,7 +847,7 @@
       coin: $("secCoin").value,
       address: $("secAddr").value.trim(),
       pool: $("secPool").value,
-      intensity_percent: parseInt($("secInt").value, 10)
+      intensity_percent: 30   // fixed (server ignores any other value)
     };
     $("secSave").disabled = true;
     post("/api/secondary", { enabled: $("secEnable").checked, cards: [card] })

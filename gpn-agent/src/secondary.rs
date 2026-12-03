@@ -45,6 +45,16 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Default share of the card the second miner may take (design §7.2).
+/// The intensity a second coin always runs at (owner, 2026-12-03).
+///
+/// It is not a preference. A second coin is a guest on a card whose real job is
+/// GPN: sealing its own blocks and serving AI jobs the moment one arrives. Every
+/// extra knob is also a support question ("why did my GPN rewards drop?"), and a
+/// number the operator can raise is a number that can starve the host.
+///
+/// Configs written before this change may still carry any value in
+/// [`MIN_INTENSITY`]..=[`MAX_INTENSITY`]; it is **ignored** — the argv carries
+/// `DEFAULT_INTENSITY` and the status reports what actually ran.
 pub const DEFAULT_INTENSITY: u32 = 30;
 /// Below this the miner is not worth the DAG rebuild; above it an AI job has no room.
 pub const MIN_INTENSITY: u32 = 5;
@@ -440,13 +450,10 @@ pub fn validate_card_with(c: &CardConfig, report: &PoolsReport) -> Result<(), St
                 .join(", ")
         ));
     }
-    if c.intensity_percent < MIN_INTENSITY || c.intensity_percent > MAX_INTENSITY {
-        return Err(format!(
-            "intensity must be {}–{} % (requested {}) — the default is {} %, because the \
-             failure mode of dual mining is an AI job arriving at a busy card",
-            MIN_INTENSITY, MAX_INTENSITY, c.intensity_percent, DEFAULT_INTENSITY
-        ));
-    }
+    // Intensity is no longer validated because it is no longer settable: the
+    // argv always carries DEFAULT_INTENSITY (owner, 2026-12-03). A config that
+    // still says 45 loads and runs at 30 — the number in the file is history,
+    // and the status reports what actually ran.
     Ok(())
 }
 
@@ -927,6 +934,12 @@ pub fn write_state_at(path: &Path, st: &SecondaryState) -> Result<(), String> {
     // that passed `"herominers"` cannot leave a name for the miner.
     let mut st = st.clone();
     st.normalize_pools();
+    // Intensity is fixed (owner, 2026-12-03). Coerce on write rather than
+    // reject: a config carrying 45 from an older release must heal to 30 the
+    // next time it is saved, not start failing to save.
+    for c in st.cards.iter_mut() {
+        c.intensity_percent = DEFAULT_INTENSITY;
+    }
     let st = &st;
     st.validate()?;
     if let Some(dir) = path.parent() {
@@ -1095,7 +1108,9 @@ pub fn miner_argv_with_status(
     }
     v.push(card.device.to_string());
     v.push("--intensity-percent".into());
-    v.push(card.intensity_percent.to_string());
+    // Locked at DEFAULT_INTENSITY: `card.intensity_percent` is accepted for
+    // backwards compatibility with existing configs but never honoured.
+    v.push(DEFAULT_INTENSITY.to_string());
     v.push("--status-file".into());
     v.push(status_file.to_string_lossy().into_owned());
     Ok(v)
@@ -1571,7 +1586,7 @@ impl Supervisor {
         Ok(Run {
             child,
             coin: card.coin.clone(),
-            intensity_percent: card.intensity_percent,
+            intensity_percent: DEFAULT_INTENSITY,
             stopped: false,
             state: "mining".into(),
             since: now,
@@ -1985,15 +2000,33 @@ mod tests {
     }
 
     #[test]
-    fn intensity_is_clamped_to_the_safe_band() {
+    fn intensity_is_locked_at_the_default_whatever_the_config_says() {
+        // Owner, 2026-12-03: the operator cannot raise or lower it. Old configs
+        // may carry any number; the miner must still be launched at 30 % and the
+        // status must report 30, so "what the card is doing" cannot disagree with
+        // "what the config asked for".
+        for configured in [0u32, 5, 30, 45, 50, 100] {
+            let mut c = ergo_card();
+            c.intensity_percent = configured;
+            assert_eq!(validate_card(&c), Ok(()), "config {configured} must load");
+            let argv = miner_argv_with_status(Path::new("/usr/bin/miner"), &c, Path::new("/tmp/s.json"))
+                .expect("argv");
+            let i = argv.iter().position(|a| a == "--intensity-percent").expect("flag");
+            assert_eq!(argv[i + 1], "30", "config {configured} must still run at 30 %");
+        }
+    }
+
+    #[test]
+    fn status_reports_the_locked_intensity() {
         let mut c = ergo_card();
-        c.intensity_percent = 0;
-        assert!(validate_card(&c).is_err());
-        c.intensity_percent = 100;
-        let err = validate_card(&c).unwrap_err();
-        assert!(err.contains("intensity must be"), "{err}");
-        c.intensity_percent = 30;
-        assert_eq!(validate_card(&c), Ok(()));
+        c.intensity_percent = 45;
+        assert_eq!(DEFAULT_INTENSITY, 30);
+        // the status struct is written from DEFAULT_INTENSITY; this asserts the
+        // constant cannot drift away from the value the argv passes
+        let argv = miner_argv_with_status(Path::new("/usr/bin/miner"), &c, Path::new("/tmp/s.json"))
+            .expect("argv");
+        let i = argv.iter().position(|a| a == "--intensity-percent").expect("flag");
+        assert_eq!(argv[i + 1], DEFAULT_INTENSITY.to_string());
     }
 
     #[test]
@@ -2169,16 +2202,20 @@ mod tests {
         };
         write_state_at(&p, &st).unwrap();
         assert_eq!(read_state_at(&p).unwrap(), st);
-        // Invalid state must never be written.
-        let bad = SecondaryState {
+        // An out-of-range intensity is COERCED, not rejected (fixed at 30 now):
+        // the file must come back saying 30, so what is stored cannot disagree
+        // with what the miner is launched at.
+        let stale = SecondaryState {
             enabled: true,
             cards: vec![CardConfig {
                 intensity_percent: 99,
                 ..ergo_card()
             }],
         };
-        assert!(write_state_at(&p, &bad).is_err());
-        assert_eq!(read_state_at(&p).unwrap(), st, "the old file must survive");
+        write_state_at(&p, &stale).expect("coerced, not refused");
+        let back = read_state_at(&p).unwrap();
+        assert_eq!(back.cards[0].intensity_percent, DEFAULT_INTENSITY);
+        assert_eq!(back.cards[0].coin, st.cards[0].coin);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
