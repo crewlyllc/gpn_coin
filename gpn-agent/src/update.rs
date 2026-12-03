@@ -318,6 +318,17 @@ pub fn io_context(op: &str, path: &Path, e: &std::io::Error) -> String {
         out.push_str(" acl=");
         out.push_str(&acl);
     }
+
+    // Row 350: an `Access is denied` on a box with a third-party AV has a
+    // likely cause, and the bare os error names none of it.
+    if e.raw_os_error() == Some(5) || e.kind() == std::io::ErrorKind::PermissionDenied {
+        if let Some(products) = av_products_from_inventory() {
+            if let Some(hint) = av_exclusion_hint(&products, &install_root_for(path)) {
+                out.push_str(" — ");
+                out.push_str(&hint);
+            }
+        }
+    }
     out
 }
 
@@ -3101,6 +3112,118 @@ pub const STATUS_ACCESS_DENIED: u32 = 0xC000_0022;
 /// runtime also produces it), so it only counts as security evidence when the
 /// text also names security software.
 pub const STATUS_DLL_NOT_FOUND: u32 = 0xC000_0135;
+
+/// Every antivirus product Windows has registered for this machine.
+///
+/// Windows records them under `root\SecurityCenter2`, Defender included. The
+/// installer only ever knew about Defender, so on box 2 a third-party product
+/// (Avast) turned a successful download into a bare
+/// `Access is denied. (os error 5)` and nothing on the box could say why
+/// (row 350).
+///
+/// `GPN_AV_INVENTORY` overrides the query with the same one-name-per-line text
+/// the WMI call prints. That is the offline test seam, and it also lets an
+/// operator show `--diagnose` what a machine reports.
+///
+/// `None` means "this OS has no AV inventory", not "no AV is installed".
+pub fn av_products_from_inventory() -> Option<Vec<String>> {
+    if let Ok(text) = std::env::var("GPN_AV_INVENTORY") {
+        return Some(parse_av_products(&text));
+    }
+    #[cfg(windows)]
+    {
+        let out = std::process::Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct \
+                 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty displayName",
+            ])
+            .output()
+            .ok()?;
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        Some(parse_av_products(&text))
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+/// Product names out of a `SecurityCenter2` listing: one per line, blanks and
+/// column headers dropped, duplicates removed case-insensitively, order kept.
+pub fn parse_av_products(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        // `wmic` and `Format-Table` print a header; it is not a product.
+        if line.eq_ignore_ascii_case("displayName") || line.eq_ignore_ascii_case("Name") {
+            continue;
+        }
+        if out.iter().any(|p| p.eq_ignore_ascii_case(line)) {
+            continue;
+        }
+        out.push(line.to_string());
+    }
+    out
+}
+
+/// Is this product Microsoft's own scanner (the one `fix-defender.ps1` speaks to)?
+pub fn is_defender_product(name: &str) -> bool {
+    let low = name.to_ascii_lowercase();
+    low.contains("windows defender") || low.contains("microsoft defender")
+}
+
+/// The registered products that are *not* Defender — the ones whose exclusions
+/// are separate and whose Behaviour Shield a folder exclusion may not cover.
+pub fn third_party_av(products: &[String]) -> Vec<String> {
+    products
+        .iter()
+        .filter(|p| !is_defender_product(p))
+        .cloned()
+        .collect()
+}
+
+/// The install root a failing path belongs to: nearest ancestor holding `bin`
+/// or `data`, else the path's own directory. Used so the AV hint names the
+/// folder an operator should add, not the one file that happened to fail.
+pub fn install_root_for(path: &Path) -> PathBuf {
+    let start = if path.is_dir() {
+        path.to_path_buf()
+    } else {
+        path.parent().unwrap_or(path).to_path_buf()
+    };
+    let mut cur = start.as_path();
+    loop {
+        if cur.join("bin").is_dir() || cur.join("data").is_dir() {
+            return cur.to_path_buf();
+        }
+        match cur.parent() {
+            Some(p) => cur = p,
+            None => return start,
+        }
+    }
+}
+
+/// The one sentence an `Access is denied` needs when a third-party AV is
+/// registered (row 350): name the products, name what to add, and say that a
+/// folder exclusion alone may not be enough.
+pub fn av_exclusion_hint(products: &[String], install: &Path) -> Option<String> {
+    let others = third_party_av(products);
+    if others.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "a third-party AV is registered: {} — add {} and gpn_update.exe to its exceptions, \
+         folder exclusions alone may not apply to Behaviour Shield",
+        others.join(", "),
+        install.display()
+    ))
+}
 
 /// Does this text name security software, a quarantine, or a policy block?
 /// Deliberately specific: "access is denied" alone is not enough (a file lock
@@ -8018,6 +8141,86 @@ mod tests {
             }
             std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // ── Row 350: a third-party AV must be nameable, not invisible ────────────
+
+    #[test]
+    fn av_inventory_parses_the_security_center_listing() {
+        // What `Get-CimInstance … | Select-Object -ExpandProperty displayName`
+        // prints on box 2: two products, one duplicated, plus a header.
+        let text = "displayName\nAvast Antivirus\nWindows Defender\nAvast Antivirus\n\n";
+        let p = parse_av_products(text);
+        assert_eq!(p, vec!["Avast Antivirus", "Windows Defender"]);
+        assert!(is_defender_product("Windows Defender"));
+        assert!(!is_defender_product("Avast Antivirus"));
+        assert_eq!(third_party_av(&p), vec!["Avast Antivirus"]);
+        assert!(parse_av_products("").is_empty());
+    }
+
+    #[test]
+    fn the_av_hint_names_every_third_party_product_and_what_to_add() {
+        let products = vec![
+            "Avast Antivirus".to_string(),
+            "Windows Defender".to_string(),
+        ];
+        let install = Path::new(r"C:\gpn");
+        let hint = av_exclusion_hint(&products, install).expect("a hint with Avast present");
+        assert!(hint.contains("Avast Antivirus"), "{hint}");
+        assert!(!hint.contains("Windows Defender"), "{hint}");
+        assert!(hint.contains(r"C:\gpn"), "{hint}");
+        assert!(hint.contains("gpn_update.exe"), "{hint}");
+        assert!(hint.contains("Behaviour Shield"), "{hint}");
+
+        // Defender alone is not a third-party block.
+        assert!(av_exclusion_hint(&["Windows Defender".to_string()], install).is_none());
+        assert!(av_exclusion_hint(&[], install).is_none());
+    }
+
+    #[test]
+    fn install_root_is_the_nearest_ancestor_holding_bin_or_data() {
+        let dir = td("avroot");
+        let root = dir.join("gpn");
+        let deep = root
+            .join("data")
+            .join("update")
+            .join("versions")
+            .join("0.3.92")
+            .join("gpn-node.exe");
+        std::fs::create_dir_all(deep.parent().unwrap()).unwrap();
+        std::fs::write(&deep, b"x").unwrap();
+        assert_eq!(install_root_for(&deep), root);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_access_denied_io_context_names_the_registered_av() {
+        // The seam lets the rule run on Linux CI; on Windows the same function
+        // queries SecurityCenter2.
+        std::env::set_var("GPN_AV_INVENTORY", "Avast Antivirus\nWindows Defender\n");
+        let dir = td("avctx");
+        let root = dir.join("gpn");
+        std::fs::create_dir_all(root.join("bin")).unwrap();
+        let target = root.join("bin").join("gpn_update.exe");
+        std::fs::write(&target, b"x").unwrap();
+        let e = std::io::Error::from_raw_os_error(5);
+        let msg = io_context("replace", &target, &e);
+        std::env::remove_var("GPN_AV_INVENTORY");
+        assert!(msg.contains("os error 5"), "{msg}");
+        assert!(
+            msg.contains("a third-party AV is registered: Avast Antivirus"),
+            "{msg}"
+        );
+        assert!(msg.contains("Behaviour Shield"), "{msg}");
+        assert!(msg.contains(&root.display().to_string()), "{msg}");
+
+        // A non-permission failure must not grow an AV sentence.
+        std::env::set_var("GPN_AV_INVENTORY", "Avast Antivirus\n");
+        let missing = std::io::Error::from_raw_os_error(2);
+        let msg2 = io_context("create", &target, &missing);
+        std::env::remove_var("GPN_AV_INVENTORY");
+        assert!(!msg2.contains("third-party AV"), "{msg2}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

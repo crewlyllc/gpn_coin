@@ -43,6 +43,7 @@ fn clean(cmd: &mut Command, dir: &Path) {
         "GPN_ENSURE_WALLET",
         "GPN_PAYOUT_ACCOUNT",
         "GPN_NODE_ARGS",
+        "GPN_AV_INVENTORY",
     ] {
         cmd.env_remove(k);
     }
@@ -101,6 +102,64 @@ fn serve_once(body: &'static str) -> u16 {
         }
     });
     port
+}
+
+/// Row 350: every AV product the machine has registered is listed, and a
+/// third-party one is called out by name — because its exclusions are separate
+/// from Defender's and a folder exclusion may not cover its Behaviour Shield.
+/// The fixture is the exact text the `SecurityCenter2` query prints.
+#[test]
+fn diagnose_lists_every_registered_antivirus_product() {
+    let dir = temp_dir("av");
+    let out = diagnose(
+        &dir,
+        &[
+            ("GPN_OLLAMA", "http://127.0.0.1:1".to_string()),
+            (
+                "GPN_AV_INVENTORY",
+                "Avast Antivirus\nWindows Defender\nAvast Antivirus\n".to_string(),
+            ),
+        ],
+    );
+    let t = text(&out);
+
+    assert!(
+        t.contains("Avast Antivirus") && t.contains("Windows Defender"),
+        "both registered products must be named:\n{t}"
+    );
+    let av_line = t
+        .lines()
+        .find(|l| l.contains("[WARN] antivirus"))
+        .unwrap_or_else(|| panic!("no antivirus line:\n{t}"));
+    assert!(av_line.contains("Avast Antivirus"), "{av_line}");
+    assert!(av_line.contains("Windows Defender"), "{av_line}");
+    assert!(
+        av_line.contains("third-party"),
+        "a third-party product must be called out: {av_line}"
+    );
+    assert!(
+        t.contains("Behaviour Shield") && t.contains("gpn_update.exe"),
+        "the fix must name the real remedy:\n{t}"
+    );
+}
+
+/// Defender alone is a PASS (its exclusions are the installer's job), and the
+/// row must not warn about a product that is not there.
+#[test]
+fn diagnose_passes_when_defender_is_the_only_registered_product() {
+    let dir = temp_dir("av-defender");
+    let out = diagnose(
+        &dir,
+        &[("GPN_AV_INVENTORY", "Windows Defender\n".to_string())],
+    );
+    let t = text(&out);
+    let line = t
+        .lines()
+        .find(|l| l.contains("antivirus"))
+        .unwrap_or_else(|| panic!("no antivirus line:\n{t}"));
+    assert!(line.contains("[PASS]"), "{line}");
+    assert!(line.contains("Windows Defender"), "{line}");
+    assert!(!line.contains("third-party"), "{line}");
 }
 
 #[test]

@@ -11,6 +11,7 @@
 #
 # Covered:
 #   -  no consent            -> nothing added, one logged line naming the undo
+#   -  inventory            -> every registered AV product is named (row 350)
 #   -  consent + empty prefs -> 4 file paths + 2 process names, verified, undo
 #   -  rerun                 -> idempotent ("already present", no duplicates)
 #   -  no Defender cmdlets   -> logged no-op, exit 0 (install must not fail)
@@ -132,8 +133,14 @@ Check ($r.State.Procs.Count -eq 2) "consent: 2 process exclusions (got $($r.Stat
 Check ($r.Log -match 'added and verified') 'consent: the log says what was added'
 Check ($r.Log -match 'undo: Remove-MpPreference') 'consent: exactly one line with the undo command'
 Check ($r.Log -match 'real-time protection on') 'consent: the log states real-time protection'
-Check (($r.Log -split "`n" | Where-Object { $_ -match '^\[' }).Count -eq 1) 'consent: one clear log line'
-Check ($r.Log -match 'Bitdefender') 'consent: a third-party antivirus is named when present' 
+Check ($r.Log -match 'Bitdefender') 'consent: a third-party antivirus is named when present'
+# Row 350: the helper must say which scanners exist, not only that Defender is
+# one of them. One inventory line, then the one decisive outcome line -- never a
+# wall of output.
+$logLines = @($r.Log -split "`n" | Where-Object { $_ -match '^\[' })
+Check ($logLines.Count -eq 2) "consent: an inventory line plus one outcome line (got $($logLines.Count))"
+Check ($logLines[0] -match 'registered antivirus: Bitdefender') 'consent: the inventory line lists every registered AV product'
+Check ($logLines[0] -match 'third-party present') 'consent: the inventory line says a third-party product is present' 
 
 # -- 3. narrowness: every exclusion is a file, never a directory -----------
 $dirs = @($r.State.Paths | Where-Object { $_ -notmatch '\.exe$' })

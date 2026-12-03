@@ -1288,6 +1288,7 @@ fn run_diagnose() -> i32 {
     let mut checks = vec![
         check_ollama(&ollama_url),
         check_vc_runtime(),
+        check_antivirus(),
         check_wallet(&base),
         check_node_key(),
     ];
@@ -1391,6 +1392,43 @@ fn check_vc_runtime() -> Check {
             "download https://aka.ms/vs/17/release/vc_redist.x64.exe and run it \
              (or, if winget exists: winget install --id Microsoft.VCRedist.2015+.x64 -e)",
         )
+    }
+}
+
+/// Row 350: every AV product Windows has registered, on the same screen as
+/// every other prerequisite. A third-party scanner is the one that silently
+/// turns a good download into `Access is denied. (os error 5)` — Defender's
+/// exclusions do nothing for it, and a folder exclusion may not stop its
+/// Behaviour Shield — so its presence is a warning, not a pass.
+fn check_antivirus() -> Check {
+    match gpn_agent::update::av_products_from_inventory() {
+        None => Check::pass("antivirus", "not applicable on this OS"),
+        Some(list) if list.is_empty() => Check::pass(
+            "antivirus",
+            "no antivirus product is registered (SecurityCenter2 is empty)",
+        ),
+        Some(list) => {
+            let all = list.join(", ");
+            let others = gpn_agent::update::third_party_av(&list);
+            if others.is_empty() {
+                Check::pass("antivirus", format!("registered: {all} (the only scanner)"))
+            } else {
+                let names = others.join(", ");
+                Check::advisory(
+                    "antivirus",
+                    format!(
+                        "registered: {all} — a third-party product ({names}) can block a new \
+                         binary with a bare `Access is denied. (os error 5)`; Defender \
+                         exclusions do not cover it"
+                    ),
+                    format!(
+                        "add the install folder and gpn_update.exe to {names}'s exceptions \
+                         (file + process, not only the folder — Behaviour Shield ignores \
+                         folder exclusions)"
+                    ),
+                )
+            }
+        }
     }
 }
 

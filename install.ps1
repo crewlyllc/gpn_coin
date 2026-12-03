@@ -3168,17 +3168,37 @@ function Read-DfPrefs {
 }
 
 # The AV that will actually block a launch is not always Defender: a machine
-# with a third-party product (box 1 has Bitdefender) runs Defender in passive
-# mode, so Defender exclusions alone would not have saved the update. Name it.
-function Get-DfOtherAv {
+# with a third-party product (box 1 has Bitdefender, box 2 has Avast) runs
+# Defender in passive mode, so Defender exclusions alone would not have saved
+# the update. Name every registered product (row 350), then name the others.
+function Get-DfAvInventory {
   try {
-    $av = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct `
-              -ErrorAction Stop |
-            Where-Object { $_.displayName -and $_.displayName -notmatch 'Windows Defender' } |
+    return @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct `
+              -ErrorAction Stop | Where-Object { $_.displayName } |
             Select-Object -ExpandProperty displayName | Select-Object -Unique)
-    if ($av.Count -gt 0) { return ($av -join ', ') }
-  } catch { }
+  } catch { return @() }
+}
+
+function Get-DfOtherAv {
+  $all = @(Get-DfAvInventory)
+  $others = @($all | Where-Object { $_ -notmatch 'Windows Defender' })
+  if ($others.Count -gt 0) { return ($others -join ', ') }
   return ''
+}
+
+# Printed once, on every run, consent or not: which scanners exist is a fact
+# about the machine, not a side effect of the exclusion step.
+$AvAll = @(Get-DfAvInventory)
+$AvOthers = @($AvAll | Where-Object { $_ -notmatch 'Windows Defender' })
+if ($AvAll.Count -eq 0) {
+  DfLine 'registered antivirus: none reported by SecurityCenter2'
+} elseif ($AvOthers.Count -eq 0) {
+  DfLine ('registered antivirus: ' + ($AvAll -join ', ') + ' -- only Defender is registered')
+} else {
+  DfLine ('registered antivirus: ' + ($AvAll -join ', ') + ' -- third-party present (' +
+          ($AvOthers -join ', ') + '): Defender exclusions do not cover it; add the install ' +
+          'folder and gpn_update.exe to its exceptions too, and a folder exclusion alone may ' +
+          'not stop its Behaviour Shield')
 }
 
 function Show-DfMissing {
@@ -3217,7 +3237,8 @@ try { $defMode = [string](Get-MpComputerStatus).AMRunningMode } catch { }
 try { $defSvc = [string](Get-Service WinDefend -ErrorAction Stop).Status } catch { }
 $defActive = ($defSvc -eq 'Running') -and ($defMode -notmatch 'Passive|SxS')
 
-$otherAv = Get-DfOtherAv
+$avAll = @(Get-DfAvInventory)
+$otherAv = ($AvOthers -join ', ')
 $avNote = ''
 if ($otherAv) {
   $avNote = '; NOTE: another antivirus is registered on this machine (' + $otherAv +
