@@ -1,3 +1,26 @@
+## 08:00 PT (16:00Z) 0.3.92 — RELEASED: cut signed and published (commit 1b9b5a36)
+
+- **A0:** HEAD `bc3316ca` (docs-only) ⇒ no runs for that sha, expected. Code SHA `03c7099f` run
+  `47113883653` `completed success`. Nothing red to act on.
+- **§5 + §6 re-checked on the `6c7bb263` pair** (both builds `completed success`: linux 47116969168
+  13:56Z, windows 47116973225 15:16Z): linux `gpn-linux.tar.gz` 354,437,573 B digest
+  `8bc8bd52…fdd6`, windows `gpn-windows.zip` 264,311,233 B digest `f75542d1…42b1`, both downloaded via
+  the API asset endpoint and `sha256sum` matched the release digests; `cosign verify-blob` ⇒
+  `Verified OK` for both bundles. String scan over the extracted binaries found every §3b marker
+  (`bundle-switch`, `version-skew`, `a third-party AV is registered`, `gpu: unreadable`,
+  `rolled back`, `version=0.3.92`) on both platforms; `./gpn-node --version` ⇒ `gpn-node 0.3.92`,
+  `./gpn_node --version` ⇒ `gpn_node 0.3.92 (spec 55, 6c7bb263…)`, `./gpn_update --version` ⇒ 0.3.92.
+  §5 header → 8/8, §6 header → 2/2.
+- **§7 cut SUCCEEDED** — `scripts/release-cut.sh --timeout 300`: CI gate accepted (`6c7bb26` has no
+  run; nearest code ancestor `03c7099` green), content gate `OK: 0.3.92 artifacts verified on linux,
+  windows — 5 marker(s) present in each`, both assets + both `.bundle` files mirrored to
+  `crewlyllc/gpn_coin` and digest-verified, manifest signed (key `78015fab541c9a62…`), commit
+  **`1b9b5a36`** pushed, `https://gpncoin.ai/releases.json` serves **0.3.92**, anonymous download of
+  both assets matches the signed manifest (206), release lock released.
+- **Next run:** §7 `network.json latest_version` + `releases.json` twice-ten-seconds-apart, §7b
+  surfaces, §7c canary, §8 stranger verify, §9 deploy+confirm on box 1, §10 proof, then §0b filing
+  (archive + INDEX row). Nothing is blocked; no decision needed.
+
 ## 07:11 PT (15:11Z) 0.3.92 — windows release build is compiling (step 11), nothing tickable, nothing dispatched
 
 - **A0:** HEAD `3eb2b736` (docs-only) ⇒ runs for that sha: `[]`, expected (paths-ignore). Code SHA
