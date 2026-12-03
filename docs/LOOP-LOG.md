@@ -1,3 +1,30 @@
+## 19:1x PT (03:1xZ) 0.3.92 box 3 of 5 — row 349: the updater stops replacing itself, install is all-or-nothing
+
+**A0:** HEAD `f9dcd937` (docs commit) had **0** workflow runs — `docs/**` is paths-ignored. Not waited on.
+(`git fetch` needed the explicit `jeremyzguo` URL: the first `~/.git-credentials` line is `crewlyllc`, so a
+plain fetch reported `Repository not found`. Fetched with `$(grep -m1 'jeremyzguo:' ~/.git-credentials)`.)
+
+**Box worked:** 349 (first unticked item in §3b; 343-348 already ticked). Commit `21e6354a`.
+
+- **Cause (measured, box 2):** `--apply` overwrote the running `<install>\bin\gpn_update.exe` and got
+  `Access is denied (os error 5)`; its advice ("stop the node/supervisor") cannot work because the
+  process that must stop is the updater. Result: `bin` half-old, tree new, `current` on a tree `bin`
+  does not have.
+- **Fix 1:** when running from the directory it is about to write, copy self to
+  `%TEMP%\gpn_update-<pid>.exe` and re-exec there (`GPN_UPDATE_SELF_REEXEC` prevents a loop).
+- **Fix 2:** `copy_binaries` snapshots every file it will replace and restores all of them on any
+  failure (a file that did not exist before is removed). `rolled_back` is measured, so the report says
+  "install rolled back" only when true, otherwise "install MIXED" + which names failed.
+- **Fix 3:** `current` is put back with the binaries (`activate_version`), seeding `versions/<current>/`
+  on a first managed update, so no state points at a tree `bin` does not match.
+- **Proven:** 14/14 `gpn_update` tests (3 new), 130 `update::` lib tests, fmt clean; live on Linux with a
+  throwaway state/target: injected failure after 3 of 66 copies ⇒ exit 13, three bins restored
+  byte-identical (md5 match), `current` back on 0.3.90, no `.tmp`/backup leftovers; re-run ⇒ exit 0,
+  `bin` stamps 0.3.91, `current -> versions/0.3.91`. Windows-only re-exec path typechecked for
+  `x86_64-pc-windows-msvc`; its runtime proof rides §5's Windows build and §9's box-2 deploy.
+
+No blockers, no triage items.
+
 ## 18:4x PT (02:4xZ) 0.3.92 box 2 of 5 — row 348: one update-dir resolver
 
 **A0:** HEAD `ac550940` (docs audit commit) had **0** workflow runs — correct, `docs/**` is paths-ignored.
