@@ -1,3 +1,24 @@
+## 22:22 PT (06:22Z) release-cut refused the 9710dfa1 pair (CI cancelled) — rebuilt from 53a03639
+
+- **What happened:** §5/§6 went fully green on the `9710dfa1` artifacts (both release runs success,
+  digests `a478fe38…` / `13a0517e…`, `cosign verify-blob` ⇒ `Verified OK`, linux binaries print
+  `0.3.92`), then `release-cut.sh --version 0.3.92` **aborted at 3/6**:
+  *"no CI run for 9710dfa; its nearest verified ancestor 0afc056 is 'completed:cancelled' —
+  refusing to sign an unverified build"*.
+- **Cause (evidence, not theory):** the bundles were built from a docs head whose code ancestor
+  `0afc0560` had its CI run **47034771711 cancelled** when the next push superseded it. That run
+  cannot be re-run green — `0afc0560` still contains the `check-portability.py` false positive that
+  `99d2ffab` fixes. The gate is right; the build SHA was wrong.
+- **Fix:** rebuild both platforms from main HEAD `53a03639` (two docs commits above `99d2ffab`, so
+  once CI 47041676539 is green the gate's docs-only-gap path accepts the ancestor).
+  `release-linux-selfhosted` **47047004673** (in_progress), `release-windows` **47047008261** (queued
+  behind CI on the single box-1 runner), both head `53a03639`, dispatched 06:02Z.
+- **Checklist corrected honestly:** §5 back to 6/8, §6 back to 0/2, §7.1 unticked, each with a
+  "superseded — re-run on the 53a03639 digests" note. Old evidence kept, not deleted.
+- **Next run:** read 47041676539 + the two build runs' conclusions, re-verify digests/cosign/strings/
+  `--version` on the new assets, tick §5.7/§5.8/§6/§7.1, then run `release-cut.sh` again.
+- No blocker for Jeremy; nothing [TRIAGE].
+
 ## 22:10 PT (06:10Z) A0 clean (docs SHA); both builds success; artifacts attested+verified; release cut dispatched
 
 - **A0:** `git rev-parse origin/main` = `2e973a5b` (docs-only) ⇒ `GET /actions/runs?head_sha=` gives
