@@ -1,6 +1,6 @@
 [package]
 name = "pallet-gpn-liveness"
-version = "0.3.92"
+version = "0.3.93"
 license.workspace = true
 edition = "2021"
 

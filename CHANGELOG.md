@@ -8,6 +8,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.93] - 2026-12-03
+
+Bumped from 0.3.92 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
+(owner, 2026-11-25): nine items were ready and none is critical (no connect/AI rule applied), so
+they ship together as one fleet restart. The batch is the owner's 2026-12-03 clean-up day: lock
+the second-coin intensity so it can never starve GPN sealing, plan and measure the post-quantum
+migration before customers exist, and give the stranger lifecycle gate a real venue.
+
+### Added
+- Post-quantum posture and measurement (rows 355, 356): design at `docs/design-post-quantum.md`
+  (sr25519/Noise-X25519 are Shor-vulnerable, blake2 PoW is not; an account's public key goes
+  public on its first extrinsic), plus `scripts/pq-exposure.py` (byte cost) and
+  `scripts/pq-accounts.py` (full-history revealed-key enumeration: 25 of 42 accounts holding
+  99.91 % of issuance are already forgable-against).
+- Post-quantum account plan (rows 357, 358, 359): `MultiSignature::MlDsa65` variant with a rekey
+  map measured on this host (pk 1,952 B · sig 3,309 B · verify 0.124 ms), off-curve hashed
+  addresses for new accounts, and a `{sch, slt, pk, sig}` envelope so a scheme is retireable.
+- Solana staking, keys local (row 295): `gpn-agent/src/solana_stake.rs`, `gpn_stake` CLI and the
+  supervisor's staking-status poll; curated validator list (commission + uptime) with an
+  operator-supplied vote account as the override.
+- Revealed-key exposure as a scheduled metric (row 360): `scripts/pq-accounts.py` on a timer,
+  the figure in a durable JSON/dashboard line, with a threshold alarm while the PQ migration is
+  incomplete.
+
+### Changed
+- Second-coin intensity is locked at 30 % (row 354): `gui/index.html` renders `30 % (fixed)`,
+  `secondary.rs` always pushes `DEFAULT_INTENSITY` and ignores `card.intensity_percent`, and
+  `write_state_at()` coerces every card to 30 so a config from an older release heals instead of
+  failing to save.
+- The stranger lifecycle gate runs on a real venue (row 256): venue approved as box 2 under
+  `C:\gpn-test` (CPU-side, removed afterwards), runbook at `docs/runbook-stranger-test-box2.md`;
+  `scripts/stranger-lifecycle.ps1` asserts install → register → serve → self-update → still
+  serving on a clean machine with no credentials.
+
+### Fixed
+- A carried-over second-coin config can no longer request an intensity that starves GPN's own
+  sealing or an arriving AI job (row 354).
+
 ## [0.3.92] - 2026-12-02
 
 Bumped from 0.3.91 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
