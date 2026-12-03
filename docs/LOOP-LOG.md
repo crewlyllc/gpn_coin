@@ -1,3 +1,19 @@
+## 02:12 PT (10:12Z) re-dispatched both release builds from the clippy-fix SHA; CI on it still queued
+
+- **A0 CI:** HEAD `2d14820c` is docs-only ⇒ no run for that sha (expected, `paths-ignore`). The run
+  that matters is **47080454006** on `c145a98f` (the doc-lint fix): `pending` since 09:53Z, queued
+  behind CI 47078481295 (whose `fmt + clippy` job already failed at 09:44Z; other jobs still
+  `in_progress`). Not waited on.
+- **Release 0.3.92 §5/§7:** the `48a1ebfc` artifact pair predates `c145a98f`, so its stamp sha would
+  still walk back to the red `99d2ffab` run — rebuilt. Dispatched from `main` = `2d14820c`
+  (docs-only on top of `c145a98f`, so the gate's docs-only-gap path can accept a green 47080454006):
+  `Linux binaries (self-hosted)` run **47083725015** (`in_progress` 10:12Z), `Windows binaries` run
+  **47083729436** (`queued` behind the single box-1 slot). Both `head_sha 2d14820c`.
+- **Next run:** read 47080454006's conclusion first. `failure` ⇒ cancel both builds, quote the failing
+  job line, fix. `success` ⇒ read the two build conclusions, re-do §5.7–§5.9 + §6 on the new digests,
+  then run `release-cut.sh` (§7).
+- No new version, no new bundle, nothing new committed to code.
+
 ## 01:56 PT (09:56Z) A0 red was ours: one clippy doc lint; fixed, pushed, run 47080454006 pending
 
 - **A0 CI:** run 47078481295 (`6c8ad9b1`, the Windows supervisor-lock fix) concluded **failure** in
