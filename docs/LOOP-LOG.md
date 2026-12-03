@@ -1,3 +1,23 @@
+## 02:35 PT (10:35Z) linux 0.3.92 rebuild verified end-to-end; windows still queued behind box1's CI job
+
+- **A0 CI:** run **47080454006** (`c145a98f`, clippy fix) is `pending` with **`total_count: 0` jobs** —
+  parked on `ci.yml`'s `concurrency: ci-refs/heads/main` group behind run 47078481295 (`6c8ad9b1`),
+  whose `fmt + clippy` job **failed** at 09:44Z (the doc-lint, already fixed) but whose
+  `Build + unit tests (windows, self-hosted)` job started only at 10:09Z and is still running on box 1.
+  Same job keeps the windows release build `queued` (runners API: box1 `busy: true`, openclawassist
+  `busy: false`). Not waited on.
+- **§5/§6 third round, linux DONE** on run **47083725015** (`completed success` 10:24Z, head `2d14820c`):
+  asset digest `sha256:ed19b382…0919` (354,436,360 B), downloaded and `sha256sum` matched;
+  `cosign verify-blob` ⇒ **`Verified OK`**; `grep -aF` found every §3b marker in
+  `gpn_node`/`gpn_update`/`gpn_provider_status`/`gpn-node`; `./gpn_node --version` ⇒
+  `gpn_node 0.3.92 (spec 55, 2d14820c…)`, `gpn-node`/`gpn_update` ⇒ `0.3.92`.
+  Evidence written into `docs/releases/0.3.92.md` §4/§5/§6.
+- **Windows:** release build **47083729436** still `queued` on head `2d14820c`; must complete before
+  §7 `release-cut.sh`. No new version, no bundle, no code commit.
+- **Next run:** read 47080454006's conclusion first (failure ⇒ quote the failing line and fix;
+  success ⇒ tick §4). Then read 47083729436; if `success`, re-do §5.7–§5.9 + §6 on the new windows
+  digest and run §7 cut.
+
 ## 02:12 PT (10:12Z) re-dispatched both release builds from the clippy-fix SHA; CI on it still queued
 
 - **A0 CI:** HEAD `2d14820c` is docs-only ⇒ no run for that sha (expected, `paths-ignore`). The run
