@@ -1,3 +1,16 @@
+## 12:31 PT (20:31Z) verification-only — prior red CI root-caused to a test that was already fixed; queue 1 NEW, held for batch
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `cf1607a7` (docs: loop log + #354 evidence), == `GET /commits/main`. Docs-only ⇒ no run for that SHA (expected, paths-ignore).
+- **A0:** no run exists for `cf1607a7`. Two older runs were red; both diagnosed with the job logs, not assumed:
+  - **47159923188** (`a8124990`, 19:52Z failure) — the box-1 Windows runner shutdown mid-job (fixed 12:14 by `Start-ScheduledTask gpn-actions-runner`; runner now `online busy=True`).
+  - **47147987634** (`507d5c62`, 17:07Z failure) — `fmt + clippy` step 7 `Seed-list parity` exit 1: `FAIL https://gpncoin.ai/seeds.json: 3 seed(s) / extra: /ip4/172.117.107.91/…WP1JAF…`. Cause: the live document deliberately publishes compiled-in bootnodes **plus** AP-learnt live providers (`source: "ap"`), so an exact-set comparison goes red the moment any dialable provider exists — our test, not our seeds. Fix already landed in `a8124990` (`live()` now returns `(dialable, ap_published)` and only unexplained extras fail).
+  - **Verified this run:** `/usr/bin/python3 scripts/tests/test-seed-parity.py` ⇒ `OK https://gpncoin.ai/seeds.json (3 dialable, 1 AP-published provider(s))`, `seed parity: PASSED (7/7 files match)`, exit 0.
+- **In flight, not waited on:** run **47186740199** (`aabe65ee`, #354's commit) `in_progress` since 19:35Z (56 min — inside the 90-min stale window). No build/publish box is queued, so it blocks nothing.
+- **Queue (state column of every `| N |` row):** 0 IN-PROGRESS, **1 NEW (#354 second-coin intensity locked at 30 %)**, 5 BLOCKED (#12/#13/#17/#26/#153 — re-read, all owner/venue/scope, none mis-used), 2 AWAITING-OWNER (#256, #295 — already triaged). Five-fix batch rule: **1/5, no version opened**; #354 is not critical (neither peering nor AI is broken), so it waits.
+- **#354:** no new work needed — §1 verification re-run 12:14 PT (three lock sites present, `cargo test --lib secondary::` 47 passed).
+- **Health, measured this run:** RPC `system_version` ⇒ **0.3.92**, `system_health` {peers 2, isSyncing false}; AP chat `llama3.2:1b` ⇒ **HTTP 200 in 0.067 s**; `canary.json` ⇒ `0.3.92 ok=true job_served=true job 6620`; `releases.json` ⇒ 0.3.92 (published 15:41:57Z); disk `/` 113 G free (74 % used); `gpn-fleet` NRestarts=0 and 0 panic/error lines in the last 400.
+- **Jeremy:** nothing owed. No [TRIAGE].
+
 ## 12:14 PT (20:14Z) CI repair — box-1 Windows runner was DOWN; restarted, queued run picked up. Queue: 1 NEW (#354), held for batch
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `58f9d470` (*audit: 12:12 PT — clean*), == `GET /commits/main`. Docs-only ⇒ no run for that SHA (expected).
