@@ -1288,6 +1288,7 @@ fn run_diagnose() -> i32 {
     let mut checks = vec![
         check_ollama(&ollama_url),
         check_vc_runtime(),
+        check_gpu(),
         check_antivirus(),
         check_wallet(&base),
         check_node_key(),
@@ -1400,6 +1401,44 @@ fn check_vc_runtime() -> Check {
 /// turns a good download into `Access is denied. (os error 5)` — Defender's
 /// exclusions do nothing for it, and a folder exclusion may not stop its
 /// Behaviour Shield — so its presence is a warning, not a pass.
+/// Row 351: a GPU that no tool can read is a *named condition*, not a zero.
+///
+/// `vram: unknown` on its own was indistinguishable from "not measured yet";
+/// on openclawassist the driver (580.196) and the loaded kernel module
+/// (580.178.04) disagreed, `nvidia-smi` failed, and the box advertised
+/// `vram_mb: null` with no reason while `gflops` kept serving a cached
+/// attestation. Advisory, not blocking: a node without a readable GPU can
+/// still mine/relay, it just cannot be routed GPU work.
+fn check_gpu() -> Check {
+    let probe = gpn_agent::gpu::detect_vram();
+    if let Some(c) = gpn_agent::gpu::last_condition() {
+        // The detail and the remedy are separate columns on this screen; the
+        // `/status` sentence glues them together.
+        return Check::advisory(
+            "gpu",
+            format!("{} — {}", gpn_agent::gpu::GPU_UNREADABLE_PREFIX, c.detail),
+            c.fix,
+        );
+    }
+    if probe.total_mb == 0 {
+        return Check::advisory(
+            "gpu",
+            "no VRAM figure could be read (no nvidia-smi/rocm-smi answer and no usable adapter record) — the VRAM model gate is off",
+            "install the vendor driver (nvidia-smi / rocm-smi), or check `lspci -nn | grep -i -E 'vga|3d'` names a real card",
+        );
+    }
+    let source = match probe.source {
+        gpn_agent::gpu::VramSource::NvidiaSmi => "nvidia-smi",
+        gpn_agent::gpu::VramSource::RocmSmi => "rocm-smi",
+        gpn_agent::gpu::VramSource::Registry => "registry qwMemorySize",
+        gpn_agent::gpu::VramSource::AdapterRam => {
+            "AdapterRAM (32-bit capped — value may understate)"
+        }
+        gpn_agent::gpu::VramSource::None => "unknown source",
+    };
+    Check::pass("gpu", format!("{} MiB via {source}", probe.total_mb))
+}
+
 fn check_antivirus() -> Check {
     match gpn_agent::update::av_products_from_inventory() {
         None => Check::pass("antivirus", "not applicable on this OS"),

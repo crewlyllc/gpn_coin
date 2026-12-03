@@ -124,13 +124,23 @@ pub fn versions_doc(
     })
 }
 
+/// Row 351: the sentence the dashboard's VRAM slot shows when no tool can read
+/// the card. `None` = the card was measured, or no vendor tool exists.
+pub fn unreadable_vram_note() -> Option<String> {
+    crate::gpu::last_condition().map(|c| c.sentence())
+}
+
 /// GPU name + VRAM/utilisation as one-line strings for the dashboard.
 ///
 /// `GPUMonitor` falls back to a placeholder when no tool answers, so an
 /// "Unknown GPU" is reported as *not detected* rather than as hardware.
 pub fn gpu_summary() -> (String, String, f64) {
+    // Row 351: when no tool can read the card, show the measured reason in the
+    // same slot the dashboard uses for `VRAM used/total MiB` — a bare dash is
+    // what made a driver/library mismatch look like "not measured yet".
+    let unreadable = || unreadable_vram_note().unwrap_or_default();
     let Ok(mon) = crate::gpu::GPUMonitor::new() else {
-        return ("not detected".into(), String::new(), 0.0);
+        return ("not detected".into(), unreadable(), 0.0);
     };
     match mon.get_gpu_info() {
         Ok(info) if info.model_name != "Unknown GPU" => {
@@ -146,7 +156,7 @@ pub fn gpu_summary() -> (String, String, f64) {
                 total_gb,
             )
         }
-        _ => ("not detected".into(), String::new(), 0.0),
+        _ => ("not detected".into(), unreadable(), 0.0),
     }
 }
 
@@ -313,6 +323,9 @@ pub fn status_doc(p: &StatusParams<'_>) -> serde_json::Value {
         "standby": p.standby,
         "gpu": gpu,
         "vram": vram,
+        // Row 351: the machine-readable reason when `vram` is the condition
+        // sentence rather than a measurement.
+        "gpu_condition": crate::gpu::last_condition().map(|c| c.sentence()),
         // Nominal card VRAM in GB. The dashboard's second-coin fit rule reads
         // this field (row 294); without it `available_coins` is empty and an
         // operator on a fleet-supervised node is offered no coin at all.
@@ -348,6 +361,23 @@ pub fn status_doc(p: &StatusParams<'_>) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Row 351: the dashboard's VRAM slot shows the measured reason when the
+    /// card cannot be read, and an empty slot (never a stale sentence) when it
+    /// can. Before this, `--vram: unknown` rendered as a bare dash.
+    #[test]
+    fn an_unreadable_gpu_shows_its_reason_in_the_vram_slot() {
+        crate::gpu::record_condition(Some(crate::gpu::GpuCondition {
+            detail: "driver 580.196 vs module 580.178.04".to_string(),
+            fix: "reboot".to_string(),
+        }));
+        assert_eq!(
+            unreadable_vram_note().as_deref(),
+            Some("gpu: unreadable — driver 580.196 vs module 580.178.04, reboot")
+        );
+        crate::gpu::record_condition(None);
+        assert_eq!(unreadable_vram_note(), None);
+    }
 
     // Row 344: a consistent box shows three equal numbers and no skew; the
     // stale-supervisor case (the one that actually happened) shows all three

@@ -454,7 +454,7 @@ GET https://gpncoin.ai/bootnodes.txt   # one dialable multiaddr per line</code><
     function ensure(pid) {
       if (!byPeer.has(pid)) {
         byPeer.set(pid, {
-          peer_id: pid, address: null, vram_mb: 0, models: [],
+          peer_id: pid, address: null, vram_mb: 0, gpu_condition: null, models: [],
           multiaddrs: [], status_url: null, last_seen_secs: null,
           registered: false, serving: false, seed: false,
           chain_registered: null, seen_by_ap: false, peers: null
@@ -473,7 +473,7 @@ GET https://gpncoin.ai/bootnodes.txt   # one dialable multiaddr per line</code><
         // Registered on chain, never seen by an access point: its own row, and
         // it must not be counted as leaseable until a heartbeat arrives.
         anonymous.push({
-          peer_id: null, address: p.address || null, vram_mb: 0,
+          peer_id: null, address: p.address || null, vram_mb: 0, gpu_condition: p.gpu_condition || null,
           models: Array.isArray(p.models) ? p.models : [],
           multiaddrs: [], status_url: null, last_seen_secs: null,
           serving: false, registered: false, seeded: false,
@@ -486,7 +486,7 @@ GET https://gpncoin.ai/bootnodes.txt   # one dialable multiaddr per line</code><
         // cannot be matched to a peer, so it is its own row.
         if (p.healthy === true) {
           anonymous.push({
-            peer_id: null, address: p.address || null, vram_mb: p.vram_mb || 0,
+            peer_id: null, address: p.address || null, vram_mb: p.vram_mb || 0, gpu_condition: p.gpu_condition || null,
             models: Array.isArray(p.models) ? p.models : [],
             multiaddrs: [], status_url: p.status_url || null,
             last_seen_secs: p.last_seen_secs != null ? p.last_seen_secs : null,
@@ -502,6 +502,7 @@ GET https://gpncoin.ai/bootnodes.txt   # one dialable multiaddr per line</code><
       if (chainReg !== null) r.chain_registered = chainReg;
       if (p.address) r.address = p.address;
       if (p.vram_mb) r.vram_mb = p.vram_mb;
+      if (p.gpu_condition) r.gpu_condition = p.gpu_condition;
       if (Array.isArray(p.models) && p.models.length) r.models = p.models;
       if (Array.isArray(p.multiaddrs)) r.multiaddrs = r.multiaddrs.concat(p.multiaddrs);
       if (p.status_url) r.status_url = p.status_url;
@@ -684,9 +685,13 @@ GET https://gpncoin.ai/bootnodes.txt   # one dialable multiaddr per line</code><
 
       /* VRAM */
       var vCell = td("VRAM");
+      // Row 351: a box that cannot read its card publishes the reason; show the
+      // sentence in place of the dash so "unreadable (driver x vs module y)" is
+      // not mistaken for "not measured yet".
       setText(vCell, r.vram_mb ? (r.vram_mb >= 1024
         ? (r.vram_mb / 1024).toFixed(r.vram_mb % 1024 ? 1 : 0) + " GB"
-        : r.vram_mb + " MB") : "—");
+        : r.vram_mb + " MB") : (r.gpu_condition || "—"));
+      if (!r.vram_mb && r.gpu_condition) vCell.title = r.gpu_condition;
 
       /* Models */
       var mCell = td("Models");

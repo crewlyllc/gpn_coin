@@ -124,6 +124,15 @@ pub struct Heartbeat {
     pub models: Vec<String>,
     #[serde(default)]
     pub vram_mb: u64,
+    /// Row 351: the named GPU condition this box observed (`gpu: unreadable — …`),
+    /// or `None` when the card was read.
+    ///
+    /// Deliberately **not** part of any canonical message: the whole heartbeat
+    /// is a self-report already, and adding it to the signed bytes would make
+    /// every old access point reject a new node. The AP publishes it verbatim
+    /// (bounded) so an operator sees *why* `vram_mb` is null instead of a dash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gpu_condition: Option<String>,
     #[serde(default)]
     pub capacity: u64,
     #[serde(default)]
@@ -144,6 +153,9 @@ pub struct PushedProvider {
     pub multiaddrs: Vec<String>,
     pub models: Vec<String>,
     pub vram_mb: u64,
+    /// Row 351: the named GPU condition the box reported (`None` = readable, or
+    /// a build that predates the field).
+    pub gpu_condition: Option<String>,
     pub capacity: u64,
     pub active_jobs: u64,
     pub started_at: u64,
@@ -295,6 +307,25 @@ pub fn clean_build_string(raw: &str) -> Option<String> {
         return None;
     }
     Some(s.to_string())
+}
+
+/// Bound a self-reported GPU condition (row 351) before it is stored/published.
+///
+/// It is free text by nature (`gpu: unreadable — driver 580.196 vs module
+/// 580.178.04, reboot …`) and it ends up on a public page, so control
+/// characters and newlines are dropped and the length is capped. An empty or
+/// implausibly long value is dropped entirely rather than relayed.
+pub fn clean_condition(raw: &str) -> Option<String> {
+    const MAX: usize = 320;
+    let flat: String = raw
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    let s = flat.split_whitespace().collect::<Vec<_>>().join(" ");
+    if s.is_empty() || s.len() > MAX {
+        return None;
+    }
+    Some(s)
 }
 
 pub fn sha256_hex(s: &str) -> String {
@@ -487,6 +518,7 @@ impl PushRegistry {
                 },
                 models: hb.models,
                 vram_mb: hb.vram_mb,
+                gpu_condition: hb.gpu_condition.as_deref().and_then(clean_condition),
                 capacity: hb.capacity,
                 active_jobs: hb.active_jobs,
                 started_at: hb.started_at,
@@ -889,12 +921,48 @@ mod tests {
             git_sha: None,
             models: vec!["llama3.2:1b".into(), "qwen2.5:1b".into()],
             vram_mb: 8188,
+            gpu_condition: None,
             capacity: 1,
             active_jobs: 0,
             started_at: 1_700_000_000,
             ts,
             sig: String::new(),
         }
+    }
+
+    /// Row 351: the reason a box shows no VRAM rides the heartbeat, but it is
+    /// deliberately outside the signed bytes — a new node must still verify
+    /// against an access point that predates the field, and an old client's
+    /// heartbeat must still be accepted by a new one.
+    #[test]
+    fn a_gpu_condition_rides_unsigned_and_never_breaks_verification() {
+        let mut hb = signed(1_700_000_500);
+        let msg = signed_message(&hb);
+        let sig = hb.sig.clone();
+        hb.gpu_condition =
+            Some("gpu: unreadable — driver 580.196 vs module 580.178.04, reboot".to_string());
+        assert_eq!(signed_message(&hb), msg, "the condition must not be signed");
+        assert!(verify_signature(&sig, &msg, &signer().public_key()));
+
+        // It survives the wire.
+        let wire = serde_json::to_string(&hb).unwrap();
+        assert!(wire.contains("gpu_condition"));
+        let back: Heartbeat = serde_json::from_str(&wire).unwrap();
+        assert_eq!(back.gpu_condition, hb.gpu_condition);
+
+        // An old client's payload (no field at all) reads as "no condition".
+        let mut old = serde_json::to_value(payload(1_700_000_600)).unwrap();
+        old.as_object_mut().unwrap().remove("gpu_condition");
+        let old: Heartbeat = serde_json::from_value(old).unwrap();
+        assert!(old.gpu_condition.is_none());
+    }
+
+    #[test]
+    fn a_published_condition_is_flattened_and_bounded() {
+        assert_eq!(clean_condition("a\nb\tc"), Some("a b c".to_string()));
+        assert_eq!(clean_condition("   "), None);
+        assert_eq!(clean_condition(&"x".repeat(400)), None);
+        assert_eq!(clean_condition(""), None);
     }
 
     fn signed(ts: u64) -> Heartbeat {
@@ -1126,6 +1194,7 @@ mod tests {
                     multiaddrs: vec![],
                     models: vec![],
                     vram_mb: 0,
+                    gpu_condition: None,
                     capacity: 1,
                     active_jobs: 0,
                     started_at: 0,

@@ -958,6 +958,9 @@ struct Provider {
     owner_cost_usd_hr: f64,
     mem_bw_gbps: f64,
     vram_mb: u64,
+    /// Row 351: the named GPU condition the box published (`None` = the card was
+    /// read, or the box predates the field). Shown instead of a bare dash.
+    gpu_condition: Option<String>,
     ram_mb: u64,
     /// GPU class advertised by the heartbeat (item 19): "discrete" |
     /// "integrated" | "unknown". A *supporting* flag for the TFLOPS floor.
@@ -1266,6 +1269,10 @@ fn provider_from_caps(addr: &str, v: &Value, status_url: String, latency_ms: u64
             .and_then(|x| x.as_f64())
             .unwrap_or(250.0),
         vram_mb: v.get("vram_mb").and_then(|x| x.as_u64()).unwrap_or(0),
+        gpu_condition: v
+            .get("gpu_condition")
+            .and_then(|x| x.as_str())
+            .and_then(gpn_agent::provider_heartbeat::clean_condition),
         ram_mb: v.get("ram_mb").and_then(|x| x.as_u64()).unwrap_or(0),
         gpu_class: v
             .get("gpu_class")
@@ -1580,6 +1587,10 @@ fn apply_push_heartbeats(
                 if p.vram_mb > 0 {
                     row.vram_mb = p.vram_mb;
                 }
+                // Row 351: a push box's reason rides the heartbeat too.
+                if p.gpu_condition.is_some() {
+                    row.gpu_condition = p.gpu_condition.clone();
+                }
                 if p.capacity > 0 {
                     row.capacity = p.capacity;
                 }
@@ -1609,6 +1620,7 @@ fn apply_push_heartbeats(
                     owner_cost_usd_hr: 0.03,
                     mem_bw_gbps: 0.0,
                     vram_mb: p.vram_mb,
+                    gpu_condition: p.gpu_condition.clone(),
                     ram_mb: 0,
                     gpu_class: "unknown".to_string(),
                     tflops: 0.0,
@@ -1819,6 +1831,7 @@ fn unreachable_placeholder(status_url: String) -> Provider {
         owner_cost_usd_hr: 0.03,
         mem_bw_gbps: 250.0,
         vram_mb: 0,
+        gpu_condition: None,
         ram_mb: 0,
         gpu_class: "unknown".to_string(),
         tflops: 0.0,
@@ -1868,6 +1881,8 @@ fn provider_json(p: &Provider) -> serde_json::Value {
     "models": p.models,
     "active": p.active, "capacity": p.capacity, "latency_ms": p.latency_ms,
     "vram_mb": (p.vram_mb > 0).then_some(p.vram_mb),
+    // Row 351: why `vram_mb` is null, in the box's own words. `null` = readable.
+    "gpu_condition": p.gpu_condition,
     "ram_mb": (p.ram_mb > 0).then_some(p.ram_mb),
     "gpu_class": p.gpu_class, "tflops": p.tflops,
     "capabilities": p.capabilities,
@@ -10857,6 +10872,42 @@ mod tests {
         assert!(row["ram_mb"].is_null());
     }
 
+    /// Row 351: a box whose GPU cannot be read says WHY on `/providers`,
+    /// instead of leaving the directory with a bare null. A readable box
+    /// publishes `null`, never an empty string a reader could mistake for a
+    /// condition.
+    #[test]
+    fn an_unreadable_gpu_is_published_with_its_reason() {
+        let hex = "0xd43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d";
+        let ss58 = hex_to_ss58(hex).unwrap();
+        let sentence = "gpu: unreadable — driver 580.196 vs module 580.178.04, reboot, or reload \
+                        the module (`modprobe -r nvidia && modprobe nvidia`)";
+        let caps = json!({
+            "address": hex, "gflops": 0, "models": [], "vram_mb": null,
+            "gpu_condition": sentence
+        });
+        let p = provider_from_caps(&ss58, &caps, format!("pull://{ss58}"), 3);
+        assert_eq!(p.vram_mb, 0, "unreadable VRAM is unknown");
+        let row = provider_json(&p);
+        assert!(row["vram_mb"].is_null());
+        let got = row["gpu_condition"]
+            .as_str()
+            .expect("the reason is published");
+        assert!(got.contains("driver 580.196 vs module 580.178.04"), "{got}");
+        assert!(got.starts_with("gpu: unreadable — "), "{got}");
+
+        let ok = provider_from_caps(
+            &ss58,
+            &json!({ "vram_mb": 8188 }),
+            format!("pull://{ss58}"),
+            3,
+        );
+        assert!(
+            provider_json(&ok)["gpu_condition"].is_null(),
+            "a readable box publishes null, not a condition"
+        );
+    }
+
     /// #46 Phase 3 step 2: a provider the AP can never dial (NAT/CGNAT) enters
     /// the registry from its own pull poll, and a snapshot for a box the AP
     /// CAN dial updates the measured fields without losing its endpoint or the
@@ -10935,6 +10986,7 @@ mod tests {
             multiaddrs: vec![],
             models: vec!["llama3.2:1b".into()],
             vram_mb: 8188,
+            gpu_condition: None,
             capacity: 2,
             active_jobs: 1,
             started_at: 0,
@@ -10968,6 +11020,7 @@ mod tests {
             ],
             models: vec!["llama3.2:1b".into()],
             vram_mb: 4096,
+            gpu_condition: None,
             capacity: 1,
             active_jobs: 0,
             started_at: 0,
@@ -11306,6 +11359,7 @@ mod tests {
             owner_cost_usd_hr: 0.03,
             mem_bw_gbps: 250.0,
             vram_mb: 0,
+            gpu_condition: None,
             ram_mb: 0,
             gpu_class: "unknown".to_string(),
             tflops: 0.0,

@@ -360,6 +360,16 @@ fn resolve_hardware_with(
     resolved
 }
 
+/// Row 351: the named GPU condition as JSON, or `null` when the card was read
+/// (or no vendor tool exists). Computed fresh from the probe of record so the
+/// sentence names driver vs module rather than a bare `vram: null`.
+fn gpu_condition_json() -> serde_json::Value {
+    match gpn_agent::gpu::last_condition() {
+        Some(c) => serde_json::json!(c.sentence()),
+        None => serde_json::Value::Null,
+    }
+}
+
 fn hardware_cache() -> &'static std::sync::Mutex<Option<(Instant, Hardware)>> {
     static C: std::sync::OnceLock<std::sync::Mutex<Option<(Instant, Hardware)>>> =
         std::sync::OnceLock::new();
@@ -390,6 +400,9 @@ fn log_unmeasured(hw: &Hardware) {
     }
     if hw.vram_mb == 0 {
         note("[status] vram_mb=0 (unmeasurable — published as null; the VRAM model gate is off)");
+    }
+    if let Some(c) = gpn_agent::gpu::last_condition() {
+        note(&format!("[status] {}", c.sentence()));
     }
     if hw.ram_mb == 0 {
         note("[status] ram_mb=0 (unmeasurable — published as null, no RAM floor can be met)");
@@ -2585,6 +2598,9 @@ fn push_once(
         // (one that never serves `/status` to the AP) is still identifiable.
         version: Some(gpn_agent::firstrun::build_version().to_string()),
         git_sha: gpn_agent::firstrun::git_sha_opt().map(str::to_string),
+        // Row 351: an unreadable card is published with its reason, so the
+        // directory can say why this box shows no VRAM.
+        gpu_condition: gpn_agent::gpu::last_condition().map(|c| c.sentence()),
         ts: now_secs(),
         sig: String::new(),
     };
@@ -3099,6 +3115,10 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                     "tok_per_s": tok_per_s, "owner_cost_usd_hr": owner_cost_usd_hr,
                     "mem_bw_gbps": measured_f64(mem_bw),
                     "vram_mb": measured_u64(hw_now.vram_mb),
+                    // Row 351: an unreadable card is named, never a bare dash.
+                    // `null` = the card was read (or no vendor tool exists);
+                    // the sentence says driver vs module and the fix.
+                    "gpu_condition": gpu_condition_json(),
                     "ram_mb": measured_u64(hw_now.ram_mb),
                     "gpu_class": hw_now.gpu_class, "tflops": hw_now.tflops,
                     "disk_free_mb": disk.free_mb, "disk_total_mb": disk.total_mb,
@@ -3512,6 +3532,33 @@ mod tests {
         assert_eq!(request_path("/status?next=/health"), "/status");
         // Unknown routes stay unknown — the fix must not turn 404s into 200s.
         assert_eq!(request_path("/modelz?x=1"), "/modelz");
+    }
+
+    /// Row 351: an unreadable card is published with its reason. `null` (the
+    /// old shape) is indistinguishable from "not measured yet", so a
+    /// driver/library mismatch left `/providers` showing a dash and no cause.
+    #[test]
+    fn an_unreadable_gpu_publishes_its_reason_not_a_bare_null() {
+        gpn_agent::gpu::record_condition(Some(gpn_agent::gpu::GpuCondition {
+            detail: "driver 580.196 vs module 580.178.04".to_string(),
+            fix: "reboot, or reload the module".to_string(),
+        }));
+        let body = json!({
+            "vram_mb": measured_u64(0),
+            "gpu_condition": gpu_condition_json(),
+        });
+        assert!(body["vram_mb"].is_null());
+        let s = body["gpu_condition"]
+            .as_str()
+            .expect("the condition is published, not null");
+        assert_eq!(
+            s,
+            "gpu: unreadable — driver 580.196 vs module 580.178.04, reboot, or reload the module"
+        );
+
+        // A readable box clears it: `null`, never a stale sentence.
+        gpn_agent::gpu::record_condition(None);
+        assert!(gpu_condition_json().is_null());
     }
 
     /// #W48: an unmeasured hardware field must leave the JSON as `null`, not

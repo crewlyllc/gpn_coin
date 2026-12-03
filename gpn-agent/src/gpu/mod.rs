@@ -79,6 +79,17 @@ impl GPUMonitor {
             .output()?;
 
         if !output.status.success() {
+            // Row 351: a failed read is a named condition, not just "no GPU".
+            let blob = format!(
+                "{}\n{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let module = nvidia_module_version();
+            record_condition(Some(
+                nvml_condition_from_output(&blob, module.as_deref())
+                    .unwrap_or_else(|| generic_failure(&blob)),
+            ));
             return Err("nvidia-smi failed or not found".into());
         }
 
@@ -1081,6 +1092,227 @@ pub fn parse_registry_qwmemorysize_mb(out: &str) -> Option<u64> {
     best
 }
 
+/// Row 351: the prefix every named GPU condition carries.
+pub const GPU_UNREADABLE_PREFIX: &str = "gpu: unreadable";
+
+/// Row 351: a named reason the card could not be read, replacing a bare
+/// `vram: unknown` / `null`.
+///
+/// `null` on its own is indistinguishable from "not measured yet", so a box
+/// whose driver and kernel module disagree looked healthy-but-unmeasured while
+/// every tool on it was blind, and `gflops` kept serving a cached attestation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GpuCondition {
+    /// The measured fact, e.g. `driver 580.196 vs module 580.178.04`.
+    pub detail: String,
+    /// What the operator can do about it, imperative.
+    pub fix: String,
+}
+
+impl GpuCondition {
+    /// The single sentence published on `/status`, `/providers` and
+    /// `--diagnose`.
+    pub fn sentence(&self) -> String {
+        format!("{GPU_UNREADABLE_PREFIX} — {}, {}", self.detail, self.fix)
+    }
+}
+
+/// The first version-like token (`<digits>.<digits>[.<digits>]`) within the
+/// ~80 characters after `phrase`.
+///
+/// Not simply the token immediately after the phrase: `/proc/driver/nvidia/version`
+/// reads `… Kernel Module for x86_64  580.196.07  Release Build  …`, and dmesg
+/// wraps the sentence across lines, so a fixed offset finds nothing.
+fn version_after(hay: &str, phrase: &str) -> Option<String> {
+    let lower = hay.to_ascii_lowercase();
+    let at = lower.find(&phrase.to_ascii_lowercase())? + phrase.len();
+    let window = &hay[at..at + hay[at..].len().min(120)];
+    let bytes = window.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i].is_ascii_digit() {
+            let start = i;
+            let mut dots = 0;
+            while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+                if bytes[i] == b'.' {
+                    dots += 1;
+                }
+                i += 1;
+            }
+            let tok = window[start..i].trim_end_matches('.');
+            // A bare integer (a year, a count) is not a driver version.
+            if dots >= 1 && !tok.is_empty() {
+                return Some(tok.to_string());
+            }
+            continue;
+        }
+        i += 1;
+    }
+    None
+}
+
+/// The loaded NVIDIA kernel module's version, from `/proc/driver/nvidia/version`
+/// (e.g. `NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.178.04  …`).
+///
+/// `nvidia-smi`'s terse `Driver/library version mismatch` line names no
+/// versions, so this is the only local source for the module half.
+pub fn nvidia_module_version() -> Option<String> {
+    let text = std::fs::read_to_string("/proc/driver/nvidia/version").ok()?;
+    version_after(&text, "Kernel Module")
+}
+
+/// Recognise a failed `nvidia-smi`/NVML probe from its own output and name it.
+///
+/// `text` is whatever the tool printed (stdout and stderr joined);
+/// `module_version` is the loaded kernel module's version when known, used to
+/// fill in the terse `Driver/library version mismatch` form. Returns `None`
+/// when the text is not a recognisable NVML failure (the caller then reports a
+/// generic condition rather than silently publishing `null` again).
+pub fn nvml_condition_from_output(
+    text: &str,
+    module_version: Option<&str>,
+) -> Option<GpuCondition> {
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("api mismatch") {
+        let client = version_after(text, "the client has the version");
+        let module = version_after(text, "this kernel module has the version")
+            .or_else(|| module_version.map(str::to_string));
+        let detail = match (client, module) {
+            (Some(c), Some(m)) => format!("driver {c} vs module {m}"),
+            (Some(c), None) => format!(
+                "the userland driver is {c} and the loaded kernel module is a different build"
+            ),
+            (None, Some(m)) => {
+                format!("the loaded module is {m} and the userland driver is a different build")
+            }
+            (None, None) => {
+                "the userland driver and the loaded kernel module are different builds".to_string()
+            }
+        };
+        return Some(GpuCondition {
+            detail,
+            fix: "reboot, or reload the module (`modprobe -r nvidia && modprobe nvidia`)"
+                .to_string(),
+        });
+    }
+    if lower.contains("driver/library version mismatch")
+        || lower.contains("driver/library mismatch")
+    {
+        let detail = match version_after(text, "kernel module")
+            .or_else(|| module_version.map(str::to_string))
+        {
+            Some(m) => format!(
+                "the loaded kernel module is {m} and the userland NVML library is a different build"
+            ),
+            None => "the NVML userland library and the loaded kernel module are different builds"
+                .to_string(),
+        };
+        return Some(GpuCondition {
+            detail,
+            fix: "reboot (or reload the nvidia kernel module) so both halves match".to_string(),
+        });
+    }
+    if lower.contains("couldn't communicate with the nvidia driver")
+        || lower.contains("could not communicate with the nvidia driver")
+    {
+        return Some(GpuCondition {
+            detail: "nvidia-smi cannot talk to the NVIDIA driver (the kernel module is not loaded)"
+                .to_string(),
+            fix: "load it (`modprobe nvidia`) or reboot; if it persists the card is bound to another driver (nouveau)"
+                .to_string(),
+        });
+    }
+    if lower.contains("no devices were found") {
+        return Some(GpuCondition {
+            detail: "the NVIDIA driver is loaded but reports no GPU".to_string(),
+            fix: "check `lspci -nn | grep -i -E 'vga|3d'` — the card may be unseated or bound to another driver"
+                .to_string(),
+        });
+    }
+    None
+}
+
+/// A failed probe whose message is not one of the known shapes: still named,
+/// so the operator gets the tool's own first line instead of a bare dash.
+fn generic_failure(text: &str) -> GpuCondition {
+    let line = text
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("nvidia-smi failed with no output");
+    GpuCondition {
+        detail: format!("nvidia-smi failed: {line}"),
+        fix: "run `nvidia-smi` as the node's user to see the full error".to_string(),
+    }
+}
+
+fn condition_slot() -> &'static std::sync::Mutex<Option<GpuCondition>> {
+    static C: std::sync::OnceLock<std::sync::Mutex<Option<GpuCondition>>> =
+        std::sync::OnceLock::new();
+    C.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// The named GPU condition the most recent [`detect_vram`] observed in this
+/// process (`None` when the card was readable, or no vendor tool exists).
+pub fn last_condition() -> Option<GpuCondition> {
+    condition_slot().lock().ok().and_then(|g| g.clone())
+}
+
+/// The kernel log's own account of a driver/module mismatch, when it is
+/// readable (`dmesg` needs `kernel.dmesg_restrict=0` or CAP_SYSLOG).
+///
+/// `nvidia-smi`'s terse line names no versions; the kernel's `NVRM: API
+/// mismatch: the client has the version X, but this kernel module has the
+/// version Y` names both, which is the sentence the row asks for.
+fn kernel_mismatch_text() -> Option<String> {
+    let o = Command::new("dmesg").output().ok()?;
+    if !o.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&o.stdout);
+    let lower = text.to_ascii_lowercase();
+    let at = lower
+        .rfind("api mismatch")
+        .or_else(|| lower.rfind("mismatch"))?;
+    let start = at.saturating_sub(200);
+    let end = (at + 400).min(text.len());
+    Some(text[start..end].to_string())
+}
+
+/// Run the NVIDIA probe and separate "the tool is absent" (not a fault) from
+/// "the tool exists and cannot read the card" (a named condition, row 351).
+fn probe_nvidia_smi() -> (Option<u64>, Option<GpuCondition>) {
+    let out = Command::new("nvidia-smi")
+        .args(["--query-gpu=memory.total", "--format=csv,noheader,nounits"])
+        .output();
+    match out {
+        Err(_) => (None, None),
+        Ok(o) => {
+            let stdout = String::from_utf8_lossy(&o.stdout).to_string();
+            let stderr = String::from_utf8_lossy(&o.stderr).to_string();
+            if o.status.success() {
+                return (parse_nvidia_smi_vram_mb(&stdout), None);
+            }
+            let blob = format!("{stdout}\n{stderr}");
+            let module = nvidia_module_version();
+            let mut cond = nvml_condition_from_output(&blob, module.as_deref())
+                .unwrap_or_else(|| generic_failure(&blob));
+            // The terse form names no versions; the kernel log usually names
+            // both halves, which is what makes the sentence actionable.
+            if cond.detail.contains("different build") {
+                if let Some(kmsg) = kernel_mismatch_text() {
+                    if let Some(better) = nvml_condition_from_output(&kmsg, module.as_deref())
+                        .filter(|c| !c.detail.contains("different build"))
+                    {
+                        cond = better;
+                    }
+                }
+            }
+            (None, Some(cond))
+        }
+    }
+}
+
 /// Where a Windows VRAM figure came from. Ordered by trustworthiness.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VramSource {
@@ -1128,6 +1360,12 @@ impl VramProbe {
         use std::sync::Once;
         static CAPPED: Once = Once::new();
         static ZERO: Once = Once::new();
+        static CONDITION: Once = Once::new();
+        if let Some(c) = last_condition() {
+            // A named condition is more useful than the generic zero warning.
+            CONDITION.call_once(|| log::warn!("[gpu] {}", c.sentence()));
+            return;
+        }
         if self.is_capped() {
             CAPPED.call_once(|| log::warn!("{}", ADAPTERRAM_CAP_WARNING));
         } else if self.total_mb == 0 {
@@ -1316,12 +1554,8 @@ fn last_colon_value(line: &str) -> Option<String> {
 pub fn detect_vram() -> VramProbe {
     #[cfg(not(windows))]
     let probe = {
-        let nv = Command::new("nvidia-smi")
-            .args(["--query-gpu=memory.total", "--format=csv,noheader,nounits"])
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .and_then(|o| parse_nvidia_smi_vram_mb(&String::from_utf8_lossy(&o.stdout)));
+        let (nv, cond) = probe_nvidia_smi();
+        record_condition(cond);
         let amd = Command::new("rocm-smi")
             .args(["--showmeminfo", "vram"])
             .output()
@@ -1332,12 +1566,8 @@ pub fn detect_vram() -> VramProbe {
     };
     #[cfg(windows)]
     let probe = {
-        let nv = Command::new("nvidia-smi")
-            .args(["--query-gpu=memory.total", "--format=csv,noheader,nounits"])
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .and_then(|o| parse_nvidia_smi_vram_mb(&String::from_utf8_lossy(&o.stdout)));
+        let (nv, cond) = probe_nvidia_smi();
+        record_condition(cond);
         let amd = Command::new("rocm-smi")
             .args(["--showmeminfo", "vram"])
             .output()
@@ -1361,6 +1591,14 @@ pub fn detect_vram() -> VramProbe {
     };
     probe.warn_if_degraded();
     probe
+}
+
+/// Record the condition observed by a probe (latest wins), so `/status`,
+/// `/providers` and `--diagnose` in this process can publish it.
+pub fn record_condition(cond: Option<GpuCondition>) {
+    if let Ok(mut g) = condition_slot().lock() {
+        *g = cond;
+    }
 }
 
 /// Best-effort total VRAM in MiB. See [`detect_vram`] for the detection order;
@@ -1554,6 +1792,67 @@ fn scan_names<'a>(names: impl Iterator<Item = &'a str>) -> (String, f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Row 351: the exact failure this host hit must become a named condition,
+    /// not a null. `nvidia-smi` on openclawassist (2026-12-02) printed the
+    /// terse form, while dmesg carried the two versions.
+    #[test]
+    fn a_nvml_mismatch_becomes_a_named_condition_not_a_null() {
+        let terse = "Failed to initialize NVML: Driver/library version mismatch";
+        let c = nvml_condition_from_output(terse, Some("580.178.04"))
+            .expect("the mismatch line must be recognised");
+        assert!(c.detail.contains("580.178.04"), "{}", c.detail);
+        assert!(c.detail.contains("different build"));
+        let s = c.sentence();
+        assert!(s.starts_with("gpu: unreadable — "), "{s}");
+        assert!(s.contains("reboot"), "{s}");
+
+        // The kernel log form names both halves; those are preferred over the
+        // separately-supplied module version.
+        let dmesg = "NVRM: API mismatch: the client has the version 580.196, but\n\
+                     this kernel module has the version 580.178.04.  Please reboot.";
+        let c = nvml_condition_from_output(dmesg, None).unwrap();
+        assert_eq!(c.detail, "driver 580.196 vs module 580.178.04");
+        assert_eq!(
+            c.sentence(),
+            "gpu: unreadable — driver 580.196 vs module 580.178.04, reboot, or reload the module (`modprobe -r nvidia && modprobe nvidia`)"
+        );
+    }
+
+    #[test]
+    fn other_nvml_failures_are_named_and_a_clean_run_is_not() {
+        let timeout = nvml_condition_from_output(
+            "Unable to determine the device handle for GPU0000:01:00.0: Unknown Error",
+            None,
+        );
+        assert!(timeout.is_none(), "an unknown message must not be invented");
+
+        let not_loaded = nvml_condition_from_output(
+            "NVIDIA-SMI has failed because it couldn't communicate with the NVIDIA driver.\n\
+             Make sure that the latest NVIDIA driver is installed and running.",
+            None,
+        )
+        .unwrap();
+        assert!(
+            not_loaded.detail.contains("not loaded"),
+            "{}",
+            not_loaded.detail
+        );
+
+        let none = nvml_condition_from_output("No devices were found", None).unwrap();
+        assert!(none.detail.contains("no GPU"));
+
+        // A successful query is not a condition.
+        assert!(nvml_condition_from_output("8188", None).is_none());
+
+        // Unrecognised failure text still gets a sentence with the tool's line.
+        let g = generic_failure("Segmentation fault\n");
+        assert!(
+            g.sentence().contains("Segmentation fault"),
+            "{}",
+            g.sentence()
+        );
+    }
 
     #[test]
     fn classify_discrete_vs_integrated() {
