@@ -1,3 +1,28 @@
+## 05:15 PT (13:15Z) A0 gate run FAILED — our test was machine-coupled; fixed, pushed `03c7099f`, re-running
+
+- **A0 CI:** HEAD `41db477a` docs-only ⇒ no run. Gate run **47080454006** (`c145a98f`) came back
+  **failure**: `Build + unit tests (windows, self-hosted)` died in step 8 `Build + test gpn-agent
+  (release)` at 12:54:28Z after 86 min (the 43-min "on pace" reading was the whole test run).
+  Exact failing line (job 144211612844):
+  `thread 'diagnose_passes_only_when_every_prerequisite_is_present' panicked at tests\diagnose_cli.rs:287:5`
+  → `test result: FAILED. 7 passed; 1 failed`, `test diagnose_cli` exit 1.
+- **Cause (our test, environment-coupled):** that test asserts the summary text `all N checks passed`.
+  Box 1 really has **Bitdefender Antivirus Free Antimalware** registered, so `check_antivirus()`
+  returns `advisory` and the summary becomes `result: 13 passed, 1 warning(s) — nothing here prevents
+  a start.` (visible in the log, exit code still 0). Reproduced locally with the same binary:
+  `GPN_AV_INVENTORY="Bitdefender…\nWindows Defender"` ⇒ `[WARN] antivirus` + warning summary;
+  `GPN_AV_INVENTORY="Windows Defender"` ⇒ `[PASS]` + `all … checks passed`. The test was asserting a
+  property of the runner, not of the code.
+- **Fix:** pin `GPN_AV_INVENTORY=Windows Defender` in that test (the existing override already used by
+  the AV tests). Third-party-AV behaviour keeps its own two tests. Commit **`03c7099f`**,
+  `cargo test --release --test diagnose_cli` ⇒ **8 passed; 0 failed**. Pushed once.
+- **Re-run:** CI **47113883653** (`03c7099f`) `queued` at 13:15Z — it sits behind
+  `release-windows` **47097206001** (`bb266a8d`), still `in_progress` and holding box 1's only slot.
+  Not waited on. (47097206001 only runs `cargo build`, no tests, so the fix does not affect it.)
+- **No box ticked:** §4 needs that green gate conclusion; §5 windows needs 47097206001's artifact.
+- **Next run:** read 47113883653 first. `success` ⇒ tick §4 with its sha + job ids, then §5 from
+  47097206001, then re-check §6 on the new digests and run §7's cut (dispatch-and-end). `failure` ⇒
+  quote the failing line and fix. If 47097206001 finished, do §5.7–§5.9 immediately.
 ## 04:55 PT (12:55Z) gate windows job still in step 8 (43 min, on pace) — windows release build queued, no box tickable
 
 - **A0 CI:** HEAD `1ce683f6` docs-only ⇒ no run (expected). Gate run **47080454006** (`c145a98f`)
