@@ -44,6 +44,24 @@ public. For a *product* claim the interesting comparison is a chain we do not ru
 where the number of revealed accounts is large and value is spread, so the migration has to
 be sequenced rather than done in one `set_code`.
 
+## Account population — revealed vs existing
+
+The design doc (`docs/design-pq-accounts.md`) speaks of "the 42 existing accounts". Measured
+the same day by enumerating `System.Account` with `state_getKeysPaged` over the
+`twox128("System") + twox128("Account")` prefix:
+
+| figure | value |
+|---|---|
+| `System.Account` entries | **42** |
+| of those, with a non-zero free/reserved balance | **35** |
+| of those, whose public key is already revealed (signed at least one extrinsic) | **25** |
+| issuance held by the 25 revealed accounts | **99.91 %** |
+
+So "42 accounts" is right, and the sharper statement is: **25 of 42 accounts have already
+published their public key, and those 25 hold essentially every unit of the supply.** The
+17 that have never signed are the ones still protected by a secret key — which is exactly the
+population a PQ migration would strand last rather than first.
+
 ## Honest limits
 
 - "Revealed" here means "signed an extrinsic". An account whose key was revealed only via
