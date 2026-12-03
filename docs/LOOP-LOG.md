@@ -1,3 +1,25 @@
+## 23:58 PT (07:58Z) windows rebuild verified — 5 boxes ticked (§5.8, §5.9, §6.1, §6.2, §7.1); cut waits on CI 47056830572
+
+- **A0 CI:** no run for docs HEAD `2051d1a5` (`total_count: 0`, paths-ignore — expected). Code SHA
+  `9e40e2f2` (row348 `#[cfg(unix)]` gate) run **47056830572** is `in_progress` since 07:18Z: linux
+  job success, windows job at **step 7 `Build + test gpn-node (release)`** (07:51Z). Not waited on.
+  Prior run 47041676539 (`99d2ffab`) failure is the row348 unix-layout test already fixed by 9e40e2f2.
+- **Windows release run 47047008261** (`53a03639`) **completed success 07:51Z**. Downloaded
+  `gpn-windows.zip` (asset 826143892, 264,311,720 B) via the API asset endpoint:
+  `sha256sum` = `ee565ed7…236a00` = release asset digest; bundle 826146461 (8,725 B).
+  `cosign verify-blob` against the release-windows identity ⇒ **`Verified OK`**.
+- **Strings scan on the extracted windows exes:** `gpn_node.exe` ⇒ `bundle-switch`, `version-skew`,
+  `a third-party AV is registered`, `gpu: unreadable`, `rolled back`, `version=0.3.92`;
+  `gpn_update.exe` ⇒ AV marker, `[stage: `, `rolled back`, `version=0.3.92`;
+  `gpn_provider_status.exe` ⇒ `gpu: unreadable`, `version=0.3.92`; `gpn-node.exe` ⇒ `rolled back`.
+- **Ticked:** §5.8 (attestation = bundle for published digest), §5.9 (cosign `Verified OK`),
+  §6.1 (string scan), §6.2 (version stamp), §7.1 (§5 verifier re-run by hand on the bytes
+  `release-cut.sh` fetches). Evidence inline.
+- **No cut this run:** §7.2's gate needs a green CI run for the built tree; 47056830572 on `9e40e2f2`
+  is the first SHA that can be green. Next run: if `success`, `scripts/release-cut.sh --timeout 300`
+  (dispatch-and-end; do not wait inside the run), then §7.3/§7.4 then §9 deploy.
+- No [TRIAGE]; no decision needed. Disk 79 G free.
+
 ## 23:36 PT (07:36Z) windows release build compiling (step 11 since 07:11Z); CI on the row348 fix still queued — no box tickable
 
 - **A0 CI:** no run exists for `origin/main` HEAD `373f97d3` (docs-only, `paths-ignore` — expected).
