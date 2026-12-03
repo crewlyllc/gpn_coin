@@ -1,3 +1,30 @@
+## 08:45 PT (16:45Z) 0.3.92 — release CLOSED: §7b/§7c/§8/§9/§10/§10b/§0b ticked, rows 343-352 COMPLETE, checklist filed
+
+- **A0:** HEAD `507d5c62` (docs) ⇒ CI run 47147987634 `pending`, not waited on (docs/website sha).
+- **§7b capability box — n/a:** rows 343-352 add no capability (no new endpoint/mode); the only
+  surface change is row 351's GPU reason, already live in `website/{nodes,gpu-mining,earn-with-gpu,
+  ai-inference}.html` (`grep -rln gpu_condition`).
+- **§7c canary 4/4:** `gpn-canary-auto.timer` produced the proof from the RUNNING node at 08:06:17 PT —
+  `canary proof: 0.3.92 confirmed by the running node (system_version)`, `job #6620 is Completed`,
+  `committed 35dc4752`, `bridged: … serves 0.3.92`. Live poll 16:33Z twice 10 s apart ⇒ `0.3.92 True 6620`.
+  Non-canary node: this host's `gpn-update.service` installed 0.3.92 itself 07:57:47→07:59:34 PT.
+- **§8 4/4:** `scripts/release-cut.sh --verify-published --version 0.3.92` ⇒ **exit 0**, `PASS: both
+  manifest assets are publicly downloadable by exact filename and match their sha256/size`
+  (linux 354,437,573 B `8bc8bd52…fdd6`; windows 264,311,233 B `f75542d1…42b1`). Live docs/download
+  pages polled: `docs/downloads` 200 with two `0.3.92` stamps, `/download` `current-release = 0.3.92`.
+- **§9 4/4:** one node updated itself (timer, no hand-copy): `current -> versions/0.3.92`, supervisor
+  restarted 07:59:10; `system_version` RPC ⇒ `0.3.92`; versions dir retains `0.3.91`; rollback path
+  proven by row 349's live exit-13 test.
+- **§10 3/3:** released binary `--diagnose` on this host shows the new `gpu` row (`[PASS] gpu 8188 MiB`),
+  `13 passed, 1 warning`; peers 3 held 39 min since restart, height 407619 = highest, no bans.
+- **§10b 2/2:** `release-timing.py 0.3.92` ⇒ 15h51m total, slowest 8h53m on §0e (no venue — owner
+  decision 256), second slowest the four rebuild pairs in §5/§7.
+- **§0b filing:** `git mv docs/releases/0.3.92.md docs/releases/archive/0.3.92.md`,
+  INDEX row added. `checklist-status.py` ⇒ **TOTAL 67/67**.
+- **GPN-LIST.md:** rows 343-352 ⇒ `COMPLETE 0.3.92 (2026-12-03)` with per-row evidence (`6c7bb263`,
+  manifest `1b9b5a36`).
+- **Next run:** no release in flight — go to C only if ≥5 NEW rows; otherwise A0 + evidence rows.
+
 ## 08:11 PT (16:11Z) 0.3.92 — §7b surfaces ticked (3/3): site/docs stamps moved 0.3.91 → 0.3.92
 
 - **A0:** `fetch`/`reset --hard origin/main` ⇒ HEAD `35dc4752` ("canary: 0.3.92 proven on a node").

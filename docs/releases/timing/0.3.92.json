@@ -1,0 +1,391 @@
+{
+  "version": "0.3.92",
+  "start": "2026-12-02T16:22:08-08:00",
+  "total_s": 57067,
+  "rows": [
+    {
+      "box": "343",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T16:45:42-08:00",
+      "since_start_s": 1414,
+      "step_s": 1414,
+      "sha": "8301463bf69a87996201aead5f32d9be79b1a0cb"
+    },
+    {
+      "box": "344",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T17:05:37-08:00",
+      "since_start_s": 2609,
+      "step_s": 1195,
+      "sha": "e275bbbcc6d916bf0629624d956e95a8b7e17f23"
+    },
+    {
+      "box": "345",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T17:35:39-08:00",
+      "since_start_s": 4411,
+      "step_s": 1802,
+      "sha": "b2e0538ff54334ee4bff76d28c84573deff89e44"
+    },
+    {
+      "box": "346",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T17:48:38-08:00",
+      "since_start_s": 5190,
+      "step_s": 779,
+      "sha": "014a825e09a54ebaf60e400bebdc175f6ab874f4"
+    },
+    {
+      "box": "347",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T18:04:51-08:00",
+      "since_start_s": 6163,
+      "step_s": 973,
+      "sha": "d200c469f2b892e07d5ea4a56e74cf9fa3d005c1"
+    },
+    {
+      "box": "Name the behaviour in one sentence, and the machine-observable t",
+      "section": "1. Test first (before any code is written)",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 1519,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "Write the test that fails now. Paste the failing output. No fix ",
+      "section": "1. Test first (before any code is written)",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "If the change cannot be tested, stop and tell Jeremy",
+      "section": "1. Test first (before any code is written)",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "The test passes.",
+      "section": "2. Implement",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "`cargo fmt --check` clean; clippy with CI's `-D warnings` clean.",
+      "section": "2. Implement",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "Full affected suites run, not just the new test.",
+      "section": "2. Implement",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "A call site exists for anything new",
+      "section": "2. Implement",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "Nothing new is off by default behind a flag nobody sets.",
+      "section": "2. Implement",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "The change is in the tree you are about to release:",
+      "section": "2. Implement",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "348",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T18:30:10-08:00",
+      "since_start_s": 7682,
+      "step_s": 0,
+      "sha": "d51621330c070fd044dc2c7181bf8b5d7a7f6764"
+    },
+    {
+      "box": "349",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T19:12:01-08:00",
+      "since_start_s": 10193,
+      "step_s": 2511,
+      "sha": "1324f6499a14e8c0dafe3adea98bc0b4a65f33cc"
+    },
+    {
+      "box": "350",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T19:32:32-08:00",
+      "since_start_s": 11424,
+      "step_s": 1231,
+      "sha": "c7180b22caa2bcd80ad60679cad40682cf44366e"
+    },
+    {
+      "box": "351",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T19:52:07-08:00",
+      "since_start_s": 12599,
+      "step_s": 1175,
+      "sha": "a052121f8ca06fd23f759afe8aa5987f5a03193f"
+    },
+    {
+      "box": "352",
+      "section": "3b. Items in this release  <!-- generator inserts them here, do NOT hand-edit -->",
+      "ticked_at": "2026-12-02T20:22:24-08:00",
+      "since_start_s": 14416,
+      "step_s": 1817,
+      "sha": "0afc05601ff195c94974fe81e43f5905144b1575"
+    },
+    {
+      "box": "`scripts/bump-version.py patch`",
+      "section": "3. Bump and record",
+      "ticked_at": "2026-12-02T20:38:15-08:00",
+      "since_start_s": 15367,
+      "step_s": 951,
+      "sha": "fc07dbb4a2d3b8bea957b315b82a1f1360e57c2e"
+    },
+    {
+      "box": "CHANGELOG section written",
+      "section": "3. Bump and record",
+      "ticked_at": "2026-12-02T20:38:15-08:00",
+      "since_start_s": 15367,
+      "step_s": 0,
+      "sha": "fc07dbb4a2d3b8bea957b315b82a1f1360e57c2e"
+    },
+    {
+      "box": "`scripts/bump-version.py --check` \u2192 `lockstep: 15 manifest(s) ag",
+      "section": "3. Bump and record",
+      "ticked_at": "2026-12-02T20:38:15-08:00",
+      "since_start_s": 15367,
+      "step_s": 0,
+      "sha": "fc07dbb4a2d3b8bea957b315b82a1f1360e57c2e"
+    },
+    {
+      "box": "Seed lists still agree across `network.json`, `seeds.json`, `ins",
+      "section": "3. Bump and record",
+      "ticked_at": "2026-12-02T20:38:15-08:00",
+      "since_start_s": 15367,
+      "step_s": 0,
+      "sha": "fc07dbb4a2d3b8bea957b315b82a1f1360e57c2e"
+    },
+    {
+      "box": "A docs-only commit must not start a build",
+      "section": "4. Push (once)",
+      "ticked_at": "2026-12-02T20:38:15-08:00",
+      "since_start_s": 15367,
+      "step_s": 0,
+      "sha": "fc07dbb4a2d3b8bea957b315b82a1f1360e57c2e"
+    },
+    {
+      "box": "Batch documentation edits into ONE commit. One commit per questi",
+      "section": "4. Push (once)",
+      "ticked_at": "2026-12-02T20:38:22-08:00",
+      "since_start_s": 15374,
+      "step_s": 7,
+      "sha": "9710dfa173d36c7843a30467f098aa308adf67e9"
+    },
+    {
+      "box": "Per-item Windows evidence was collected over SSH (paste the Powe",
+      "section": "5. Build both platforms",
+      "ticked_at": "2026-12-02T20:39:51-08:00",
+      "since_start_s": 15463,
+      "step_s": 89,
+      "sha": "51846e66deb005fe68d8b65b78743e80e1734685"
+    },
+    {
+      "box": "The second miner actually starts on a Windows box before sign-of",
+      "section": "5. Build both platforms",
+      "ticked_at": "2026-12-02T20:39:51-08:00",
+      "since_start_s": 15463,
+      "step_s": 0,
+      "sha": "51846e66deb005fe68d8b65b78743e80e1734685"
+    },
+    {
+      "box": "`release-linux-selfhosted.yml` \u2192 `gpn-linux.tar.gz` on `linux-la",
+      "section": "5. Build both platforms",
+      "ticked_at": "2026-12-02T20:39:51-08:00",
+      "since_start_s": 15463,
+      "step_s": 0,
+      "sha": "51846e66deb005fe68d8b65b78743e80e1734685"
+    },
+    {
+      "box": "`release-windows.yml` on box 1's runner \u2192 `gpn-windows.zip` on `",
+      "section": "5. Build both platforms",
+      "ticked_at": "2026-12-02T20:39:51-08:00",
+      "since_start_s": 15463,
+      "step_s": 0,
+      "sha": "51846e66deb005fe68d8b65b78743e80e1734685"
+    },
+    {
+      "box": "Same SHA on both runs. macOS is not required and is not in the m",
+      "section": "5. Build both platforms",
+      "ticked_at": "2026-12-02T20:39:51-08:00",
+      "since_start_s": 15463,
+      "step_s": 0,
+      "sha": "51846e66deb005fe68d8b65b78743e80e1734685"
+    },
+    {
+      "box": "The attestation step runs BEFORE the publish step, and a failed ",
+      "section": "5. Build both platforms",
+      "ticked_at": "2026-12-02T20:57:08-08:00",
+      "since_start_s": 16500,
+      "step_s": 1037,
+      "sha": "a228689d7dcf6e1ed81b5b58dc52f60579731e62"
+    },
+    {
+      "box": "CI is observed, not waited on. Ask GitHub once for the run on th",
+      "section": "4. Push (once)",
+      "ticked_at": "2026-12-02T21:18:53-08:00",
+      "since_start_s": 17805,
+      "step_s": 1305,
+      "sha": "99d2ffab9b403e1c769da2b97c4c9bd57c9582ad"
+    },
+    {
+      "box": "The attestation exists for the digest that is actually published",
+      "section": "5. Build both platforms",
+      "ticked_at": "2026-12-02T21:59:55-08:00",
+      "since_start_s": 20267,
+      "step_s": 2462,
+      "sha": "a99512dc79dcb94c5898c8a732cf93928ddae26d"
+    },
+    {
+      "box": "Verify the downloaded artifact with the verifier that matches th",
+      "section": "5. Build both platforms",
+      "ticked_at": "2026-12-02T21:59:55-08:00",
+      "since_start_s": 20267,
+      "step_s": 0,
+      "sha": "a99512dc79dcb94c5898c8a732cf93928ddae26d"
+    },
+    {
+      "box": "Scan the built binaries for strings the change added. Use litera",
+      "section": "6. Verify the artifact BEFORE publishing",
+      "ticked_at": "2026-12-02T21:59:55-08:00",
+      "since_start_s": 20267,
+      "step_s": 0,
+      "sha": "a99512dc79dcb94c5898c8a732cf93928ddae26d"
+    },
+    {
+      "box": "The binary's `--version` matches the version being released.",
+      "section": "6. Verify the artifact BEFORE publishing",
+      "ticked_at": "2026-12-02T21:59:55-08:00",
+      "since_start_s": 20267,
+      "step_s": 0,
+      "sha": "a99512dc79dcb94c5898c8a732cf93928ddae26d"
+    },
+    {
+      "box": "Refuse to cut unless \u00a75's attestation checks passed. If the atte",
+      "section": "7. Cut and publish",
+      "ticked_at": "2026-12-02T21:59:55-08:00",
+      "since_start_s": 20267,
+      "step_s": 0,
+      "sha": "a99512dc79dcb94c5898c8a732cf93928ddae26d"
+    },
+    {
+      "box": "`scripts/stranger-lifecycle.ps1` passed on a clean Windows guest",
+      "section": "0e. A stranger must be able to join and stay joined (owner rule, 2026-11-23)",
+      "ticked_at": "2026-12-03T06:53:52-08:00",
+      "since_start_s": 52304,
+      "step_s": 32037,
+      "sha": "3eb2b7360c82ff112cf90e77fcf9349b0ad2474c"
+    },
+    {
+      "box": "Every step failure names a cause a stranger can act on",
+      "section": "0e. A stranger must be able to join and stay joined (owner rule, 2026-11-23)",
+      "ticked_at": "2026-12-03T06:53:52-08:00",
+      "since_start_s": 52304,
+      "step_s": 0,
+      "sha": "3eb2b7360c82ff112cf90e77fcf9349b0ad2474c"
+    },
+    {
+      "box": "If the lifecycle cannot be run this release, say so in the check",
+      "section": "0e. A stranger must be able to join and stay joined (owner rule, 2026-11-23)",
+      "ticked_at": "2026-12-03T06:53:52-08:00",
+      "since_start_s": 52304,
+      "step_s": 0,
+      "sha": "3eb2b7360c82ff112cf90e77fcf9349b0ad2474c"
+    },
+    {
+      "box": "The run that matters is the one for this SHA, and a docs-only SH",
+      "section": "4. Push (once)",
+      "ticked_at": "2026-12-03T06:53:52-08:00",
+      "since_start_s": 52304,
+      "step_s": 0,
+      "sha": "3eb2b7360c82ff112cf90e77fcf9349b0ad2474c"
+    },
+    {
+      "box": "Scan the built binaries for strings the change added.",
+      "section": "6. Verify the artifact BEFORE publishing  DONE 2026-12-03 15:38Z  (2/2 \u2014 re-run on the 6c7bb263 rebuild)",
+      "ticked_at": "2026-12-03T07:44:00-08:00",
+      "since_start_s": 55312,
+      "step_s": 3008,
+      "sha": "17b13359c2d20ff5c8b6fdb7c331333693fd35dc"
+    },
+    {
+      "box": "`scripts/release-cut.sh --timeout 300`",
+      "section": "7. Cut and publish",
+      "ticked_at": "2026-12-03T07:44:00-08:00",
+      "since_start_s": 55312,
+      "step_s": 0,
+      "sha": "17b13359c2d20ff5c8b6fdb7c331333693fd35dc"
+    },
+    {
+      "box": "`network.json` `latest_version` equals the published version.",
+      "section": "7. Cut and publish",
+      "ticked_at": "2026-12-03T07:53:08-08:00",
+      "since_start_s": 55860,
+      "step_s": 548,
+      "sha": "e9f1cc840f8ff8d97547011c614fe768dfcd95b9"
+    },
+    {
+      "box": "`releases.json` serves the new version twice, ten seconds apart.",
+      "section": "7. Cut and publish",
+      "ticked_at": "2026-12-03T07:53:08-08:00",
+      "since_start_s": 55860,
+      "step_s": 0,
+      "sha": "e9f1cc840f8ff8d97547011c614fe768dfcd95b9"
+    },
+    {
+      "box": "gpncoin.ai serves the new version",
+      "section": "7b. Every surface that names a version must be updated",
+      "ticked_at": "2026-12-03T08:13:15-08:00",
+      "since_start_s": 57067,
+      "step_s": 1207,
+      "sha": "507d5c6221311b7fa95047335f59258a73330c23"
+    },
+    {
+      "box": "GitHub carries the same version",
+      "section": "7b. Every surface that names a version must be updated",
+      "ticked_at": "2026-12-03T08:13:15-08:00",
+      "since_start_s": 57067,
+      "step_s": 0,
+      "sha": "507d5c6221311b7fa95047335f59258a73330c23"
+    },
+    {
+      "box": "Both surfaces agree with each other and with the binaries",
+      "section": "7b. Every surface that names a version must be updated",
+      "ticked_at": "2026-12-03T08:13:15-08:00",
+      "since_start_s": 57067,
+      "step_s": 0,
+      "sha": "507d5c6221311b7fa95047335f59258a73330c23"
+    }
+  ]
+}
