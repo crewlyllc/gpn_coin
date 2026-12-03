@@ -1,3 +1,15 @@
+## 15:45 PT (23:45Z) [TRIAGE] 0.3.93 box 1 / row 256 — venue is box 2 (owner-run): script hardened for it (`5fa19254`), runbook ready, handover needs Jeremy
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `98a36c41` (loop log 15:11); tree clean, no soak doc modified.
+- **A0:** `93a...` no — HEAD `98a36c41` is docs-only ⇒ `total_count 0` runs at query time (expected, paths-ignore). Not waited on.
+- **Queue:** 0.3.93 open (9 items IN-PROGRESS, rows 256/295/354-360); first unticked box in `docs/releases/0.3.93.md` is §0e "a stranger must be able to join and stay joined" — row 256's gate.
+- **Venue (owner-approved 2026-12-03):** box 2, `C:\gpn-test`. `OPS-ACCESS.md:115` forbids running anything on box 2 ("Jeremy runs box 2 himself, by hand… hand over the commands"), so this loop cannot drive the run. Box 3 is serving as a live provider (`gpn_node`+`gpn-node` under `C:\gpn`, ports occupied), box 1 is build/publish-only, box 4 is off the tailnet — no other GPU venue.
+- **Work done (real, not paperwork):** two defects in `scripts/stranger-lifecycle.ps1` would have made the handover damage box 2 or hide its cause: (1) step 1 ran `install.ps1` with **no arguments** while reading from `-InstallDir`, so `-InstallDir C:\gpn-test\install` still installed over the default `C:\gpn` — the live install; `-InstallDir` is now forwarded to the installer (plus `-InstallerArgs` for e.g. `-DefenderExclusions no`). (2) an unreachable `releases.json` aborted with a PowerShell stack trace and no STEP line; step 1 now emits `STEP 1 manifest: FAIL -- <cause> | What to do: …`. Verified: pwsh 7.4.6 parse OK, `test-lifecycle-fail-actions.py` **17/17**, live run against `127.0.0.1:1` ⇒ `STEP 1 manifest: FAIL` + action, exit 1; ASCII-only for PS 5.1.
+- **Checklist:** §0e box 1 ticked `blocked — owner-run venue` with the reason, the venue scan and commit `5fa19254` (archive-style note in place; **not** claimed as a pass).
+- **Runbook:** `docs/runbook-stranger-test-box2.md` now carries the two-phase order — steps 1-4 on 0.3.92 now, steps 5-6 after 0.3.93 publishes (step 5 needs a *newer* published version; a no-op is not a pass) — and the `-InstallDir C:\gpn-test\install` rule for every command.
+- **[TRIAGE] requested:** relay the handover to Jeremy — run `docs/runbook-stranger-test-box2.md` on box 2 (elevated PowerShell, test dir only). No decision needed; it is his box by standing rule. Once his run's output is pasted back, §3b box 256 ticks on evidence and §0e boxes 1-2 close.
+- **Pushed:** `5fa19254` (script+runbook), `1351e001` (list+checklist). No build/publish box touched, nothing waited on.
+
 ## 15:11 PT (23:11Z) opened 0.3.93 batch — 9 NEW bundled (rows 256, 295, 354–360); batch policy met at 9/5, none critical
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `be062490` (list: 256/295 policy + 4 audit rows); `git status` clean.
