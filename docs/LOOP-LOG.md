@@ -1,3 +1,17 @@
+## 07:53 PT (15:53Z) 0.3.92 — §7 network.json + releases.json-twice ticked; next is §7b surfaces
+
+- **A0:** `git fetch`/`reset --hard origin/main` ⇒ HEAD `17b13359` (docs-only) ⇒ `total_count: 0`
+  runs for that sha, expected (paths-ignore). No failure to act on.
+- **§7 `network.json latest_version`** → `git show HEAD:network.json` ⇒ `"0.3.92"`, and the published
+  manifest `https://gpncoin.ai/releases.json` ⇒ `"version": "0.3.92"` (15:52Z). Ticked.
+- **§7 `releases.json` twice, 10 s apart** → polled 15:52:46Z and 15:52:56Z, both `"version":
+  "0.3.92"`. Ticked. (Note: `https://gpncoin.ai/network.json` is 404 — network.json is a repo
+  file/private-repo artifact, not a site path; the comparison is repo file vs published manifest.)
+- **Next run:** §7b surfaces — `download.html`, `docs/run-a-node`, `seeds.json` show 0.3.92; GitHub
+  `linux-latest`/`windows-latest` + mirror `crewlyllc/gpn_coin` renamed assets; then §7c canary,
+  §8 stranger verify, §9 box-1 deploy+confirm, §10 proof, §0b filing.
+
+
 ## 08:00 PT (16:00Z) 0.3.92 — RELEASED: cut signed and published (commit 1b9b5a36)
 
 - **A0:** HEAD `bc3316ca` (docs-only) ⇒ no runs for that sha, expected. Code SHA `03c7099f` run
