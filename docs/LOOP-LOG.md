@@ -1,3 +1,26 @@
+## 22:36 PT (06:36Z) windows runner still occupied — CI win job at step 8, release build queued 34 min; nothing untickable left this run
+
+- **A0 CI:** HEAD is docs-only `50ae4f63` ⇒ `total_count: 0` (expected; check-runs shows only the
+  Cloudflare Workers build `success`). Code SHA `99d2ffab` CI run **47041676539** still `in_progress`
+  (77 min): fmt+clippy ✅, secret-scan ✅, linux ✅, `Build + unit tests (windows, self-hosted)` in
+  step 8 `Build + test gpn-agent (release)` since 05:47Z — progressing, not stuck (step 7 gpn-node
+  finished success). Not waited on.
+- **Runner state (API, the only valid source):** `DESKTOP-USBUADL` online **busy=true**;
+  `openclawassist` online busy=false ⇒ the Windows release run **47047008261** (`head 53a03639`)
+  is `queued` behind that CI job. **Contention, not a fault.**
+- **No box worked:** the first unticked box is §5.8 (`attestation for the published digest`,
+  windows half) and §5.9/§6.1/§6.2/§7.1 all need the `gpn-windows.zip` produced by 47047008261.
+  Nothing else in §7-§10 can precede the artifact. Per the dispatch rule the handle is already in
+  the checklist (run id + 06:02Z), so this run ends rather than polls.
+- **Next run:** one query on 47047008261 — if `success`, re-download `gpn-windows.zip` via the API
+  asset endpoint, check sha256 == asset digest, `cosign verify-blob` with the
+  `release-windows.yml` identity, grep the row-343/350/351/352 literals, run `gpn-windows.zip`'s
+  `--version` evidence (§9 on box 1), tick §5.8/§5.9/§6.1/§6.2; then confirm 47041676539 green for
+  `99d2ffab` and run `scripts/release-cut.sh --timeout 300`.
+- If 47047008261 is still queued **and** the CI job has passed 90 min in progress (≈07:18Z) the next
+  run may cancel the stale CI run and re-dispatch it — not before.
+- No blocker for Jeremy; nothing [TRIAGE].
+
 ## 22:20 PT (06:20Z) linux half of the 53a03639 re-verification green; windows build still queued
 
 - **A0 CI:** HEAD `22e5d1a4` is a docs-only SHA ⇒ `total_count: 0`, expected (no run, not a fault).
