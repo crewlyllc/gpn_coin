@@ -1,3 +1,17 @@
+## 20:45 PT (04:45Z) 0.3.92 §3 — bump/CHANGELOG/lockstep/seed parity verified and ticked (4/4)
+
+**A0:** HEAD `0afc0560` (row 352 code commit). Its `ci.yml` run **47034771711** is `pending` (created 04:22Z) behind the previous code SHA's run 47028457830 (`in_progress` since 03:32Z); the runner table shows `DESKTOP-USBUADL busy=True`, `openclawassist busy=False`. Not a failure and not waited on — handle recorded in §4.
+
+**Box worked:** §3 Bump and record — all four boxes verified against output from this run and ticked.
+
+- `scripts/bump-version.py --check` ⇒ `lockstep: 15 manifest(s) and 14 lockfile entr(ies) agree`, `gpn version: 0.3.92` (exit 0).
+- Bump is in the released tree: commit `f919da38` touched 15 manifests + 14 lockfile entries 0.3.91 → 0.3.92; `git show f919da38:gpn-agent/Cargo.toml` ⇒ `version = "0.3.92"`.
+- CHANGELOG §`[0.3.92] - 2026-12-02`: 4,062 chars, `_TODO_` count **0** (parsed the section, not the whole file — the file's older sections contain 77).
+- `scripts/tests/test-seed-parity.py` ⇒ `seed parity: PASSED (7/7 files match)`, including the live `https://gpncoin.ai/seeds.json`; both seeds `/dns4/gpn-testnet.duckdns.org…` + `/ip4/142.129.54.88…` in every launcher.
+
+**Noted, not ticked:** §4's two CI boxes wait on run 47034771711's conclusion. Docs-only SHAs checked for the paths-ignore box: `e278eb1e` and `9b4fc5fc` both return `total_count: 0` — `paths-ignore` is intact.
+
+**Next:** §4 (tick box 1 and 2, record the pending run), then §5 dispatch of the two platform builds.
 ## 20:00 PT (04:00Z) 0.3.92 box 6 — row 352: the firewall rule set now follows the bundle, per image path
 
 **A0:** HEAD `e278eb1e` is a docs commit (`docs/**` paths-ignored) so it starts no CI; the code SHA `a052121f` was `pending` with no conclusion at run start, so it was noted and not waited on. While reading the red run on main (`d200c469`, conclusion `failure`) I found two reasons, both ours and both fixed here: (a) **linux** — `gpn_update_cli::apply_mid_copy_failure_leaves_the_old_supervisor_intact` asserted exit **1**, but since rows 345/349 a failed copy exits **13** (`EXIT_SWAP_FAILED`) and restores the files it replaced; reproduced locally, test updated to 13 + "rolled back/restored" in the message, `gpn_update_cli` **31 passed**. (b) **windows** — `gui::tests::serves_over_http_and_stops_cleanly` panicked at the socket reader with `stream did not contain valid UTF-8`; the reader now reads bytes, decodes lossily and appends the byte count when a body is not valid UTF-8, so a short/garbled body fails the assertion that names the request instead of an anonymous decode error (Linux run of the test: 1 passed).
