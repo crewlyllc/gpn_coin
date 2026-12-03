@@ -1,3 +1,26 @@
+## 17:05 PT (01:05Z) — 0.3.92 box 2 of 10: row 344 landed (three versions on the dashboard)
+
+**A0 CI.** HEAD `8301463b` was a docs/log commit ⇒ `total_count: 0`, expected (paths-ignore). This
+run's push `e275bbbc` is a code change; its run is left to the next run to read (dispatched-not-waited).
+
+**A — row 344 ticked.** Commit `e275bbbc`. `nodestatus::node_version` reads the running node's own
+`system_version` over RPC (digit token normalised, `null` when unreachable — never the supervisor's
+number standing in for it); `nodestatus::versions_doc` returns
+`{supervisor,node,latest,newest,skew,fix}` with `latest` from the updater's cached `update-state.json`.
+`/api/status` carries `versions`; the page header prints `supervisor X · node Y · latest Z`, goes amber
+on a skew and shows `start data\update\versions\<newest>\gpn_node.exe`. Both status documents
+(gpn_node's and nodestatus::status_doc, i.e. the fleet panel) supply it.
+Tests green (`cargo test --release --lib`: 923 passed, 0 failed, 15 ignored) — `versions_doc_shows_all_three_and_marks_the_skew`
+(equal box ⇒ no skew/no fix; the observed 0.3.85/0.3.88/0.3.90 ⇒ skew + fix naming 0.3.90; node lagging;
+node unreachable ⇒ null and no false skew) and `the_dashboard_shows_supervisor_node_and_latest_side_by_side`.
+Live proof: a temporary harness served the real GUI against the production node's RPC —
+`system_version -> 0.3.91`, `/api/status` → supervisor 0.3.92 / node 0.3.91 / latest 0.3.96,
+`skew: true`, fix `start data\update\versions\0.3.96\gpn_node.exe`; page HTML carried
+`renderVersions`, `id="verFix"`, `version skew`. fmt + clippy `--all-targets` (ci.yml allow-list) clean;
+`cargo test --bin gpn_node --no-run` compiles.
+
+Box 345 (gpn_update bare `Access is denied`) is next.
+
 ## 16:45 PT (00:45Z) — 0.3.92 box 1 of 10: row 343 landed (supervisor runs one bundle)
 
 **A0 CI.** HEAD `85874647` is a docs/log commit ⇒ no run, expected (paths-ignore).
