@@ -1,3 +1,13 @@
+## 09:51 PT (17:51Z) verification-only — 0 NEW / 0 IN-PROGRESS (batch waits), 0.3.92 healthy end to end
+
+- **Sync:** `git fetch && reset --hard origin/main` ⇒ HEAD `02df8779` (docs-only ⇒ no CI run for it, expected; the last code commit `a8124990` carries the seed-parity test fix).
+- **A0:** the fix commit's CI run **47159923188** (`a8124990`) is still `pending`, queued behind the 98-min `507d5c62` run 47147987634 ⇒ non-blocking per rule, not waited on, nothing cancelled (no build/publish box in this run).
+- **Queue (machine-checked, awk over the status column of every `| N |` row):** 326 rows ⇒ **318 COMPLETE / 1 DONE / 5 BLOCKED (#12, #13, #17, #26, #153) / 2 AWAITING-OWNER (#256, #295)**. **0 IN-PROGRESS, 0 NEW** ⇒ five-fix batch policy: nothing to bundle, no version opened, no checklist box to work.
+- **Health, measured this run:** `releases.json` ⇒ **0.3.92**, published `2026-12-03T15:41:57Z`; running `gpn-node` answers RPC `system_version` ⇒ **"0.3.92"**, `system_health` {peers 2, isSyncing false}, `system_syncState` current 407930 == highest 407930 (was 407868 at 09:32 ⇒ ~1.7 s/block over the window's own sample; 62 blocks / 21 min ≈ 20 s/block mean); `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all `active`; provider `/status` ⇒ `0.3.92 git_sha 6c7bb26`, `gflops 825`, `gpu_class discrete`, no `blocked_reason`; `/providers` ⇒ 4 rows, all `healthy: true`, all reporting `0.3.92`; disk `/` 115 G free (73 % used).
+- **Standing gates:** `gpn-cadence-gate` 09:31Z ⇒ `RESULT: PASS` (window 407762..407861, mean 13.89 s, max 78.0 s, 0 clause-1 violations, 0 unexplained gaps, 6 explained by sealer heartbeats); `deploy-drift.state` ⇒ `exit 0` 17:31Z; soak day 9 recorded (#407763, peers 2) — soak verdict stays `rc=1` as every day since 11-26 (its "NOT-COVERED" semantics, not a new regression); the week-over-week deltas it lists (peers 3→2, p95 38.4→51.3 s, restarts 2→4) are consistent with the CPU-sealing window that was cleared at 08:53 PT and are not a new defect.
+- **Row 295 (AWAITING-OWNER):** unchanged — the devnet faucet still refuses this host (`requestAirdrop` ⇒ 410, faucet closed), so the one GitHub-OAuth click at faucet.solana.com remains the only path; no code-side route exists.
+- **Jeremy:** nothing owed (row 295's faucet click remains the only standing ask, already triaged).
+
 ## 09:32 PT (17:32Z) verification-only — queue genuinely empty; seed-parity fix re-proved against LIVE seeds.json
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `f9f8084b` (docs-only ⇒ no CI run for it, expected).
