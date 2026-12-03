@@ -47,9 +47,20 @@
   Model to request in step 4. Empty = ask the AP for the first model the node
   itself advertises.
 
+.PARAMETER InstallerArgs
+  Extra arguments forwarded to install.ps1 (e.g. '-DefenderExclusions','no' on
+  a box whose live install must not be touched). -InstallDir is forwarded
+  automatically whenever it is not the default C:\gpn, so a test install never
+  lands on top of a live one.
+
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File stranger-lifecycle.ps1
   Runs the whole sequence on a clean machine. Exit 0 means publishable.
+
+.EXAMPLE
+  powershell -NoProfile -ExecutionPolicy Bypass -File stranger-lifecycle.ps1 -InstallDir C:\gpn-test\install -Step 3
+  A test box with a live install elsewhere: -InstallDir is forwarded to install.ps1,
+  so the run never writes to that live install. -Step runs one phase only.
 
 .NOTES
   ASCII only on purpose: Windows PowerShell 5.1 decodes scripts with the ANSI
@@ -65,7 +76,8 @@ param(
   [int]    $Step               = 0,
   [int]    $UpdateWaitMinutes  = 75,
   [string] $JobModel           = '',
-  [string] $Report             = ''
+  [string] $Report             = '',
+  [string[]] $InstallerArgs    = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -220,7 +232,10 @@ function Get-PayoutAddress {
 # ------------------------------------------------------------------ step 1 --
 function Invoke-Step1 {
   Say 'step 1: fetch the manifest and install exactly what the site snippet says'
-  $m = Get-Manifest
+  try { $m = Get-Manifest } catch {
+    Fail 1 'manifest' ("{0}/releases.json unreachable: {1}" -f $ApiBase, $_.Exception.Message) `
+      'the site the snippet points at is not reachable from this machine: check DNS, a proxy, or a firewall, then re-run the installer from https://gpncoin.ai/download'
+  }
   $asset = Get-WindowsAsset $m
   $ver = $m.version
   Say ("manifest version={0} windows size={1} sha256={2}" -f $ver, $asset.size, $asset.sha256)
@@ -253,11 +268,18 @@ function Invoke-Step1 {
     Fail 1 'installer' ("the zip has no install.ps1 (contents: {0})" -f ((Get-ChildItem -LiteralPath $stage -Name) -join ', ')) `
       'the release archive is incomplete: re-download it from gpncoin.ai/download and run install.ps1 from the extracted folder'
   }
-  Say 'step 1b: run the shipped installer with no arguments (as the snippet does)'
+  # A stranger runs install.ps1 with no arguments and gets C:\gpn. On a test box
+  # that already has a live install there, that would overwrite it, so -InstallDir
+  # is forwarded whenever it differs from the default. Everything else about the
+  # invocation stays exactly what the snippet does.
+  $installerArgv = @()
+  if ($InstallDir -ne 'C:\gpn') { $installerArgv += @('-InstallDir', $InstallDir) }
+  if ($InstallerArgs.Count -gt 0) { $installerArgv += $InstallerArgs }
+  Say ('step 1b: run the shipped installer{0}' -f $(if ($installerArgv.Count) { ' with ' + ($installerArgv -join ' ') } else { ' with no arguments (as the snippet does)' }))
   $log = Join-Path $InstallDir 'install-log.txt'
   $old = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  & powershell -NoProfile -ExecutionPolicy Bypass -File $installer *>&1 |
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $installer @installerArgv *>&1 |
     ForEach-Object { $_ | Out-String | ForEach-Object { Add-Content -LiteralPath $log -Value $_ -ErrorAction SilentlyContinue } }
   $rc = $LASTEXITCODE
   $ErrorActionPreference = $old

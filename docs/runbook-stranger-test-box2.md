@@ -8,6 +8,14 @@ self-update **unattended**. It has been carried for nine releases without being 
 
 Run the steps in order. Stop at the first failure and send me the exact line; do not continue past it.
 
+**Sequencing (2026-12-03).** Step 5 needs a *newer published* version than the one installed, so the
+run has two phases: steps 0-4 today install and prove `0.3.92`; step 5/6 are re-run after `0.3.93`
+is published, and the node must pick it up by itself. Steps 3-4 alone are still valuable — they are
+the ones that failed on every earlier venue for a non-venue reason.
+
+**Hard rule:** every command below writes only under `C:\gpn-test`. Nothing may be run without
+`-InstallDir C:\gpn-test\install`; a bare `install.ps1` would install over the live `C:\gpn`.
+
 ---
 
 ## Step 0 — confirm the venue is clean (elevated PowerShell)
@@ -128,6 +136,43 @@ All five, in one run, with no manual fix-ups:
 2. version matches the manifest
 3. registration completes **free and unattended**
 4. one job served to `Completed`
-5. self-update either a clean no-op or a clean apply, with the node still serving afterwards
+5. a clean self-update to a **newer published** version, with the node still serving afterwards
+   (a no-op is not a pass: it proves nothing about the updater)
 
 Anything short of that is the finding — and it is the finding a real stranger would have hit alone.
+
+---
+
+## Running it as the script (same steps, asserts each one)
+
+`scripts/stranger-lifecycle.ps1` performs exactly these steps and exits with the number of the first
+failed one. Copy it to the box (it needs no token and no repo access) and run, from an **elevated**
+PowerShell:
+
+```powershell
+# steps 1-4: download, install into the TEST dir, verify version, register, serve one job
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn-test\stranger-lifecycle.ps1 `
+  -InstallDir C:\gpn-test\install -Step 1
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn-test\stranger-lifecycle.ps1 `
+  -InstallDir C:\gpn-test\install -Step 2
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn-test\stranger-lifecycle.ps1 `
+  -InstallDir C:\gpn-test\install -Step 3
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn-test\stranger-lifecycle.ps1 `
+  -InstallDir C:\gpn-test\install -Step 4
+```
+
+`-InstallDir` is forwarded to `install.ps1` (added 2026-12-03), so the installer writes to
+`C:\gpn-test\install` and **cannot** overwrite the live `C:\gpn`. Add `-InstallerArgs '-DefenderExclusions','no'`
+if you do not want a Defender exclusion added on the test path.
+
+After `0.3.93` is published:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn-test\stranger-lifecycle.ps1 `
+  -InstallDir C:\gpn-test\install -Step 5 -UpdateWaitMinutes 90
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn-test\stranger-lifecycle.ps1 `
+  -InstallDir C:\gpn-test\install -Step 6
+```
+
+Exit code `0` = the whole lifecycle passed. Any other code = the step that failed; the last line names
+the cause and what to do.
