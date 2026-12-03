@@ -89,6 +89,15 @@ const EXIT_UPDATE_AVAILABLE: u8 = 3;
 const EXIT_HELD: u8 = 5;
 /// `--confirm` could not see the expected version running before the deadline.
 const EXIT_NOT_CONFIRMED: u8 = 4;
+/// Distinct `--apply` failure stages (row 345). One code per class so the
+/// supervisor's log line can name *which* step failed without parsing prose:
+/// a denied download target and a denied self-replacement both printed
+/// `Access is denied. (os error 5)` before, and neither said which path.
+const EXIT_DOWNLOAD_FAILED: u8 = 10;
+const EXIT_VERIFY_FAILED: u8 = 11;
+const EXIT_EXTRACT_FAILED: u8 = 12;
+const EXIT_SWAP_FAILED: u8 = 13;
+const EXIT_RESTART_FAILED: u8 = 14;
 
 /// The default `--timeout`. Kept as a constant so the gate can tell "the
 /// operator set a window" from "nobody did" and use the named deadlines
@@ -857,29 +866,61 @@ fn short(hex: &str) -> &str {
 /// `Refused` is a *policy* answer (the guard kept a locally deployed build in
 /// place) and exits `3`, the same "a release exists but was not applied" code
 /// the `GPN_AUTO_UPDATE=0` path uses — a timer fire that correctly declines is
-/// not a failure. `Failed` is a real error (exit `1`).
+/// not a failure. `Failed` is a real error (exit `10`-`14`, one code per stage).
 enum InstallFailure {
     Refused(String),
-    Failed(String),
+    Failed(InstallStage, String),
+}
+
+/// Where in the install an `InstallFailure::Failed` happened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InstallStage {
+    Download,
+    Verify,
+    Extract,
+    Swap,
+    Restart,
+}
+
+impl InstallStage {
+    fn name(self) -> &'static str {
+        match self {
+            InstallStage::Download => "download",
+            InstallStage::Verify => "verify",
+            InstallStage::Extract => "extract",
+            InstallStage::Swap => "swap",
+            InstallStage::Restart => "restart",
+        }
+    }
+
+    fn exit_code(self) -> u8 {
+        match self {
+            InstallStage::Download => EXIT_DOWNLOAD_FAILED,
+            InstallStage::Verify => EXIT_VERIFY_FAILED,
+            InstallStage::Extract => EXIT_EXTRACT_FAILED,
+            InstallStage::Swap => EXIT_SWAP_FAILED,
+            InstallStage::Restart => EXIT_RESTART_FAILED,
+        }
+    }
 }
 
 impl InstallFailure {
     fn message(&self) -> &str {
         match self {
-            InstallFailure::Refused(m) | InstallFailure::Failed(m) => m,
+            InstallFailure::Refused(m) | InstallFailure::Failed(_, m) => m,
         }
     }
 
     fn exit_code(&self) -> u8 {
         match self {
             InstallFailure::Refused(_) => EXIT_UPDATE_AVAILABLE,
-            InstallFailure::Failed(_) => EXIT_ERROR,
+            InstallFailure::Failed(stage, _) => stage.exit_code(),
         }
     }
 }
 
-fn guard_failed(msg: String) -> InstallFailure {
-    InstallFailure::Failed(msg)
+fn failed(stage: InstallStage, msg: String) -> InstallFailure {
+    InstallFailure::Failed(stage, msg)
 }
 
 /// Every stamped binary in the install dir, with its name.
@@ -916,7 +957,7 @@ fn installed_stamps(target: &Path) -> Vec<(String, update::BuildStamp)> {
 /// host exactly as it was.
 fn guard_install(o: &Options, staged: &Path) -> Result<(), InstallFailure> {
     let candidate = update::read_build_stamp_full(staged)
-        .map_err(|e| InstallFailure::Failed(format!("{}: {e}", staged.display())))?;
+        .map_err(|e| failed(InstallStage::Verify, format!("{}: {e}", staged.display())))?;
     for (name, installed) in installed_stamps(&o.target_dir) {
         if let update::InstallVerdict::Refuse(msg) =
             update::install_guard(Some(&installed), candidate.as_ref(), o.force)
@@ -1147,7 +1188,10 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
     match install(o, report, &m, asset, bundle) {
         Ok(()) => {}
         Err(fail) => {
-            let msg = fail.message().to_string();
+            let msg = match &fail {
+                InstallFailure::Failed(stage, m) => format!("{} [stage: {}]", m, stage.name()),
+                InstallFailure::Refused(m) => m.clone(),
+            };
             report.error = Some(msg.clone());
             emit_error(o, report, &msg);
             return fail.exit_code();
@@ -1173,7 +1217,7 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
             );
             report.error = Some(full.clone());
             emit_error(o, report, &full);
-            return EXIT_ERROR;
+            return EXIT_SWAP_FAILED;
         }
     }
 
@@ -1261,7 +1305,7 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
             );
             report.error = Some(msg.clone());
             emit_error(o, report, &msg);
-            EXIT_ERROR
+            EXIT_RESTART_FAILED
         }
     }
 }
@@ -2348,8 +2392,12 @@ fn install(
     bundle: bool,
 ) -> Result<(), InstallFailure> {
     let state = &o.state_dir;
-    std::fs::create_dir_all(state)
-        .map_err(|e| guard_failed(format!("{}: {e}", state.display())))?;
+    std::fs::create_dir_all(state).map_err(|e| {
+        failed(
+            InstallStage::Extract,
+            update::io_context("create-dir", state, &e),
+        )
+    })?;
     report.versions_dir = Some(update::versions_root(state).display().to_string());
 
     if !bundle {
@@ -2361,9 +2409,10 @@ fn install(
     if already {
         // A previous run downloaded and staged this exact version but died in
         // the copy step. Do not pull 300 MB again: re-verify what is on disk.
-        update::verify_bundle_stamps(&vdir, &m.version).map_err(|e| guard_failed(e.to_string()))?;
+        update::verify_bundle_stamps(&vdir, &m.version)
+            .map_err(|e| failed(InstallStage::Verify, e.to_string()))?;
         update::verify_bundle_files(&vdir, &asset.files)
-            .map_err(|e| guard_failed(e.to_string()))?;
+            .map_err(|e| failed(InstallStage::Verify, e.to_string()))?;
         if !o.quiet && !o.json {
             println!(
                 "gpn_update: {} is already staged at {} — reusing it",
@@ -2382,18 +2431,34 @@ fn install(
             );
         }
         let tmp = update::bundle_temp_path(state, &m.version, asset);
-        let staged = with_transient_retry("download", || {
+        // Download and stage are separate stages so a failure names which one:
+        // the same `os error 5` used to cover "cannot create the download file"
+        // and "cannot unpack into versions/" (row 345).
+        with_transient_retry("download", || {
             download_to_file(&asset.url, &tmp, Duration::from_secs(3600)).inspect_err(|_| {
                 // A half-written archive must not become the next attempt's
                 // starting point (or be mistaken for a staged asset).
                 let _ = std::fs::remove_file(&tmp);
             })
         })
-        .and_then(|_| {
-            update::stage_bundle_file(state, &m.version, asset, &tmp).map_err(|e| e.to_string())
-        });
+        .map_err(|e| failed(InstallStage::Download, e))?;
+
+        // The bytes must be the manifest's bytes before they are unpacked.
+        update::verify_file(&tmp, asset)
+            .map_err(|e| failed(InstallStage::Verify, e.to_string()))?;
+
+        let staged = update::stage_bundle_file(state, &m.version, asset, &tmp)
+            .map(|_| ())
+            .map_err(|e| {
+                let stage = if e.is_verification() {
+                    InstallStage::Verify
+                } else {
+                    InstallStage::Extract
+                };
+                failed(stage, e.to_string())
+            });
         let _ = std::fs::remove_file(&tmp);
-        staged.map_err(InstallFailure::Failed)?;
+        staged?;
     }
 
     // The tree is verified; now ask whether it may replace what is installed.
@@ -2415,20 +2480,24 @@ fn install(
         match update::apply_pending(state, &std::env::current_exe().unwrap_or_default()) {
             Ok(Ok(Some(_))) | Ok(Ok(None)) => {}
             Ok(Err(deferred)) => {
-                return Err(InstallFailure::Failed(format!(
-                    "could not flip `current` to {}: {}",
-                    m.version, deferred.reason
-                )))
+                return Err(failed(
+                    InstallStage::Swap,
+                    format!(
+                        "could not flip `current` to {}: {}",
+                        m.version, deferred.reason
+                    ),
+                ))
             }
             Err(e) => {
-                return Err(InstallFailure::Failed(format!(
-                    "could not flip `current`: {e}"
-                )))
+                return Err(failed(
+                    InstallStage::Swap,
+                    format!("could not flip `current`: {e}"),
+                ))
             }
         }
     } else if update::current_version_dir(state).as_deref() != Some(vdir.as_path()) {
         update::activate_version(state, &m.version)
-            .map_err(|e| InstallFailure::Failed(format!("could not flip `current`: {e}")))?;
+            .map_err(|e| failed(InstallStage::Swap, format!("could not flip `current`: {e}")))?;
     }
     report.previous = update::previous_pointer_label(state);
     Ok(())
@@ -2490,7 +2559,8 @@ fn install_single(
     let dir = o.state_dir.join("single").join(&m.version);
     let dest = dir.join(update::node_bin_name());
     if dest.is_file() {
-        update::verify_file(&dest, asset).map_err(|e| guard_failed(e.to_string()))?;
+        update::verify_file(&dest, asset)
+            .map_err(|e| failed(InstallStage::Verify, e.to_string()))?;
     } else {
         if !o.quiet && !o.json {
             println!(
@@ -2499,26 +2569,41 @@ fn install_single(
                 fmt_mb(asset.size)
             );
         }
-        std::fs::create_dir_all(&dir)
-            .map_err(|e| guard_failed(format!("{}: {e}", dir.display())))?;
+        std::fs::create_dir_all(&dir).map_err(|e| {
+            failed(
+                InstallStage::Extract,
+                update::io_context("create-dir", &dir, &e),
+            )
+        })?;
         // Buffered, but a single-layout asset is one binary (not a bundle).
         // The same transient-retry rule applies: a 5xx/timeout is the mirror
         // having a bad moment, a 4xx or a failed hash check is not.
         let body = with_transient_retry("download", || {
             fetch(&asset.url).map_err(|e| e.message().to_string())
         })
-        .map_err(InstallFailure::Failed)?;
-        update::verify_bytes(&body, asset).map_err(|e| guard_failed(e.to_string()))?;
+        .map_err(|e| failed(InstallStage::Download, e))?;
+        update::verify_bytes(&body, asset)
+            .map_err(|e| failed(InstallStage::Verify, e.to_string()))?;
         let tmp = dir.join(format!(
             ".{}.tmp-{}",
             update::node_bin_name(),
             std::process::id()
         ));
-        std::fs::write(&tmp, &body).map_err(|e| guard_failed(format!("{}: {e}", tmp.display())))?;
-        set_executable(&tmp).map_err(InstallFailure::Failed)?;
-        std::fs::rename(&tmp, &dest)
-            .map_err(|e| guard_failed(format!("{}: {e}", dest.display())))?;
-        update::verify_file(&dest, asset).map_err(|e| guard_failed(e.to_string()))?;
+        std::fs::write(&tmp, &body).map_err(|e| {
+            failed(
+                InstallStage::Extract,
+                update::io_context("write-file", &tmp, &e),
+            )
+        })?;
+        set_executable(&tmp).map_err(|e| failed(InstallStage::Extract, e))?;
+        std::fs::rename(&tmp, &dest).map_err(|e| {
+            failed(
+                InstallStage::Extract,
+                update::io_context("publish-file", &dest, &e),
+            )
+        })?;
+        update::verify_file(&dest, asset)
+            .map_err(|e| failed(InstallStage::Verify, e.to_string()))?;
     }
     guard_install(o, &dest)?;
     report.previous = None;
@@ -2578,7 +2663,7 @@ fn copy_binaries(source: &Path, target: &Path) -> Result<Vec<String>, String> {
     }
     names.sort();
 
-    std::fs::create_dir_all(target).map_err(|e| format!("{}: {e}", target.display()))?;
+    std::fs::create_dir_all(target).map_err(|e| update::io_context("create-dir", target, &e))?;
 
     let fail_after = test_fail_after_copies();
     let mut done: Vec<String> = Vec::new();
@@ -2597,7 +2682,12 @@ fn copy_binaries(source: &Path, target: &Path) -> Result<Vec<String>, String> {
         let tmp = target.join(format!(".{name}.tmp-{}", std::process::id()));
         if let Err(e) = std::fs::copy(&src, &tmp) {
             let _ = std::fs::remove_file(&tmp);
-            return Err(format!("{} -> {}: {e}", src.display(), dst.display()));
+            return Err(format!(
+                "{} (copying {} -> {})",
+                update::io_context("copy", &tmp, &e),
+                src.display(),
+                dst.display()
+            ));
         }
         // Unix: mark executable before the rename. Windows has no mode bits --
         // the copied .exe is already runnable, and an unconditional from_mode()
@@ -2612,8 +2702,8 @@ fn copy_binaries(source: &Path, target: &Path) -> Result<Vec<String>, String> {
         if let Err(e) = std::fs::rename(&tmp, &dst) {
             let _ = std::fs::remove_file(&tmp);
             return Err(format!(
-                "{}: {e}{}",
-                dst.display(),
+                "{}{}",
+                update::io_context("replace", &dst, &e),
                 if cfg!(windows) {
                     " (stop the node/supervisor and retry — Windows locks a running .exe)"
                 } else {
@@ -3033,6 +3123,63 @@ mod tests {
         let mut report = Report::default();
         assert_eq!(run_check(&empty, &mut report), EXIT_UNREACHABLE);
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // ── Row 345: one exit code per apply stage, and a denial that names the path ──
+
+    #[test]
+    fn every_install_stage_has_its_own_exit_code() {
+        let codes = [
+            (InstallStage::Download, EXIT_DOWNLOAD_FAILED),
+            (InstallStage::Verify, EXIT_VERIFY_FAILED),
+            (InstallStage::Extract, EXIT_EXTRACT_FAILED),
+            (InstallStage::Swap, EXIT_SWAP_FAILED),
+            (InstallStage::Restart, EXIT_RESTART_FAILED),
+        ];
+        let mut seen = std::collections::HashSet::new();
+        for (stage, code) in codes {
+            assert_eq!(stage.exit_code(), code, "{stage:?}");
+            assert!(
+                code != EXIT_OK && code != EXIT_ERROR,
+                "{stage:?} borrowed a generic code"
+            );
+            assert!(seen.insert(code), "{stage:?} shares an exit code");
+        }
+        // The failure message carries the stage so a log reader needs no table.
+        let f = failed(InstallStage::Swap, "boom".into());
+        assert_eq!(f.exit_code(), EXIT_SWAP_FAILED);
+        assert_eq!(f.message(), "boom");
+        assert_eq!(InstallStage::Download.name(), "download");
+    }
+
+    /// A denied copy into the install dir must name the target file and the
+    /// measured directory facts — the bare `(os error 5)` is the bug.
+    #[test]
+    fn a_denied_binary_copy_names_the_target_and_the_facts() {
+        let root = scratch("copy-denied");
+        let source = root.join("versions").join("0.3.90");
+        let target = root.join("bin");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(source.join("gpn_node"), b"new").unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o500)).unwrap();
+            // Root ignores mode bits; nothing to prove there.
+            if std::fs::File::create(target.join(".probe")).is_err() {
+                let msg = copy_binaries(&source, &target).unwrap_err();
+                assert!(msg.contains("copy "), "operation missing: {msg}");
+                assert!(
+                    msg.contains(&target.join("gpn_node").display().to_string()),
+                    "target path missing: {msg}"
+                );
+                assert!(msg.contains("writable=false"), "facts missing: {msg}");
+            }
+            std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 }

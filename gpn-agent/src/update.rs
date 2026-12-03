@@ -245,6 +245,150 @@ impl From<std::io::Error> for UpdateError {
     }
 }
 
+impl UpdateError {
+    /// Attach the operation and path a bare IO error lost.
+    ///
+    /// `From<io::Error>` cannot know either, and "Access is denied. (os error 5)"
+    /// with no path is what sent two days of triage looking for the wrong file
+    /// (row 345). Only `Io` is reworded; every other variant already names its
+    /// subject.
+    pub fn at(self, op: &str, path: &Path) -> Self {
+        match self {
+            UpdateError::Io(m) => UpdateError::Io(format!("{op} {}: {m}", path.display())),
+            other => other,
+        }
+    }
+
+    /// A failure that says the *bytes* were wrong, not the filesystem.
+    /// `gpn_update --apply` uses this to exit `11` (verify) rather than `12`
+    /// (extract) for a tree that unpacked but did not match the manifest.
+    pub fn is_verification(&self) -> bool {
+        matches!(
+            self,
+            UpdateError::BadJson(_)
+                | UpdateError::Unsigned
+                | UpdateError::BadHex(_)
+                | UpdateError::WrongKey { .. }
+                | UpdateError::BadSignature
+                | UpdateError::BadDigest { .. }
+                | UpdateError::BadSize { .. }
+                | UpdateError::NoAsset { .. }
+                | UpdateError::BadStamp { .. }
+        )
+    }
+}
+
+/// An IO failure with the facts an operator needs before touching ACLs.
+///
+/// Shape: `<op> <path>: <os message> [exists=… writable=… readonly=…] acl=…`.
+/// `writable` is measured, not inferred: a probe file is created in the target
+/// directory (or the erroring path's parent) and removed. On Windows the ACL is
+/// `icacls` output for whichever of those exists; on Unix it is the mode, plus
+/// `getfacl` when installed.
+pub fn io_context(op: &str, path: &Path, e: &std::io::Error) -> String {
+    let mut out = format!("{op} {}: {e}", path.display());
+    if let Some(code) = e.raw_os_error() {
+        // Windows' Display already appends "(os error N)"; do not say it twice.
+        if !out.contains(&format!("os error {code}")) {
+            out.push_str(&format!(" (os error {code})"));
+        }
+    }
+
+    let probe = if path.is_dir() {
+        path
+    } else {
+        path.parent().unwrap_or(path)
+    };
+    out.push_str(&format!(" [exists={}", path.exists()));
+    out.push_str(&format!(" writable={}", dir_is_writable(probe)));
+    match std::fs::metadata(if path.exists() { path } else { probe }) {
+        Ok(md) => out.push_str(&format!(" readonly={}", md.permissions().readonly())),
+        Err(_) => out.push_str(" readonly=n/a"),
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if let Ok(md) = std::fs::metadata(if path.exists() { path } else { probe }) {
+            out.push_str(&format!(" mode=0o{:o}", md.permissions().mode() & 0o7777));
+        }
+    }
+    out.push(']');
+
+    if let Some(acl) = acl_facts(probe) {
+        out.push_str(" acl=");
+        out.push_str(&acl);
+    }
+    out
+}
+
+/// Can this process create a file in `dir` right now?
+fn dir_is_writable(dir: &Path) -> bool {
+    if !dir.is_dir() {
+        return false;
+    }
+    let probe = dir.join(format!(".gpn-write-probe-{}", std::process::id()));
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+    {
+        Ok(_) => {
+            let _ = std::fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+#[cfg(windows)]
+fn acl_facts(dir: &Path) -> Option<String> {
+    let out = std::process::Command::new("icacls")
+        .arg(dir)
+        .output()
+        .ok()?;
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let joined = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("; ");
+    if joined.is_empty() {
+        None
+    } else {
+        Some(joined.chars().take(400).collect())
+    }
+}
+
+#[cfg(unix)]
+fn acl_facts(dir: &Path) -> Option<String> {
+    // getfacl is not installed everywhere; when it is, it is the useful answer.
+    let out = std::process::Command::new("getfacl")
+        .args(["-p", "--absolute-names"])
+        .arg(dir)
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let joined = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("; ");
+    if joined.is_empty() {
+        None
+    } else {
+        Some(joined.chars().take(400).collect())
+    }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Manifest
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1321,12 +1465,15 @@ pub fn stage_bytes(
 }
 
 fn write_pending(state_dir: &Path, p: &PendingUpdate) -> Result<(), UpdateError> {
-    std::fs::create_dir_all(state_dir)?;
+    std::fs::create_dir_all(state_dir)
+        .map_err(|e| UpdateError::Io(io_context("create-dir", state_dir, &e)))?;
     let body = serde_json::to_vec_pretty(p).map_err(|e| UpdateError::Io(e.to_string()))?;
     let target = pending_path(state_dir);
     let tmp = PathBuf::from(format!("{}.tmp-{}", target.display(), std::process::id()));
-    std::fs::write(&tmp, &body)?;
-    std::fs::rename(&tmp, &target)?;
+    std::fs::write(&tmp, &body)
+        .map_err(|e| UpdateError::Io(io_context("write-pending", &tmp, &e)))?;
+    std::fs::rename(&tmp, &target)
+        .map_err(|e| UpdateError::Io(io_context("publish-pending", &target, &e)))?;
     Ok(())
 }
 
@@ -1748,20 +1895,23 @@ pub fn verify_bundle_files(
 /// graph, so it uses the one Windows ships with (`Expand-Archive`); the Linux
 /// updater never sees a `.zip`.
 pub fn extract_bundle(bundle: &Path, dest: &Path) -> Result<(), UpdateError> {
-    std::fs::create_dir_all(dest)?;
+    std::fs::create_dir_all(dest)
+        .map_err(|e| UpdateError::Io(io_context("create-dir", dest, &e)))?;
     let name = bundle
         .file_name()
         .map(|n| n.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
 
     if name.ends_with(".tar.gz") || name.ends_with(".tgz") {
-        let file = std::fs::File::open(bundle)?;
+        let file = std::fs::File::open(bundle)
+            .map_err(|e| UpdateError::Io(io_context("open-archive", bundle, &e)))?;
         let dec = flate2::read::GzDecoder::new(file);
         let mut ar = tar::Archive::new(dec);
         ar.unpack(dest)
             .map_err(|e| UpdateError::BundleShape(format!("tar.gz: {e}")))?;
     } else if name.ends_with(".tar") {
-        let file = std::fs::File::open(bundle)?;
+        let file = std::fs::File::open(bundle)
+            .map_err(|e| UpdateError::Io(io_context("open-archive", bundle, &e)))?;
         let mut ar = tar::Archive::new(file);
         ar.unpack(dest)
             .map_err(|e| UpdateError::BundleShape(format!("tar: {e}")))?;
@@ -1789,7 +1939,9 @@ fn extract_zip(bundle: &Path, dest: &Path) -> Result<(), UpdateError> {
         .status()?;
     if !status.success() {
         return Err(UpdateError::BundleShape(format!(
-            "Expand-Archive failed ({status})"
+            "Expand-Archive failed ({status}) for {} -> {}",
+            bundle.display(),
+            dest.display()
         )));
     }
     Ok(())
@@ -1808,14 +1960,18 @@ fn flatten_single_root(dest: &Path) -> Result<(), UpdateError> {
     if node_bin(dest).is_file() {
         return Ok(());
     }
-    let mut entries = std::fs::read_dir(dest)?
+    let mut entries = std::fs::read_dir(dest)
+        .map_err(|e| UpdateError::Io(io_context("list-dir", dest, &e)))?
         .filter_map(|e| e.ok())
         .collect::<Vec<_>>();
     if entries.len() != 1 || !entries[0].path().is_dir() {
         return Ok(());
     }
     let root = entries.remove(0).path();
-    for child in std::fs::read_dir(&root)?.filter_map(|e| e.ok()) {
+    for child in std::fs::read_dir(&root)
+        .map_err(|e| UpdateError::Io(io_context("list-dir", &root, &e)))?
+        .filter_map(|e| e.ok())
+    {
         let to = dest.join(child.file_name());
         if to.exists() {
             return Err(UpdateError::BundleShape(format!(
@@ -1824,7 +1980,8 @@ fn flatten_single_root(dest: &Path) -> Result<(), UpdateError> {
                 root.display()
             )));
         }
-        std::fs::rename(child.path(), &to)?;
+        std::fs::rename(child.path(), &to)
+            .map_err(|e| UpdateError::Io(io_context("move", &to, &e)))?;
     }
     let _ = std::fs::remove_dir(&root);
     Ok(())
@@ -1872,7 +2029,8 @@ pub fn stage_bundle_file(
     verify_file(bundle, asset)?;
 
     let root = versions_root(state_dir);
-    std::fs::create_dir_all(&root)?;
+    std::fs::create_dir_all(&root)
+        .map_err(|e| UpdateError::Io(io_context("create-dir", &root, &e)))?;
     let final_dir = version_dir(state_dir, version);
     let tmp = root.join(format!(".{}.tmp-{}", version.trim(), std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
@@ -1905,7 +2063,11 @@ pub fn stage_bundle_file(
         let _ = std::fs::remove_dir_all(&tmp);
     } else if let Err(e) = std::fs::rename(&tmp, &final_dir) {
         let _ = std::fs::remove_dir_all(&tmp);
-        return Err(e.into());
+        return Err(UpdateError::Io(io_context(
+            "publish-version-dir",
+            &final_dir,
+            &e,
+        )));
     }
 
     // 4. A staging directory is useless on its own: record the switch to make.
@@ -1933,10 +2095,11 @@ fn switch_current(state_dir: &Path, target: &Path) -> Result<(), UpdateError> {
     let link = current_link(state_dir);
     let tmp = state_dir.join(format!(".current.tmp-{}", std::process::id()));
     let _ = std::fs::remove_file(&tmp);
-    std::os::unix::fs::symlink(target, &tmp)?;
+    std::os::unix::fs::symlink(target, &tmp)
+        .map_err(|e| UpdateError::Io(io_context("symlink", &tmp, &e)))?;
     if let Err(e) = std::fs::rename(&tmp, &link) {
         let _ = std::fs::remove_file(&tmp);
-        return Err(e.into());
+        return Err(UpdateError::Io(io_context("publish-current", &link, &e)));
     }
     Ok(())
 }
@@ -1954,10 +2117,19 @@ fn switch_current(state_dir: &Path, target: &Path) -> Result<(), UpdateError> {
         .args(["/C", "mklink", "/J"])
         .arg(&tmp)
         .arg(target)
-        .output()?;
+        .output()
+        .map_err(|e| {
+            UpdateError::Io(format!(
+                "mklink /J {} -> {}: {e}",
+                tmp.display(),
+                target.display()
+            ))
+        })?;
     if !out.status.success() {
         return Err(UpdateError::Io(format!(
-            "mklink /J failed: {}",
+            "mklink /J {} -> {} failed: {}",
+            tmp.display(),
+            target.display(),
             String::from_utf8_lossy(&out.stderr).trim()
         )));
     }
@@ -1965,15 +2137,20 @@ fn switch_current(state_dir: &Path, target: &Path) -> Result<(), UpdateError> {
     if link.exists() {
         let _ = std::fs::remove_dir(&link);
     }
-    if std::fs::rename(&tmp, &link).is_err() {
+    if let Err(e) = std::fs::rename(&tmp, &link) {
+        let first = e.to_string();
         let out = std::process::Command::new("cmd")
             .args(["/C", "move", "/Y"])
             .arg(&tmp)
             .arg(&link)
-            .output()?;
+            .output()
+            .map_err(|e| {
+                UpdateError::Io(format!("move {} -> {}: {e}", tmp.display(), link.display()))
+            })?;
         if !out.status.success() {
             return Err(UpdateError::Io(format!(
-                "could not publish the current junction: {}",
+                "could not publish the current junction {} (rename: {first}; move: {})",
+                link.display(),
                 String::from_utf8_lossy(&out.stderr).trim()
             )));
         }
@@ -1984,8 +2161,10 @@ fn switch_current(state_dir: &Path, target: &Path) -> Result<(), UpdateError> {
 fn write_previous_pointer(state_dir: &Path, previous: &Path) -> Result<(), UpdateError> {
     let p = previous_pointer(state_dir);
     let tmp = PathBuf::from(format!("{}.tmp-{}", p.display(), std::process::id()));
-    std::fs::write(&tmp, format!("{}\n", previous.display()))?;
-    std::fs::rename(&tmp, &p)?;
+    std::fs::write(&tmp, format!("{}\n", previous.display()))
+        .map_err(|e| UpdateError::Io(io_context("write-previous", &tmp, &e)))?;
+    std::fs::rename(&tmp, &p)
+        .map_err(|e| UpdateError::Io(io_context("publish-previous", &p, &e)))?;
     Ok(())
 }
 
@@ -7435,5 +7614,86 @@ mod tests {
             canary_gate(Some(&minimal), "0.3.80", false),
             CanaryGate::Hold(_)
         ));
+    }
+
+    // ── Row 345: an IO failure must name operation, path and writability ─────
+
+    #[test]
+    fn io_context_names_the_operation_the_path_and_measured_writability() {
+        let dir = td("ioctx-denied");
+        let child = dir.join("versions").join("0.3.90");
+        // A path whose *parent* does not exist: exists=false, parent not writable,
+        // because there is no parent to write into.
+        std::fs::create_dir_all(&dir).unwrap();
+        let missing = dir.join("nope").join("0.3.90");
+        let err = std::fs::File::create(&missing).unwrap_err();
+        let msg = io_context("create", &missing, &err);
+        assert!(msg.contains("create "), "op missing: {msg}");
+        assert!(
+            msg.contains(&missing.display().to_string()),
+            "path missing: {msg}"
+        );
+        assert!(msg.contains("exists=false"), "fact missing: {msg}");
+        assert!(msg.contains("writable=false"), "fact missing: {msg}");
+
+        // A path that does not exist under a writable parent: the one fact that
+        // separates "missing" from "denied".
+        std::fs::create_dir_all(child.parent().unwrap()).unwrap();
+        let err = std::fs::File::create(dir.join("x").join("y")).unwrap_err();
+        let msg = io_context("create", &dir.join("x").join("y"), &err);
+        assert!(msg.contains("writable=false"), "{msg}");
+        let probe = child.parent().unwrap().join(".probe");
+        std::fs::write(&probe, b"x").unwrap();
+        std::fs::remove_file(&probe).unwrap();
+        assert!(
+            dir_is_writable(child.parent().unwrap()),
+            "parent must be writable"
+        );
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let locked = dir.join("locked");
+            std::fs::create_dir_all(&locked).unwrap();
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o500)).unwrap();
+            // Root ignores mode bits; the assertion is meaningless there.
+            let probe = locked.join(".probe");
+            if std::fs::File::create(&probe).is_err() {
+                let denied = std::fs::File::create(locked.join("x")).unwrap_err();
+                let msg = io_context("create", &locked.join("x"), &denied);
+                eprintln!("row345 sample: {msg}");
+                assert!(msg.contains("writable=false"), "not measured: {msg}");
+                #[cfg(unix)]
+                assert!(msg.contains("mode=0o500"), "mode missing: {msg}");
+                assert!(msg.contains("os error 13"), "errno missing: {msg}");
+            }
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_bare_io_error_gains_its_operation_and_path_and_verification_errors_do_not() {
+        let e = UpdateError::Io("Access is denied. (os error 5)".into());
+        let worded = e.at("replace", Path::new(r"C:\gpn\bin\gpn_node.exe"));
+        let msg = worded.to_string();
+        assert!(
+            msg.starts_with("replace C:\\gpn\\bin\\gpn_node.exe:"),
+            "{msg}"
+        );
+        assert!(msg.contains("os error 5"), "{msg}");
+
+        // Verification failures are already specific; `at` must not bury them.
+        let bad = UpdateError::BadStamp {
+            file: "gpn_node".into(),
+            expected: "0.3.92".into(),
+            actual: "0.3.91".into(),
+        };
+        assert!(bad.clone().is_verification());
+        assert_eq!(
+            bad.clone().at("extract", Path::new("/tmp/x")).to_string(),
+            bad.to_string()
+        );
+        assert!(!UpdateError::Io("boom".into()).is_verification());
     }
 }

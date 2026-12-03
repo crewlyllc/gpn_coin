@@ -2088,7 +2088,18 @@ try {
     exit 0
   }
   if ($apply -ne 0) {
-    Show-UpdateFailure $apply 'gpn_update --apply' 'the new release was not installed; the node is back on the previous build'
+    # Row 345: gpn_update --apply exits with one code per stage, so the log can
+    # name which step failed instead of repeating "Access is denied".
+    $stage = ''
+    switch ($apply) {
+      10 { $stage = ' (stage: download)' }
+      11 { $stage = ' (stage: verify)' }
+      12 { $stage = ' (stage: extract)' }
+      13 { $stage = ' (stage: swap)' }
+      14 { $stage = ' (stage: restart)' }
+      default { $stage = '' }
+    }
+    Show-UpdateFailure $apply ('gpn_update --apply' + $stage) 'the new release was not installed; the node is back on the previous build'
     exit 1
   }
 
