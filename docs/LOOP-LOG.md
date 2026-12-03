@@ -1,3 +1,31 @@
+## 08:53 PT (16:53Z) verification-only — 0.3.92 closed and live, 0 IN-PROGRESS / 0 NEW (batch waits), GPU incident cleared
+
+- **Sync:** `git fetch && reset --hard origin/main` ⇒ HEAD `2eea2f16` (docs close of 0.3.92).
+- **A0:** HEAD is docs-only ⇒ no run yet; the docs+website sha `507d5c62` (previous HEAD) does have CI run
+  47147987634 `pending` — legitimate, not a paths-ignore break: `website/download.html` is not under
+  `docs/**`/`**/*.md`, so `ci.yml` builds web-adjacent changes by design. Earlier run 47141688033
+  (`1b9b5a36`) `in_progress` 71 min at 16:51Z — inside the normal self-hosted Windows window; not waited on.
+  **Nothing cancelled, nothing dispatched** (no build/publish box in this run).
+- **Queue by column (machine-checked, awk over every `| N |` row):** 325 rows ⇒ **317 COMPLETE / 1 DONE /
+  5 BLOCKED (#12, #13, #17, #26, #153) / 2 AWAITING-OWNER (#256, #295)**. **0 IN-PROGRESS, 0 NEW** ⇒ under
+  the five-fix batch policy there is nothing to bundle and no version to open. Rows 343-352 were already
+  marked COMPLETE 0.3.92 last run.
+- **§B re-check (0.3.92 really is done):** `docs/releases/archive/0.3.92.md` has `grep -c '[ \]'` = 0 (the one
+  literal is the prose line "reverted to `[ ]` on a release that was already published"); `releases.json`
+  ⇒ `version 0.3.92, published 2026-12-03T15:41:57Z`; running process `gpn-node` pid 512595 answers RPC
+  `system_version` = **"0.3.92"**, `system_health` `{peers:3, isSyncing:false}`; head #407697 = peer best.
+- **GPU incident (NEEDS-TRIAGE alarms 00:04Z→02:05Z) is CLEARED, measured:** the driver/library mismatch is
+  gone — `nvidia-smi` ⇒ `RTX 4060, 8188 MiB, 580.196.07` and `/sys/module/nvidia/version` = `580.196.07`
+  (userspace == module); provider `/status` ⇒ `gflops 825 attested-idle`, `gpu_class discrete`; fleet log
+  shows `⛏ GPU sealed block` at **08:52:55 PT**. No alarm raised since 02:05Z. Recorded as a resolved note in
+  NEEDS-TRIAGE; no action owed.
+- **Fleet:** 14/14 `gpn-*` units `active` (`gpn-ap-topup.service` in its normal oneshot start), AP `/health`
+  ⇒ `status ok, providers 6, channel mode settle`; disk `/` **115 G free (26 %**, above the 10 % floor);
+  no `~/.gpn/release-in-flight`.
+- **Jeremy:** nothing owed. Blocked rows are all genuine owner calls (#12 mainnet params, #13 bridge scope,
+  #17 external ceremony contributors, #26 single-binary go-ahead, #153 streaming product call) plus
+  AWAITING-OWNER #256 (stranger gate venue) and #295 (Solana staking next slice).
+
 ## 08:45 PT (16:45Z) 0.3.92 — release CLOSED: §7b/§7c/§8/§9/§10/§10b/§0b ticked, rows 343-352 COMPLETE, checklist filed
 
 - **A0:** HEAD `507d5c62` (docs) ⇒ CI run 47147987634 `pending`, not waited on (docs/website sha).
