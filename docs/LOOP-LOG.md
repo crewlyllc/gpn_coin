@@ -1,3 +1,26 @@
+## 17:35 PT (01:35Z) — 0.3.92 box 3 of 10: row 345 landed (`--apply` names the path and the stage)
+
+**A0 CI.** HEAD `8b1c13c0` is a docs/log commit ⇒ no run (paths-ignore), expected. The previous run's
+code push `e275bbbc` has run 47008650113 `pending` — noted, not waited on.
+
+**A — box 345 ticked.** Commit `b2e0538f`. `update::io_context(op, path, err)` renders
+`<op> <path>: <os msg> [exists= writable= readonly= mode=] acl=…`; `writable` is measured by creating
+and removing a probe file, ACL from `icacls` (Windows) / `getfacl` (Unix); `UpdateError::at()` re-words a
+bare `Io`, and every fs call in `extract_bundle`, `flatten_single_root`, `stage_bundle_file`,
+`write_pending`, `switch_current`, `write_previous_pointer`, `copy_binaries` now carries it. `install()`
+verifies the downloaded archive before staging, so unpack ≠ download. `InstallStage` ⇒ exit codes 10
+download, 11 verify, 12 extract, 13 swap, 14 restart; the message ends `[stage: extract]` and
+`install.ps1` logs `FAILED: gpn_update --apply (stage: swap) (exit 13)`.
+
+Evidence: `cargo test --release --lib` 925 passed / 0 failed / 15 ignored — the new test prints a real
+sample on this host: `create …/locked/x: Permission denied (os error 13) [exists=false writable=false
+readonly=true mode=0o500] acl=user::r-x; group::---; other::---`. `cargo test --release --bin gpn_update`
+10 passed (stage codes distinct; a denied copy names `bin/gpn_node` and `writable=false`). fmt clean;
+clippy `--all-targets --bin gpn_update` with ci.yml's allow-list `-D warnings` clean; `install.ps1`
+parses; the seven `test-update-*.ps1` and `test-install-version-guard.ps1` pass (35/35 in the latter).
+
+Box 346 (two supervisors fighting over one data dir) is next.
+
 ## 17:05 PT (01:05Z) — 0.3.92 box 2 of 10: row 344 landed (three versions on the dashboard)
 
 **A0 CI.** HEAD `8301463b` was a docs/log commit ⇒ `total_count: 0`, expected (paths-ignore). This
