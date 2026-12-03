@@ -596,6 +596,7 @@ const SUPERVISOR_LOCK_FILE: &str = "supervisor.lock";
 /// - lock `offset=4096, len=4 GiB` → 60-byte header read OK, a second lock of the
 ///   same range still fails with `ERROR_LOCK_VIOLATION` (33), and the lock
 ///   survives the owner's `set_len(0)` + rewrite.
+///
 /// Unix `flock` is advisory and does not block plain reads, so the offset only
 /// matters on Windows — but the reader is bounded on both for symmetry.
 const SUPERVISOR_LOCK_HEADER: u64 = 4096;
