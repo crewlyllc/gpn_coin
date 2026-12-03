@@ -1290,6 +1290,7 @@ fn run_diagnose() -> i32 {
         check_vc_runtime(),
         check_gpu(),
         check_antivirus(),
+        check_firewall(&base),
         check_wallet(&base),
         check_node_key(),
     ];
@@ -1468,6 +1469,35 @@ fn check_antivirus() -> Check {
                 )
             }
         }
+    }
+}
+
+/// Row 352: the firewall rules are keyed to one image path each, so a bundle
+/// update used to leave the node covered by nothing but the 30333 port rule.
+/// This row names what the rules actually cover, for the version this box runs,
+/// so a node that is unreachable but healthy has a sentence instead of a
+/// mystery.
+fn check_firewall(base: &Path) -> Check {
+    let install = base.parent().unwrap_or(base);
+    match gpn_agent::update::firewall_coverage(install) {
+        None => Check::pass("firewall", "not applicable on this OS"),
+        Some(cov) if cov.expected.is_empty() => Check::pass(
+            "firewall",
+            format!(
+                "no GPN binary under {} — this box does not run an installed bundle",
+                install.display()
+            ),
+        ),
+        Some(cov) if cov.complete() => Check::pass("firewall", cov.sentence()),
+        Some(cov) => Check::advisory(
+            "firewall",
+            cov.sentence(),
+            format!(
+                "run: powershell -ExecutionPolicy Bypass -File \"{}\" (elevated) — until then \
+                 this node can be reachable from other machines only through TCP 30333",
+                install.join("fix-firewall.ps1").display()
+            ),
+        ),
     }
 }
 

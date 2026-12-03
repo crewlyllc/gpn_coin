@@ -1537,8 +1537,19 @@ mod tests {
             let mut s = TcpStream::connect(addr).expect("connect");
             s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
             s.write_all(req.as_bytes()).unwrap();
-            let mut buf = String::new();
-            s.read_to_string(&mut buf).unwrap();
+            let mut raw = Vec::new();
+            s.read_to_end(&mut raw).unwrap();
+            // Decode lossily and keep the byte count in every failure message:
+            // a body cut mid-UTF-8 (Windows closes the socket a hair early on
+            // some runs) must fail the assertions below, not this line —
+            // `read_to_string` reported it as "stream did not contain valid
+            // UTF-8" with no request, no length and nothing to act on.
+            let text = String::from_utf8_lossy(&raw).into_owned();
+            let buf = if text.len() == raw.len() {
+                text
+            } else {
+                format!("{text}\n[read {} bytes, some not valid UTF-8]", raw.len())
+            };
             let code = buf
                 .lines()
                 .next()

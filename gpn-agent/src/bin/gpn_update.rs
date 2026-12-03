@@ -1370,6 +1370,17 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
         );
     }
 
+    // Row 352: the rules are keyed to an image path, and the node now runs from
+    // a version tree that did not exist when they were written. Re-derive them
+    // from the bundle that was just installed, before anything executes out of
+    // it. Best effort -- a firewall gap must not fail an update -- but never
+    // silent: whatever the helper said goes to the log.
+    if let Some(install) = o.state_dir.parent().and_then(|p| p.parent()) {
+        if let Some(line) = update::reassert_firewall_rules(install) {
+            progress(o, &line);
+        }
+    }
+
     // The install is done; from here on the only question that matters is
     // whether the *running* process becomes the new build.
     let _ = update::record_attempt_outcome(

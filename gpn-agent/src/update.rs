@@ -3105,6 +3105,326 @@ pub fn reassert_defender_exclusions(_base_path: &Path) -> Option<String> {
     None
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Row 352: firewall rules follow the bundle, not one hard-coded path
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// A Windows application rule matches ONE image path. The install used to write
+// a single rule naming `data\update\current\gpn-node.exe`; an update runs the
+// node from `data\update\versions\<v>\`, so the first bundle update after the
+// rule was written left the node covered by nothing but the 30333 port rule --
+// and the helper binaries were never covered at all (box 1, 2026-12-02: both
+// gpn-node.exe and gpn_provider_status.exe blocked on public and private).
+
+/// The executables the supervisor can spawn. Used as the floor when the bundle
+/// on disk cannot be listed (a fresh install, a partial tree).
+pub const SUPERVISED_BINS: [&str; 7] = [
+    "gpn-node.exe",
+    "gpn_node.exe",
+    "gpn_provider_status.exe",
+    "gpn_llm_provider.exe",
+    "gpn_diffusion_provider.exe",
+    "gpn_ml_provider.exe",
+    "gpn_finetune_provider.exe",
+];
+
+/// Is this the name of a binary the supervisor may execute? `gpn-node.exe` is
+/// the substrate node, `gpn_node.exe` the supervisor, `gpn_*.exe` the providers
+/// and helpers. Anything else in the folder is not ours to open.
+pub fn is_supervised_binary_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    if !lower.ends_with(".exe") {
+        return false;
+    }
+    lower.starts_with("gpn-") || lower.starts_with("gpn_")
+}
+
+/// Every supervised binary in `dir`, sorted and deduplicated.
+pub fn gpn_binaries_in(dir: &Path) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !is_supervised_binary_name(&name) {
+            continue;
+        }
+        if !entry.path().is_file() {
+            continue;
+        }
+        if !out.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
+            out.push(name);
+        }
+    }
+    out.sort();
+    out
+}
+
+/// The newest version tree under `versions/`, by version number (falling back
+/// to the most recently written tree when no name parses). This is what the
+/// supervisor executes after a swap.
+pub fn newest_version_dir(versions: &Path) -> Option<PathBuf> {
+    let entries = std::fs::read_dir(versions).ok()?;
+    let mut best: Option<(String, PathBuf, std::time::SystemTime)> = None;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let mtime = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+        match &best {
+            Some((best_name, _, best_mtime)) => {
+                let newer = match version_cmp(&name, best_name) {
+                    Some(Ordering::Greater) => true,
+                    Some(Ordering::Equal) => mtime > *best_mtime,
+                    Some(Ordering::Less) => false,
+                    // An unparseable name never displaces a parsed one; between
+                    // two unparseable names, the newer timestamp wins.
+                    None => version_cmp(best_name, &name).is_none() && mtime > *best_mtime,
+                };
+                if newer {
+                    best = Some((name, path, mtime));
+                }
+            }
+            None => best = Some((name, path, mtime)),
+        }
+    }
+    best.map(|(_, p, _)| p)
+}
+
+/// The `(binary, full path)` pairs a complete rule set must name: each
+/// supervised binary in `bin\`, in `data\update\current\` and in the newest
+/// version tree. The version label is returned alongside, for the log and for
+/// `--diagnose`.
+pub fn firewall_targets(install: &Path) -> (String, Vec<(String, PathBuf)>) {
+    let bin = install.join("bin");
+    let current = install.join("data").join("update").join("current");
+    let versions = install.join("data").join("update").join("versions");
+    let newest = newest_version_dir(&versions);
+    let label = newest
+        .as_ref()
+        .and_then(|p| p.file_name())
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "(no version tree)".to_string());
+
+    let mut names: Vec<String> = SUPERVISED_BINS.iter().map(|s| s.to_string()).collect();
+    for dir in [&bin, &current] {
+        for n in gpn_binaries_in(dir) {
+            if !names.iter().any(|x| x.eq_ignore_ascii_case(&n)) {
+                names.push(n);
+            }
+        }
+    }
+    if let Some(v) = &newest {
+        for n in gpn_binaries_in(v) {
+            if !names.iter().any(|x| x.eq_ignore_ascii_case(&n)) {
+                names.push(n);
+            }
+        }
+    }
+    names.sort();
+
+    let mut targets = Vec::new();
+    for name in &names {
+        for dir in [&current, &bin] {
+            let p = dir.join(name);
+            if p.is_file() {
+                targets.push((name.clone(), p));
+            }
+        }
+        if let Some(v) = &newest {
+            let p = v.join(name);
+            if p.is_file() {
+                targets.push((name.clone(), p));
+            }
+        }
+    }
+    (label, targets)
+}
+
+/// Normalise a Windows path for comparison: lowercase, forward slashes as
+/// backslashes. The rules come back from PowerShell and are compared with
+/// paths this crate built, so the separators must not decide the answer.
+fn normalize_win_path(p: &str) -> String {
+    p.trim().replace('/', "\\").to_ascii_lowercase()
+}
+
+/// Parse `DisplayName|Program` lines (what `--diagnose` reads from PowerShell,
+/// and what `GPN_FIREWALL_RULES` supplies in tests) into program paths, keeping
+/// only our own rules.
+pub fn firewall_rule_programs(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let (name, prog) = match line.split_once('|') {
+            Some((a, b)) => (a.trim(), b.trim()),
+            None => ("", line),
+        };
+        if !name.is_empty() && !name.starts_with("GPN node (") {
+            continue;
+        }
+        if prog.is_empty() || prog.eq_ignore_ascii_case("Any") {
+            continue;
+        }
+        if !out.iter().any(|p: &String| p.eq_ignore_ascii_case(prog)) {
+            out.push(prog.to_string());
+        }
+    }
+    out
+}
+
+/// What a box's firewall actually covers, for `--diagnose` and for the update
+/// log. `None` means "this OS has no Windows Firewall", not "no rules".
+pub fn firewall_coverage(install: &Path) -> Option<FirewallCoverage> {
+    let text = firewall_rules_text()?;
+    Some(firewall_coverage_from(install, &text))
+}
+
+/// The pure half of `firewall_coverage`: what `rules_text` covers under
+/// `install`. Split out so the decision can be tested without Windows (the
+/// text is what PowerShell prints, or what `GPN_FIREWALL_RULES` supplies).
+pub fn firewall_coverage_from(install: &Path, rules_text: &str) -> FirewallCoverage {
+    let rules = firewall_rule_programs(rules_text);
+    let (version, targets) = firewall_targets(install);
+    let have: Vec<String> = rules.iter().map(|p| normalize_win_path(p)).collect();
+    let mut expected: Vec<String> = Vec::new();
+    let mut covered: Vec<String> = Vec::new();
+    for (name, path) in &targets {
+        if !expected.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+            expected.push(name.clone());
+        }
+        let want = normalize_win_path(&path.to_string_lossy());
+        if have.contains(&want) && !covered.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+            covered.push(name.clone());
+        }
+    }
+    FirewallCoverage {
+        version,
+        rules: rules.len(),
+        expected,
+        covered,
+    }
+}
+
+#[cfg(windows)]
+fn firewall_rules_text() -> Option<String> {
+    let out = std::process::Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "Get-NetFirewallRule -DisplayName 'GPN node (*' -ErrorAction SilentlyContinue | ForEach-Object { $f = ($_ | Get-NetFirewallApplicationFilter).Program; if ($f) { $_.DisplayName + '|' + $f } }",
+        ])
+        .output()
+        .ok()?;
+    Some(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+#[cfg(not(windows))]
+fn firewall_rules_text() -> Option<String> {
+    std::env::var("GPN_FIREWALL_RULES").ok()
+}
+
+/// What the firewall covers, in one sentence per box.
+pub struct FirewallCoverage {
+    pub version: String,
+    /// Every binary name a complete rule set must cover.
+    pub expected: Vec<String>,
+    /// The names at least one enabled rule names, at the right path.
+    pub covered: Vec<String>,
+    /// How many `GPN node (...)` rules exist in total.
+    pub rules: usize,
+}
+
+impl FirewallCoverage {
+    pub fn missing(&self) -> Vec<&String> {
+        self.expected
+            .iter()
+            .filter(|n| !self.covered.iter().any(|c| c.eq_ignore_ascii_case(n)))
+            .collect()
+    }
+
+    pub fn complete(&self) -> bool {
+        !self.expected.is_empty() && self.missing().is_empty()
+    }
+
+    /// `firewall: 12 rules for version 0.3.92` when complete, otherwise the
+    /// names that are not covered -- a gap must never read as a pass.
+    pub fn sentence(&self) -> String {
+        if self.expected.is_empty() {
+            return "firewall: no GPN binary found under the install dir (no rules needed yet)"
+                .to_string();
+        }
+        if self.complete() {
+            return format!(
+                "firewall: {} rules for version {} (all {} binaries covered)",
+                self.rules,
+                self.version,
+                self.expected.len()
+            );
+        }
+        let missing: Vec<String> = self.missing().iter().map(|n| (*n).clone()).collect();
+        format!(
+            "firewall: {}/{} binaries covered by {} rule(s) for version {} — not covered: {}",
+            self.covered.len(),
+            self.expected.len(),
+            self.rules,
+            self.version,
+            missing.join(", ")
+        )
+    }
+}
+
+/// Windows-only: re-derive the inbound program rules after a swap, so they
+/// follow `data\update\versions\<v>\` (row 352).
+///
+/// The rule set is not a policy decision -- the install already opened these
+/// holes for the same binaries -- so consent is not re-asked. Best effort: an
+/// update must never fail because a rule could not be written, and the caller
+/// logs whatever the helper said.
+///
+/// Returns `None` when there is nothing to do (no install helper). Not
+/// `cfg`-gated: the helper lookup is the same everywhere, and the offline tests
+/// need to be able to call this and see the "no helper" answer.
+pub fn reassert_firewall_rules(install: &Path) -> Option<String> {
+    let helper = install.join("fix-firewall.ps1");
+    if !helper.is_file() {
+        return None;
+    }
+    match std::process::Command::new("powershell")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&helper)
+        .output()
+    {
+        Ok(o) => {
+            let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            let mut last = String::new();
+            for line in out.lines().filter(|l| l.contains("firewall:")) {
+                last = line.trim().to_string();
+            }
+            Some(if last.is_empty() {
+                format!(
+                    "firewall: helper ran after the swap (exit {})",
+                    o.status.code().unwrap_or(-1)
+                )
+            } else {
+                format!("firewall: rules re-derived after the swap — {last}")
+            })
+        }
+        Err(e) => Some(format!(
+            "firewall: could not re-derive rules after the swap: {e}"
+        )),
+    }
+}
+
 /// NTSTATUS `STATUS_ACCESS_DENIED` — the loader was refused permission to map
 /// the image. The signature of an antivirus/policy block.
 pub const STATUS_ACCESS_DENIED: u32 = 0xC000_0022;
@@ -8459,5 +8779,160 @@ mod row348_tests {
         });
         assert_eq!(explicit.state_dir, Path::new(r"D:\custom\update"));
         assert_eq!(explicit.source, "explicit");
+    }
+}
+
+#[cfg(test)]
+mod row352_tests {
+    use super::*;
+
+    fn td(tag: &str) -> PathBuf {
+        let n = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let p = std::env::temp_dir().join(format!("gpn-row352-{tag}-{}-{n}", std::process::id()));
+        std::fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    fn touch(p: &Path) {
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, b"x").unwrap();
+    }
+
+    /// The install layout a Windows box has after an update: bin/ plus a
+    /// versions/<v>/ tree plus the `current` alias.
+    fn install_with(tag: &str, versions: &[&str], bins: &[&str]) -> PathBuf {
+        let root = td(tag);
+        for v in versions {
+            for b in bins {
+                touch(&root.join("data/update/versions").join(v).join(b));
+            }
+        }
+        for b in bins {
+            touch(&root.join("bin").join(b));
+            touch(&root.join("data/update/current").join(b));
+        }
+        root
+    }
+
+    #[test]
+    fn only_gpn_binaries_are_rule_material() {
+        let root = td("names");
+        touch(&root.join("gpn-node.exe"));
+        touch(&root.join("gpn_node.exe"));
+        touch(&root.join("gpn_ml_provider.exe"));
+        touch(&root.join("notepad.exe"));
+        touch(&root.join("gpn-notes.txt"));
+        assert_eq!(
+            gpn_binaries_in(&root),
+            vec![
+                "gpn-node.exe".to_string(),
+                "gpn_ml_provider.exe".to_string(),
+                "gpn_node.exe".to_string()
+            ]
+        );
+        assert!(is_supervised_binary_name("gpn_provider_status.exe"));
+        assert!(!is_supervised_binary_name("gpn_update.exe.bak"));
+        assert!(!is_supervised_binary_name("gupdate.exe"));
+    }
+
+    #[test]
+    fn the_newest_version_tree_is_the_one_the_supervisor_runs() {
+        let root = td("newest");
+        for v in ["0.3.9", "0.3.90", "0.3.92"] {
+            std::fs::create_dir_all(root.join(v)).unwrap();
+        }
+        let got = newest_version_dir(&root).unwrap();
+        assert_eq!(got.file_name().unwrap(), "0.3.92");
+    }
+
+    #[test]
+    fn a_complete_rule_set_covers_every_binary_in_the_new_tree() {
+        // Row 352's stated test: an install into two version dirs must end with
+        // a rule for each binary in the NEW dir after an apply.
+        let bins = ["gpn-node.exe", "gpn_node.exe", "gpn_ml_provider.exe"];
+        let root = install_with("cover", &["0.3.91", "0.3.92"], &bins);
+        let (version, targets) = firewall_targets(&root);
+        assert_eq!(version, "0.3.92");
+        let text: String = targets
+            .iter()
+            .map(|(_, p)| format!("GPN node (x)|{}\n", p.display()))
+            .collect();
+        let cov = firewall_coverage_from(&root, &text);
+        assert!(
+            cov.complete(),
+            "every target must be covered, missing: {:?}",
+            cov.missing()
+        );
+        assert_eq!(cov.expected.len(), bins.len());
+        assert!(cov.sentence().contains("for version 0.3.92"));
+        assert!(cov.sentence().contains("all 3 binaries covered"));
+    }
+
+    #[test]
+    fn rules_from_the_previous_version_do_not_count_as_coverage() {
+        let bins = ["gpn-node.exe", "gpn_node.exe"];
+        let root = install_with("stale", &["0.3.91", "0.3.92"], &bins);
+        let old: String = bins
+            .iter()
+            .map(|b| {
+                format!(
+                    "GPN node ({} 0.3.91)|{}\n",
+                    b,
+                    root.join("data/update/versions/0.3.91").join(b).display()
+                )
+            })
+            .collect();
+        let cov = firewall_coverage_from(&root, &old);
+        assert!(!cov.complete());
+        let missing = cov.missing();
+        assert_eq!(missing.len(), bins.len(), "missing: {missing:?}");
+        let s = cov.sentence();
+        assert!(s.contains("not covered"), "the gap must be named: {s}");
+        assert!(s.contains("gpn-node.exe"), "{s}");
+        assert!(s.contains("for version 0.3.92"), "{s}");
+    }
+
+    #[test]
+    fn a_port_rule_is_not_a_program_rule_and_foreign_rules_are_ignored() {
+        let bins = ["gpn-node.exe"];
+        let root = install_with("portonly", &["0.3.92"], &bins);
+        let text = "GPN node (TCP 30333)|Any\n\
+                    GPN node (gpn-node.exe)|C:\\gpn-ci\\bin\\gpn-node.exe\n";
+        let cov = firewall_coverage_from(&root, text);
+        assert!(!cov.complete());
+        // The port rule has no program (Any) and is not a program rule; the
+        // C:\gpn-ci rule is ours by name but names another install's image.
+        assert_eq!(cov.rules, 1, "only a real program path counts as a rule");
+        assert!(cov.sentence().contains("not covered: gpn-node.exe"));
+    }
+
+    #[test]
+    fn the_updater_finds_the_helper_where_the_install_writes_it() {
+        // `gpn_update --apply` passes state_dir.parent().parent(); the helper is
+        // written next to it by install.ps1. One test for the plumbing so a
+        // renamed helper cannot make the post-swap refresh silently vanish.
+        let root = td("helper");
+        assert_eq!(
+            reassert_firewall_rules(&root),
+            None,
+            "no helper means nothing to do"
+        );
+        std::fs::write(root.join("fix-firewall.ps1"), "# stub").unwrap();
+        // With the helper present this shells out to `powershell`; on a box
+        // without it the answer is an error line, never a panic and never None.
+        let line = reassert_firewall_rules(&root).expect("a present helper must be reported on");
+        assert!(line.starts_with("firewall: "), "{line}");
+    }
+
+    #[test]
+    fn a_box_with_no_installed_bundle_has_nothing_to_cover() {
+        let root = td("empty");
+        let cov = firewall_coverage_from(&root, "");
+        assert!(cov.expected.is_empty());
+        assert!(!cov.complete());
+        assert!(cov.sentence().contains("no GPN binary"));
     }
 }

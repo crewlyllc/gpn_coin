@@ -165,8 +165,15 @@ assert_has "$ps1" "registered a Startup shortcut instead"   "foreign-owned task 
 # stayed reachable only via the 30333 port rule). A second install must leave a
 # foreign install's rule alone, exactly as Register-NodeTask does for tasks.
 assert_has "$ps1" "function Get-ForeignRuleDir"            "firewall: detects a rule that belongs to another install"
-assert_has "$ps1" "Get-ForeignRuleDir \$haveProg"          "firewall: consults the foreign-rule guard before replacing"
-assert_has "$ps1" "left the program rule alone"            "firewall: says it left a foreign rule in place"
+assert_has "$ps1" "Get-ForeignRuleDir \$r"                "firewall: consults the foreign-rule guard before replacing"
+assert_has "$ps1" "belong to another install"              "firewall: says it left a foreign rule in place"
+# Row 352: the rule set follows the bundle. One program rule per gpn binary in
+# bin\ and in the newest versions\<v>\ tree, and a prune step for the tree the
+# previous update left behind -- otherwise the first update un-covers the node.
+assert_has "$ps1" "function Get-GpnBins"                   "firewall: derives the program list from a directory"
+assert_has "$ps1" "function Get-NewestVersionDir"          "firewall: finds the newest version tree"
+assert_has "$ps1" "Remove-NetFirewallRule -DisplayName \$r.DisplayName" "firewall: prunes rules for an image that is gone"
+assert_has "$ps1" "gpn_provider_status.exe"                "firewall: the helper binaries are named, not only gpn-node"
 # 2026-11-04: the install must END with a running node even when Task Scheduler is
 # unavailable, and must not claim success it did not achieve.
 assert_has "$ps1" "no scheduled task -- starting the node directly" "starts the node when only a Startup shortcut exists"

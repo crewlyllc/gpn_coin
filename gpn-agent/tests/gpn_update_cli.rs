@@ -657,7 +657,14 @@ fn apply_mid_copy_failure_leaves_the_old_supervisor_intact() {
         &[("GPN_UPDATE_TEST_FAIL_AFTER_COPIES", "1")],
         &feed.url("/releases.json"),
     );
-    assert_eq!(code, 1, "stdout={out} stderr={err}");
+    // Rows 345/349: a failed copy has its own stage, so the exit code names the
+    // swap instead of collapsing to a generic 1, and the files it already
+    // replaced are put back before it returns.
+    assert_eq!(code, 13, "stdout={out} stderr={err}");
+    assert!(
+        err.contains("rolled back") || err.contains("restored"),
+        "the failure must say the replaced files were put back: {err}"
+    );
 
     let after = std::fs::read(ctx.target.join("gpn_node")).unwrap();
     assert_eq!(
