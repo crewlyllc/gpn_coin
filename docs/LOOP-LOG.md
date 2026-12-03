@@ -1,3 +1,49 @@
+## 00:06 PT (08:06Z) AUDIT — fixed 2 (disk), otherwise clean
+
+- **Disk (measured first, as required):** `/` = 439G, **79G free / 82 % used (18 %)** at 00:04 PT —
+  under the 25 % line, so cleanup ran before anything else.
+  `find /tmp -maxdepth 1 -type d -mtime +3` ⇒ **0 dirs** (nothing stale; `/tmp/*.log >7d` also 0).
+  `pgrep -x cargo` / `pgrep -x rustc` ⇒ both empty, so build dirs were safe to touch.
+- **Fix 1:** `~/gpn-loop/gpn-agent/target/debug` (**26 G**, 250 build dirs, last write Dec 2 20:20) —
+  removed per §3c.1 (debug only; `target/release` 9.5 G untouched). Before 79G → after 104G free.
+- **Fix 2:** ran the guarded pruner the `gpn-ci-cache-prune.service` unit itself calls:
+  `bash ~/.openclaw/workspace/scripts/prune-ci-cache-daily.sh` ⇒
+  `[prune-ci-cache-daily] pruning files older than 7d under /home/jeremyg/.ci-cache` /
+  `[prune-ci-cache-daily] reclaimed 20360 MiB; cache now 72 GiB`. 104G → **124G free / 71 % (28 %)**.
+  Stopped there: ≥20 % reached. Left alone deliberately: `~/.cache/huggingface/hub` 53 G (models,
+  owner rule), `~/ollama` 8.1 G, `~/.gpn` 24 G (chain data), `~/.openclaw/workspace/shared` 15 G,
+  `~/.openclaw/plugin-runtime-deps` 1.5 G, `~/actions-runner` 2.6 G, `.ci-cache` remaining 73 G (hot).
+- **Top five consumers (hidden included, post-clean):** `.ci-cache` 73 G · `.cache/huggingface/hub` 53 G ·
+  `.gpn` 24 G · `.openclaw` 17 G (workspace/shared 15 G, agent sessions 446 M, cron/runs 34 M) ·
+  `.local` 11 G · `gpn-loop` 16 G. Sessions >30 d: **200 files / 175.5 MB** (reported, not deleted —
+  owner rule). `cron/runs` >30 d: 18 files / 9.2 MB (reported). `state/bin-snapshots` does not exist.
+- **Units vs expectation:** `systemctl --user list-units 'gpn*'` ⇒ 33 units, no enabled-but-dead service.
+  Running: accesspoint, fleet (supervisor), provider, provider-heartbeat, diffusion, finetune, oracle,
+  explorer, faucet, fleet-directive. `gpn-node.service` disabled by design (fleet launches the node);
+  `gpn-update.service` disabled with its timer enabled (one-shot). All eleven `gpn-*` timers waiting,
+  except `gpn-incident-alarm` which ran at 00:04:56 with `peers=3 height=405638 jobs_seen=256` /
+  `ok: no incident conditions`.
+- **Ports:** 9944 ⇒ 405, 8092 ⇒ 404, 8093 ⇒ 404, 8099 ⇒ 200, 11434 ⇒ 200 (all listening; the 404/405
+  are the RPC/API's own answers on `/`). `GET :8092/v1/models` lists 5 ollama models.
+- **Chain:** `system_chain` ⇒ `GPN Public Testnet`; `system_version` ⇒ `0.3.91`; `system_peers` ⇒ 3;
+  header advanced 405638 → (next read) 405641+; fleet log tail shows `💤 Idle (3 peers), best: #405638`
+  and `sealer: still searching … 7.7 Mhash/s`. No panic / `Reason:` / pruning-mode / taskkill lines in
+  `journalctl --user -u gpn-fleet -n 300`.
+- **Update ledger:** `~/.gpn/update/update-attempts.json` last confirmed entry chain ends at 0.3.91;
+  `journalctl --user -u gpn-update` ⇒ `confirm: process=up rpc=yes 24s version=0.3.91` /
+  `confirmed 0.3.91 is running`; hourly checks since have exited clean with no work to do.
+- **Box 1 (SSH):** `Get-Process gpn-node` ⇒ Id 57432, `C:\gpn\data\update\current\gpn-node.exe`;
+  `--version` ⇒ `gpn-node.exe 0.3.91`; :9944 reachable (`Test-NetConnection` True).
+- **Release consistency:** `https://gpncoin.ai/releases.json` ⇒ `version 0.3.91` (published 2026-12-02T22:47:06Z);
+  `docs/releases/INDEX.md` has a 0.3.91 row with `archive/0.3.91.md`; `GPN-LIST.md` rows 337/338/340/341/342
+  are `COMPLETE 0.3.91`; running node on this host and on box 1 both report 0.3.91. **No mismatch.**
+  0.3.92 rows (343–348) are IN-PROGRESS by design — release loop's business, not audited as a fault.
+- **Release loop:** `openclaw cron runs --id feff1358…` ⇒ last entry `finished/ok`, `Run complete — 5 boxes
+  ticked with evidence … No cut yet: §7.2's gate needs a green CI run for the built tree. Run 47056830572
+  on 9e40e2f2 is in progress …` (duration 106 s). No timeout, no error. Nothing restarted while it is in flight.
+- **Resources:** `free -h` ⇒ 26 Gi available (≥4 Gi); load 1.49/1.78/2.53; GPU RTX 4060 1556/8188 MiB.
+- **Remaining:** nothing needing a decision. `[TRIAGE]` none. Next audit in 6 h.
+
 ## 23:58 PT (07:58Z) windows rebuild verified — 5 boxes ticked (§5.8, §5.9, §6.1, §6.2, §7.1); cut waits on CI 47056830572
 
 - **A0 CI:** no run for docs HEAD `2051d1a5` (`total_count: 0`, paths-ignore — expected). Code SHA
