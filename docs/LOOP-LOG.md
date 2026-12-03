@@ -1,3 +1,22 @@
+## 09:15 PT (17:15Z) A0 caught a red CI on the live tree — seed-parity test fixed
+
+- **Sync:** HEAD `d21eff4b` (docs-only ⇒ no CI run for it; expected).
+- **A0:** the in-flight run 47147987634 (`507d5c62`, web-adjacent) FAILED its first job — quote:
+  `FAIL  https://gpncoin.ai/seeds.json: 3 seed(s)` / `extra: /ip4/172.117.107.91/tcp/30333/p2p/12D3KooWP1JA…`.
+  Classified **our test**: `worker.js` publishes `multiaddrs` = static seeds + every live AP-discovered
+  provider (`source: "ap"`), so exact-set parity goes red whenever any provider is dialable. Every
+  launcher was correct (6/7 files OK).
+- **Fix (`a8124990`, pushed):** live check now (a) requires every `network.json` seed in live
+  `multiaddrs` — still catches the 2026-11-14 wrong-port drift — and (b) accepts an extra address only
+  if the document itself attributes it to an `source: "ap"` row. Local run:
+  `PASSED (7/7 files match)` with `3 dialable, 1 AP-published provider(s)`. Negative harness:
+  missing seed fails, unexplained extra fails, AP-explained extra passes. Test-only; nothing to publish.
+- **Row 353** filed COMPLETE in GPN-LIST.md with that evidence.
+- **Queue:** 0 IN-PROGRESS / 0 NEW ⇒ batch waits (five-fix policy). Nothing bundled, no version opened.
+- **Health:** releases.json 0.3.92 (15:41:57Z); `system_version` ⇒ `0.3.92`; AP provider status ok,
+  disk 26 % free.
+- **Jeremy:** nothing owed.
+
 ## 08:53 PT (16:53Z) verification-only — 0.3.92 closed and live, 0 IN-PROGRESS / 0 NEW (batch waits), GPU incident cleared
 
 - **Sync:** `git fetch && reset --hard origin/main` ⇒ HEAD `2eea2f16` (docs close of 0.3.92).
