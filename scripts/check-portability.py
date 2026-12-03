@@ -44,29 +44,73 @@ def is_gate(body: str, platform: str) -> bool:
     return platform in body
 
 
+def _strip_comment(line: str) -> str:
+    """Drop a trailing `//` comment so braces in prose do not skew the count."""
+    idx = line.find("//")
+    return line if idx < 0 else line[:idx]
+
+
+def gate_extent(lines: list[str], i: int) -> int:
+    """Last line (1-based) covered by the `#[cfg(...)]` attribute on line `i`.
+
+    Two shapes count, and both were being mis-read by the old fixed 12-line
+    lookback (row: 0.3.92 CI, `fmt + clippy` failed on `update.rs` where a
+    `#[cfg(unix)] { … }` block is longer than 12 lines):
+
+    * **block gate** — the attribute guards a `{ … }` block (a bare block, a
+      `fn`, an `impl`, a `mod`): the extent is the matching close brace.
+    * **statement gate** — the attribute guards a single item (`use …;`,
+      `let …;`): the extent is the line that ends that statement, capped at
+      LOOKBACK lines past the attribute as before.
+    """
+    last = min(len(lines), i + LOOKBACK)
+    depth = 0
+    opened = False
+    for k in range(i + 1, min(len(lines), i + 400) + 1):
+        code = _strip_comment(lines[k - 1]).strip()
+        if not code or code.startswith("#[") or code.startswith("//"):
+            continue
+        for ch in code:
+            if ch == "{":
+                depth += 1
+                opened = True
+            elif ch == "}":
+                depth -= 1
+        if opened:
+            if depth <= 0:
+                return k
+            last = max(last, k)
+            continue
+        if code.endswith(";"):
+            return k
+        if k - i >= LOOKBACK:
+            return k
+    return max(last, i + LOOKBACK) if not opened else min(len(lines), i + 400)
+
+
 def scan(path: Path) -> list[tuple[int, str, str]]:
     out: list[tuple[int, str, str]] = []
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return out
-    gates: list[tuple[int, str]] = []  # (lineno, cfg body)
+    gates: list[tuple[int, int, str]] = []  # (start, end, cfg body)
     for i, line in enumerate(lines, start=1):
         m = GATE.search(line)
         if m:
-            gates.append((i, m.group("body")))
+            gates.append((i, gate_extent(lines, i), m.group("body")))
+    for i, line in enumerate(lines, start=1):
         for pat in PATTERNS:
             if not pat.search(line):
                 continue
             platform = "unix" if "unix" in line or "fd" in line else "windows"
-            guarded = False
-            for gl, body in gates:
-                if i - gl > LOOKBACK:
-                    continue
-                if is_gate(body, platform) or is_gate(body, "windows" if platform == "unix" else "unix"):
-                    guarded = True
-                if is_gate(body, platform):
-                    break
+            # Only a gate that actually *selects* this platform covers the
+            # line: a `#[cfg(windows)]` block containing a unix-only API is a
+            # build break on Windows, not a pass.
+            guarded = any(
+                start <= i <= end and is_gate(body, platform)
+                for start, end, body in gates
+            )
             if not guarded:
                 out.append((i, line.strip(), platform))
             break

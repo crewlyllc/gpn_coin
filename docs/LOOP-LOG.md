@@ -1,3 +1,25 @@
+## 21:20 PT (05:20Z) A0 hit a real failure — portability guard false positive fixed; §4 observation box ticked
+
+- A0: HEAD `a228689d` is docs-only ⇒ `total_count: 0` (expected). Code SHA `0afc0560` CI run
+  **47034771711** still `pending` (04:22Z). Not waited on.
+- **Found in the in-flight run 47028457830 (`c7180b22`): job `fmt + clippy` FAILED** at step 6
+  `portability guard`, exit 1: `gpn-agent/src/update.rs:8294: [unix] std::os::unix::fs::symlink(&stale, root.join("update").join("current")).unwrap();`.
+  Cause: `scripts/check-portability.py` looked back a fixed **12 lines** for a `#[cfg(...)]`; the
+  line sits in a `#[cfg(unix)] { … }` block 18 lines long, so a correctly guarded line read as
+  unguarded. Ours (tooling), not an upstream problem, and it would have failed every SHA in this
+  release including the fix-verification run.
+- **Fix:** `gate_extent()` measures the gated region — block gates by brace depth to the matching
+  `}`, statement gates (`use …;`) still by statement end with the old 12-line cap. Also tightened:
+  a unix-only API inside a `#[cfg(windows)]` block is now a finding (it used to pass, and would
+  break the Windows build). New `scripts/tests/test-check-portability.py` — 6 checks, all pass,
+  including the exact regression (gated block > 12 lines) and the closed-block boundary.
+  Evidence: old script on this tree ⇒ `update.rs:8614 [unix] …` exit 1; new script ⇒
+  `portability: OK (no unguarded platform-specific code)` exit 0; whole repo clean.
+- **§4 box 1 ticked** (`CI is observed, not waited on`) with the run ids and the failing line.
+- Windows release build 47036827457 still `queued` (04:39Z, box-1 runner busy with 47028457830);
+  linux 47036817836 `success`. The two remaining §5 attestation boxes wait on the Windows artifact.
+- Pushed once. Next run: read the new CI run's conclusion, then §5 attestation boxes.
+
 ## 21:00 PT (05:00Z) 0.3.92 §5 attestation-ordering box ticked — cosign path confirmed, gate before publish; linux build succeeded
 
 - A0: origin/main HEAD `51846e66` is docs-only ⇒ no CI run expected (`total_count: 0` is correct). Code SHA `0afc0560`'s run 47034771711 still `pending` behind 47028457830 (`in_progress` since 03:32Z); DESKTOP-USBUADL `busy=True`. Not waited on.
