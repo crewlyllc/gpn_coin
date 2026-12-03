@@ -1,3 +1,17 @@
+## 16:45 PT (00:45Z) — 0.3.92 box 1 of 10: row 343 landed (supervisor runs one bundle)
+
+**A0 CI.** HEAD `85874647` is a docs/log commit ⇒ no run, expected (paths-ignore).
+
+**A — row 343 ticked.** Commit `5f297108`: `update::plan_bundle` decides, `cohere_bundle` acts before
+the banner/spawn — newer complete bundle ⇒ re-exec into it (one `bundle-switch` line naming both
+versions); otherwise every child comes from the supervisor's own directory, never a `bin_dir` naming a
+different version; an unresolved skew logs `kind: version-skew` with both versions and the fix command
+and keeps running. Three new tests green (update::tests 125 passed overall), fmt + clippy
+`--all-targets` with ci.yml's allow-list clean. Live proof on a fake install (bin 0.3.92 +
+versions/0.3.99) printed `kind: bundle-switch: supervisor 0.3.92 -> 0.3.99` and the child banner
+`bin_dir=…/versions/0.3.99`; older-only case printed the version-skew line and ran from `bin`.
+Box 344 (dashboard three versions) is next.
+
 ## 16:25 PT (00:25Z) — 0.3.92 cut and bundled: rows 343–352 (10 items), checklist generated
 
 **A0 CI.** HEAD `ce56f5b5` is a docs/log commit ⇒ no run (paths-ignore), expected. Older code SHAs still
