@@ -1,3 +1,26 @@
+## 22:56 PT (06:56Z) CI windows job still building — windows release build still queued; no box tickable
+
+- **A0 CI:** HEAD `70fdf51c` docs-only ⇒ `total_count: 0` (expected; check-runs shows only the
+  Cloudflare Workers build `success`). Code SHA `99d2ffab` CI run **47041676539** still
+  `in_progress` (run created 05:19Z, 97 min) — but **not stale**: its windows job
+  `144032259996` moved from step 7 to step 8 `Build + test gpn-agent (release)` at **06:28:26Z**
+  (28 min ago). Cancelling it would discard the only green CI the release-cut gate can accept for
+  `99d2ffab`, so it was left running.
+- **Runner state (API):** `DESKTOP-USBUADL` online **busy=true**; `openclawassist` online
+  busy=false ⇒ windows release run **47047008261** (`head 53a03639`) still `queued` (since 06:02Z,
+  54 min) behind that CI job. Contention, not a fault. Linux half **47047004673** `success` 06:14Z.
+- **No box worked:** first unticked remains §5.8 (windows attestation for the published digest);
+  §5.9/§6.1/§6.2/§7.1 all need `gpn-windows.zip` from 47047008261. §0b filing (117/118) needs the
+  release published; §0e stranger lifecycle must run against the published version. Nothing in
+  §7–§10 can precede the windows artifact.
+- **Next run:** query 47047008261 once. If `success`: download `gpn-windows.zip` via the API asset
+  endpoint, assert sha256 == asset digest, `cosign verify-blob` with the `release-windows.yml`
+  identity, grep row-343/350/351/352 literals, check `gpn-node --version` == 0.3.92, tick
+  §5.8/§5.9/§6.1/§6.2. Then confirm 47041676539 `success` for `99d2ffab` and run
+  `scripts/release-cut.sh --timeout 300`. If 47047008261 is still queued and the CI job has been
+  in step 8 >90 min (≈07:58Z), cancel/re-dispatch the Windows build — not the CI run.
+- No blocker for Jeremy; nothing [TRIAGE].
+
 ## 22:36 PT (06:36Z) windows runner still occupied — CI win job at step 8, release build queued 34 min; nothing untickable left this run
 
 - **A0 CI:** HEAD is docs-only `50ae4f63` ⇒ `total_count: 0` (expected; check-runs shows only the
