@@ -1,3 +1,10 @@
+## 20:55 PT (04:55Z) 0.3.92 §4 batch-docs ticked, §5 started — both builds dispatched, run ends here
+
+- §4 box 1 (docs-only SHAs start no build): `e278eb1e`, `9b4fc5fc` ⇒ `total_count: 0`; `0afc0560` ⇒ `1`. Box 2 ticked with this run's single docs commit `fc07dbb4` (+ the `9710dfa1` tick commit).
+- §5 boxes 1–2 (Windows evidence over SSH, second miner): box 1 read-only over `scripts/box1.sh` — AV inventory `Bitdefender Antivirus Free Antimalware, Windows Defender` (row 350's two-product shape on real Windows); firewall `rules=2`, both naming `data\update\current\gpn-node.exe` (0.3.91's single-image set — the precise defect row 352 fixes; new set is observed after deploy in §9); `secondary-status.json` ⇒ `{"cards":[]}`, `lolMiner` count 0 ⇒ feature off, not failing.
+- §5 boxes 3–5: **dispatched** `release-linux-selfhosted.yml` run **47036817836** (`in_progress`) and `release-windows.yml` run **47036827457** (`queued`, box-1 runner busy with CI 47028457830) — both `head_sha 9710dfa1`. Handles are in the boxes; next run reads conclusions only.
+- **Run ended deliberately after dispatch** (no polling). Remaining §5: attestation ordering/existence/verification (repo is `private` ⇒ cosign `gpn-windows.zip.bundle` + `cosign verify-blob`).
+- A0 note: CI run 47034771711 for `0afc0560` was still `pending` at 04:52Z (73 min behind 47028457830, itself `in_progress` since 03:32Z). Not waited on.
 ## 20:45 PT (04:45Z) 0.3.92 §3 — bump/CHANGELOG/lockstep/seed parity verified and ticked (4/4)
 
 **A0:** HEAD `0afc0560` (row 352 code commit). Its `ci.yml` run **47034771711** is `pending` (created 04:22Z) behind the previous code SHA's run 47028457830 (`in_progress` since 03:32Z); the runner table shows `DESKTOP-USBUADL busy=True`, `openclawassist busy=False`. Not a failure and not waited on — handle recorded in §4.
