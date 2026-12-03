@@ -1,3 +1,13 @@
+## 15:11 PT (23:11Z) opened 0.3.93 batch — 9 NEW bundled (rows 256, 295, 354–360); batch policy met at 9/5, none critical
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `be062490` (list: 256/295 policy + 4 audit rows); `git status` clean.
+- **A0:** no CI run for HEAD `be062490` (`total_count 0`; the sha touches `GPN-LIST.md` + docs ⇒ paths-ignore). Newest concluded code-SHA runs are `cancelled`/`failure` on superseded SHAs; the row-354 GUI test red is already fixed on `main` (`17afb577`) and re-verified 13:51/14:53 PT. No build/publish box queued ⇒ >90-min cancel rule (§5–7) does not apply. Not waited on.
+- **B:** 0.3.92 stays closed — `releases.json` ⇒ 0.3.92 (published 15:41:57Z), running process `system_version` ⇒ **0.3.92** (spec 55), `archive/0.3.92.md` 67/67, rows 343–352 `COMPLETE 0.3.92`.
+- **C:** machine-read state column ⇒ **0 IN-PROGRESS, 9 NEW** (256, 295, 354, 355, 356, 357, 358, 359, 360), 5 BLOCKED, 2 AWAITING-OWNER. Batch policy met (9 ≥ 5), none critical (no peering/registration/AI outage) ⇒ **opened 0.3.93**.
+- **Action:** marked all nine `IN-PROGRESS (0.3.93 batch)` in GPN-LIST.md; `bump-version.py patch` ⇒ 0.3.92→0.3.93 (15 manifests + 14 lockfile entries + `network.json` in lockstep, `--check` green); wrote the CHANGELOG §0.3.93; generated `docs/releases/0.3.93.md` (9 §3b boxes). Commit `33a86b2f`, pushed once. **No code change beyond the version bump; next runs work box 1.**
+- **Health:** `system_version` ⇒ 0.3.92 (pre-bump live); spec 55.
+- **Jeremy:** nothing owed. No [TRIAGE]. Rows 357/295 carry owner-decision sub-questions (PQ fee model / devnet funding) that will be triaged when their boxes are worked, not now.
+
 ## 14:53 PT (22:53Z) A0 — the newest concluded code-SHA run is red on the row-354 GUI test that is ALREADY fixed on HEAD; fix re-verified locally; 0 IN-PROGRESS, 4 NEW (batch 4/5) ⇒ no version opened
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `6e760dae` (pq: account population measured). `git status --short` clean.
