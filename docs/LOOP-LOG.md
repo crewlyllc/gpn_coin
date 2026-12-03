@@ -1,3 +1,25 @@
+## 09:32 PT (17:32Z) verification-only — queue genuinely empty; seed-parity fix re-proved against LIVE seeds.json
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `f9f8084b` (docs-only ⇒ no CI run for it, expected).
+- **A0:** the previous run's fix commit `a8124990` has CI run 47159923188 **pending** (queued behind the
+  79-min `507d5c62` run 47147987634) ⇒ non-blocking per rule, not waited on, nothing cancelled.
+- **A0 re-proof of the fix (local, live endpoint):** `python3 scripts/tests/test-seed-parity.py` ⇒
+  `https://gpncoin.ai/seeds.json (3 dialable, 1 AP-published provider(s))`, `PASSED (7/7 files match)`.
+  The live doc matches the new rule exactly: `seeds[]` carries `source: "ap"` for `/ip4/172.117.107.91/…`
+  and `multiaddrs[]` contains it, `source` field on the document = `static+ap`, `live_providers: 3`.
+- **Queue (machine-checked, awk over every `| N |` row):** 320 rows ⇒ 312 COMPLETE / 1 DONE /
+  5 BLOCKED (#12, #13, #17, #26, #153) / 2 AWAITING-OWNER (#256, #295). **0 IN-PROGRESS, 0 NEW** ⇒
+  five-fix batch policy: nothing to bundle, no version opened, no checklist box to work.
+- **Row 295 devnet half re-probed (could it be unblocked here?):** `getBalance` on
+  `GfG95s61g5RbzAEqAg2b4uuWVF2hUEvHgfaRqScs3a1D` ⇒ `0`; `requestAirdrop` ⇒ `410 The RPC faucet is closed
+  on this cluster. Request test SOL at https://faucet.solana.com`. Confirms the standing escalation: one
+  GitHub-OAuth click at faucet.solana.com is the only path. No code-side route exists, entry stays as is.
+- **Health:** releases.json ⇒ `0.3.92`, published `2026-12-03T15:41:57Z`; running `gpn-node` pid 512595
+  `system_version` ⇒ **"0.3.92"**; `system_syncState` ⇒ current 407868 == highest 407868, peers 2 (both
+  AUTHORITY, best #407866), `isSyncing: false` — 171 blocks in ~42 min ⇒ **14.7 s/block** vs 15 s target;
+  `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all `active`; disk 73 % used, 115 G free.
+- **Jeremy:** nothing owed (295's faucet click remains outstanding from 2026-11-29, already triaged).
+
 ## 09:15 PT (17:15Z) A0 caught a red CI on the live tree — seed-parity test fixed
 
 - **Sync:** HEAD `d21eff4b` (docs-only ⇒ no CI run for it; expected).
