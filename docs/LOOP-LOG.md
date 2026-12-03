@@ -1,3 +1,14 @@
+## 10:35 PT (18:35Z) verification-only — queue empty (0 NEW / 0 IN-PROGRESS), stale CI run self-cleared, 0.3.92 healthy
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `21f1f1ba` (docs-only ⇒ `total_count 0` CI runs for that SHA, expected).
+- **A0:** the 2h19m run 47147987634 (`507d5c62`, Windows job stuck in `Post Run actions/checkout` since 17:07Z) **completed on its own at 18:32:32Z** — no cancel needed. Its only failure was the fmt+clippy seed-parity step 7: `FAIL https://gpncoin.ai/seeds.json: 3 seed(s) ... seed parity: FAILED (6/7 files match)` — that is exactly the pre-fix assertion row 353 fixed in `a8124990`; nothing to do. The fix commit's run **47159923188** is now queued behind it and will start on the freed single-slot Windows runner; not waited on per rule.
+- **Box1 sanity:** `Runner.Worker`/`git` seen mid-post-checkout at 10:32 PT with 0 CPU; the run ended seconds later — hang was in the checkout cleanup, not our code.
+- **Queue (machine-checked):** 326 rows ⇒ 318 COMPLETE / 1 DONE / 5 BLOCKED (#12, #13, #17, #26, #153) / 2 AWAITING-OWNER (#256, #295). **0 IN-PROGRESS, 0 NEW** ⇒ five-fix batch rule: nothing to bundle, no version opened.
+- **Health, measured this run:** `releases.json` ⇒ 0.3.92 (published 2026-12-03T15:41:57Z, linux asset 354,437,573 B sha256 `8bc8bd52…`); `canary.json` ⇒ `{"version":"0.3.92","ok":true,"job_served":true,"job_id":6620}`; node RPC `system_version` ⇒ **"0.3.92"**, `system_health` {peers 2, isSyncing false}, `system_syncState` 408084 == highestBlock (407930 at 09:51 ⇒ 154 blocks / 44 min ≈ 17 s/block); provider `/status` ⇒ active, addr `5ENqSp5Q…`, 6 capabilities, `can_pull true`, disk_free_mb 117387; `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all **active**; disk `/` 115 G free (73 %).
+- **AP chat probe:** `POST :8092/v1/chat/completions` `llama3.2:1b` ⇒ **HTTP 200 in 0.089 s** (warm), content `"OK"`, channel-billed job `1796322775219` (channel 14, charge 18,713,026).
+- **Gates:** `deploy-drift.state` ⇒ exit 0, checked 18:30:37Z; soak day 9 verdict rc=1 is its standing NOT-COVERED semantics (peers 3→2, p95 38.4→51.3 s, restarts 2→4 — consistent with the cleared CPU-sealing window), not a new regression.
+- **Jeremy:** nothing owed (row #295's one GitHub-OAuth faucet click remains the only standing ask).
+
 ## 10:13 PT (18:13Z) verification-only — queue still empty (0 NEW / 0 IN-PROGRESS), 0.3.92 healthy
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `934a8e60` (docs-only ⇒ `total_count 0` CI runs for that SHA, expected).
