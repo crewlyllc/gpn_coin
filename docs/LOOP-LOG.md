@@ -1,3 +1,32 @@
+## 01:05 PT (09:05Z) linux release build failed in 72 s — our pruner had eaten cargo's build-script outputs; fixed and re-dispatched
+
+- **A0 CI:** `HEAD 554075de` docs-only ⇒ no run (expected). Code SHA `9e40e2f2` ⇒ CI **47056830572
+  `in_progress`** since 07:18Z: `fmt + clippy`, `secret-scan`, linux build+unit all success; windows
+  self-hosted job step 7 `Build + test gpn-node (release)` success, step 8 `gpn-agent` in progress
+  (07:51Z+). Advancing, not stale — not cancelled.
+- **Failure diagnosed (not reported and parked):** `Linux binaries (self-hosted)` run **47065290022**
+  (dispatched 08:18Z) failed at step 5 in 72 s with
+  `error: couldn't read /home/jeremyg/.ci-cache/gpn-node-target/release/build/litep2p-068110a447fefdda/out/noise.rs: No such file or directory (os error 2)`
+  (`litep2p-0.14.3/src/crypto/noise/mod.rs:46` `include!(concat!(env!("OUT_DIR"), "/noise.rs"))`).
+  Classification **environment / our own tooling**: `out/` empty (mtime Dec 3 00:06) while the unit's
+  `invoked.timestamp` was Dec 1 08:44 → cargo thought the build script was fresh and skipped it.
+  The 00:06 disk cleanup ran `prune-ci-cache-daily.sh`, whose `-mtime +7 -delete` removed
+  Nov-24 build-script products inside `build/*/out/` and left the newer stamp. New failure mode of
+  the same deletion (2026-11-22 was a deleted fingerprint dir mid-build).
+- **Fix (class, not instance):** `~/.openclaw/workspace/scripts/prune-ci-cache-daily.sh` now never
+  deletes `build/*/out/**` files or `build/*/out` dirs, and logs how many it kept. Test
+  `scripts/tests/test-prune-ci-cache-daily.sh` +3 checks ⇒ **PASS 12/12**.
+- **Repair:** new `scripts/repair-ci-cache-empty-out.sh` (dry-run first) reset **193** units whose
+  `out/` was empty with a surviving stamp (removed run dir + matching `.fingerprint/<pkg>-<hash>`).
+  Proof: local node release build with CI's env now prints `Compiling litep2p v0.14.3` → no error,
+  continues into `str0m`/`sc-network-types` (`/tmp/nb.log`).
+- **Re-dispatched** `Linux binaries (self-hosted)` **47071469517** from `main`=`554075de` 08:58Z
+  (flock-waits behind the local warm build). Windows **47065293709** left queued behind CI on box 1.
+  Run ended without polling — next run reads both conclusions.
+- No [TRIAGE], no decision needed.
+- **Note for the next cleanup:** `.ci-cache` prune at 00:06 is what broke the build; if 00:06-style
+  cleanup is needed again, run the fixed script (same path) and check its "kept N" line.
+
 ## 00:18 PT (08:18Z) §7.2 gate is on the BUNDLE STAMP, not HEAD — 53a03639 is unsignable; rebuilt from 48a1ebfc (dispatched, run ended)
 
 - **A0 CI:** one query per sha, no waiting. HEAD `48a1ebfc` (docs-only) ⇒ no run (paths-ignore,
