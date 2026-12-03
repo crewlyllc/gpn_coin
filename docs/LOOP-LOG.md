@@ -1,3 +1,14 @@
+## 19:52 PT (03:52Z) 0.3.92 box 5 of 5 — row 351: an unreadable GPU is a named condition, not a bare `vram: null`
+
+**A0:** HEAD `9b4fc5fc` had **0** workflow runs (`docs/**` paths-ignored); the only check on the SHA was Cloudflare's `Workers Builds: gpn-coin` (success). Not waited on.
+
+**Box worked:** 351 (first unticked item in §3b). Commit `a052121f`, pushed once.
+
+- **Cause (measured, openclawassist 2026-12-02):** kernel module 580.178.04 vs NVML userland 580.196 ⇒ `nvidia-smi` exits non-zero, the probe's `.filter(status.success())` threw the stderr away, `vram_mb` became null and nothing anywhere said why. The dashboard rendered `—`, indistinguishable from "not measured yet", and `gflops` kept serving a cached attestation.
+- **Fix:** `gpu::GpuCondition{detail,fix}` + `nvml_condition_from_output()` recognise `API mismatch` (both versions, from the text, the kernel log's `NVRM:` line, or `/proc/driver/nvidia/version`), the terse `Driver/library version mismatch`, driver-not-loaded and no-devices; any other failure is still named from the tool's own first line. `probe_nvidia_smi()` separates "tool absent" (not a fault) from "tool present, cannot read the card"; `detect_vram`/`GPUMonitor` record it, `last_condition()` publishes it. Surfaces: `/status.gpu_condition`, the signed heartbeat (`Heartbeat.gpu_condition` — deliberately **unsigned**, so a pre-0.3.92 AP still verifies), `/providers.gpu_condition`, node-GUI `/api/status`, `nodestatus::gpu_summary` (the sentence goes where `VRAM used/total` would be), the four site tables print it instead of `—`, and `gpn_node --diagnose` has a `gpu` row.
+- **Evidence:** `--lib` **937 passed, 0 failed, 15 ignored** (2 new gpu tests), `--bin gpn_provider_status` 72 (1 new), `--bin gpn_scheduler` 123 (1 new), `--bin gpn_node` 52, `nodestatus` 5/5, `provider_heartbeat` 33/33 (new: `signed_message` byte-identical with the field set). `cargo fmt --check` clean; `clippy --release --all-targets` with ci.yml's allow-list `-D warnings` clean. Live: a stub `nvidia-smi` printing the mismatch ⇒ `[WARN] gpu  gpu: unreadable — the loaded kernel module is 580.196.07 and the userland NVML library is a different build` + fix line; real tool ⇒ `[PASS] gpu  8188 MiB via nvidia-smi`.
+- **Next:** box 352 (firewall rules per program path) is the last unticked item in §3b; then §3 bump/CHANGELOG and §5 build dispatch.
+
 ## 19:32 PT (03:32Z) 0.3.92 box 4 of 5 — row 350: the registered AV products are now named, so a blocked update is not a bare "Access is denied"
 
 **A0:** HEAD `1324f649` (docs commit) had **0** workflow runs — `docs/**` is paths-ignored. Not waited on.
