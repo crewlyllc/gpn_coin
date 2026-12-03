@@ -1,3 +1,13 @@
+## 13:12 PT (21:12Z) verification-only — CI run for the rustfmt fix still queued (not waited on); queue 1 NEW, batch not yet 5
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `07b22bdf` (docs: loop log 12:52), == `GET /commits/main`. Docs-only ⇒ no run for that SHA (expected, paths-ignore — confirmed `total_count 0`).
+- **A0:** the only open run is **47200657151** (`8c528084`, the rustfmt fix for #354's tests) — `status=pending` since 20:52:56Z, jobs list empty ⇒ still queued for a single-slot runner, not failed. Per A0 it does not block: no IN-PROGRESS row exists and the row it serves is a NEW (non-build) item. Not polled; next run asks GitHub once.
+- **Queue (state column of every `| N |` row, machine-read):** 0 IN-PROGRESS, **1 NEW (#354)**, 5 BLOCKED (#12/#13/#17/#26/#153), 2 AWAITING-OWNER (#256/#295). Five-fix batch rule: 1/5, not critical ⇒ **no version opened** (correct per the owner's 2026-11-25 policy).
+- **Evidence re-run for the queued row (#354):** because `8c528084` reformatted `gpn-agent/src/secondary.rs`, re-ran the narrow check on current HEAD — `cargo test --lib secondary::` ⇒ **47 passed; 0 failed; 913 filtered out** (includes `intensity_is_locked_at_the_default_whatever_the_config_says`, `status_reports_the_locked_intensity`). Rustfmt changed layout only; behaviour intact.
+- **Seed parity gate:** `/usr/bin/python3 scripts/tests/test-seed-parity.py` ⇒ `PASSED (7/7 files match)`, live `seeds.json` `3 dialable, 1 AP-published provider(s)`, exit 0 — the #353 assertion still holds after today's provider joins.
+- **Health, measured this run:** RPC `system_version` ⇒ **0.3.92**, `system_health` {peers 2, isSyncing false}; `releases.json` ⇒ 0.3.92 (published 2026-12-03T15:41:57Z, linux `8bc8bd52…`, windows `f75542d1…`); `canary.json` ⇒ `0.3.92 ok=true job_served=true job 6620`; disk `/` 113 G free (74 % used).
+- **Jeremy:** nothing owed. No [TRIAGE].
+
 ## 12:52 PT (20:52Z) A0 → real red fixed: rustfmt on the #354 tests; pushed once, run ended without waiting
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `0a2b9d7f` (docs: loop log 12:31). Docs-only ⇒ no run for that SHA (expected, paths-ignore).
