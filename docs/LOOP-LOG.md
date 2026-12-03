@@ -1,3 +1,26 @@
+## 00:18 PT (08:18Z) §7.2 gate is on the BUNDLE STAMP, not HEAD — 53a03639 is unsignable; rebuilt from 48a1ebfc (dispatched, run ended)
+
+- **A0 CI:** one query per sha, no waiting. HEAD `48a1ebfc` (docs-only) ⇒ no run (paths-ignore,
+  expected). Code SHA `9e40e2f2` ⇒ **CI 47056830572 `in_progress`** since 07:18Z (`fmt + clippy`,
+  secret-scan, linux build+unit all `success`; windows self-hosted job at step 7 `Build + test
+  gpn-node (release)` since 07:51Z). §4's "run that matters" box left unticked — there is no
+  conclusion to act on yet.
+- **Found and corrected a plan error from the previous run.** The 23:58 entry said a green CI run on
+  `9e40e2f2` would unblock the `53a03639` artifacts. It cannot: `require_green_ci` reads the
+  **bundle stamp sha** and walks *backwards* (`scripts/release-cut.sh:520–558`).
+  `git rev-list --first-parent 53a03639` ⇒ `a99512dc`, `2e973a5b` (docs, no run) → **`99d2ffab` =
+  run 47041676539 `completed:failure`** ⇒ the gate aborts on those bytes, and `9e40e2f2` is a
+  *descendant* of `53a03639` (`git merge-base --is-ancestor 53a03639 9e40e2f2` ⇒ true), so it is
+  never consulted. The 47047004673/47047008261 builds are cosign-verified but unsignable → rebuild.
+- **Dispatch (§7.2, dispatch-and-end):** both release workflows dispatched from `main`=`48a1ebfc`
+  (4 docs commits above `9e40e2f2`, so the docs-only-gap path can accept `9e40e2f2`'s run):
+  - `Linux binaries (self-hosted)` **47065290022** — `in_progress` (on this host's runner)
+  - `Windows binaries` **47065293709** — `queued` behind CI on the single box-1 slot
+  Handles written into §7.2; run ended without polling.
+- **No [TRIAGE], no decision needed.** Next run: read 47056830572's conclusion first; `failure` ⇒
+  cancel the two dispatches and fix the cause; `success` ⇒ let builds land, re-verify §5.7–5.9/§6 on
+  the new digests, run the cut.
+
 ## 00:06 PT (08:06Z) AUDIT — fixed 2 (disk), otherwise clean
 
 - **Disk (measured first, as required):** `/` = 439G, **79G free / 82 % used (18 %)** at 00:04 PT —
