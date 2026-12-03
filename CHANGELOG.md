@@ -8,6 +8,63 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.92] - 2026-12-02
+
+Bumped from 0.3.91 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
+(owner, 2026-11-25): ten fixes were ready and none is critical (no connect/AI rule applied), so
+they ship together as one fleet restart. All ten come from one day of measurement on a Windows
+fleet whose updater could not update itself: box 2 ran a 0.3.85 supervisor over a 0.3.88 node
+and could never reach 0.3.89/0.3.90, its `--apply` failed with a bare `Access is denied` that
+named no path, and the platform had three competing ideas of where update state lives.
+
+### Added
+- The updater names what it was denied (row 345): every IO error in the apply path carries
+  operation + path + the ACL/attribute facts
+  (`create <path>: Access denied (os 5); dir writable=false ACL=…`), and `--apply` exits with a
+  distinct code per class (download / verify / extract / swap / restart) so the supervisor's
+  message names which one failed instead of `code 1, kind unknown`.
+- The installer and `--diagnose` list every registered AV product (row 350):
+  `Get-CimInstance root\SecurityCenter2 AntiVirusProduct` is read, the Defender-exclusions step
+  says in one line whether another product is present, and an `Access is denied` during
+  extract/install names the likely cause (Avast plus the exact exceptions to add, noting that
+  folder exclusions alone may not cover Behaviour Shield).
+- A GPU whose driver and kernel module disagree is a named condition, not a null (row 351): a
+  failed NVML query reports `gpu: unreadable — driver 580.196 vs module 580.178.04, reboot or
+  reload the module`, the dashboard shows that sentence instead of a bare dash, and `--diagnose`
+  has a row for it.
+
+### Changed
+- The supervisor runs one consistent bundle (row 343): when its own directory and the version
+  tree disagree it picks the newest runnable bundle on disk and re-execs into it, applying a
+  newer staged bundle rather than refusing to start; only when no consistent set can be
+  assembled does it log `kind: version-skew` naming both versions and run the older consistent
+  set. A node that refuses to run is a node that is down.
+- The dashboard prints all three versions side by side (row 344): `supervisor · node · latest`,
+  a mismatch in the warn colour with the fix (`start data\update\versions\<v>\gpn_node.exe`).
+- One resolver owns the update-state directory (row 348): `update_dir_for(exe_path, config)` is
+  used by the supervisor, `gpn_update`, `gpn_update --confirm` and the installer, so `current`,
+  `versions/` and the build stamps cannot disagree about which install exists.
+
+### Fixed
+- `gpn_update --apply` finds the install it belongs to (row 347): the layout is derived from its
+  own executable path (`<install>\bin\gpn_update.exe` ⇒ state `<install>\data\update`) before any
+  `$HOME` guess, and a refusal prints the fully-resolved command instead of one that cannot work
+  without two extra flags.
+- `gpn_update --apply` no longer overwrites the binary it is running from (row 349): it copies
+  itself to `%TEMP%\gpn_update-<pid>.exe` and re-execs before touching `<install>\bin`, and the
+  install step is all-or-nothing — any failure restores the previous `bin` files and says
+  `install rolled back`, never `MIXED`.
+- A failed apply leaves exactly one tree running (row 346): the supervisor takes a single-instance
+  lock before spawning anything and stops children by pid from its own state rather than by task
+  name, so a failed update cannot leave two supervisors fighting over one data dir
+  (`LOCK: being used by another process`, `cannot bind 0.0.0.0:8093`).
+- Firewall rules follow the bundle that was installed (row 352): the program list is derived from
+  every `*.exe` the supervisor spawns (`gpn-node`, `gpn_node`, `gpn_provider_status`,
+  `gpn_llm_provider`, `gpn_diffusion_provider`, `gpn_ml_provider`, `gpn_finetune_provider`), is
+  re-run after every swap so the rules name `versions\<v>`, keeps `-Profile Any`, and `--diagnose`
+  reports `firewall: N rules for version <v>` or names the missing ones.
+
+
 ## [0.3.91] - 2026-12-02
 
 Bumped from 0.3.90 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy
