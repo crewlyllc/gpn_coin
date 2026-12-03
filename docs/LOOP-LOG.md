@@ -1,3 +1,23 @@
+## 18:4x PT (02:4xZ) 0.3.92 box 2 of 5 — row 348: one update-dir resolver
+
+**A0:** HEAD `ac550940` (docs audit commit) had **0** workflow runs — correct, `docs/**` is paths-ignored.
+**Box worked:** 348 (first unticked item in §3b; 343-347 already ticked).
+
+- Landed `update::update_dir_for()` + `update_layout_from_env()`: one resolver for `--state-dir`,
+  `GPN_UPDATE_DIR`, the install implied by the exe (incl. `<install>\data\update\current\x.exe`),
+  `base_path/update`, `GPN_PREFIX/update`, `$HOME/.gpn/update` — newest installed bundle wins, older
+  candidates are named in a note. Supervisor prints it at startup; `gpn_update`/`--confirm` and
+  `gpn_provider_status` use it; the installer already passes `GPN_UPDATE_DIR`.
+- Cause it fixes, measured before the change: supervisor on `~/.gpn/node/update` (`current -> 0.3.26`,
+  mtime 2026-11-06) while `~/.gpn/update` (timer-written) was `0.3.91` (2026-12-02 14:51).
+- Tests: 3 new (`cargo test --lib row348_tests` → 3 passed) covering Windows layout, Unix layout and
+  text-only Windows paths; affected suites `update::` 130 / `gpn_update` 12 / `gpn_node` 52 /
+  `gpn_provider_status` 71, all green; fmt + ci.yml clippy (`-D warnings`) clean.
+- Live: `gpn_update --help` now prints `(default /home/jeremyg/.gpn/update)`.
+- Commit `d5162133` pushed — a code push, so CI starts; **not waited on** (next run reads its conclusion).
+
+No blockers, no triage items.
+
 ## 18:15 PT (02:15Z) AUDIT — fixed 2 (disk 73G→94G free), needs-attention: GPU driver mismatch (already triaged)
 
 **Disk first.** `df -h /` before **73G free / 439G, 83% used (16.6%)** → after **94G free, 78% used (21.4%)**.
