@@ -1,3 +1,19 @@
+## 07:11 PT (15:11Z) 0.3.92 — windows release build is compiling (step 11), nothing tickable, nothing dispatched
+
+- **A0:** HEAD `3eb2b736` (docs-only) ⇒ runs for that sha: `[]`, expected (paths-ignore). Code SHA
+  **`03c7099f`** run **47113883653** `completed success` — already used for §4; no failure to act on.
+- **Windows release build 47116973225** (`6c7bb263`): status `in_progress`. Job 144290463622 started
+  14:48:55Z (after queueing behind CI), step **11 `build node` in_progress since 14:55:30Z** — 21 min
+  of compile, steps 12-24 (prune/upload/ollama pre-flight/deploy/attest/publish) pending. 79 min of
+  wall time, under the 90-min stale rule ⇒ contention + compile, not a hang. Not waited on, nothing
+  dispatched.
+- **§5/§6/§7:** linux half of this pair (47116969168) already verified at 06:15Z (digest
+  `8bc8bd52…afdd6`, cosign `Verified OK`, string scan clean). The first unticked box is §7
+  `release-cut`, which needs the windows digest+cosign first; nothing else may be committed while
+  the checklist is open, so no box is tickable this run.
+- **Next run:** read 47116973225's conclusion. `success` ⇒ §5.8 (windows digest+bundle re-check),
+  §5.9 (cosign verify), §6 windows digest/scan note, then dispatch `release-cut.sh --timeout 300`,
+  write the handle, end the run. `failure` ⇒ quote the failing step line, classify, fix, push once.
 ## 06:57 PT (14:57Z) 0.3.92 — CI green on 03c7099f (§4 ticked), §0e re-measured and ticked; windows build claimed the box-1 slot
 
 - **A0:** HEAD `7499057a` (docs-only) ⇒ `total_count: 0`, expected. Code SHA **`03c7099f`** run
