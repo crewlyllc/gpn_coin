@@ -1,3 +1,22 @@
+## 03:52 PT (11:52Z) both box-1 slots busy; gate run executing, windows build still queued — no box tickable
+
+- **A0 CI:** HEAD `0592b6ba` docs-only ⇒ `total_count: 0` (expected). Gate run **47080454006**
+  (`c145a98f`, created 09:53Z) is `in_progress` and *genuinely executing*: `fmt + clippy` success
+  (incl. the portability guard, step 6), `secret-scan` success, `Build + unit tests (linux)` at
+  step 17/34, `Build + unit tests (windows, self-hosted)` at step 7 `Build + test gpn-node (release)`
+  since 11:28Z (its first attempt died in the box-1 websocket dropout; GitHub retried it).
+  No conclusion ⇒ §4's code-SHA box stays unticked.
+- **§5 windows:** `release-windows` run **47097206001** (`bb266a8d`) still `queued` — box1 runner
+  `busy: true` with that CI windows job; the linux runner is busy with the CI linux job too
+  (runners API, both `busy: true`). Contention, not a fault.
+- **Not cancelled deliberately:** 47080454006 is 119 min old but its windows job restarted 24 min
+  ago and its linux job is advancing — it is the gate run itself, so cancelling it would discard the
+  only green-CI evidence `release-cut` needs for `2d14820c`. The >90-min rule targets runs that are
+  parked/blocked, not one that resumed after an environment dropout.
+- **No box ticked, no commit but this log.** Next run: read 47080454006's conclusion; `success` ⇒
+  tick §4 and let 47097206001 finish, then re-do §5.7–§5.9 + §6 on its digests and run the cut;
+  `failure` ⇒ quote the failing job line and fix.
+
 ## 03:35 PT (11:35Z) windows release build died in a box-1 websocket dropout — diagnosed, re-dispatched as 47097206001
 
 - **A0 CI:** HEAD `bb266a8d` docs-only ⇒ no run (expected). Gate run **47080454006** (`c145a98f`) is
