@@ -1,3 +1,39 @@
+## 06:04 PT (14:04Z) AUDIT — clean
+
+- **Disk first:** `df -h /` → **140 G avail of 439 G (32 %)**, above the 25 % action line; mem 26 Gi avail,
+  load 2.0, GPU RTX 4060 1556/8188 MiB at 100 % (provider working). No cleanup forced.
+- **Units:** `systemctl --user list-units 'gpn*' --all` → all enabled units **active**: accesspoint,
+  diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider.
+  `gpn-node`/`gpn-update` are *disabled* by design (fleet supervises the chain; updates run from
+  `gpn-update.timer`). 33 units loaded, none enabled-but-dead.
+- **Ports:** 9944 (`405` on GET / = RPC alive), 8092 `/v1/models` → 5 ollama models, 8093 `/status` →
+  `can_pull:true`, `disk_free_pct:31`, 8099 → `200`, 11434 → `200`.
+- **Chain:** `system_version` **0.3.91**, `system_peers` **3** (all AUTHORITY), `system_health`
+  `peers:3 isSyncing:false`; block 407036 → 407039 imported inside 60 s of log (fast-authoring,
+  `#407039` at 06:04:59).
+- **gpn-fleet logs:** `journalctl --user -u gpn-fleet --since '6 hours ago' | grep -Eic 'panic|Reason: *ban|ERROR'`
+  → **0**; `NRestarts=0`. Self-heal divergence verdict `match` at #406505, sealer mining normally.
+- **Update ledger:** `~/.gpn/update/update-attempts.json` last entry **0.3.91 confirmed** (1 attempt,
+  release `d39419c1…ce50`) — matches the site digest.
+- **Release record consistency:** INDEX.md has the 0.3.91 row, `archive/0.3.91.md` exists, GPN-LIST has
+  **25 COMPLETE rows for 0.3.91**; site `website/releases.json` version **0.3.91**; running node here
+  **0.3.91**; box 1 `C:\gpn\data\update\current\gpn-node.exe` **0.3.91**. Tree `Cargo.toml` is 0.3.92 =
+  the in-flight bundle (`docs/releases/0.3.92.md`, not published) — expected, no mismatch.
+- **Box 1 (SSH):** gpn-node pid 6160 from the update tree, `system_version` 0.3.91.
+- **Release loop:** `openclaw cron runs --id feff1358…` last run `ok`, 45 s; fourth-round builds
+  47116969168 / 47116973225 in flight, runners busy — contention, not a fault. Nothing restarted.
+- **Observation (not a fault):** heartbeat push failed 3× in 6 h — `no local libp2p identity yet (node
+  RPC unreachable)` at 03:48/04:00/05:41, all transient; `:8093/status` healthy now (poll-only fallback).
+- **Top five disk tenants (measured every run):** `~/.cache` **54 G** (huggingface 53 G, models — kept per
+  owner), `~/.ci-cache` **51 G** (2 137 of 70 335 files >7 d; daily prune unit owns it, not forced while
+  hot), `~/.openclaw` **17 G** (shared 15 G data, sessions 447 M), `~/ollama` **8.1 G** (weights — kept),
+  `/tmp` **5.6 G**. No `target/debug` or `incremental` trees under `~/.openclaw/workspace/projectmanager07`
+  remain (previously 40 G, now gone).
+- **Left deliberately:** `/tmp/rel392`, `rel392c`, `linux-verify`, `win392`, `lin092`, `win092` (5.6 G)
+  are all **<12 h old** and the release loop is mid-build → not deleted per the 12 h / lsof rule; 201
+  session transcripts >30 d (447 M) and 18 cron-run files >30 d counted, **not** deleted (owner decision).
+- **Verdict: clean** — no fault, no fix applied, no decision pending.
+
 ## 05:51 PT (13:51Z) gate windows job still building gpn-node; fourth-round builds running — no box tickable
 
 - **A0:** HEAD `f4da7d6b` docs-only ⇒ no run (expected). Gate run **47113883653** (`03c7099f` —
