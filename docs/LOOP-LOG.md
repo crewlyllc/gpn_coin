@@ -1,3 +1,27 @@
+## 06:57 PT (14:57Z) 0.3.92 — CI green on 03c7099f (§4 ticked), §0e re-measured and ticked; windows build claimed the box-1 slot
+
+- **A0:** HEAD `7499057a` (docs-only) ⇒ `total_count: 0`, expected. Code SHA **`03c7099f`** run
+  **47113883653** is now `completed success`: `fmt + clippy` 13:16Z, `secret-scan` 13:17Z,
+  `Build + unit tests (linux)` 13:44Z, `Build + unit tests (windows, self-hosted)` 14:47:48Z (the
+  `diagnose_cli` AV-inventory fix validated on box 1, which really has Bitdefender registered);
+  manual/GPU/macos jobs skipped by design. **§4's last box ticked** — the nearest code ancestor of
+  the `6c7bb263` build stamp is this green run, so `release-cut`'s `require_green_ci` can sign it.
+- **§0e worked (first unticked boxes):** venue re-measured once, cheaply — `box4.sh` ⇒ unreachable
+  over the tailnet (ssh rc=255, SOCKS5 failure, exit 3, still powered off); `box3.sh
+  'Get-Process gpn_node,gpn-node'` ⇒ **two live pids** (6228 `gpn_node`, 8592 `gpn-node`), so box 3
+  is not a wipeable clean guest; box 1 is build-priority and is building the windows release now.
+  Box 1 (lifecycle) filed `blocked — venue`, item 256 (AWAITING-OWNER, 13th carry, not re-escalated
+  per the standing note). Static half green: `/usr/bin/python3
+  scripts/tests/test-lifecycle-fail-actions.py` ⇒ `PASS: 16 Fail call site(s) all name a cause and
+  an action to take` (exit 0). Declaration box ticked.
+- **§5/§7 build status:** linux build 47116969168 `success` on `6c7bb263` (digest `8bc8bd52…afdd6`,
+  cosign `Verified OK`, string scan clean — already logged 06:15). Windows build **47116973225** was
+  `queued` behind CI's windows job and **claimed the single box-1 slot at 14:48:55Z** (job
+  144290463622, step 9 `build agent` in progress) — contention resolved, nothing dispatched, not
+  waited on. Cut stays unticked until its digest is verified.
+- **Next run:** read 47116973225's conclusion; `success` ⇒ §5.8/§5.9 + §6 windows digest/cosign/scan,
+  then dispatch `release-cut.sh` and end the run. Any failure ⇒ quote the failing step line, fix, push once.
+
 ## 06:35 PT (14:35Z) 0.3.92 — CI windows job is compiling (not stuck); no box tickable, nothing to dispatch
 
 - **A0:** HEAD `ea00da70` (docs-only) ⇒ `total_count: 0`, expected.
