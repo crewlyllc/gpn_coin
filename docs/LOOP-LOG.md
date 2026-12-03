@@ -1,3 +1,18 @@
+## 23:36 PT (07:36Z) windows release build compiling (step 11 since 07:11Z); CI on the row348 fix still queued — no box tickable
+
+- **A0 CI:** no run exists for `origin/main` HEAD `373f97d3` (docs-only, `paths-ignore` — expected).
+  The run that matters for the last code change, **47056830572** on `9e40e2f2` (the row348
+  `#[cfg(unix)]` test gate), is **queued** — the only idle-looking queue slot is behind the release
+  build on the single box-1 runner (`runners` API: `DESKTOP-USBUADL online busy=true`). Not waited on.
+- **Release 0.3.92 / run 47047008261** (`53a03639`, Windows): `in_progress`, job `windows` at
+  **step 11 `build node` since 07:11Z** (steps 1–10 all `success`, incl. encoding guard, rust,
+  build agent, polkadot-sdk pre-checkout). Linux half 47047004673 already `success` 06:14Z.
+- **No box tickable:** the first unticked boxes are §5 “attestation exists for the published digest”
+  and “verify the downloaded artifact”, both of which need the new `gpn-windows.zip` digest. Next
+  run reads that run's conclusion and re-runs the cosign check on the new windows bytes (§6 scan and
+  `--version` re-check for windows follow in the same step). No dispatch, no wait, no new version.
+- No [TRIAGE]; no decision needed. Disk 100 G free (77 % used).
+
 ## 23:16 PT (07:16Z) fixed the red CI: row348 unix-layout test failed on Windows; windows release build now running
 
 - **A0 CI (acted on):** run **47041676539** (`head 99d2ffab`) ended **failure** 07:10Z — exactly one
