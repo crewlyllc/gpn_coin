@@ -30,7 +30,12 @@ symmetric encryption, and not about hashing. **GPN's PoW and block hashing are n
 | Node transport | libp2p Noise, X25519 | **harvest-now-decrypt-later** | node networking |
 | Website | TLS 1.3, X25519 (ECDHE) | same | Cloudflare edge |
 
-**The exposure that matters for a chain, stated plainly:** on Substrate, an account's **public key
+**Correction, 2026-12-03 (measured):** on Substrate the `AccountId32` *is* the sr25519 public key, so
+every account's key is already in state — there is no hide-until-first-spend period. Everything below
+was written assuming the opposite; the conclusion (migrate by rekeying) is unchanged, the urgency is
+slightly higher. See `design-pq-exposure-audit.md` §3b.
+
+**The exposure that matters for a chain, stated plainly:** an account's **public key
 becomes public the first time it submits an extrinsic**. GPN accounts mine and settle continuously,
 so their public keys are on chain forever. A future quantum machine would not need to "break
 encryption" — it could **forge signatures for keys it can already read**. Never-used accounts keep

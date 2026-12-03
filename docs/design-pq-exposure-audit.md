@@ -53,6 +53,32 @@ throughput and fees on a busy chain.
 This is exactly the failure mode a naive audit would publish ("272× bigger blocks!") and exactly why
 the report must state the base it is multiplying.
 
+
+### 3b. First real finding — GPN's exposure is 100 %, and it cannot be hidden (2026-12-03)
+
+Sampled the live chain:
+
+```
+accounts with state (System.Account keys)   42
+signed extrinsics in the last 3 blocks      0   (blocks carry one unsigned inherent)
+```
+
+Two results, one of which corrects the assumption in `design-post-quantum.md`:
+
+1. **Substrate's `AccountId32` *is* the sr25519 public key** — not a hash of it. The state key of every
+   account contains the public key verbatim, so **all 42 accounts are already forgeable against by a
+   future quantum machine**, whether they have ever transacted or not. There is no "hash-only" hiding
+   period as there is with Bitcoin's P2PKH.
+2. **This makes the exposure ratio trivially 100 %** on any Substrate chain, and it means migration
+   *must* be rekey-based (the Algorand shape): a new PQ key authorised by the old one, address
+   preserved. A flag day is impossible — you cannot ask 42 holders to move to a new address when the
+   old address is itself the compromised key.
+
+**Consequence for the product:** the interesting number is not "what fraction is exposed" on chains
+that publish keys, it is **how many chains hide keys at all** and **what value sits behind the exposed
+set**. Bitcoin (P2PKH), and chains with stealth/one-time addresses, have a real hiding period worth
+quantifying; AccountId-as-pubkey chains do not, and that difference is the audit's headline.
+
 ## 4. Milestones
 
 1. **Byte cost, measured** — done for GPN (`pq-exposure.py`).
