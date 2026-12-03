@@ -1,3 +1,31 @@
+## 06:15 PT (14:15Z) 0.3.92 — fourth-round linux artifact verified; §4/§5-windows still building, no box tickable
+
+- **A0:** HEAD `056561a7` (docs-only) ⇒ `total_count: 0`, expected. Code SHA `03c7099f` CI run
+  **47113883653** `in_progress` (55 min at 14:11Z, step 8 `Build + test gpn-agent (release)` since
+  14:02:46Z after the windows runner reconnected — progress, not stuck; linux job success 13:44Z,
+  fmt+clippy + secret-scan success). Not waited on; under the 90-min build-box rule.
+- **Fixed-failure cross-check:** the previous code SHA `c145a98f` run **47080454006** concluded
+  `failure` in job 144211612844 step 8 — `tests::diagnose_passes_only_when_every_prerequisite_is_present`
+  panicked at `tests\diagnose_cli.rs:287`: box 1 really has Bitdefender registered, so the AV check
+  is advisory and the summary reads `13 passed, 1 warning(s)` instead of `all passed`. That is the
+  machine, not the code; already fixed by `03c7099f` (`GPN_AV_INVENTORY` pinned to Defender-only in
+  the all-pass test) — the in-progress run is the validation of that fix.
+- **Fourth-round linux build verified (read-only, no box yet):** run **47116969168** (`6c7bb263`)
+  `completed success` 13:56Z. `linux-latest` asset 827417488, 354,437,573 B, release digest
+  `sha256:8bc8bd5285a12e11409fa13e6c853356aecc03e6d96a06edb4e9603cb88afdd6`; downloaded via the API
+  asset endpoint → `sha256sum` = **`8bc8bd52…afdd6`** (match). `cosign verify-blob` with the
+  `release-linux…` identity against bundle 827426021 (8,873 B) ⇒ **`Verified OK`**. String scan of
+  the extracted binaries: `gpn_node` has `bundle-switch`, `version-skew`, `a third-party AV is
+  registered`, `gpu: unreadable`, `rolled back`; `gpn_update` has `a third-party AV is registered`,
+  `rolled back`; `gpn_provider_status` `gpu: unreadable`; `gpn-node` `rolled back`; stamp
+  `version=0.3.92 sha=6c7bb263…` in both `gpn_update` and `gpn_provider_status`.
+- **Windows half still queued:** run **47116973225** (`6c7bb263`) `queued` since 13:33Z behind
+  CI 47113883653's windows job on box 1's single slot — contention, not a fault. So §5.8/§5.9/§6
+  windows assertions and §7 cut are not tickable this run.
+- **Next run:** read CI 47113883653's conclusion. `success` ⇒ §4 tick, then read windows build
+  47116973225; when success, do §5.8 (windows digest+cosign), §5.9, §6 windows, then §7
+  `release-cut` (dispatch-and-end). Any failure ⇒ quote the line, fix, push once.
+
 ## 06:04 PT (14:04Z) AUDIT — clean
 
 - **Disk first:** `df -h /` → **140 G avail of 439 G (32 %)**, above the 25 % action line; mem 26 Gi avail,
