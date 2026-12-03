@@ -1,3 +1,21 @@
+## 01:11 PT (09:11Z) both 0.3.92 builds in flight and healthy — nothing to fix, ran out of waitable boxes, ended
+
+- **A0 CI:** `HEAD d28b0e94` docs-only ⇒ no run (expected: docs-only SHAs start no build; verified
+  with the full 40-char sha). Code SHA `9e40e2f2` ⇒ CI **47056830572 `in_progress`** (2h, 07:18Z):
+  `fmt + clippy` success, `secret-scan` success, linux build+unit success, windows self-hosted job
+  at step 8 `Build + test gpn-agent (release)`. No red step anywhere — nothing to diagnose, and
+  `in_progress` is not a conclusion, so the §4 CI box stays unticked rather than ticked on faith.
+- **Linux release build 47071469517** (`554075de`, 08:58Z): step 5 `build` in progress 13 min —
+  past the 72-s point where the cache-damaged run died, i.e. the pruner fix + 193-unit repair is
+  holding.
+- **Windows release build 47065293709** (`48a1ebfc`, 08:18Z): `queued` behind the CI run on the
+  single box-1 runner. Contention, not a fault (runner `busy`); not cancelled.
+- **No box workable this run:** first unticked box is §7 `release-cut.sh`, which needs both new
+  artifacts published (neither is) plus a green conclusion for `9e40e2f2` (in progress). No commits
+  made beyond this log entry — the release lock/sequencing rule holds.
+- **Next run:** read 47056830572 first — `failure` ⇒ cancel 47071469517 / 47065293709 and fix the
+  cause; `success` ⇒ let the builds finish, re-do §5.7–§5.9 + §6 on the new digests, then cut.
+
 ## 01:05 PT (09:05Z) linux release build failed in 72 s — our pruner had eaten cargo's build-script outputs; fixed and re-dispatched
 
 - **A0 CI:** `HEAD 554075de` docs-only ⇒ no run (expected). Code SHA `9e40e2f2` ⇒ CI **47056830572
