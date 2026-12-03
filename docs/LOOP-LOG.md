@@ -1,3 +1,28 @@
+## 04:11 PT (12:11Z) gate CI windows job advancing (step 8), windows release build still queued — no box tickable
+
+- **A0 CI:** HEAD `c0bdbc6c` docs-only ⇒ no run (expected). Gate run **47080454006** (`c145a98f`)
+  `in_progress`: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` success;
+  `Build + unit tests (windows, self-hosted)` on box 1 is **advancing** — step 7 `Build + test
+  gpn-node (release)` success 11:28Z, step 8 `Build + test gpn-agent (release)` started **12:09:25Z**.
+  No conclusion ⇒ §4's code-SHA box stays unticked. Not waited on, not cancelled (it is the gate run
+  `release-cut` needs green for this bundle).
+- **§5 windows:** `release-windows` run **47097206001** (`bb266a8d`) still `queued`; runners API
+  `DESKTOP-USBUADL busy=true` (that CI windows job), `openclawassist busy=false`. Contention, not a
+  fault; the >90-min stale rule does not apply (run is 37 min old and its blocker is moving).
+- **SHA pairing noted for the cut:** linux asset was built from `2d14820c` (run 47083725015, success),
+  windows will come from `bb266a8d` — both are **docs-only descendants of the code commit
+  `c145a98f`** (`git log --oneline 2d14820c..bb266a8d` = 3 docs commits, zero code files). `build.rs`
+  stamps the short sha, so the two zips/tarballs differ only in that stamp; `release-cut` verifies CI
+  per stamp and `verify_docs_only_gap` resolves a docs sha to its green code ancestor. Deliberately
+  **not** re-dispatching linux from `bb266a8d`: it would invalidate the already-verified §6 digest and
+  ticks for a code-identical artifact. If the cut refuses on the sha pair, that is the one command to
+  run next (`release-linux-selfhosted.yml` on `bb266a8d`; linux runner is idle).
+- **No box ticked, no commit but this log.** Nothing in §7–§10 can precede `gpn-windows.zip`; §0e
+  stranger lifecycle runs against the published version; §0b filing needs the release published.
+- **Next run:** read 47080454006's conclusion first (`success` ⇒ tick §4), then 47097206001. If the
+  windows job has been in `Build + test gpn-agent (release)` >90 min with no step change, cancel that
+  job's run and re-dispatch — but not before, it is progressing.
+
 ## 03:52 PT (11:52Z) both box-1 slots busy; gate run executing, windows build still queued — no box tickable
 
 - **A0 CI:** HEAD `0592b6ba` docs-only ⇒ `total_count: 0` (expected). Gate run **47080454006**
