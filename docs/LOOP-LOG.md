@@ -1,3 +1,11 @@
+## 10:51 PT (18:51Z) verification-only — queue empty (0 NEW / 0 IN-PROGRESS), 0.3.92 healthy end to end
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `9d089c16` (docs-only ⇒ `total_count 0` CI runs for that SHA, expected).
+- **A0:** no run exists for the docs HEAD. Last code commit `a8124990`'s run **47159923188** is `in_progress` — non-blocking per rule (its predecessor 47147987634 failed on exactly the seed-parity assertion `a8124990` fixes, so this run is the re-proof; not waited on, nothing cancelled).
+- **Queue (machine-checked, awk over the state column of every `| N |` row):** 326 rows ⇒ 318 COMPLETE / 1 DONE / 5 BLOCKED (#12, #13, #17, #26, #153) / 2 AWAITING-OWNER (#256, #295). **0 IN-PROGRESS, 0 NEW** ⇒ five-fix batch rule: nothing to bundle, no version opened, no checklist box to work.
+- **Health, measured this run:** `releases.json` ⇒ **0.3.92** (published `2026-12-03T15:41:57Z`); `canary.json` ⇒ `{"version":"0.3.92","ok":true,"job_served":true,"job_id":6620}`; node RPC `system_version` ⇒ **"0.3.92"**, `system_health` {peers 2, isSyncing false}, `system_syncState` 408170 == highestBlock (407930 at 09:51 ⇒ 240 blocks / 60 min ≈ 15 s/block, on target); provider `/status` ⇒ active, addr `5ENqSp5Q…`, 6 capabilities, `can_pull true`, gflops 825 (conditions `idle`), disk_free_mb 117415; `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all **active**; disk `/` 115 G free (73 %).
+- **Jeremy:** nothing owed (row #295's one GitHub-OAuth faucet click remains the only standing ask, already triaged).
+
 ## 10:35 PT (18:35Z) verification-only — queue empty (0 NEW / 0 IN-PROGRESS), stale CI run self-cleared, 0.3.92 healthy
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `21f1f1ba` (docs-only ⇒ `total_count 0` CI runs for that SHA, expected).
