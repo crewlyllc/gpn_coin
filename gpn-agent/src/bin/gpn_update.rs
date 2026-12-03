@@ -220,38 +220,46 @@ impl Options {
             action,
             json,
             quiet,
-            // `--state-dir`/`GPN_UPDATE_DIR` win. Otherwise the default is
-            // `~/.gpn/update`, which is right on Linux and **wrong on Windows**,
-            // where the install lives at `<install>\data\update`: an updater
-            // invoked by hand from `C:\gpn\bin` then found no `current`, fell
-            // back to its own compiled-in version and printed "up to date" for a
-            // box that was two releases behind (box 1, 2026-11-16). So: if the
-            // state dir was not given and the default has no `current`, look
-            // beside the target dir before believing anything.
+            // Row 348: one resolver for the supervisor, `gpn_update`, its
+            // `--confirm` path and the installer (which sets
+            // `GPN_UPDATE_DIR=<install>\data\update`). `--state-dir` wins,
+            // then `GPN_UPDATE_DIR`, then the install implied by this exe, then
+            // the newest of any other candidate that actually holds state — so
+            // a hand run from `C:\gpn\bin` finds the real install instead of
+            // answering from its own compiled-in version.
             state_dir: {
-                let explicit =
-                    state_dir.or_else(|| non_empty_env("GPN_UPDATE_DIR").map(PathBuf::from));
-                let td = target_dir.clone().unwrap_or_else(default_target_dir);
-                match explicit {
-                    Some(d) => d,
-                    None => {
-                        // Row 347: the updater's own location is the strongest
-                        // evidence of which install it belongs to. A default
-                        // Windows install is `<install>\bin\gpn_update.exe`
-                        // with its state at `<install>\data\update`; deriving
-                        // that BEFORE any `$HOME` guess is what makes
-                        // `--apply` work when run from an unrelated cwd with a
-                        // different profile.
-                        let d = default_state_dir();
-                        match install_state_dir_from_exe() {
-                            Some(found) => found,
-                            None if update::installed_version(&d).is_some() => d,
-                            None => discover_state_dir(&td).unwrap_or(d),
-                        }
+                let exe = std::env::current_exe().ok();
+                let mut env = update::LayoutEnv::default();
+                let mut input = update::UpdateLayoutInput {
+                    exe: exe.as_deref(),
+                    explicit_state_dir: state_dir.as_deref(),
+                    explicit_target_dir: target_dir.as_deref(),
+                    ..Default::default()
+                };
+                update::update_layout_from_env(&mut input, &mut env);
+                let layout = update::update_dir_for(&input);
+                if !quiet {
+                    for note in &layout.notes {
+                        eprintln!("update dir note: {note}");
+                    }
+                    if std::env::var_os("GPN_UPDATE_DIR").is_some() && layout.source != "env" {
+                        eprintln!("update dir note: --state-dir overrode GPN_UPDATE_DIR");
                     }
                 }
+                layout.state_dir
             },
-            target_dir: target_dir.unwrap_or_else(default_target_dir),
+            target_dir: {
+                let exe = std::env::current_exe().ok();
+                let mut env = update::LayoutEnv::default();
+                let mut input = update::UpdateLayoutInput {
+                    exe: exe.as_deref(),
+                    explicit_state_dir: state_dir.as_deref(),
+                    explicit_target_dir: target_dir.as_deref(),
+                    ..Default::default()
+                };
+                update::update_layout_from_env(&mut input, &mut env);
+                update::update_dir_for(&input).target_dir
+            },
             manifest_url: manifest_url.unwrap_or_else(default_manifest_url),
             force,
             expect_version,
@@ -333,26 +341,20 @@ fn home_dir() -> PathBuf {
 }
 
 fn default_state_dir() -> PathBuf {
-    if let Some(v) = non_empty_env("GPN_UPDATE_DIR") {
-        return PathBuf::from(v);
-    }
-    if let Some(prefix) = non_empty_env("GPN_PREFIX") {
-        return PathBuf::from(prefix).join("update");
-    }
-    home_dir().join(".gpn").join("update")
+    default_layout().state_dir
 }
 
-/// The state dir that belongs to an install whose binaries are in `target_dir`.
-///
-/// Windows layout: `C:\gpn\bin` with the version trees at `C:\gpn\data\update`.
-/// An older layout put them at `C:\gpn\update`. Accept either, and only when
-/// it actually looks like an install (a `current` pointer or a `versions` dir),
-/// so a lookup can never invent state that is not there.
-fn discover_state_dir(target_dir: &std::path::Path) -> Option<PathBuf> {
-    let parent = target_dir.parent()?;
-    [parent.join("data").join("update"), parent.join("update")]
-        .into_iter()
-        .find(|cand| update::installed_version(cand).is_some() || cand.join("versions").is_dir())
+/// The default layout for this process (row 348: one resolver; the help text
+/// and any caller that wants "what would we use" both ask it).
+fn default_layout() -> update::UpdateLayout {
+    let exe = std::env::current_exe().ok();
+    let mut env = update::LayoutEnv::default();
+    let mut input = update::UpdateLayoutInput {
+        exe: exe.as_deref(),
+        ..Default::default()
+    };
+    update::update_layout_from_env(&mut input, &mut env);
+    update::update_dir_for(&input)
 }
 
 /// The install's `bin` directory as implied by where this executable lives.
@@ -380,26 +382,8 @@ fn install_root_for_exe(exe: &Path) -> Option<PathBuf> {
     (has_state || has_partner).then(|| bin.to_path_buf())
 }
 
-/// The state dir implied by this executable's own install layout, if any.
-fn install_state_dir_from_exe() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let bin = install_root_for_exe(&exe)?;
-    let root = bin.parent()?;
-    [root.join("data").join("update"), root.join("update")]
-        .into_iter()
-        .find(|cand| update::installed_version(cand).is_some() || cand.join("versions").is_dir())
-}
-
 fn default_target_dir() -> PathBuf {
-    if let Some(v) = non_empty_env("GPN_UPDATE_TARGET_DIR") {
-        return PathBuf::from(v);
-    }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(bin) = install_root_for_exe(&exe) {
-            return bin;
-        }
-    }
-    home_dir().join(".local").join("bin")
+    default_layout().target_dir
 }
 
 /// The apply command an operator can actually paste, with every path resolved
@@ -3165,14 +3149,25 @@ mod tests {
         )
         .unwrap();
 
-        let found = discover_state_dir(&bin).expect("the sibling data/update is found");
-        assert_eq!(found, update);
-        assert_eq!(update::installed_version(&found).as_deref(), Some("0.3.50"));
+        let found = update::update_dir_for(&update::UpdateLayoutInput {
+            explicit_target_dir: Some(&bin),
+            ..Default::default()
+        });
+        assert_eq!(found.state_dir, update);
+        assert_eq!(
+            update::installed_version(&found.state_dir).as_deref(),
+            Some("0.3.50")
+        );
 
         // Nothing installed ⇒ no invention: a bare bin dir discovers nothing.
         let bare = root.join("bare");
         std::fs::create_dir_all(bare.join("bin")).unwrap();
-        assert!(discover_state_dir(&bare.join("bin")).is_none());
+        let none = update::update_dir_for(&update::UpdateLayoutInput {
+            explicit_target_dir: Some(&bare.join("bin")),
+            home: Some(&bare),
+            ..Default::default()
+        });
+        assert_eq!(none.state_dir, bare.join(".gpn").join("update"));
 
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -3190,7 +3185,11 @@ mod tests {
         let exe = bin.join(update::rust_node_bin_name());
         std::fs::write(&exe, b"x").unwrap();
         assert_eq!(install_root_for_exe(&exe), Some(bin.clone()));
-        assert_eq!(discover_state_dir(&bin), Some(state.clone()));
+        let resolved = update::update_dir_for(&update::UpdateLayoutInput {
+            exe: Some(&exe),
+            ..Default::default()
+        });
+        assert_eq!(resolved.state_dir, state.clone());
 
         // The state tree alone is evidence, even with no partner binary.
         let other = scratch("exe-layout-state-only");

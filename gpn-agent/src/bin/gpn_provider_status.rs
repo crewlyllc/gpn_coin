@@ -1459,37 +1459,23 @@ fn attach_blocked_reason(body: &mut Value, blocked: Option<&PushBlocked>, now: u
 
 /// Directory the updater keeps `update-attempts.json` in.
 ///
-/// Mirrors the writer: `GPN_UPDATE_DIR`, then `GPN_PREFIX/update`, then
-/// `$HOME/.gpn/update`; and because the provider on Windows runs from
-/// `<install>\data\update\current\`, the exe's own grandparents are tried too
-/// (env vars are often absent from a scheduled task). The first candidate that
-/// actually holds a ledger wins — never a guessed path.
+/// Row 348: same resolver as the writer and the supervisor, so `/status` cannot
+/// report retry state from a directory the updater never writes. Reported only
+/// when the ledger is actually there — never a guessed path.
 fn update_state_dir() -> Option<std::path::PathBuf> {
-    let mut cands: Vec<std::path::PathBuf> = Vec::new();
-    for v in ["GPN_UPDATE_DIR"] {
-        if let Ok(p) = std::env::var(v) {
-            if !p.trim().is_empty() {
-                cands.push(std::path::PathBuf::from(p));
-            }
-        }
-    }
-    if let Ok(prefix) = std::env::var("GPN_PREFIX") {
-        cands.push(std::path::PathBuf::from(prefix).join("update"));
-    }
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".into());
-    let home = std::path::PathBuf::from(home);
-    cands.push(home.join(".gpn").join("update"));
-    if let Ok(exe) = std::env::current_exe() {
-        // ...\data\update\current\gpn_provider_status.exe -> ...\data\update
-        if let Some(up) = exe.parent().and_then(|p| p.parent()) {
-            cands.push(up.to_path_buf());
-        }
-    }
-    cands
-        .into_iter()
-        .find(|d| d.join(gpn_agent::update::ATTEMPTS_FILE).is_file())
+    let exe = std::env::current_exe().ok();
+    let mut env = gpn_agent::update::LayoutEnv::default();
+    let mut input = gpn_agent::update::UpdateLayoutInput {
+        exe: exe.as_deref(),
+        ..Default::default()
+    };
+    gpn_agent::update::update_layout_from_env(&mut input, &mut env);
+    let layout = gpn_agent::update::update_dir_for(&input);
+    layout
+        .state_dir
+        .join(gpn_agent::update::ATTEMPTS_FILE)
+        .is_file()
+        .then_some(layout.state_dir)
 }
 
 /// Attach the updater's retry state (#203).

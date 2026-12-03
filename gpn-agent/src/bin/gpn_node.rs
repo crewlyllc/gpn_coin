@@ -2123,8 +2123,27 @@ impl Config {
     }
 
     /// Where updater bookkeeping lives (staged marker, cached cutoff).
+    ///
+    /// Row 348: this used to be `base_path.join("update")` alone, so the
+    /// supervisor and `gpn_update` could read different directories (measured:
+    /// supervisor on `~/.gpn/node/update` at 0.3.26 while the timer-written
+    /// `~/.gpn/update` was 0.3.91). One resolver now answers for both, honouring
+    /// `GPN_UPDATE_DIR` and preferring the newest real install.
     fn update_dir(&self) -> PathBuf {
-        self.base_path.join("update")
+        self.update_layout().state_dir
+    }
+
+    /// The resolved update layout (row 348), for the startup line and tests.
+    fn update_layout(&self) -> update::UpdateLayout {
+        let exe = std::env::current_exe().ok();
+        let mut env = update::LayoutEnv::default();
+        let mut input = update::UpdateLayoutInput {
+            exe: exe.as_deref(),
+            base_path: Some(&self.base_path),
+            ..Default::default()
+        };
+        update::update_layout_from_env(&mut input, &mut env);
+        update::update_dir_for(&input)
     }
 
     /// A stable, non-secret identity for the fleet-spread schedule.
@@ -6334,6 +6353,9 @@ async fn main() {
         "  base_path={} (node database + wallet)",
         cfg.base_path.display()
     );
+    // Row 348: name the update dir and any disagreement at startup, so a box
+    // with two state trees shows it in the first twenty lines of node.log.
+    asciiprintln!("  {}", cfg.update_layout().describe());
     if let Some(p) = &cfg.config_path {
         asciiprintln!("  config={}", p.display());
     }

@@ -4124,6 +4124,355 @@ pub fn record_attempt_outcome(
     Ok(record)
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Row 348 — one update-directory resolver
+//────────────────────────────────────────────────────────────────────────────
+//
+// There used to be three answers to "where does update state live":
+//   * the supervisor: `<base_path>/update`            (C:\gpn\data\update,
+//                                                     ~/.gpn/node/update)
+//   * `gpn_update`:    `GPN_UPDATE_DIR`, else
+//                      `$GPN_PREFIX/update`, else   (~/.gpn/update; wrong on
+//                      `~/.gpn/update`               a Windows install)
+//   * the installer:   `GPN_UPDATE_DIR = <install>\data\update`
+// so `current`, `versions/` and the cached state could disagree about which
+// install exists — the same two-sources-of-truth defect as row 343, one layer
+// down. Measured on this host before the fix: `~/.gpn/update` held 0.3.91
+// (written by `gpn-update.timer`) while the supervisor was reading the stale
+// `~/.gpn/node/update` (0.3.26, untouched since 2026-11-06).
+//
+// One function answers for all of them: it gathers every candidate, and when
+// more than one candidate *actually holds an installed bundle* it picks the
+// newest and says so. A stale path is never preferred over a live one, and no
+// candidate is invented — a directory counts only if it has state.
+
+/// Everything the update-dir resolver needs, with no environment reads inside
+/// so it can be tested for a Windows layout on Linux.
+#[derive(Debug, Clone, Default)]
+pub struct UpdateLayoutInput<'a> {
+    /// The running executable (the strongest evidence of which install it is).
+    pub exe: Option<&'a Path>,
+    /// The supervisor's data dir (`base_path`); `C:\gpn\data` on Windows.
+    pub base_path: Option<&'a Path>,
+    /// `--state-dir`.
+    pub explicit_state_dir: Option<&'a Path>,
+    /// `GPN_UPDATE_DIR`.
+    pub env_update_dir: Option<&'a Path>,
+    /// `GPN_PREFIX`.
+    pub env_prefix: Option<&'a Path>,
+    /// `$HOME` / `%USERPROFILE%`.
+    pub home: Option<&'a Path>,
+    /// `--target-dir`.
+    pub explicit_target_dir: Option<&'a Path>,
+    /// `GPN_UPDATE_TARGET_DIR`.
+    pub env_target_dir: Option<&'a Path>,
+}
+
+/// The one answer: where state and binaries live, which source chose the
+/// state dir, and what else was seen (so a disagreement is logged, not hidden).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateLayout {
+    pub state_dir: PathBuf,
+    pub target_dir: PathBuf,
+    /// `explicit` · `env` · `install` · `base` · `prefix` · `home`.
+    pub source: &'static str,
+    /// One line per candidate that disagreed, e.g.
+    /// `~/.gpn/node/update (0.3.26) is older than ~/.gpn/update (0.3.91)`.
+    pub notes: Vec<String>,
+}
+
+impl UpdateLayout {
+    /// The single log line a supervisor or updater should print at startup.
+    pub fn describe(&self) -> String {
+        let mut s = format!(
+            "update dir {} (from {}), binaries {}",
+            self.state_dir.display(),
+            self.source,
+            self.target_dir.display()
+        );
+        for n in &self.notes {
+            s.push_str("; ");
+            s.push_str(n);
+        }
+        s
+    }
+}
+
+fn layout_str(p: &Path) -> String {
+    p.display().to_string()
+}
+
+fn layout_sep(s: &str) -> char {
+    if s.contains('\\') {
+        '\\'
+    } else {
+        '/'
+    }
+}
+
+fn layout_parts(s: &str) -> Vec<String> {
+    s.trim_end_matches(['\\', '/'])
+        .split(['\\', '/'])
+        .map(str::to_string)
+        .collect()
+}
+
+/// `parent_of` works on the *text*, so a `C:\gpn\bin\x.exe` handed to it on
+/// Linux still answers `C:\gpn\bin` (the tests run on Linux).
+fn layout_parent(p: &Path) -> Option<PathBuf> {
+    let s = layout_str(p);
+    let sep = layout_sep(&s);
+    let mut v = layout_parts(&s);
+    if v.len() < 2 {
+        return None;
+    }
+    v.pop();
+    let joined = v.join(&sep.to_string());
+    if joined.trim().is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(joined))
+    }
+}
+
+fn layout_join(base: &Path, parts: &[&str]) -> PathBuf {
+    let s = layout_str(base);
+    let sep = layout_sep(&s);
+    let mut out = s.trim_end_matches(['\\', '/']).to_string();
+    for p in parts {
+        out.push(sep);
+        out.push_str(p);
+    }
+    PathBuf::from(out)
+}
+
+fn layout_name(p: &Path) -> Option<String> {
+    layout_parts(&layout_str(p)).pop()
+}
+
+/// Does this directory actually describe an install? (`current`/`versions`.)
+fn layout_has_state(dir: &Path) -> bool {
+    installed_version(dir).is_some() || dir.join(VERSIONS_DIR).is_dir()
+}
+
+fn version_key(v: &str) -> (u64, u64, u64) {
+    let mut it = v.trim().trim_start_matches('v').split('.');
+    let a = it.next().and_then(|x| x.parse().ok()).unwrap_or(0);
+    let b = it.next().and_then(|x| x.parse().ok()).unwrap_or(0);
+    let c = it
+        .next()
+        .and_then(|x| x.split('-').next())
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(0);
+    (a, b, c)
+}
+
+fn layout_key(p: &Path) -> String {
+    layout_str(p)
+        .trim_end_matches(['\\', '/'])
+        .replace('\\', "/")
+        .to_ascii_lowercase()
+}
+
+/// Every state dir this install could mean, highest priority first.
+fn layout_candidates(input: &UpdateLayoutInput<'_>) -> Vec<(PathBuf, &'static str)> {
+    let mut out: Vec<(PathBuf, &'static str)> = Vec::new();
+    let mut push = |p: PathBuf, src: &'static str| {
+        if !out.iter().any(|(q, _)| layout_key(q) == layout_key(&p)) {
+            out.push((p, src));
+        }
+    };
+
+    if let Some(d) = input.env_update_dir {
+        push(d.to_path_buf(), "env");
+    }
+    if let Some(exe) = input.exe {
+        let bin = layout_parent(exe);
+        if let Some(bin) = bin {
+            // Running from `<install>\data\update\current\x.exe` (Windows
+            // installs do exactly this): the state dir is the grandparent.
+            if layout_name(&bin)
+                .map(|n| n.eq_ignore_ascii_case(CURRENT_LINK))
+                .unwrap_or(false)
+            {
+                if let Some(up) = layout_parent(&bin) {
+                    if layout_has_state(&up) {
+                        push(up, "install");
+                    }
+                }
+            }
+            if let Some(root) = layout_parent(&bin) {
+                for cand in [
+                    layout_join(&root, &["data", "update"]),
+                    layout_join(&root, &["update"]),
+                ] {
+                    if layout_has_state(&cand) {
+                        push(cand, "install");
+                    }
+                }
+            }
+        }
+    }
+    if let Some(base) = input.base_path {
+        push(layout_join(base, &["update"]), "base");
+    }
+    // An explicit `--target-dir` is the install the caller named: its state
+    // sibling counts exactly like an exe-derived one (this is how the
+    // installer and `--apply --target-dir` invocations are tested).
+    if let Some(td) = input.explicit_target_dir {
+        if let Some(root) = layout_parent(td) {
+            for cand in [
+                layout_join(&root, &["data", "update"]),
+                layout_join(&root, &["update"]),
+            ] {
+                if layout_has_state(&cand) {
+                    push(cand, "target");
+                }
+            }
+        }
+    }
+    if let Some(prefix) = input.env_prefix {
+        push(layout_join(prefix, &["update"]), "prefix");
+    }
+    if let Some(home) = input.home {
+        push(layout_join(home, &[".gpn", "update"]), "home");
+    }
+    out
+}
+
+/// The one resolver (row 348). Every component that touches update state —
+/// the supervisor, `gpn_update`, `gpn_update --confirm` and the installer —
+/// asks this, so there is exactly one answer per machine.
+pub fn update_dir_for(input: &UpdateLayoutInput<'_>) -> UpdateLayout {
+    if let Some(explicit) = input.explicit_state_dir {
+        return UpdateLayout {
+            state_dir: explicit.to_path_buf(),
+            target_dir: update_target_dir(input),
+            source: "explicit",
+            notes: Vec::new(),
+        };
+    }
+
+    let cands = layout_candidates(input);
+    let mut best: Option<(PathBuf, &'static str, String)> = None;
+    let mut notes = Vec::new();
+    for (dir, src) in &cands {
+        let Some(v) = installed_version(dir) else {
+            continue;
+        };
+        match &best {
+            Some((bdir, _, bver)) if version_key(&v) <= version_key(bver) => {
+                if dir != bdir && version_key(&v) < version_key(bver) {
+                    notes.push(format!(
+                        "{} ({}) is older than {} ({})",
+                        layout_str(dir),
+                        v,
+                        layout_str(bdir),
+                        bver
+                    ));
+                }
+            }
+            Some((bdir, _, bver)) => {
+                notes.push(format!(
+                    "{} ({}) is newer than {} ({})",
+                    layout_str(dir),
+                    v,
+                    layout_str(bdir),
+                    bver
+                ));
+                best = Some((dir.clone(), src, v));
+            }
+            None => best = Some((dir.clone(), src, v)),
+        }
+    }
+
+    let (state_dir, source) = match best {
+        Some((d, s, _)) => (d, s),
+        None => match cands.into_iter().next() {
+            Some((d, s)) => (d, s),
+            None => (
+                input
+                    .home
+                    .map(|h| layout_join(h, &[".gpn", "update"]))
+                    .unwrap_or_else(|| PathBuf::from("update")),
+                "home",
+            ),
+        },
+    };
+
+    UpdateLayout {
+        state_dir,
+        target_dir: update_target_dir(input),
+        source,
+        notes,
+    }
+}
+
+/// Where the binaries the updater replaces live.
+fn update_target_dir(input: &UpdateLayoutInput<'_>) -> PathBuf {
+    if let Some(d) = input.explicit_target_dir {
+        return d.to_path_buf();
+    }
+    if let Some(d) = input.env_target_dir {
+        return d.to_path_buf();
+    }
+    if let Some(exe) = input.exe {
+        if let Some(bin) = layout_parent(exe) {
+            if let Some(root) = layout_parent(&bin) {
+                let has_state = layout_has_state(&layout_join(&root, &["data", "update"]))
+                    || layout_has_state(&layout_join(&root, &["update"]))
+                    || bin.join(node_bin_name()).is_file()
+                    || bin.join(rust_node_bin_name()).is_file();
+                if has_state {
+                    return bin;
+                }
+            }
+        }
+    }
+    input
+        .home
+        .map(|h| layout_join(h, &[".local", "bin"]))
+        .unwrap_or_else(|| PathBuf::from("bin"))
+}
+
+/// Read the process environment into an [`UpdateLayoutInput`].
+///
+/// Kept here so every binary reads the same variables the same way — the
+/// supervisor previously ignored `GPN_UPDATE_DIR` entirely, which is how a
+/// hand-set dir could be invisible to the component that used it.
+pub fn update_layout_from_env<'a, 'b>(
+    input: &'b mut UpdateLayoutInput<'a>,
+    scratch: &'a mut LayoutEnv,
+) -> &'b UpdateLayoutInput<'a> {
+    fn non_empty(k: &str) -> Option<PathBuf> {
+        std::env::var_os(k)
+            .map(PathBuf::from)
+            .filter(|p| !p.as_os_str().is_empty())
+    }
+    scratch.update_dir = non_empty("GPN_UPDATE_DIR");
+    scratch.prefix = non_empty("GPN_PREFIX");
+    scratch.target_dir = non_empty("GPN_UPDATE_TARGET_DIR");
+    scratch.home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .filter(|p| !p.as_os_str().is_empty());
+    input.env_update_dir = scratch.update_dir.as_deref();
+    input.env_prefix = scratch.prefix.as_deref();
+    input.env_target_dir = scratch.target_dir.as_deref();
+    input.home = scratch.home.as_deref();
+    input
+}
+
+/// Owned storage for the env values that [`update_layout_from_env`] hands out
+/// as references (so callers do not each repeat the four `var_os` calls).
+#[derive(Debug, Default)]
+pub struct LayoutEnv {
+    pub update_dir: Option<PathBuf>,
+    pub prefix: Option<PathBuf>,
+    pub target_dir: Option<PathBuf>,
+    pub home: Option<PathBuf>,
+}
+
 /// The install directory a state dir belongs to, for the launcher repair.
 ///
 /// The standard layout is `<install>/data/update`, so the install dir is two
@@ -7695,5 +8044,217 @@ mod tests {
             bad.to_string()
         );
         assert!(!UpdateError::Io("boom".into()).is_verification());
+    }
+}
+
+#[cfg(test)]
+mod row348_tests {
+    use super::*;
+
+    fn td(tag: &str) -> PathBuf {
+        let n = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let p = std::env::temp_dir().join(format!("gpn-row348-{tag}-{}-{n}", std::process::id()));
+        std::fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    /// Row 348 — the whole point: four different components, one answer.
+    ///
+    /// Written as one test with four call shapes because the defect was exactly
+    /// that four call shapes disagreed. Windows-style layout first.
+    #[test]
+    fn all_four_components_agree_on_a_windows_style_layout() {
+        #[cfg(not(unix))]
+        return;
+        #[cfg(unix)]
+        {
+            let root = td("row348-win");
+            let bin = root.join("bin");
+            let state = root.join("data").join("update");
+            std::fs::create_dir_all(&bin).unwrap();
+            std::fs::create_dir_all(state.join("versions").join("0.3.92")).unwrap();
+            std::fs::write(bin.join("gpn_node"), b"x").unwrap();
+            std::fs::write(bin.join("gpn_update"), b"x").unwrap();
+            std::os::unix::fs::symlink(
+                state.join("versions").join("0.3.92"),
+                state.join("current"),
+            )
+            .unwrap();
+
+            // A stale second source: the older `<install>\update` layout, plus a
+            // home-dir state that must never win over a real install.
+            let stale = root.join("update").join("versions").join("0.3.20");
+            std::fs::create_dir_all(&stale).unwrap();
+            std::os::unix::fs::symlink(&stale, root.join("update").join("current")).unwrap();
+            let home = root.join("home");
+            std::fs::create_dir_all(
+                home.join(".gpn")
+                    .join("update")
+                    .join("versions")
+                    .join("0.2.1"),
+            )
+            .unwrap();
+
+            let exe_node = bin.join("gpn_node");
+            let exe_upd = bin.join("gpn_update");
+
+            // 1. supervisor: base_path = <install>/data
+            let sup = update_dir_for(&UpdateLayoutInput {
+                exe: Some(&exe_node),
+                base_path: Some(&root.join("data")),
+                home: Some(&home),
+                ..Default::default()
+            });
+            // 2. gpn_update (no base_path, no env)
+            let upd = update_dir_for(&UpdateLayoutInput {
+                exe: Some(&exe_upd),
+                home: Some(&home),
+                ..Default::default()
+            });
+            // 3. gpn_update --confirm — same resolver, same inputs
+            let conf = update_dir_for(&UpdateLayoutInput {
+                exe: Some(&exe_upd),
+                home: Some(&home),
+                ..Default::default()
+            });
+            // 4. the installer sets GPN_UPDATE_DIR=<install>/data/update
+            let inst = update_dir_for(&UpdateLayoutInput {
+                exe: Some(&exe_upd),
+                env_update_dir: Some(&state),
+                home: Some(&home),
+                ..Default::default()
+            });
+
+            for (name, got) in [
+                ("supervisor", &sup),
+                ("gpn_update", &upd),
+                ("gpn_update --confirm", &conf),
+                ("installer", &inst),
+            ] {
+                assert_eq!(got.state_dir, state, "{name} must use {state:?}");
+                assert_eq!(
+                    got.target_dir, bin,
+                    "{name} must replace binaries in {bin:?}"
+                );
+            }
+            assert_eq!(installed_version(&sup.state_dir).as_deref(), Some("0.3.92"));
+            // The stale `<install>\update` (0.3.20) and the home dir were seen and
+            // rejected, not silently preferred.
+            assert!(
+                sup.notes.iter().any(|n| n.contains("0.3.20")),
+                "the older sibling must be named: {:?}",
+                sup.notes
+            );
+
+            let _ = std::fs::remove_dir_all(&root);
+        }
+    }
+
+    /// The Unix layout, measured on this host before the fix: the supervisor read
+    /// `~/.gpn/node/update` (0.3.26) while the timer-written `~/.gpn/update` was
+    /// 0.3.91. Newest wins, and the disagreement is reported.
+    #[test]
+    fn all_four_components_agree_on_a_unix_layout_and_the_newest_state_wins() {
+        let root = td("row348-unix");
+        let home = root.join("home");
+        let live = home.join(".gpn").join("update");
+        let stale = home.join(".gpn").join("node").join("update");
+        let bin = home.join(".local").join("bin");
+        for v in ["0.3.90", "0.3.91"] {
+            std::fs::create_dir_all(live.join("versions").join(v)).unwrap();
+        }
+        std::fs::create_dir_all(stale.join("versions").join("0.3.26")).unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("gpn_node"), b"x").unwrap();
+        std::fs::write(bin.join("gpn_update"), b"x").unwrap();
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(live.join("versions").join("0.3.91"), live.join("current"))
+                .unwrap();
+            std::os::unix::fs::symlink(
+                stale.join("versions").join("0.3.26"),
+                stale.join("current"),
+            )
+            .unwrap();
+        }
+
+        // 1. supervisor running with base_path = ~/.gpn/node
+        let sup = update_dir_for(&UpdateLayoutInput {
+            exe: Some(&bin.join("gpn_node")),
+            base_path: Some(&home.join(".gpn").join("node")),
+            home: Some(&home),
+            ..Default::default()
+        });
+        assert_eq!(
+            sup.state_dir, live,
+            "the supervisor must reconcile to the live tree, not its own stale one"
+        );
+        // The stale base tree is a candidate, but it is older: it must be named
+        // and NOT chosen.
+        assert_ne!(sup.source, "base");
+        assert!(
+            sup.notes.iter().any(|n| n.contains("0.3.26")),
+            "the stale tree must be named: {:?}",
+            sup.notes
+        );
+
+        // 2-4. updater, --confirm, installer
+        let exe = bin.join("gpn_update");
+        let upd = update_dir_for(&UpdateLayoutInput {
+            exe: Some(&exe),
+            home: Some(&home),
+            ..Default::default()
+        });
+        let conf = update_dir_for(&UpdateLayoutInput {
+            exe: Some(&exe),
+            home: Some(&home),
+            ..Default::default()
+        });
+        let inst = update_dir_for(&UpdateLayoutInput {
+            exe: Some(&exe),
+            env_update_dir: Some(&live),
+            home: Some(&home),
+            ..Default::default()
+        });
+        for (name, got) in [
+            ("updater", &upd),
+            ("--confirm", &conf),
+            ("installer", &inst),
+        ] {
+            assert_eq!(got.state_dir, live, "{name}");
+            assert_eq!(got.target_dir, bin, "{name}");
+        }
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The resolver is text-based on purpose: the Windows layout has to be
+    /// reasoned about, and tested, from Linux.
+    #[test]
+    fn the_windows_path_forms_resolve_without_a_windows_host() {
+        let exe = Path::new(r"C:\gpn\bin\gpn_update.exe");
+        let got = update_dir_for(&UpdateLayoutInput {
+            exe: Some(exe),
+            base_path: Some(Path::new(r"C:\gpn\data")),
+            home: Some(Path::new(r"C:\Users\gpn")),
+            ..Default::default()
+        });
+        assert_eq!(got.state_dir, Path::new(r"C:\gpn\data\update"));
+        assert_eq!(
+            install_dir_for_state(Path::new(r"C:\gpn\data\update")),
+            Some(PathBuf::from(r"C:\gpn"))
+        );
+        // An explicit hand-set dir still wins, and is named as the source.
+        let explicit = update_dir_for(&UpdateLayoutInput {
+            exe: Some(exe),
+            explicit_state_dir: Some(Path::new(r"D:\custom\update")),
+            home: Some(Path::new(r"C:\Users\gpn")),
+            ..Default::default()
+        });
+        assert_eq!(explicit.state_dir, Path::new(r"D:\custom\update"));
+        assert_eq!(explicit.source, "explicit");
     }
 }
