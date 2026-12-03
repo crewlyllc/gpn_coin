@@ -1,3 +1,13 @@
+## 11:51 PT (19:51Z) verification-only — queue empty (0 NEW / 0 IN-PROGRESS), 0.3.92 healthy end to end
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `aabe65ee` (*"secondary: intensity is fixed at 30 % — no control, no honouring of the config"* — a code commit from another session, not mine).
+- **A0:** run **47186740199** for `aabe65ee` is `pending` (queued behind the single-slot Windows runner). Non-blocking per rule; no build/publish box in this run, so nothing cancelled. Prior code SHA `a8124990`'s run 47159923188 already proved row 353's seed-parity fix green (fmt+clippy success 18:34Z, linux build success 18:59Z).
+- **Queue (machine-checked, awk over the state column of every `| N |` row):** 375 rows ⇒ 0 NEW, 0 IN-PROGRESS; 5 BLOCKED (#12, #13, #17, #26, #153 — owner/venue/scope decisions), 2 AWAITING-OWNER (#256 clean-Windows-guest venue, #295 faucet click), 1 DONE (#314), rest COMPLETE. Five-fix batch rule: nothing to bundle, no version opened, no checklist box to work.
+- **Health, measured this run:** `releases.json` ⇒ **0.3.92**, published `2026-12-03T15:41:57Z`; `canary.json` ⇒ `{"version":"0.3.92","ok":true,"job_served":true,"job_id":6620,"failed_at":0}`; node RPC `system_version` ⇒ **"0.3.92"**, `system_health` {peers 2, isSyncing false}; `system_syncState` current **408410** == highest 408410 (408331 at 11:31 ⇒ 79 blocks / 20 min ≈ 15.2 s/block); provider `/status` ⇒ `0.3.92 git_sha 6c7bb263`, gflops 825, `gpu_class discrete`, 6 capabilities, `can_pull true`, `disk_free_mb 114807`, `blocked_reason null`; `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all **active**; disk `/` 113 G free (74 % used).
+- **AP chat probe:** `POST :8092/v1/chat/completions` `llama3.2:1b` ⇒ **HTTP 200 in 0.089 s**, content `"OK"`, channel-billed job `1796327548759` (channel 14, charge 18,333,708 of 35,403,046 ceiling, usage 35 prompt / 2 completion tokens — metering live).
+- **Gates:** `scripts/check-block-cadence.py` (live, 1460 s span) ⇒ **RESULT: PASS** — mean gap 14.75 s, median 9.73 s, max 62.52 s; clause 1: **0 violations** (threshold 169.7 s); clause 2: 4 suspects, all below the significance threshold (memoryless tail), 0 must-explain; clause 3: observed 0 vs 0.67 expected, P=1. `deploy-drift.state` ⇒ `exit 0`, checked 19:30:47Z.
+- **Jeremy:** nothing owed — row #295's one GitHub-OAuth faucet click remains the only standing ask (already triaged). No [TRIAGE] item this run.
+
 ## 11:31 PT (19:31Z) verification-only — queue empty (0 NEW / 0 IN-PROGRESS), 0.3.92 healthy end to end, Windows CI job still building
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `c3110bd7` (docs-only ⇒ no CI run for that SHA, expected).
