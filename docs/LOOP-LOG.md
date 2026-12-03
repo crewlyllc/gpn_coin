@@ -1,3 +1,9 @@
+## 21:00 PT (05:00Z) 0.3.92 §5 attestation-ordering box ticked — cosign path confirmed, gate before publish; linux build succeeded
+
+- A0: origin/main HEAD `51846e66` is docs-only ⇒ no CI run expected (`total_count: 0` is correct). Code SHA `0afc0560`'s run 47034771711 still `pending` behind 47028457830 (`in_progress` since 03:32Z); DESKTOP-USBUADL `busy=True`. Not waited on.
+- §5 box: **attestation step before publish, failed attestation blocks release** — repo is `visibility=private, private=true` ⇒ cosign mechanism is the live one. `release-windows.yml`: `Check attestation availability` L739 → `Sign release artifact keyless` L759–779 (`cosign sign-blob --bundle`, throws if no bundle) → `Provenance gate` L781 **with no `if:`** (throws on missing bundle / <200 B / `cosign verify-blob` non-zero) → `publish GitHub Release` L809. Sign → verify → publish; the 0.3.61 after-publish ordering is gone. Ticked.
+- **Linux build 47036817836: `completed success`.** Windows 47036827457 still `queued` (box-1 runner busy). Next run reads it; the two remaining attestation boxes need that artifact.
+- Stopped after one box per rule.
 ## 20:55 PT (04:55Z) 0.3.92 §4 batch-docs ticked, §5 started — both builds dispatched, run ends here
 
 - §4 box 1 (docs-only SHAs start no build): `e278eb1e`, `9b4fc5fc` ⇒ `total_count: 0`; `0afc0560` ⇒ `1`. Box 2 ticked with this run's single docs commit `fc07dbb4` (+ the `9710dfa1` tick commit).
