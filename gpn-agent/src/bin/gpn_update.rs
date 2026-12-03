@@ -99,6 +99,10 @@ const EXIT_EXTRACT_FAILED: u8 = 12;
 const EXIT_SWAP_FAILED: u8 = 13;
 const EXIT_RESTART_FAILED: u8 = 14;
 
+/// Set in the environment of the `%TEMP%` copy of this updater (row 349), so a
+/// re-exec never re-execs again.
+const SELF_REEXEC_ENV: &str = "GPN_UPDATE_SELF_REEXEC";
+
 /// The default `--timeout`. Kept as a constant so the gate can tell "the
 /// operator set a window" from "nobody did" and use the named deadlines
 /// (`update::CONFIRM_WARM_SECS` / `CONFIRM_FIRST_START_SECS`) otherwise.
@@ -1292,12 +1296,60 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
         Ok(copied) => {
             report.installed_files = copied;
         }
-        Err(msg) => {
-            let full = format!(
-                "{msg}\n  The version tree and `current` were updated, but the install dir \
-                 is now MIXED. Re-run `gpn_update --apply` (it reuses the verified tree) \
-                 before restarting anything."
-            );
+        Err(fail) => {
+            // Row 349: the copy step already put back every file it replaced.
+            // `current` has to go back with them, or the install points at a
+            // tree its `bin` does not match — the MIXED state, by another road.
+            let mut reverted = false;
+            if fail.rolled_back {
+                match report.previous.clone() {
+                    Some(prev) => match update::activate_version(&o.state_dir, &prev) {
+                        Ok(_) => {
+                            report.current = prev;
+                            report.previous = update::previous_pointer_label(&o.state_dir);
+                            reverted = true;
+                        }
+                        Err(e) => eprintln!(
+                            "gpn_update: the binaries were restored but `current` could not \
+                             go back to {prev}: {e}"
+                        ),
+                    },
+                    None => {
+                        // First managed update on this host: `current` was
+                        // flipped without a rollback target. Snapshot the
+                        // (restored) binaries we are running into
+                        // `versions/<current>/` and point `current` back at
+                        // it, so the install is consistent again and the next
+                        // attempt still sees a rollback target.
+                        let seeded =
+                            seed_previous_from_target(&o.state_dir, &o.target_dir, &report.current)
+                                .is_some()
+                                && update::activate_version(&o.state_dir, &report.current).is_ok();
+                        if seeded {
+                            report.previous = update::previous_pointer_label(&o.state_dir);
+                            reverted = true;
+                        } else {
+                            eprintln!(
+                                "gpn_update: the binaries were restored, but this is the first \
+                                 managed update so no `current` rollback exists"
+                            );
+                        }
+                    }
+                }
+            }
+            let full = if reverted {
+                format!(
+                    "{fail}. `current` is back on {} and {} runs the previous build; \
+                     the verified tree is still staged — re-run `gpn_update --apply` to retry.",
+                    report.current,
+                    o.target_dir.display()
+                )
+            } else {
+                format!(
+                    "{fail}. The version tree is staged and verified; re-run \
+                     `gpn_update --apply` (it reuses that tree) before restarting anything."
+                )
+            };
             report.error = Some(full.clone());
             emit_error(o, report, &full);
             return EXIT_SWAP_FAILED;
@@ -2727,11 +2779,46 @@ fn test_fail_after_copies() -> Option<usize> {
 /// running executable is atomic and works while the old image is mapped; a
 /// crash therefore leaves either the old file or the complete new one, never a
 /// half-written executable.
-fn copy_binaries(source: &Path, target: &Path) -> Result<Vec<String>, String> {
+/// What a failed copy left behind (row 349). `rolled_back` is a measured
+/// fact, not a promise: it is true only when every file the copy had already
+/// replaced was verified back in place.
+struct CopyFailure {
+    message: String,
+    rolled_back: bool,
+}
+
+impl CopyFailure {
+    fn mixed(message: String) -> Self {
+        Self {
+            message,
+            rolled_back: false,
+        }
+    }
+}
+
+impl std::fmt::Display for CopyFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.message)?;
+        if self.rolled_back {
+            write!(
+                f,
+                " [install rolled back: every replaced file was restored]"
+            )
+        } else {
+            write!(
+                f,
+                " [install MIXED: not every replaced file could be restored]"
+            )
+        }
+    }
+}
+
+fn copy_binaries(source: &Path, target: &Path) -> Result<Vec<String>, CopyFailure> {
     #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
 
-    let rd = std::fs::read_dir(source).map_err(|e| format!("{}: {e}", source.display()))?;
+    let rd = std::fs::read_dir(source)
+        .map_err(|e| CopyFailure::mixed(format!("{}: {e}", source.display())))?;
     let mut names: Vec<String> = rd
         .filter_map(|e| e.ok())
         .filter(|e| e.path().is_file())
@@ -2739,64 +2826,210 @@ fn copy_binaries(source: &Path, target: &Path) -> Result<Vec<String>, String> {
         .filter(|n| is_installable_binary(n))
         .collect();
     if names.is_empty() {
-        return Err(format!(
+        return Err(CopyFailure::mixed(format!(
             "{} contains no gpn* binaries — refusing to report success",
             source.display()
-        ));
+        )));
     }
     names.sort();
 
-    std::fs::create_dir_all(target).map_err(|e| update::io_context("create-dir", target, &e))?;
+    std::fs::create_dir_all(target)
+        .map_err(|e| CopyFailure::mixed(update::io_context("create-dir", target, &e)))?;
+
+    // Row 349: an install is all-or-nothing. Snapshot every file that is about
+    // to be replaced *before* the first rename, so a failure at any point can
+    // put the whole set back instead of leaving `bin` half-new.
+    let backup = target.join(format!(".gpn_update-backup-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&backup);
+    let mut backup_ready = false;
+    let mut existed: Vec<String> = Vec::new();
+    for name in &names {
+        let dst = target.join(name);
+        if dst.is_file() {
+            // Created lazily: a first install replaces nothing and must not
+            // need a writable directory beyond what the copy itself needs.
+            if !backup_ready {
+                std::fs::create_dir_all(&backup).map_err(|e| {
+                    CopyFailure::mixed(update::io_context("create-dir", &backup, &e))
+                })?;
+                backup_ready = true;
+            }
+            if let Err(e) = std::fs::copy(&dst, backup.join(name)) {
+                let _ = std::fs::remove_dir_all(&backup);
+                return Err(CopyFailure::mixed(format!(
+                    "{} (nothing had been replaced yet)",
+                    update::io_context("backup", &dst, &e)
+                )));
+            }
+            existed.push(name.clone());
+        }
+    }
 
     let fail_after = test_fail_after_copies();
     let mut done: Vec<String> = Vec::new();
-    for name in &names {
-        if let Some(n) = fail_after {
-            if done.len() >= n {
+    let outcome: Result<(), String> = (|| {
+        for name in &names {
+            if let Some(n) = fail_after {
+                if done.len() >= n {
+                    return Err(format!(
+                        "injected failure after {} of {} copies (GPN_UPDATE_TEST_FAIL_AFTER_COPIES)",
+                        done.len(),
+                        names.len()
+                    ));
+                }
+            }
+            let src = source.join(name);
+            let dst = target.join(name);
+            let tmp = target.join(format!(".{name}.tmp-{}", std::process::id()));
+            if let Err(e) = std::fs::copy(&src, &tmp) {
+                let _ = std::fs::remove_file(&tmp);
                 return Err(format!(
-                    "injected failure after {} of {} copies (GPN_UPDATE_TEST_FAIL_AFTER_COPIES)",
-                    done.len(),
-                    names.len()
+                    "{} (copying {} -> {})",
+                    update::io_context("copy", &tmp, &e),
+                    src.display(),
+                    dst.display()
                 ));
             }
+            // Unix: mark executable before the rename. Windows has no mode bits --
+            // the copied .exe is already runnable, and an unconditional from_mode()
+            // here is what broke the Windows build on 2026-11-03.
+            #[cfg(unix)]
+            if let Err(e) = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(format!("chmod {}: {e}", tmp.display()));
+            }
+            #[cfg(not(unix))]
+            let _ = &tmp;
+            if let Err(e) = std::fs::rename(&tmp, &dst) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(format!(
+                    "{}{}",
+                    update::io_context("replace", &dst, &e),
+                    if cfg!(windows) {
+                        " (stop the node/supervisor and retry — Windows locks a running .exe)"
+                    } else {
+                        ""
+                    }
+                ));
+            }
+            done.push(name.clone());
         }
-        let src = source.join(name);
-        let dst = target.join(name);
-        let tmp = target.join(format!(".{name}.tmp-{}", std::process::id()));
-        if let Err(e) = std::fs::copy(&src, &tmp) {
-            let _ = std::fs::remove_file(&tmp);
-            return Err(format!(
-                "{} (copying {} -> {})",
-                update::io_context("copy", &tmp, &e),
-                src.display(),
-                dst.display()
-            ));
+        Ok(())
+    })();
+
+    match outcome {
+        Ok(()) => {
+            let _ = std::fs::remove_dir_all(&backup);
+            Ok(done)
         }
-        // Unix: mark executable before the rename. Windows has no mode bits --
-        // the copied .exe is already runnable, and an unconditional from_mode()
-        // here is what broke the Windows build on 2026-11-03.
-        #[cfg(unix)]
-        if let Err(e) = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)) {
-            let _ = std::fs::remove_file(&tmp);
-            return Err(format!("chmod {}: {e}", tmp.display()));
+        Err(msg) => {
+            let not_restored = restore_binaries(&backup, target, &done, &existed);
+            let _ = std::fs::remove_dir_all(&backup);
+            if not_restored.is_empty() {
+                Err(CopyFailure {
+                    message: msg,
+                    rolled_back: true,
+                })
+            } else {
+                Err(CopyFailure::mixed(format!(
+                    "{msg}; could not restore {}",
+                    not_restored.join(", ")
+                )))
+            }
         }
-        #[cfg(not(unix))]
-        let _ = &tmp;
-        if let Err(e) = std::fs::rename(&tmp, &dst) {
-            let _ = std::fs::remove_file(&tmp);
-            return Err(format!(
-                "{}{}",
-                update::io_context("replace", &dst, &e),
-                if cfg!(windows) {
-                    " (stop the node/supervisor and retry — Windows locks a running .exe)"
-                } else {
-                    ""
-                }
-            ));
-        }
-        done.push(name.clone());
     }
-    Ok(done)
+}
+
+/// Put back every file a failed copy already replaced (row 349). Returns the
+/// names it could not restore, so the caller can say MIXED only when that is
+/// literally true.
+fn restore_binaries(
+    backup: &Path,
+    target: &Path,
+    replaced: &[String],
+    existed: &[String],
+) -> Vec<String> {
+    #[cfg(unix)]
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut failed = Vec::new();
+    for name in replaced {
+        let dst = target.join(name);
+        let bak = backup.join(name);
+        let restored = if existed.iter().any(|n| n == name) && bak.is_file() {
+            let tmp = target.join(format!(".{name}.restore-{}", std::process::id()));
+            let copied = std::fs::copy(&bak, &tmp).is_ok();
+            if copied {
+                #[cfg(unix)]
+                let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755));
+                let renamed = std::fs::rename(&tmp, &dst).is_ok();
+                if !renamed {
+                    let _ = std::fs::remove_file(&tmp);
+                }
+                renamed
+            } else {
+                false
+            }
+        } else {
+            // The file did not exist before this copy: removing it is the
+            // restoration.
+            std::fs::remove_file(&dst).is_ok() || !dst.exists()
+        };
+        if !restored {
+            failed.push(name.clone());
+        }
+    }
+    failed
+}
+
+/// Row 349: Windows will not let a running image be replaced, so a copy over
+/// `<target>\gpn_update.exe` failed with `Access is denied (os error 5)` and the
+/// installer's advice ("stop the node") could not help — the process that must
+/// stop was the updater itself.
+///
+/// When this process is running from the directory it is about to write into,
+/// copy itself to `%TEMP%\gpn_update-<pid>.exe`, re-exec there with the same
+/// arguments, and return the child's exit code. The install dir's
+/// `gpn_update.exe` is then just another file nothing is executing.
+#[cfg(windows)]
+fn reexec_from_temp_if_self_targeted(o: &Options) -> Option<u8> {
+    if !matches!(o.action, Action::Apply | Action::Rollback) {
+        return None;
+    }
+    if std::env::var_os(SELF_REEXEC_ENV).is_some() {
+        return None; // already the temp copy
+    }
+    let exe = std::env::current_exe().ok()?;
+    let dir = std::fs::canonicalize(exe.parent()?).ok()?;
+    let target = std::fs::canonicalize(&o.target_dir).ok()?;
+    if dir != target {
+        return None;
+    }
+    let temp = std::env::temp_dir().join(format!("gpn_update-{}.exe", std::process::id()));
+    std::fs::copy(&exe, &temp).ok()?;
+    if !o.quiet {
+        eprintln!(
+            "gpn_update: running from {} — re-executing from {} so the \
+             install dir's own image can be replaced",
+            target.display(),
+            temp.display()
+        );
+    }
+    let status = std::process::Command::new(&temp)
+        .args(std::env::args_os().skip(1))
+        .env(SELF_REEXEC_ENV, "1")
+        .status()
+        .ok()?;
+    let _ = std::fs::remove_file(&temp);
+    Some(match status.code() {
+        Some(c) => c.clamp(0, 255) as u8,
+        None => EXIT_ERROR,
+    })
+}
+
+#[cfg(not(windows))]
+fn reexec_from_temp_if_self_targeted(_o: &Options) -> Option<u8> {
+    None
 }
 
 fn set_executable(p: &Path) -> Result<(), String> {
@@ -2947,6 +3180,9 @@ fn main() -> ExitCode {
             return ExitCode::from(EXIT_ERROR);
         }
     };
+    if let Some(code) = reexec_from_temp_if_self_targeted(&opts) {
+        return ExitCode::from(code);
+    }
     ExitCode::from(run(&opts))
 }
 
@@ -3347,15 +3583,79 @@ mod tests {
             // Root ignores mode bits; nothing to prove there.
             if std::fs::File::create(target.join(".probe")).is_err() {
                 let msg = copy_binaries(&source, &target).unwrap_err();
-                assert!(msg.contains("copy "), "operation missing: {msg}");
+                assert!(msg.message.contains("copy "), "operation missing: {msg}");
                 assert!(
-                    msg.contains(&target.join("gpn_node").display().to_string()),
+                    msg.message
+                        .contains(&target.join("gpn_node").display().to_string()),
                     "target path missing: {msg}"
                 );
-                assert!(msg.contains("writable=false"), "facts missing: {msg}");
+                assert!(
+                    msg.message.contains("writable=false"),
+                    "facts missing: {msg}"
+                );
+                assert!(
+                    msg.rolled_back,
+                    "nothing was replaced, so nothing to lose: {msg}"
+                );
             }
             std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o700)).unwrap();
         }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Row 349: a copy that dies halfway must put back what it already
+    /// replaced. Box 2's failure was `bin` half-old, tree new, `current`
+    /// pointing at a version the install dir did not fully have.
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_copy_restores_every_file_it_already_replaced() {
+        let root = scratch("copy-rollback");
+        let source = root.join("versions").join("0.3.92");
+        let target = root.join("bin");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::create_dir_all(&target).unwrap();
+        // Sorted order is gpn_aa then gpn_zz, so the first copy lands and the
+        // second fails: a directory where a file must be renamed to.
+        std::fs::write(source.join("gpn_aa"), b"new-aa").unwrap();
+        std::fs::write(source.join("gpn_zz"), b"new-zz").unwrap();
+        std::fs::write(target.join("gpn_aa"), b"old-aa").unwrap();
+        std::fs::create_dir_all(target.join("gpn_zz")).unwrap();
+
+        let fail = copy_binaries(&source, &target).unwrap_err();
+        assert!(fail.rolled_back, "must report a rollback: {fail}");
+        assert!(
+            fail.to_string().contains("install rolled back"),
+            "the message must say rolled back, not MIXED: {fail}"
+        );
+        assert_eq!(
+            std::fs::read(target.join("gpn_aa")).unwrap(),
+            b"old-aa",
+            "the file replaced before the failure must be back"
+        );
+        assert!(target.join("gpn_zz").is_dir());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A file that did not exist before the failed copy is removed again: the
+    /// rollback restores the previous *set*, not just the previous contents.
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_first_copy_removes_the_files_it_created() {
+        let root = scratch("copy-rollback-new");
+        let source = root.join("versions").join("0.3.92");
+        let target = root.join("bin");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(source.join("gpn_aa"), b"new-aa").unwrap();
+        std::fs::write(source.join("gpn_zz"), b"new-zz").unwrap();
+        std::fs::create_dir_all(target.join("gpn_zz")).unwrap();
+
+        let fail = copy_binaries(&source, &target).unwrap_err();
+        assert!(fail.rolled_back, "{fail}");
+        assert!(
+            !target.join("gpn_aa").exists(),
+            "a file the copy created must be removed by the rollback"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }
