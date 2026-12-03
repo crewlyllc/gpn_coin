@@ -280,6 +280,11 @@ fn diagnose_passes_only_when_every_prerequisite_is_present() {
             ("GPN_NODE_KEY_FILE", key_path.to_string_lossy().into_owned()),
             ("GPN_CHAIN", "testnet".to_string()),
             ("GPN_DISK_MIN_PERCENT", "0".to_string()),
+            // Pin the antivirus inventory: this test asserts the all-pass summary,
+            // and a runner that really has a third-party AV registered would turn
+            // the advisory antivirus check into a WARN. That is box 1, so without
+            // this the test asserts something about the machine, not the code.
+            ("GPN_AV_INVENTORY", "Windows Defender\n".to_string()),
         ],
     );
     let t = text(&out);
