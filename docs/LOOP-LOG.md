@@ -1,3 +1,22 @@
+## 04:55 PT (12:55Z) gate windows job still in step 8 (43 min, on pace) — windows release build queued, no box tickable
+
+- **A0 CI:** HEAD `1ce683f6` docs-only ⇒ no run (expected). Gate run **47080454006** (`c145a98f`)
+  still `in_progress`: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)`
+  success; `Build + unit tests (windows, self-hosted)` step 8 `Build + test gpn-agent (release)`
+  started **12:09:25Z**, still running at 12:52Z (**43 min**; step 7 `Build + test gpn-node (release)`
+  took 11:28:47Z→12:09:25Z = **40 min**, so this is on pace). No conclusion ⇒ §4's code-SHA box stays
+  unticked. Not cancelled, not waited on.
+- **§5 windows:** `release-windows` run **47097206001** (`bb266a8d`) still `queued` (81 min old) —
+  box1's single slot is held by the CI windows job above. Contention, not a fault; it starts the
+  moment step 8 ends.
+- **No box ticked, no code change.** §5's windows half, §6's windows half, §7 cut, §0b filing and
+  §0e stranger lifecycle all stand on `gpn-windows.zip` / a published version; every other box in
+  §0–§6 is already ticked with evidence.
+- **Next run:** read 47080454006 first. `success` ⇒ tick §4, then read 47097206001 (it will have
+  started): `success` ⇒ §5.7–§5.9 + §6 windows re-check on its digest, then §7 cut (dispatch-and-end).
+  If step 8 is still running with no step change and that job has been running >90 min since its
+  11:28Z restart (i.e. past 12:58Z) ⇒ cancel 47080454006 and re-dispatch the gate, since it would
+  then also be blocking the release build.
 ## 04:31 PT (12:31Z) gate CI windows job at step 8 (22 min in), windows release build still queued — no box tickable
 
 - **A0 CI:** HEAD `fb73832e` docs-only ⇒ no run (expected). Gate run **47080454006** (`c145a98f`)
