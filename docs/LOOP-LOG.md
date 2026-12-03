@@ -1,3 +1,22 @@
+## 22:10 PT (06:10Z) A0 clean (docs SHA); both builds success; artifacts attested+verified; release cut dispatched
+
+- **A0:** `git rev-parse origin/main` = `2e973a5b` (docs-only) ⇒ `GET /actions/runs?head_sha=` gives
+  `total_count 0`, which is the expected answer for a docs SHA. No CI work needed.
+- **§5 DONE (8/8):** `release-windows` run **47036827457** `completed success` 05:47:31Z and
+  `release-linux-selfhosted` **47036817836** `completed success` 04:53:08Z, both head `9710dfa1`.
+  Published assets re-downloaded anonymously-by-token and hashed: windows `a478fe38…fb74`
+  (264,311,723 B), linux `13a0517e…4d3b` (354,426,447 B) — equal to the release asset digests.
+  `cosign verify-blob` against both `.bundle` files ⇒ **`Verified OK`** (repo is private, cosign path).
+- **§6 DONE (2/2):** `grep -a` in the artifact binaries finds every §3b marker (`bundle-switch`,
+  `version-skew`, `a third-party AV is registered`, `gpu: unreadable`, `[stage: `, `rolled back`,
+  `version=0.3.92`). Ran the published linux binaries: `gpn-node 0.3.92`,
+  `gpn_node 0.3.92 (spec 55, 9710dfa1…)`, `gpn_update 0.3.92`.
+- **§7 cut DISPATCHED, run ended without waiting:** `scripts/release-cut.sh --version 0.3.92
+  --timeout 300`, detached (pid 139157), log `~/.gpn/loop/release-cut-0.3.92.log`. Last seen:
+  "1/6 detect" then downloading. Next run reads the log tail / live `releases.json` and ticks
+  §7's remaining three boxes (mirror+sign+publish, `network.json`, two polls 10 s apart).
+- No blockers, no [TRIAGE] item.
+
 ## 21:45 PT (05:45Z) A0 clean; §4 run-verification box still gated on CI; linux artifact pre-verified
 
 - **A0:** HEAD `99d2ffab` (the portability-guard fix) is a code SHA ⇒ CI run **47041676539** exists.
