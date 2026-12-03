@@ -1,3 +1,21 @@
+## 02:51 PT (10:51Z) CI gate still not answerable: same single box-1 slot holds the stale windows CI job
+
+- **A0 CI:** HEAD `9fe5d531` is docs-only ⇒ `total_count: 0` (expected). Gate run **47080454006**
+  (`c145a98f`) is still `pending` with **0 jobs**, parked on `ci-refs/heads/main` behind
+  **47078481295** (`6c8ad9b1`), which is already red (`fmt + clippy` failed 09:44Z) but whose
+  `Build + unit tests (windows, self-hosted)` job has been `in_progress` since 10:09Z (step 11
+  `Build + test gpn-agent (release)`), now ~42 min. Not waited on, not cancelled (70 min since
+  creation, under the 90-min stale-run rule).
+- **§5:** linux release build **47083725015** `completed success` (10:24Z, `2d14820c`) — already
+  verified in the 02:35 entry. Windows release build **47083729436** still `queued` behind the CI
+  windows job on box 1 (runners API `busy`).
+- **No box ticked:** the first unticked box (§4 code-SHA `conclusion == success`) needs 47080454006
+  to run and go green; 0.3.92 is otherwise unchanged. No commits but this log.
+- **Next run:** re-read 47080454006. If it is still job-less and 47078481295 has been in progress
+  >90 min (created 09:41Z ⇒ after 11:11Z), cancel 47078481295 as a stale superseded run so the gate
+  and the queued windows build can start. If 47080454006 is green, tick §4 and move to §7 cut;
+  if red, quote the failing job line and fix.
+
 ## 02:35 PT (10:35Z) linux 0.3.92 rebuild verified end-to-end; windows still queued behind box1's CI job
 
 - **A0 CI:** run **47080454006** (`c145a98f`, clippy fix) is `pending` with **`total_count: 0` jobs** —
