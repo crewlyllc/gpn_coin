@@ -8679,7 +8679,14 @@ mod row348_tests {
     /// The Unix layout, measured on this host before the fix: the supervisor read
     /// `~/.gpn/node/update` (0.3.26) while the timer-written `~/.gpn/update` was
     /// 0.3.91. Newest wins, and the disagreement is reported.
+    ///
+    /// Unix-only: the layout this test describes (`~/.gpn/update` wins over
+    /// `~/.gpn/node/update`) is not the Windows layout (`<install>\update`), so
+    /// on Windows the resolver correctly answers with the base path and the
+    /// assertion below is meaningless. Same guard shape as the windows-style
+    /// test above, which skips itself on unix.
     #[test]
+    #[cfg(unix)]
     fn all_four_components_agree_on_a_unix_layout_and_the_newest_state_wins() {
         let root = td("row348-unix");
         let home = root.join("home");
