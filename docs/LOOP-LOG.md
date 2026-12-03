@@ -1,3 +1,32 @@
+## 19:32 PT (03:32Z) 0.3.92 box 4 of 5 — row 350: the registered AV products are now named, so a blocked update is not a bare "Access is denied"
+
+**A0:** HEAD `1324f649` (docs commit) had **0** workflow runs — `docs/**` is paths-ignored. Not waited on.
+
+**Box worked:** 350 (first unticked item in §3b; 343-349 already ticked). Commit `c7180b22`, pushed once.
+
+- **Cause (measured, box 2 2026-12-02):** Avast's Behaviour Shield turned a successful 264 MB download
+  into `Access is denied. (os error 5)` at extraction; a folder exception for `C:\gpn\*` did **not**
+  stop it. The installer only ever asked Defender (`fix-defender.ps1` reads `Get-MpPreference`), so a
+  third-party product was invisible: `SecurityCenter2` reported Avast and nothing read it.
+- **Fix:** `update::av_products_from_inventory()` reads `root\SecurityCenter2 AntiVirusProduct`
+  (`GPN_AV_INVENTORY` is the offline seam); `parse_av_products()` dedupes/drops headers;
+  `third_party_av()` splits Defender from the rest. `--diagnose` has an `antivirus` row (PASS on
+  Defender-alone, WARN naming every product + the file/process-not-folder-only fix). `fix-defender.ps1`
+  prints one inventory line every run, consent or not. `io_context()` appends
+  `a third-party AV is registered: <names> — add <install> and gpn_update.exe to its exceptions,
+  folder exclusions alone may not apply to Behaviour Shield` to any os error 5, with the install root
+  derived from the failing path.
+- **Evidence:** `diagnose_cli` 8/8 (2-product SecurityCenter2 fixture renders both names; Defender-alone
+  PASS), `--lib update::` 134/134 (4 new), `test-defender-exclusions.ps1` all passed (invariant updated to
+  "one inventory line + one outcome line", +3 checks), `cargo fmt --check` clean, `clippy --release
+  --all-targets … -D warnings` clean, `install.ps1` PARSE_OK under pwsh 7.4.6. Live: box 1's helper
+  inventory block renders `registered antivirus: Bitdefender Antivirus Free Antimalware, Windows
+  Defender -- third-party present (Bitdefender Antivirus Free Antimalware): Defender exclusions do not
+  cover it`.
+- **Box 2:** owner's manual sandbox — hand-over added to §9 of the checklist (3 commands, expected
+  output included), not remote-run.
+- **Next:** box 351 (GPU driver/NVML mismatch reported as a bare `vram: unknown`).
+
 ## 19:1x PT (03:1xZ) 0.3.92 box 3 of 5 — row 349: the updater stops replacing itself, install is all-or-nothing
 
 **A0:** HEAD `f9dcd937` (docs commit) had **0** workflow runs — `docs/**` is paths-ignored. Not waited on.
