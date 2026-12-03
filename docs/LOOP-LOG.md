@@ -1,3 +1,14 @@
+## 14:53 PT (22:53Z) A0 — the newest concluded code-SHA run is red on the row-354 GUI test that is ALREADY fixed on HEAD; fix re-verified locally; 0 IN-PROGRESS, 4 NEW (batch 4/5) ⇒ no version opened
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `6e760dae` (pq: account population measured). `git status --short` clean.
+- **A0:** no run exists for HEAD `6e760dae` (`total_count 0`; the sha touches `docs/**` + `scripts/pq-accounts.py`). Newest **concluded** code-SHA run is **47200657151** (`8c528084`, the rustfmt fix) = `failure`. Its linux job `144631262779` step 7 `Test gpn-agent (non-GPU)`: `test result: FAILED. 944 passed; 1 failed` — `gui::tests::second_coin_can_be_enabled_from_the_dashboard_and_is_validated` panicked at `src/gui.rs:1301`: `left: 200`, `right: 400` (a stale `intensity_percent: 90` POST now coerces to 30 instead of being refused). **Our test, already fixed** in `17afb577` (posts 90, asserts `200` + `"intensity_percent":30`).
+- **Why no green yet:** the fix's own run **47215602903** (`17afb577`) and the next **47217771773** (`861c63a9`) were both `cancelled` when superseded by newer pushes (single-slot linux runner). **47219648244** (`e6e55604`, row-356 milestone 2) is `pending` and contains the fix — the next run reads its conclusion. Did not wait on it and did not cancel anything (§5–7 not involved).
+- **Re-verified on current HEAD `6e760dae`:** `cargo test --lib gui::tests::second_coin_can_be_enabled_from_the_dashboard_and_is_validated` ⇒ **1 passed**; `cargo test --lib secondary::` ⇒ **47 passed, 0 failed** (incl. `intensity_is_locked_at_the_default_whatever_the_config_says`, `status_reports_the_locked_intensity`). Lock sites present: `secondary.rs:58` `DEFAULT_INTENSITY=30`, argv push at `:1113` ignores `card.intensity_percent`, `write_state_at` coerces at `:941`; `src/gui/index.html:271` `30 % (fixed)`.
+- **B:** 0.3.92 stays closed — `releases.json` ⇒ 0.3.92 (published 15:41:57Z), running process `system_version` ⇒ **0.3.92** (spec 55), `archive/0.3.92.md` **TOTAL 67/67**, INDEX row present, rows 343–352 `COMPLETE 0.3.92`.
+- **C:** state column machine-read ⇒ **0 IN-PROGRESS**, **4 NEW** (#354 intensity lock, #355 PQ posture, #356 PQ exposure audit, #357 PQ accounts/rekey), 5 BLOCKED, 2 AWAITING-OWNER. Five-fix rule: 4/5, none critical (no peering/registration/AI outage) ⇒ **no version opened, nothing bundled, nothing pushed but this log**.
+- **Health:** `system_version` ⇒ 0.3.92; `state_getRuntimeVersion` ⇒ spec 55.
+- **Jeremy:** nothing owed. No [TRIAGE].
+
 ## 14:41 PT (22:41Z) evidence run — row 356 milestone 2 measured: 25 revealed accounts hold 99.91 % of issuance; 0 IN-PROGRESS, 3 NEW (batch 3/5) ⇒ no version opened
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `f5dd3d85` (docs: PQ exposure finding), == `GET /commits/main`.
