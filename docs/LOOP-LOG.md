@@ -1,3 +1,12 @@
+## 13:51 PT (21:51Z) verification-only — releases 0.3.92 fully closed (67/67, node reports it); 0 IN-PROGRESS, 1 NEW (#354, batch 1/5) ⇒ nothing to bundle, nothing pushed
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `b5302cc1` (docs: loop log 13:31), == `GET /commits/main`; docs-only ⇒ `total_count 0` runs for that SHA (expected, paths-ignore).
+- **A0 (asks once, does not wait):** no run for HEAD. Two runs in flight, both for superseded code SHAs: **47200657151** (`8c528084`, the rustfmt fix) `pending` since 20:52:56Z, and **47186740199** (`aabe65ee`) `in_progress` since 19:35:47Z. Older completions `a8124990` / `507d5c62` = `failure` — both superseded by `8c528084`, whose local `cargo fmt --all -- --check` was re-run green on 13:31 PT. No build/publish box is queued, so the >90-min cancellation rule does not apply (it is scoped to sections 5–7).
+- **B:** 0.3.92 is closed — checklist `archive/0.3.92.md` **TOTAL 67/67**, all ten §3b boxes (343–352) ticked with evidence, `releases.json` ⇒ 0.3.92 (published 15:41:57Z), running process `system_version` ⇒ **0.3.92**, INDEX row present. Rows 343–352 all `COMPLETE 0.3.92 (2026-12-03)`.
+- **C:** queue machine-read from the state column — **0 IN-PROGRESS**, **1 NEW (#354)**, 5 BLOCKED, 2 AWAITING-OWNER. Five-fix rule: 1/5 and #354 is not critical ⇒ **no version opened, no bundle, no push** (nothing to push; `git status --short` clean). #354's §1 verification stands from 12:14 PT (three lock sites on `main`, `cargo test --lib secondary::` 47/47).
+- **Health, measured this run:** `system_version` ⇒ 0.3.92; `system_health` {peers 2, isSyncing false, shouldHavePeers true}; head `#0x63d27` (408,871); AP chat `llama3.2:1b` ⇒ **HTTP 200 in 0.08 s**; `releases.json` ⇒ 0.3.92; disk `/` 113 G free (74 %); 21 `gpn*` user units listed.
+- **Jeremy:** nothing owed. No [TRIAGE].
+
 ## 13:31 PT (21:31Z) verification-only — rustfmt fix still queued on the single-slot runner; queue 1 NEW, batch 1/5
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `40bdd093` (docs: loop log 13:12) — docs-only ⇒ `total_count 0` for that SHA (expected, paths-ignore).
