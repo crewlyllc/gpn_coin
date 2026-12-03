@@ -1,4 +1,22 @@
-## 16:18 PT (00:18Z) — 0.3.91 checklist complete 62/62, release filed, rows 337/338/340/341/342 COMPLETE
+## 16:25 PT (00:25Z) — 0.3.92 cut and bundled: rows 343–352 (10 items), checklist generated
+
+**A0 CI.** HEAD `ce56f5b5` is a docs/log commit ⇒ no run (paths-ignore), expected. Older code SHAs still
+gated: `4e4a0286` `pending`, `4e02748b` `in_progress`, `728cbc51` `cancelled` — noted, not waited on.
+
+**B — 0.3.91 closed.** `releases.json` ⇒ `0.3.91 published 2026-12-02T22:47:06Z`; live node
+`system_version` ⇒ `"0.3.91"`; `archive/0.3.91.md` 62/62 ticked; five rows already `COMPLETE 0.3.91`.
+
+**C — 0.3.92 bundled.** No `IN-PROGRESS` rows remained; ten `NEW` rows (343–352) all from the box-2
+updater day, all bundled: supervisor runs one consistent bundle and re-execs into the newest (343),
+dashboard shows supervisor/node/latest (344), `--apply` errors name op+path+per-class exit codes (345),
+single-instance lock stops two trees fighting (346), install located from its own exe path (347), one
+`update_dir_for` resolver (348), self-replacement via temp copy + all-or-nothing install (349), AV
+products listed in diagnose (350), NVML driver/module mismatch as a named condition (351), firewall
+rules follow `versions\<v>` after every swap (352). `bump-version.py patch` ⇒ 0.3.92 (15 manifests,
+14 lock entries, network.json); CHANGELOG section written; commits `f919da38` (release) and `07e98bcd`
+(checklist) pushed to `main`; `docs/releases/0.3.92.md` generated (10 in 3b, 67 boxes).
+
+No blockers, no [TRIAGE] items. Next run starts box 1 of 0.3.92.
 
 **A0 CI.** No run exists for HEAD `8703ddc2` (docs-only, paths-ignore) — expected, not waited on.
 
