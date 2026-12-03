@@ -27,6 +27,9 @@
   union compiles as written); `cargo test --bin gpn_node a_second_supervisor` →
   `1 passed; 0 failed` on Linux. The Windows proof is CI itself — this commit starts a fresh run,
   which is what the next run reads.
+- **Dispatched, not waited on:** fix pushed as `6c8ad9b1`, CI run **47078481295** `queued` at
+  09:47Z. Next run reads that conclusion only; if green, re-dispatch both release builds from this
+  SHA (`48a1ebfc` is unsignable now — its code ancestor is the failed `9e40e2f2`).
 - **Release effect:** `9e40e2f2` was the last code SHA, and it is a **failure**, which is exactly what
   the §7 cut gate refuses to sign (`53a03639` was refused for the same reason). This fix is the only
   route to a signable 0.3.92; no new version, no new bundle.
