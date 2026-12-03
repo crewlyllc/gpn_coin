@@ -1,3 +1,13 @@
+## 10:13 PT (18:13Z) verification-only — queue still empty (0 NEW / 0 IN-PROGRESS), 0.3.92 healthy
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `934a8e60` (docs-only ⇒ `total_count 0` CI runs for that SHA, expected).
+- **A0:** no code SHA in flight for HEAD; nothing to read, nothing cancelled. Last code commit `a8124990`'s run 47159923188 was `pending` at 09:51 — not waited on (rule), and it is not this run's box.
+- **Queue (awk over the status column of every `| N |` row):** 0 IN-PROGRESS, 0 NEW; 5 BLOCKED (#12, #13, #17, #26, #153), 2 AWAITING-OWNER (#256, #295) ⇒ five-fix batch rule: nothing to bundle, no version opened, no checklist box to work.
+- **Health, measured this run:** `releases.json` ⇒ **0.3.92** (published `2026-12-03T15:41:57Z`); `canary.json` ⇒ `{"version":"0.3.92","ok":true,"job_served":true,"job_id":6620}`; node RPC `system_version` ⇒ **"0.3.92"**; `system_health` {peers 2, isSyncing false}; `system_syncState` 408017 == highest (407930 at 09:51 ⇒ 87 blocks / 22 min ≈ 15 s/block); provider `/status` ⇒ `0.3.92 git_sha 6c7bb26…`, gflops 825, `blocked_reason: null`; `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` **active** (the chain node itself is a child of `gpn-fleet` — pid 512595 owns :9944, so the separate `gpn-node` unit reading `inactive` is expected, not an outage); disk `/` 115 G free (73 % used).
+- **AP chat probe:** `POST :8092/v1/chat/completions` with `qwen2.5:0.5b` timed out at 8 s (cold), re-probed with `llama3.2:1b` ⇒ **HTTP 200 in 64.9 s**, content `"OK."`, channel-billed job `1796321619738` — AI path works, but a cold model costs ~65 s; `/v1/models` still lists 5 models and `/jobs` serves history.
+- **Rows #256/#295 (AWAITING-OWNER):** unchanged — #295 still needs the one GitHub-OAuth faucet click (devnet faucet refuses this host); #256 is the per-release stranger gate on a clean Windows guest.
+- **Jeremy:** nothing new owed.
+
 ## 09:51 PT (17:51Z) verification-only — 0 NEW / 0 IN-PROGRESS (batch waits), 0.3.92 healthy end to end
 
 - **Sync:** `git fetch && reset --hard origin/main` ⇒ HEAD `02df8779` (docs-only ⇒ no CI run for it, expected; the last code commit `a8124990` carries the seed-parity test fix).
