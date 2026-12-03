@@ -3772,6 +3772,112 @@ fn launch_self(exe: &Path) -> std::io::Result<()> {
     }
 }
 
+/// Re-exec into `target`, carrying the guard that stops a switch loop.
+///
+/// On Unix `exec` replaces this process; on Windows the child is spawned and
+/// this one exits 0 (same shape as [`launch_self`]).
+fn reexec_into_bundle(target: &Path, version: &str) -> std::io::Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut cmd = std::process::Command::new(target);
+    cmd.args(&args).env(BUNDLE_REEXEC_ENV, version);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        Err(cmd.exec())
+    }
+    #[cfg(not(unix))]
+    {
+        cmd.spawn()?;
+        std::process::exit(0);
+    }
+}
+
+/// Guard variable recording the bundle we already re-exec'd into once.
+const BUNDLE_REEXEC_ENV: &str = "GPN_BUNDLE_REEXEC";
+
+/// Row 343 — a supervisor runs ONE bundle, and a skew is resolved by moving to
+/// the newest installed version, not by refusing to start.
+///
+/// Box 2, 2026-12-02: `C:\gpn\bin\gpn_node.exe` (0.3.85) supervised a chain node
+/// resolved through `bin_dir` to `data\update\current` (0.3.88). Two sources of
+/// truth, no comparison, so the updater could never converge. Order:
+///
+/// 1. a newer complete bundle is installed → re-exec into it (both supervisor
+///    and children), one log line saying it switched;
+/// 2. otherwise the children are taken from the supervisor's **own directory**,
+///    never from a `bin_dir` that names a different version;
+/// 3. if a skew remains unresolved, log `kind: version-skew` naming both
+///    versions and the exact command that fixes it — and keep running.
+fn cohere_bundle(cfg: &mut Config) {
+    let own_exe = match std::env::current_exe() {
+        Ok(p) => p,
+        Err(e) => {
+            log_event(
+                "update",
+                &format!("cannot resolve own path: {e} — bundle coherence skipped"),
+            );
+            return;
+        }
+    };
+    let own_dir = own_exe
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let own_version = env!("CARGO_PKG_VERSION");
+    let plan = update::plan_bundle(&cfg.update_dir(), &own_dir, own_version, &cfg.bin_dir);
+
+    if let Some(line) = update::switch_log_line(own_version, &plan) {
+        let Some(bundle) = plan.switch_to.as_ref() else {
+            return;
+        };
+        log_event("update", &line);
+        asciiprintln!("{line}");
+        if env_str(BUNDLE_REEXEC_ENV).as_deref() == Some(bundle.version.as_str()) {
+            log_event(
+                "update",
+                &format!(
+                    "kind: version-skew: re-exec into {} did not take (this process still reports \
+                     {own_version}) — running the consistent set from {} instead of mixing versions",
+                    bundle.dir.display(),
+                    plan.run_from.display()
+                ),
+            );
+        } else {
+            let target = update::node_bin(&bundle.dir);
+            if let Err(e) = reexec_into_bundle(&target, &bundle.version) {
+                log_event(
+                    "update",
+                    &format!(
+                        "kind: version-skew: could not re-exec {} ({e}) — running the consistent set \
+                         from {} instead of mixing versions",
+                        target.display(),
+                        plan.run_from.display()
+                    ),
+                );
+            }
+        }
+    }
+
+    // One tree for the supervisor and every child it spawns. This is the line
+    // that makes the box-2 mix impossible: `bin_dir` no longer decides.
+    if cfg.bin_dir != plan.run_from {
+        log_event(
+            "update",
+            &format!(
+                "bin_dir {} -> {} (one bundle for the supervisor and every child)",
+                cfg.bin_dir.display(),
+                plan.run_from.display()
+            ),
+        );
+        cfg.bin_dir = plan.run_from.clone();
+    }
+
+    if let Some(line) = update::skew_log_line(own_version, &plan) {
+        log_event("update", &line);
+        asciiprintln!("{line}");
+    }
+}
+
 /// Swap in a staged update (if any) and re-exec into it.
 ///
 /// Called at startup and after an auto-update restart. Only returns when there
@@ -5932,6 +6038,11 @@ async fn main() {
              prerequisite is missing",
         ),
     };
+
+    // Row 343: one bundle for the supervisor and every child. Runs before the
+    // banner so the printed `bin_dir` is the one actually used, and before
+    // anything is spawned (a newer installed bundle re-execs here).
+    cohere_bundle(&mut cfg);
 
     asciiprintln!("gpn_node — single-node supervisor (a node is always miner + AI provider)");
     asciiprintln!(

@@ -688,6 +688,204 @@ pub fn installed_version(state_dir: &Path) -> Option<String> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// One consistent bundle (row 343)
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// Box 2, 2026-12-02: the dashboard reported 0.3.85 while the AP saw 0.3.88,
+// because the supervisor came from `C:\gpn\bin\gpn_node.exe` (the pre-update
+// copy) while the chain node it spawned resolved through `bin_dir` to
+// `data\update\current`. Two sources of truth, nothing compared them, and the
+// 0.3.85 updater was in charge of a 0.3.88 node — so it could never converge.
+//
+// The rule (owner, 2026-12-02): a supervisor runs ONE bundle. If a newer
+// complete bundle is installed, switch to it (re-exec), do not refuse. If no
+// newer one exists, run the supervisor's own directory for every child. Mixed
+// must be impossible; down must stay impossible.
+
+/// A complete, runnable bundle found on disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstalledBundle {
+    /// The version the binary itself reports (its build stamp), falling back to
+    /// the directory name when the stamp cannot be read.
+    pub version: String,
+    pub dir: PathBuf,
+}
+
+/// Every runnable bundle under `<state>/versions`, newest first.
+///
+/// "Runnable" means the supervisor binary for this platform is present. A
+/// half-extracted directory, or one whose stamp is unparseable, is skipped:
+/// re-execing into it would be a one-way trip to a dead node.
+pub fn installed_bundles(state_dir: &Path) -> Vec<InstalledBundle> {
+    let mut out: Vec<InstalledBundle> = Vec::new();
+    let root = versions_root(state_dir);
+    let Ok(entries) = std::fs::read_dir(&root) else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        if !dir.is_dir() {
+            continue;
+        }
+        let bin = node_bin(&dir);
+        if !bin.is_file() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') || name.ends_with(".tmp") || name.contains(".tmp-") {
+            continue;
+        }
+        let stamped = read_build_stamp(&bin).ok().flatten();
+        let version = match stamped {
+            Some(v) if parse_version(&v).is_some() => v,
+            // A missing stamp on an old bundle is not fatal: trust the
+            // directory name if that parses.
+            _ if parse_version(&name).is_some() => name,
+            _ => continue,
+        };
+        out.push(InstalledBundle { version, dir });
+    }
+    out.sort_by(|a, b| match version_cmp(&b.version, &a.version) {
+        Some(o) => o,
+        None => Ordering::Equal,
+    });
+    out
+}
+
+/// The version of the supervisor binary inside `dir`, if it holds one.
+///
+/// Used to name both sides of a skew in one log line: the field case is a
+/// `bin\` copy with no version in its path at all, so the directory name is not
+/// enough — the build stamp is the only honest source.
+pub fn dir_bundle_version(dir: &Path) -> Option<String> {
+    let bin = node_bin(dir);
+    if !bin.is_file() {
+        return None;
+    }
+    if let Some(v) = read_build_stamp(&bin).ok().flatten() {
+        if parse_version(&v).is_some() {
+            return Some(v);
+        }
+    }
+    let name = dir.file_name()?.to_string_lossy().into_owned();
+    parse_version(&name).is_some().then_some(name)
+}
+
+/// The condition the dashboard and the log must never hide: two different
+/// supervisor versions on one box.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VersionSkew {
+    /// The version this process is (or will be) running, and its directory.
+    pub running: String,
+    pub running_dir: PathBuf,
+    /// The version `bin_dir` would have given the children instead.
+    pub configured: Option<String>,
+    pub configured_dir: PathBuf,
+    /// The exact command that makes the box consistent by hand.
+    pub fix: String,
+}
+
+/// What the supervisor should do about the bundles on disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BundlePlan {
+    /// Re-exec here before spawning anything: a strictly newer complete bundle
+    /// is installed and the running supervisor is not it.
+    pub switch_to: Option<InstalledBundle>,
+    /// The directory the supervisor and **every** child must run from.
+    pub run_from: PathBuf,
+    /// Present when the configured `bin_dir` names a different bundle than
+    /// `run_from` — the children would otherwise be taken from there.
+    pub skew: Option<VersionSkew>,
+}
+
+/// Compare two paths after canonicalising when possible, then as normalised
+/// text (Windows is case-insensitive and mixes `\` with `/`).
+fn same_dir(a: &Path, b: &Path) -> bool {
+    if a == b {
+        return true;
+    }
+    if let (Ok(ac), Ok(bc)) = (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        if ac == bc {
+            return true;
+        }
+    }
+    let norm = |p: &Path| {
+        p.display()
+            .to_string()
+            .replace('/', "\\")
+            .trim_end_matches('\\')
+            .to_ascii_lowercase()
+    };
+    norm(a) == norm(b)
+}
+
+/// Decide which bundle this supervisor must run (row 343).
+///
+/// * a newer complete bundle than `own_version` → `switch_to` (re-exec), and
+///   `run_from` is that bundle so children come from the same tree;
+/// * otherwise `run_from` is the supervisor's **own directory** — never the
+///   configured `bin_dir`, which is how 0.3.85 supervised a 0.3.88 node;
+/// * a `skew` is recorded whenever `configured_bin` still points at a
+///   different version, with the command that fixes it.
+pub fn plan_bundle(
+    state_dir: &Path,
+    own_dir: &Path,
+    own_version: &str,
+    configured_bin: &Path,
+) -> BundlePlan {
+    let newest = installed_bundles(state_dir).into_iter().next();
+    let switch_to =
+        newest.filter(|b| is_newer(&b.version, own_version) && !same_dir(&b.dir, own_dir));
+    let (running, running_dir) = match &switch_to {
+        Some(b) => (b.version.clone(), b.dir.clone()),
+        None => (own_version.to_string(), own_dir.to_path_buf()),
+    };
+    let configured = dir_bundle_version(configured_bin);
+    let differs =
+        !same_dir(configured_bin, &running_dir) && configured.as_deref() != Some(running.as_str());
+    let skew = differs.then(|| VersionSkew {
+        running: running.clone(),
+        running_dir: running_dir.clone(),
+        configured: configured.clone(),
+        configured_dir: configured_bin.to_path_buf(),
+        fix: format!("start \"{}\"", node_bin(&running_dir).display()),
+    });
+    BundlePlan {
+        switch_to,
+        run_from: running_dir,
+        skew,
+    }
+}
+
+/// The one log line that announces a bundle switch (row 343).
+pub fn switch_log_line(own_version: &str, plan: &BundlePlan) -> Option<String> {
+    let b = plan.switch_to.as_ref()?;
+    Some(format!(
+        "kind: bundle-switch: supervisor {own_version} -> {} at {} — re-exec so the supervisor and every \
+         child run one version",
+        b.version,
+        node_bin(&b.dir).display()
+    ))
+}
+
+/// The one log line that names a skew which could **not** be resolved (row 343).
+pub fn skew_log_line(own_version: &str, plan: &BundlePlan) -> Option<String> {
+    let s = plan.skew.as_ref()?;
+    let configured = s
+        .configured
+        .clone()
+        .unwrap_or_else(|| "an unreadable/unknown version".to_string());
+    Some(format!(
+        "kind: version-skew: supervisor {own_version} at {} while bin_dir {} is {configured} — \
+         running the consistent set from {} so no child is mixed; fix: {}",
+        s.running_dir.display(),
+        s.configured_dir.display(),
+        plan.run_from.display(),
+        s.fix
+    ))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Versions
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -5638,6 +5836,105 @@ mod tests {
         )
         .is_ok());
         assert!(verify_bytes(b"evil", select_asset(&m, "linux", "x86_64").unwrap()).is_err());
+    }
+
+    // ── one consistent bundle (row 343) ─────────────────────────────────────
+
+    /// Plant a runnable bundle: both binaries with a real build stamp.
+    fn plant_bundle(state_dir: &Path, version: &str) -> PathBuf {
+        let dir = version_dir(state_dir, version);
+        std::fs::create_dir_all(&dir).unwrap();
+        let body = stamped_binary(version);
+        std::fs::write(node_bin(&dir), &body).unwrap();
+        std::fs::write(dir.join(rust_node_bin_name()), &body).unwrap();
+        dir
+    }
+
+    /// The field box-2 skew: supervisor 0.3.85 in `bin`, 0.3.90 installed in
+    /// `versions\`. It must end up running 0.3.90 for the supervisor **and**
+    /// every child, with one log line saying it switched.
+    #[test]
+    fn a_skewed_supervisor_switches_to_the_newest_installed_bundle() {
+        let root = td("skew-switch");
+        let state_dir = root.join("update");
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(node_bin(&bin), stamped_binary("0.3.85")).unwrap();
+        // An older bundle alongside the newest one: only the newest may win.
+        plant_bundle(&state_dir, "0.3.88");
+        let newest = plant_bundle(&state_dir, "0.3.90");
+
+        let plan = plan_bundle(&state_dir, &bin, "0.3.85", &bin);
+        let switch = plan
+            .switch_to
+            .as_ref()
+            .expect("0.3.90 is installed and newer than 0.3.85 — it must be switched to");
+        assert_eq!(switch.version, "0.3.90");
+        assert_eq!(switch.dir, newest);
+        // Supervisor and children resolve from the same tree.
+        assert_eq!(plan.run_from, newest);
+        assert!(node_bin(&plan.run_from).is_file());
+        assert!(plan.run_from.join(rust_node_bin_name()).is_file());
+
+        let line = switch_log_line("0.3.85", &plan).expect("a switch must announce itself");
+        assert!(line.contains("0.3.85") && line.contains("0.3.90"), "{line}");
+        assert!(line.contains("bundle-switch"), "{line}");
+    }
+
+    /// No newer bundle: the children come from the supervisor's own directory,
+    /// never from a `bin_dir` that names a different version.
+    #[test]
+    fn without_a_newer_bundle_children_come_from_the_supervisors_own_dir() {
+        let root = td("skew-own");
+        let state_dir = root.join("update");
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(node_bin(&bin), stamped_binary("0.3.90")).unwrap();
+        // Only an OLDER bundle on disk, and a bin_dir pointing at it — the
+        // shape that used to let a 0.3.90 supervisor spawn 0.3.85 children.
+        let older = plant_bundle(&state_dir, "0.3.85");
+
+        let plan = plan_bundle(&state_dir, &bin, "0.3.90", &older);
+        assert!(
+            plan.switch_to.is_none(),
+            "nothing newer exists — a supervisor must not re-exec backwards"
+        );
+        assert_eq!(
+            plan.run_from, bin,
+            "children come from the supervisor's own dir"
+        );
+        assert_ne!(plan.run_from, older);
+
+        let skew = plan.skew.as_ref().expect("the mismatch must be reported");
+        assert_eq!(skew.running, "0.3.90");
+        assert_eq!(skew.configured.as_deref(), Some("0.3.85"));
+        let line = skew_log_line("0.3.90", &plan).unwrap();
+        assert!(line.contains("kind: version-skew"), "{line}");
+        assert!(line.contains("0.3.90") && line.contains("0.3.85"), "{line}");
+        assert!(
+            line.contains("fix: "),
+            "a skew must carry the command: {line}"
+        );
+    }
+
+    /// A half-extracted tree (no supervisor binary) is not a switch target.
+    #[test]
+    fn an_incomplete_version_dir_is_never_a_switch_target() {
+        let root = td("skew-partial");
+        let state_dir = root.join("update");
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(node_bin(&bin), stamped_binary("0.3.85")).unwrap();
+        let half = version_dir(&state_dir, "0.3.91");
+        std::fs::create_dir_all(&half).unwrap();
+        std::fs::write(half.join("README"), b"only half extracted").unwrap();
+
+        let plan = plan_bundle(&state_dir, &bin, "0.3.85", &bin);
+        assert!(
+            plan.switch_to.is_none(),
+            "a version dir with no supervisor binary must not be re-exec'd into"
+        );
+        assert_eq!(plan.run_from, bin);
     }
 
     // ── persisting the `--setup` answer ─────────────────────────────────────
