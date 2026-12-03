@@ -1,3 +1,20 @@
+## 12:12 PT (20:12Z) AUDIT — clean (all green, 0 fixed, 0 triage)
+
+Daily auditor pass (§1–§6). Measured first, then verified; nothing needed repair.
+
+- **Disk `/`:** **113 G free / 74 % used (26 % free)** — above the 25 % clean trigger, so no deletion performed. `df -h /` before == after. Mem 25 Gi avail (swap 1.6 G used), load 3.10.
+- **Units:** every enabled GPN unit **active** — `gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-explorer`, `gpn-faucet`, `gpn-oracle`, `gpn-fleet-directive`. Timers all `waiting`. `gpn-node.service` is `disabled` by preset (superseded by `gpn-fleet` supervisor); not a fault. `gpn-incident-alarm.service` is a oneshot — last tick `peers=2 height=408449` / `ok: no incident conditions`.
+- **Ports:** 9944 (405), 8092 (404), 8093 (404), 8099 (200), 11434 (200) — all answering.
+- **Chain:** `system_chain` = "GPN Public Testnet", `system_version` = **0.3.92**, `system_health` {peers 2, isSyncing false}, `system_peers` 2 authorities. Block advanced 408446 → 408449 over the window (PoW, ~15 s/block; blocks seen 408447/408448/408449). Not stalled.
+- **Updater:** `~/.gpn/update/update-attempts.json` last entry `0.3.92` / `outcome: confirmed` (07:59:10Z), attempts 1, no reason. `journalctl --user -u gpn-update` shows the hourly cycle completing cleanly every hour through 11:55Z.
+- **Release loop (cron feff1358…):** last run `status: ok`, 0 NEW / 0 IN-PROGRESS, live 0.3.92 healthy end to end, disk 113 G free.
+- **Box 1 (SSH):** `gpn-node.exe` at `C:\gpn\data\update\current\gpn-node.exe`, `system_version` = **0.3.92**.
+- **Release records (0.3.92):** `docs/releases/INDEX.md:48` row ✔, `docs/releases/archive/0.3.92.md` (108 KB) ✔, `GPN-LIST.md` rows 343–352 all **COMPLETE 0.3.92** ✔. Running node 0.3.92 == INDEX/archive/GPN-LIST version.
+- **GPU:** RTX 4060, 3214 / 8188 MiB used, 100 % util (provider serving). AP `/v1/models` returns 5 ollama models.
+- **Logs (§2):** `journalctl --user -u gpn-fleet -n 300` ⇒ 0 lines matching panic/Reason:/ban/restart/pruning/error/fail/taskkill/fatal. `NRestarts=0`, active since 07:59:10 PST.
+- **Disk tenants (§3c, top five):** `~/.ci-cache` **74 G** (active — newest `gpn-agent-target` dated today; owner-protected, reported not pruned), `~/.cache/huggingface` **53 G** (models, protected), `~/.openclaw/workspace/shared` **15 G** (data, protected), `/tmp` **9 G** (no dir >3 d — nothing to clean), `~/ollama` **8.1 G** (weights, protected). Also `gpn-loop/gpn-agent/target/debug` 5.6 G (deletable but free >25 %, left alone), `~/.openclaw/plugin-runtime-deps` 1.5 G.
+- **Jeremy:** nothing owed. No [TRIAGE]. Only standing ask remains row #295's GitHub-OAuth faucet click (already triaged).
+
 ## 11:51 PT (19:51Z) verification-only — queue empty (0 NEW / 0 IN-PROGRESS), 0.3.92 healthy end to end
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `aabe65ee` (*"secondary: intensity is fixed at 30 % — no control, no honouring of the config"* — a code commit from another session, not mine).
