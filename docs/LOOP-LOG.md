@@ -1,3 +1,22 @@
+## 06:35 PT (14:35Z) 0.3.92 — CI windows job is compiling (not stuck); no box tickable, nothing to dispatch
+
+- **A0:** HEAD `ea00da70` (docs-only) ⇒ `total_count: 0`, expected.
+- **Code SHA `03c7099f` CI run 47113883653** still `in_progress` at 76 min (started 13:15:55Z).
+  Jobs: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` success
+  (13:44:41Z), **windows job 144279538321 `in_progress` since 13:20:57Z**. No failed job ⇒ nothing
+  to fix, so §4's box is not tickable yet (it needs a `success` conclusion for a code SHA) and no
+  failure is being parked.
+- **Stuck-or-progressing? asked box 1 over SSH (not a dispatch):** `cargo` pid 5128 since 06:24:48 PT,
+  `rustc` 39596/51984 since 06:32:23/06:32:46 PT (23.7 s CPU on the newer) ⇒ the release test build
+  is actively compiling. Single Windows runner (id 21 `DESKTOP-USBUADL`, `busy=true`) is contention.
+- **Windows binaries build 47116973225** (`6c7bb263`) `queued` since 13:33:36Z behind that job; linux
+  binaries 47116969168 `success` 13:56:19Z (already verified in the 06:15 entry). Nothing dispatched:
+  the release builds must come from the validated SHA (`03c7099f`), so they are re-dispatched only
+  after 47113883653 concludes `success`.
+- **Next run:** read 47113883653's jobs. `success` ⇒ tick §4, dispatch `release-windows.yml` +
+  `release-linux-selfhosted.yml` for `03c7099f`, write handles in §5, end run. Any failure ⇒ quote the
+  failing step line, fix, push once.
+
 ## 06:15 PT (14:15Z) 0.3.92 — fourth-round linux artifact verified; §4/§5-windows still building, no box tickable
 
 - **A0:** HEAD `056561a7` (docs-only) ⇒ `total_count: 0`, expected. Code SHA `03c7099f` CI run
