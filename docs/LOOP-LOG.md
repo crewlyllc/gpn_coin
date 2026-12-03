@@ -1,3 +1,21 @@
+## 08:11 PT (16:11Z) 0.3.92 — §7b surfaces ticked (3/3): site/docs stamps moved 0.3.91 → 0.3.92
+
+- **A0:** `fetch`/`reset --hard origin/main` ⇒ HEAD `35dc4752` ("canary: 0.3.92 proven on a node").
+  CI on that sha = run 1189 `pending` (queued, not acted on per A0 — docs-only sha anyway).
+- **§7b-1 gpncoin.ai serves 0.3.92** — `releases.json` ⇒ version 0.3.92, `canary.json` ⇒ 0.3.92 ok.
+  Found three stale surfaces (the manifest was right, the site text was not): `website/download.html`
+  fallback `0.3.91`, `website/docs/downloads.html` stamp `0.3.91` + old sizes,
+  `website/docs/run-a-node.html` stamp `0.3.91`. Fixed all three to 0.3.92 and re-measured the fact
+  line (block 407,553; linux 354,437,573 B; windows 264,311,233 B from the live URLs). No `seeds.json`
+  exists in the repo — `network.json.latest_version` is the surface, and it says 0.3.92.
+- **§7b-2 GitHub + mirror** — `jeremyzguo` linux-latest 354,437,573 B digest `8bc8bd52…fdd6` (matches
+  releases.json), windows-latest 264,311,233 B; `crewlyllc` mirror holds both renamed copies plus
+  bundles; anonymous `curl -sIL` on both mirror URLs ⇒ 200 with matching `content-length`.
+- **§7b-3 surfaces agree with the binaries** — site 0.3.92 == GitHub 0.3.92 (digest-identical to the
+  signed manifest) == `gpn-node 0.3.92` / `gpn_node 0.3.92 (spec 55, 6c7bb263…)` from §6.
+- **Next run:** §7c canary boxes (canary.json live already says 0.3.92/job 6620 — verify the four
+  boxes' own evidence), then §8 stranger verify, §9 box-1 deploy+confirm, §10 proof, §10b timing, §0b filing.
+
 ## 07:53 PT (15:53Z) 0.3.92 — §7 network.json + releases.json-twice ticked; next is §7b surfaces
 
 - **A0:** `git fetch`/`reset --hard origin/main` ⇒ HEAD `17b13359` (docs-only) ⇒ `total_count: 0`
