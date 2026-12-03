@@ -1,3 +1,11 @@
+## 13:31 PT (21:31Z) verification-only — rustfmt fix still queued on the single-slot runner; queue 1 NEW, batch 1/5
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `40bdd093` (docs: loop log 13:12) — docs-only ⇒ `total_count 0` for that SHA (expected, paths-ignore).
+- **A0:** `8c528084`'s run **47200657151** is still `pending` (queued 20:52:56Z, jobs list empty) behind the Windows build of the superseded `aabe65ee`; that one (47186740199) is `in_progress` with step 8 `Build + test gpn-agent (release)` running since 21:07:39Z (28 min — normal, and no build/publish box is queued). Not waited on. The failed `fmt + clippy` job in 47186740199 is the rustfmt red already repaired by `8c528084`; re-verified locally this run: `cd gpn-agent && cargo fmt --all -- --check` ⇒ **exit 0, zero bytes of diff**.
+- **Queue (state column of every `| N |` row, machine-read):** 0 IN-PROGRESS, **1 NEW (#354)**, 5 BLOCKED, 2 AWAITING-OWNER. Five-fix rule: 1/5, #354 is not critical ⇒ no version opened, no bundle, **nothing pushed** (nothing to push).
+- **Health, measured this run:** `system_version` ⇒ **0.3.92**; `system_health` {peers 2, isSyncing false}; head `#0x63ce3` (408,803); AP chat `llama3.2:1b` ⇒ **HTTP 200 in 0.20 s** (charge 2983); `canary.json` ⇒ 0.3.92 ok=true job_served=true job 6620 (confirmed 19:26Z); `releases.json` ⇒ 0.3.92; disk `/` 113 G free (74 %); 10 gpn units active, NRestarts=0 on fleet/accesspoint/provider/heartbeat, zero panic/error lines in 45 min; seed parity `PASSED (7/7 files match)` with live `3 dialable, 1 AP-published provider(s)`.
+- **Jeremy:** nothing owed. No [TRIAGE].
+
 ## 13:12 PT (21:12Z) verification-only — CI run for the rustfmt fix still queued (not waited on); queue 1 NEW, batch not yet 5
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `07b22bdf` (docs: loop log 12:52), == `GET /commits/main`. Docs-only ⇒ no run for that SHA (expected, paths-ignore — confirmed `total_count 0`).
