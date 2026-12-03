@@ -235,11 +235,18 @@ impl Options {
                 match explicit {
                     Some(d) => d,
                     None => {
+                        // Row 347: the updater's own location is the strongest
+                        // evidence of which install it belongs to. A default
+                        // Windows install is `<install>\bin\gpn_update.exe`
+                        // with its state at `<install>\data\update`; deriving
+                        // that BEFORE any `$HOME` guess is what makes
+                        // `--apply` work when run from an unrelated cwd with a
+                        // different profile.
                         let d = default_state_dir();
-                        if update::installed_version(&d).is_some() {
-                            d
-                        } else {
-                            discover_state_dir(&td).unwrap_or(d)
+                        match install_state_dir_from_exe() {
+                            Some(found) => found,
+                            None if update::installed_version(&d).is_some() => d,
+                            None => discover_state_dir(&td).unwrap_or(d),
                         }
                     }
                 }
@@ -348,10 +355,107 @@ fn discover_state_dir(target_dir: &std::path::Path) -> Option<PathBuf> {
         .find(|cand| update::installed_version(cand).is_some() || cand.join("versions").is_dir())
 }
 
+/// The install's `bin` directory as implied by where this executable lives.
+///
+/// A release install is `<install>\bin\gpn_update.exe` (Windows) or
+/// `~/.local/bin/gpn_update` (Linux). Recognise it only when the directory
+/// really looks like one — a partner binary next to us, or the install's state
+/// under `<install>\data\update` / `<install>\update` — so a dev tree
+/// (`target/debug/gpn_update`) can never be mistaken for an install.
+fn install_root_for_exe(exe: &Path) -> Option<PathBuf> {
+    let bin = exe.parent()?;
+    let root = bin.parent()?;
+    let has_state = root.join("data").join("update").is_dir() || root.join("update").is_dir();
+    let has_partner = [
+        update::node_bin_name(),
+        update::rust_node_bin_name(),
+        "gpn_llm_provider.exe",
+        "gpn_scheduler.exe",
+        "gpn_llm_provider",
+        "gpn_scheduler",
+        "start-node.cmd",
+    ]
+    .iter()
+    .any(|name| bin.join(name).is_file());
+    (has_state || has_partner).then(|| bin.to_path_buf())
+}
+
+/// The state dir implied by this executable's own install layout, if any.
+fn install_state_dir_from_exe() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let bin = install_root_for_exe(&exe)?;
+    let root = bin.parent()?;
+    [root.join("data").join("update"), root.join("update")]
+        .into_iter()
+        .find(|cand| update::installed_version(cand).is_some() || cand.join("versions").is_dir())
+}
+
 fn default_target_dir() -> PathBuf {
-    non_empty_env("GPN_UPDATE_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home_dir().join(".local").join("bin"))
+    if let Some(v) = non_empty_env("GPN_UPDATE_TARGET_DIR") {
+        return PathBuf::from(v);
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(bin) = install_root_for_exe(&exe) {
+            return bin;
+        }
+    }
+    home_dir().join(".local").join("bin")
+}
+
+/// The apply command an operator can actually paste, with every path resolved
+/// (row 347: the old message recommended `--apply` alone, which on a default
+/// Windows layout cannot find the install it was just refused over).
+fn resolved_apply_command(o: &Options) -> String {
+    let exe = std::env::current_exe()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|_| "gpn_update".to_string());
+    format!(
+        "\"{}\" --apply --state-dir \"{}\" --target-dir \"{}\"",
+        exe,
+        o.state_dir.display(),
+        o.target_dir.display()
+    )
+}
+
+/// One block naming every place the lookup examined — a refusal that says
+/// "cannot identify this install" without saying what it looked at is not
+/// actionable (row 347).
+fn unidentified_install_detail(o: &Options) -> String {
+    let exe = std::env::current_exe()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|_| "<unknown>".to_string());
+    let mut looked = vec![format!("state `{}`", o.state_dir.display())];
+    let exe_path = std::env::current_exe().ok();
+    let recognised = exe_path.as_deref().and_then(install_root_for_exe);
+    if let Some(bin) = exe_path.as_deref().and_then(Path::parent) {
+        if let Some(root) = bin.parent() {
+            for cand in [root.join("data").join("update"), root.join("update")] {
+                if cand != o.state_dir {
+                    looked.push(format!("`{}`", cand.display()));
+                }
+            }
+        }
+        if bin != o.target_dir {
+            looked.push(format!("binaries `{}`", bin.display()));
+        }
+    }
+    if recognised.is_none() {
+        // Nothing beside this executable looks like an install — say so, and
+        // name what a default layout would be (row 347).
+        looked.push(
+            "no GPN install beside the executable (a default install keeps state at \
+             `<install>\\data\\update` and binaries in `<install>\\bin`)"
+                .to_string(),
+        );
+    }
+    format!(
+        "looked at {}; no `current` in any of them and no build stamp in `{}` (the binary \
+         running this is `{}`). This is the install the updater belongs to — run:\n  {}",
+        looked.join(", "),
+        o.target_dir.display(),
+        exe,
+        resolved_apply_command(o)
+    )
 }
 
 fn default_manifest_url() -> String {
@@ -721,11 +825,8 @@ fn run_check(o: &Options, report: &mut Report) -> u8 {
     // not read is worse than no answer (see `installed_version_known`).
     if !installed_version_known(o) {
         let msg = format!(
-            "cannot tell which version this box runs: no `current` under {} and no build stamp \
-             in {}. Refusing to call it up to date. Pass --state-dir (or set GPN_UPDATE_DIR) \
-             to the install's update dir — on Windows that is <install>\\data\\update.",
-            o.state_dir.display(),
-            o.target_dir.display()
+            "cannot tell which version this box runs: {}. Refusing to call it up to date.",
+            unidentified_install_detail(o)
         );
         report.error = Some(msg.clone());
         emit_error(o, report, &msg);
@@ -1111,11 +1212,9 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
     // has not identified.
     if !installed_version_known(o) {
         let msg = format!(
-            "cannot tell which version this box runs (no `current` under {}, no build stamp in \
-             {}) — refusing to install over an install it cannot identify. Pass --state-dir (or \
-             set GPN_UPDATE_DIR).",
-            o.state_dir.display(),
-            o.target_dir.display()
+            "cannot tell which version this box runs — refusing to install over an install it \
+             cannot identify: {}",
+            unidentified_install_detail(o)
         );
         report.error = Some(msg.clone());
         emit_error(o, report, &msg);
@@ -3074,6 +3173,84 @@ mod tests {
         let bare = root.join("bare");
         std::fs::create_dir_all(bare.join("bin")).unwrap();
         assert!(discover_state_dir(&bare.join("bin")).is_none());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Row 347: the install layout is derived from the updater's own
+    /// executable path, before any `$HOME` guess — and a dev tree is not an
+    /// install.
+    #[test]
+    fn the_install_layout_is_derived_from_the_executable_path() {
+        let root = scratch("exe-layout");
+        let bin = root.join("bin");
+        let state = root.join("data").join("update");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::create_dir_all(state.join("versions").join("0.3.92")).unwrap();
+        let exe = bin.join(update::rust_node_bin_name());
+        std::fs::write(&exe, b"x").unwrap();
+        assert_eq!(install_root_for_exe(&exe), Some(bin.clone()));
+        assert_eq!(discover_state_dir(&bin), Some(state.clone()));
+
+        // The state tree alone is evidence, even with no partner binary.
+        let other = scratch("exe-layout-state-only");
+        let b2 = other.join("bin");
+        std::fs::create_dir_all(&b2).unwrap();
+        std::fs::create_dir_all(other.join("update").join("versions").join("0.3.91")).unwrap();
+        let exe2 = b2.join(update::node_bin_name());
+        std::fs::write(&exe2, b"x").unwrap();
+        assert_eq!(install_root_for_exe(&exe2), Some(b2));
+
+        // A dev tree (only the updater itself, no state) is NOT an install.
+        let dev = scratch("exe-layout-dev");
+        let debug = dev.join("debug");
+        std::fs::create_dir_all(&debug).unwrap();
+        let du = debug.join("gpn_update");
+        std::fs::write(&du, b"x").unwrap();
+        assert_eq!(
+            install_root_for_exe(&du),
+            None,
+            "target/debug must never be mistaken for an install"
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&other);
+        let _ = std::fs::remove_dir_all(&dev);
+    }
+
+    /// Row 347: the refusal must say what it looked at and print a command
+    /// that can actually succeed, with every path resolved.
+    #[test]
+    fn the_refusal_names_what_it_looked_at_and_a_working_command() {
+        let root = scratch("refuse-cmd");
+        let opts = Options {
+            action: Action::Apply,
+            json: false,
+            quiet: true,
+            state_dir: root.join("update"),
+            target_dir: root.join("bin"),
+            manifest_url: "http://127.0.0.1:9/releases.json".into(),
+            force: false,
+            expect_version: None,
+            timeout_secs: 1,
+            rpc_url: "ws://127.0.0.1:9".into(),
+        };
+        let mut report = Report::default();
+        assert_eq!(run_apply(&opts, &mut report), EXIT_ERROR);
+        let msg = report.error.clone().unwrap_or_default();
+        assert!(msg.contains("cannot tell which version"), "{msg}");
+        assert!(msg.contains("looked at"), "{msg}");
+        assert!(
+            msg.contains(&opts.state_dir.display().to_string()),
+            "the state dir it examined must be named: {msg}"
+        );
+        assert!(
+            msg.contains(&opts.target_dir.display().to_string()),
+            "the binary dir it examined must be named: {msg}"
+        );
+        assert!(msg.contains("--apply"), "{msg}");
+        assert!(msg.contains("--state-dir"), "{msg}");
+        assert!(msg.contains("--target-dir"), "{msg}");
 
         let _ = std::fs::remove_dir_all(&root);
     }

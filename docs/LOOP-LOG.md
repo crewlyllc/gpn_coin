@@ -1,3 +1,26 @@
+## 18:04 PT (02:04Z) — 0.3.92 box 5 of 10: row 347 landed (layout from exe path)
+
+**A0 CI.** HEAD `014a825e` (code) run `47014624668` is `pending` — noted, not waited on.
+
+**A — box 347 ticked.** `gpn_update` now derives the install it belongs to from its own
+executable path: `<install>\bin\gpn_update.exe` ⇒ state `<install>\data\update`, target
+`<install>\bin`, tried **before** any `$HOME`/`$USERPROFILE` guess. Recognition is
+conservative (`install_root_for_exe`: a partner binary beside the exe or a sibling
+`data/update`/`update` tree), so `target/debug/gpn_update` is never mistaken for an install.
+The refusal now prints every path examined and the fully-resolved command
+`"<exe>" --apply --state-dir "<install>\data\update" --target-dir "<install>\bin"`.
+
+**Evidence.** `cargo test --release --bin gpn_update` ⇒ 12 passed / 0 failed (new
+`the_install_layout_is_derived_from_the_executable_path`,
+`the_refusal_names_what_it_looked_at_and_a_working_command`); fmt + clippy
+(`--all-targets`, ci.yml allow-list, `-D warnings`) clean. Live on this host: fake install
+under `/tmp/row347/win` with `HOME`/`USERPROFILE` pointed elsewhere and cwd `/tmp` —
+`--apply` printed `looked at state /tmp/row347/win/data/update, /tmp/row347/win/update; …`
+plus the resolved command (exit 1); with a `current` in place the same call reported
+`current 0.3.91 current -> /tmp/row347/install/data/update … up to date (0.3.91)` (exit 0).
+
+**Next.** Box 348 (update-state dir has three sources, no reconciliation).
+
 ## 17:58 PT (01:58Z) — 0.3.92 box 4 of 10: row 346 landed (one supervisor per data dir)
 
 **A0 CI.** HEAD `3e480b79` is a docs/log commit ⇒ no run (`total_count: 0`, paths-ignore).
