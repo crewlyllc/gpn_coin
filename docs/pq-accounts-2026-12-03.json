@@ -1,0 +1,165 @@
+{
+ "head": 409013,
+ "blocks_sampled": 409013,
+ "extrinsics_seen": 559724,
+ "signed_extrinsics": 150699,
+ "unresolved_signers": 0,
+ "distinct_signers": 25,
+ "total_free": 18471018219954836238,
+ "total_reserved": 0,
+ "revealed_held": 18471018219954836238,
+ "total_issuance": 18486749720079429055,
+ "share_of_issuance": 0.9991490391570831,
+ "accounts": [
+  {
+   "account": "0x664c6e12d0eff26c646b764f733f0468d44deea02f856ab9f1b629af06993d01",
+   "extrinsics": 79923,
+   "free": 3349660480928845591,
+   "reserved": 0
+  },
+  {
+   "account": "0x8eaf04151687736326c9fea17e25fc5287613693c912909cb226aa4794f26a48",
+   "extrinsics": 62463,
+   "free": 271539790901682716,
+   "reserved": 0
+  },
+  {
+   "account": "0xa8d73283ceb7f750b471b7bebf726848ebd4909a197b3038652cc29d53c05079",
+   "extrinsics": 7468,
+   "free": 8245545927742323,
+   "reserved": 0
+  },
+  {
+   "account": "0x3e717c38ad9dc301096ec9b07a4ce0a155cd918e4436ba345edeb8ca40855667",
+   "extrinsics": 391,
+   "free": 199957710562258,
+   "reserved": 0
+  },
+  {
+   "account": "0xd43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d",
+   "extrinsics": 123,
+   "free": 3954401987778243334,
+   "reserved": 0
+  },
+  {
+   "account": "0x8afdd4ed47f40c27fbdc5155876fb24ea1eaacdf222e5aa082813bdedb39b145",
+   "extrinsics": 61,
+   "free": 379099996971600504,
+   "reserved": 0
+  },
+  {
+   "account": "0xf88db0cf2e7567f957a06bff41d844e50e48ae8c34f311380d5a1972bd47be11",
+   "extrinsics": 59,
+   "free": 2078949996540041249,
+   "reserved": 0
+  },
+  {
+   "account": "0xa077b8c2fbafece6e8982c9d6f1c8e9f9f24383f1bdd723362f257877b09a867",
+   "extrinsics": 58,
+   "free": 4528493726886893,
+   "reserved": 0
+  },
+  {
+   "account": "0xf063394e1c8b6994d040591cbdba197fa4e35bb7df7a0c158192ab747eb93018",
+   "extrinsics": 37,
+   "free": 1723799998798655686,
+   "reserved": 0
+  },
+  {
+   "account": "0xce86af45b2f6632258a6d0a32dec28b637e53ea4ad1a87f93ee92c16abba2878",
+   "extrinsics": 27,
+   "free": 2708811997079757100,
+   "reserved": 0
+  },
+  {
+   "account": "0xe6e50d8fad9a0ce077bd068f57076f0245f8b54fa73f70b8d502db22d7975266",
+   "extrinsics": 26,
+   "free": 99999134743026,
+   "reserved": 0
+  },
+  {
+   "account": "0xacc828cd12728ec7841ff70d1bccd0775a25c23c5bf518702777977c17089440",
+   "extrinsics": 19,
+   "free": 496999675528576,
+   "reserved": 0
+  },
+  {
+   "account": "0x90b5ab205c6974c9ea841be688864633dc9ca8a357843eeacf2314649965fe22",
+   "extrinsics": 16,
+   "free": 9979977160085997,
+   "reserved": 0
+  },
+  {
+   "account": "0xee908810749e31b6ff2e985338cb1a074bf8a037552b7ea0c55d210ef89a6a7b",
+   "extrinsics": 7,
+   "free": 99999240818124,
+   "reserved": 0
+  },
+  {
+   "account": "0x764d626a8e48ed17ab962dedb02f9680849906a2f98d6d93d2a080e350d88e4a",
+   "extrinsics": 6,
+   "free": 4998999351057067,
+   "reserved": 0
+  },
+  {
+   "account": "0x18b04a0ad130a4d5976e794ac8098ac39e3ed13c3dd1c76584500c8c1386f10a",
+   "extrinsics": 4,
+   "free": 99999567371452,
+   "reserved": 0
+  },
+  {
+   "account": "0xf6ee849158fefa24842e93f7088e08972b5e9dbcd1c2949aeac0f45028a24d59",
+   "extrinsics": 3,
+   "free": 99999675528589,
+   "reserved": 0
+  },
+  {
+   "account": "0x2a14166f57534017699b0ee95719b864d04309a338e3e0c9dc816178906f8434",
+   "extrinsics": 1,
+   "free": 3975899999891842855,
+   "reserved": 0
+  },
+  {
+   "account": "0x82d45fa6103965a38c20bcec0687e4e8dcc718f3d44ddd4be23c80fca4563016",
+   "extrinsics": 1,
+   "free": 2000000000000,
+   "reserved": 0
+  },
+  {
+   "account": "0x34d7856f2393b160bd990c98537af184a24ae3402e42116fe82bf07dd99fed4d",
+   "extrinsics": 1,
+   "free": 1000001000000,
+   "reserved": 0
+  },
+  {
+   "account": "0x06ee131ffda3879d0ec6ad6b0fe468a46e931c7216101e1efec4a03605a21b1b",
+   "extrinsics": 1,
+   "free": 1000000,
+   "reserved": 0
+  },
+  {
+   "account": "0x6c95ceb83902c2d9b6e13e816105c3055fde8457a58b737d68fe57a3a5ce7e15",
+   "extrinsics": 1,
+   "free": 1,
+   "reserved": 0
+  },
+  {
+   "account": "0x746e3d9e22260afc6eaa9ad7818d27321022ba18e28dfe63e32417a78966f81a",
+   "extrinsics": 1,
+   "free": 1,
+   "reserved": 0
+  },
+  {
+   "account": "0xf0501e8c372850e281dce9b54121c0333bc9bc3e7a3b19f00da34a80f9817f0b",
+   "extrinsics": 1,
+   "free": 1,
+   "reserved": 0
+  },
+  {
+   "account": "0xc61cf47d746ba25b013490d6e053c1cd86c925c50eb2f44b4df321957f08b43e",
+   "extrinsics": 1,
+   "free": 999891842895,
+   "reserved": 0
+  }
+ ]
+}

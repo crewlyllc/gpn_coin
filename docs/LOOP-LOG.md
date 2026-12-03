@@ -1,3 +1,14 @@
+## 14:41 PT (22:41Z) evidence run — row 356 milestone 2 measured: 25 revealed accounts hold 99.91 % of issuance; 0 IN-PROGRESS, 3 NEW (batch 3/5) ⇒ no version opened
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `f5dd3d85` (docs: PQ exposure finding), == `GET /commits/main`.
+- **A0:** no run exists for HEAD `f5dd3d85` — docs-only (`docs/**`, `**/*.md` are in `ci.yml` paths-ignore), so that is expected, not a fault. Runs already in flight belong to older code SHAs: **47217771773** (`861c63a9`, `scripts/pq-exposure.py`) `pending`, **47200657151** (`8c528084`) `in_progress` since 20:52Z, **47215602903** (`17afb577`, the row-354 test fix) `cancelled` — single-slot runner contention, not a failure. No build/publish box queued ⇒ the >90-min cancel rule (scoped to §5–7) does not apply. Did not wait on any of them.
+- **B:** 0.3.92 remains closed — `releases.json` ⇒ 0.3.92 (published 15:41:57Z), running `system_version` ⇒ **0.3.92**, INDEX row + `archive/0.3.92.md` present (41 index rows = 41 archive files, filing complete).
+- **Queue:** 0 IN-PROGRESS, **3 NEW** (#354 row-354 intensity lock, #355 PQ posture, #356 PQ exposure audit), 5 BLOCKED, 2 AWAITING-OWNER. Five-fix rule: 3/5, none critical (no peering/registration/AI outage) ⇒ **no version opened, nothing bundled**.
+- **Work done (waiting-rule evidence, row 356's own named next milestone):** wrote `scripts/pq-accounts.py` — decodes every signed extrinsic (SCALE compact length → version byte → address, trying bare `AccountId32` and `MultiAddress::Id`, each candidate validated against `System::Account`) and values the signers against `Balances.TotalIssuance`, with twox128/blake2_128_concat storage keys computed in-script (xxhash64 self-checked against the known constants `0x26aa394e…`/`0xb99d880e…`).
+- **Measured, live chain `0.3.92`, head #409013, full history:** 409,013 blocks, 559,724 extrinsics, **150,699 signed**, **25 distinct signers**, **0 unresolved addresses** (the decoder's own validation: a wrong address layout shows up as unresolved, not as zero), holding **18,471,018,219,954,836,238 / 18,486,749,720,079,429,055 = 99.91 % of issuance**. Runtime 5 m 25 s locally (~0.8 ms per `chain_getBlock`). Report `docs/pq-accounts-2026-12-03.md`, raw `docs/pq-accounts-2026-12-03.json`; row 356 evidence column updated (state stays `NEW` — not in any version).
+- **Health:** `system_version` ⇒ 0.3.92; `system_health` {peers 2, isSyncing false, shouldHavePeers true}; AP chat `llama3.2:1b` ⇒ HTTP 200 in 0.37 s.
+- **Jeremy:** nothing owed. No [TRIAGE].
+
 ## 14:15 PT (22:15Z) A0 red fixed — the aabe65ee CI failure was the row-354 test, corrected and pushed; queue still 1 NEW (batch 1/5)
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `986aed73` (docs: loop log 13:51).
