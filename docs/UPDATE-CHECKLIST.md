@@ -202,6 +202,22 @@ days and never registered, and no signal told him why (2026-11-21/23).
 <!-- make-release-checklist.py replaces this comment with one box per IN-PROGRESS row from
      GPN-LIST.md. Nothing else goes in this section: no blocked rows, no notes, no samples. -->
 
+**The state words, copied here so the definition is adjacent to the decision** (added 2026-12-03,
+after a finished-but-unreleased change was labelled `COMPLETE` and then `IN-PROGRESS` within ten
+minutes — the table existed, eight lines up in `GPN-LIST.md`, and was not consulted):
+
+| word | means | does **not** mean |
+|---|---|---|
+| `NEW` | added, not in any version | "not started" |
+| `IN-PROGRESS` | bundled into a version being built/released | "I am working on it" |
+| `COMPLETE` | published, checklist fully ticked, a node reports it | "the code is on main" |
+| `BLOCKED` | needs an owner decision | "it is hard" |
+
+Before writing a state word: **read this table, not the rows above it.** Neighbouring rows are not
+the specification, and the loop reads `NEW` to decide when to open a batch — a wrong word hides
+finished work from the thing that ships it.
+
+
 ## 3. Bump and record
 
 - [ ] `scripts/bump-version.py patch`
