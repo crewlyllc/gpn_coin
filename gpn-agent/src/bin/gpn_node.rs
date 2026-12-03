@@ -558,7 +558,209 @@ fn same_subnet_bootnodes(bootnodes: &[String]) -> Vec<String> {
     out
 }
 
-/// `--stop` — kill every GPN process on this machine, supervisor included.
+// ─────────────────────────────────────────────────────────────────────────────
+// Row 346: one supervisor per data directory, and a stop that kills by pid
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// Box 2, 2026-12-02: after `FAILED: gpn_update --apply` the restart fell back
+// to `Win32_Process.Create` while the old tree was still alive. The next
+// minutes were `Failed to create lock file .../db/full/LOCK: being used by
+// another process` and `cannot bind 0.0.0.0:8093 ... os error 10048`: two
+// supervisors, one DB, one port. The stop path that was supposed to have
+// removed the old tree depended on a scheduled task (`schtasks /End`) that had
+// already exited 1 with "the node may not have been running".
+//
+// The lock is the structural fix: whichever process wins the exclusive lock on
+// `<base>/supervisor.lock` may spawn children; a second start exits 76 with the
+// holder's pid instead of fighting it. The same file is the state `--stop`
+// reads, so the stop path kills the pid it started rather than guessing from a
+// process name.
+
+/// Name of the single-instance lock, inside the node's data directory.
+const SUPERVISOR_LOCK_FILE: &str = "supervisor.lock";
+
+/// Exclusive, non-blocking lock held for the lifetime of the supervisor.
+///
+/// The lock is tied to the open file description (`flock` on Unix,
+/// `LockFileEx` on Windows), so it disappears with the process even when the
+/// process is killed — there is no stale-lock cleanup to get wrong.
+struct SupervisorLock {
+    file: std::fs::File,
+}
+
+impl SupervisorLock {
+    fn path_for(base: &Path) -> PathBuf {
+        base.join(SUPERVISOR_LOCK_FILE)
+    }
+
+    /// Try to become THE supervisor for `base`.
+    ///
+    /// `Ok(Some(lock))` — we own it (hold the value for the whole run).
+    /// `Ok(None)` — another live supervisor owns it; read [`Self::holder`] to
+    ///              name it to the operator.
+    fn acquire(base: &Path) -> std::io::Result<Option<SupervisorLock>> {
+        std::fs::create_dir_all(base)?;
+        let path = Self::path_for(base);
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&path)?;
+        if try_lock_exclusive(&file)? {
+            Ok(Some(SupervisorLock { file }))
+        } else {
+            Ok(None)
+        }
+    }
+
+    /// Write `pid= … started= … exe= …` into the lock file.
+    ///
+    /// Diagnostic only — the lock itself is the exclusion. Written after the
+    /// lock is taken, so a reader that sees a line is looking at the holder
+    /// (or at a holder that has since died, which the lock check will show).
+    fn publish_owner(&mut self) -> std::io::Result<()> {
+        use std::io::{Seek, SeekFrom, Write};
+        let exe = std::env::current_exe()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|_| "(unknown)".into());
+        let started = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let line = format!(
+            "pid={} started={} version={} exe={exe}\n",
+            std::process::id(),
+            started,
+            env!("CARGO_PKG_VERSION")
+        );
+        self.file.set_len(0)?;
+        self.file.seek(SeekFrom::Start(0))?;
+        self.file.write_all(line.as_bytes())?;
+        self.file.flush()
+    }
+}
+
+/// The `pid=` recorded by the current holder, if the file names one.
+fn lock_holder_pid(line: &str) -> Option<u32> {
+    line.split_whitespace()
+        .find_map(|tok| tok.strip_prefix("pid="))
+        .and_then(|v| v.trim().parse::<u32>().ok())
+}
+
+/// Read the holder line written by the owner of the lock at `path`.
+fn read_lock_holder(path: &Path) -> Option<String> {
+    let body = std::fs::read_to_string(path).ok()?;
+    let line = body.lines().next()?.trim();
+    (!line.is_empty()).then(|| line.to_string())
+}
+
+#[cfg(unix)]
+fn try_lock_exclusive(f: &std::fs::File) -> std::io::Result<bool> {
+    use std::os::unix::io::AsRawFd;
+    loop {
+        let rc = unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
+        if rc == 0 {
+            return Ok(true);
+        }
+        let e = std::io::Error::last_os_error();
+        match e.raw_os_error() {
+            Some(code) if code == libc::EWOULDBLOCK || code == libc::EAGAIN => return Ok(false),
+            Some(libc::EINTR) => continue,
+            _ => return Err(e),
+        }
+    }
+}
+
+#[cfg(windows)]
+fn try_lock_exclusive(f: &std::fs::File) -> std::io::Result<bool> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Foundation::{ERROR_LOCK_VIOLATION, HANDLE};
+    use windows_sys::Win32::Storage::FileSystem::{
+        LockFileEx, LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY,
+    };
+    use windows_sys::Win32::System::IO::OVERLAPPED;
+
+    let mut ov: OVERLAPPED = unsafe { std::mem::zeroed() };
+    let h = f.as_raw_handle() as HANDLE;
+    let ok = unsafe {
+        LockFileEx(
+            h,
+            LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+            0,
+            u32::MAX,
+            u32::MAX,
+            &mut ov,
+        )
+    };
+    if ok != 0 {
+        return Ok(true);
+    }
+    let e = std::io::Error::last_os_error();
+    if e.raw_os_error() == Some(ERROR_LOCK_VIOLATION as i32) {
+        Ok(false)
+    } else {
+        Err(e)
+    }
+}
+
+/// Where `--stop` and the lock refusal look for the running tree.
+///
+/// `GPN_BASE_PATH` wins (the same override the node honours), else the pinned
+/// default. Deliberately does NOT load the config file: `--stop` must work on a
+/// machine whose config is the thing that is broken.
+fn stop_base_path() -> PathBuf {
+    env_str("GPN_BASE_PATH")
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| PathBuf::from(expand_tilde(&s)))
+        .unwrap_or_else(default_base_path)
+}
+
+/// Is a pid still there? Used to wait for the tree instead of assuming a
+/// successful `kill`/`taskkill` means it exited.
+fn pid_alive(pid: u32) -> bool {
+    if cfg!(windows) {
+        Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
+            .output()
+            .map(|o| {
+                let s = String::from_utf8_lossy(&o.stdout);
+                s.contains(&format!(",\"{pid}\","))
+            })
+            .unwrap_or(true)
+    } else {
+        Command::new("kill")
+            .args(["-0", &pid.to_string()])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    }
+}
+
+/// Kill one pid and, where the OS supports it, its child tree.
+fn kill_pid_tree(pid: u32) -> bool {
+    if cfg!(windows) {
+        Command::new("taskkill")
+            .args(["/F", "/T", "/PID", &pid.to_string()])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    } else {
+        Command::new("kill")
+            .args(["-TERM", &pid.to_string()])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    }
+}
+
+/// `--stop` — kill the tree recorded in this data directory, then any orphan.
+///
+/// The first path is by PID from our own state (`supervisor.lock`), because a
+/// process name is whoever wrote it: `schtasks /End` ends wscript and leaves
+/// the node, and a name-based sweep misses a tree whose binaries were renamed
+/// by a bundle update. The prefix sweep stays as the last resort for children
+/// whose supervisor is already gone.
 ///
 /// By PREFIX, not by a list of names. The first version enumerated exact names
 /// (`gpn_provider`, `gpn_finetune`, …) and reported "not running" for a tree of
@@ -568,6 +770,53 @@ fn same_subnet_bootnodes(bootnodes: &[String]) -> Vec<String> {
 /// command at all (box 1, 2026-11-09).
 fn run_stop() -> i32 {
     let me = std::process::id();
+
+    // ── 1. The tree this data directory says it started. ─────────────────
+    let base = stop_base_path();
+    let lock_path = SupervisorLock::path_for(&base);
+    let mut stopped_own_tree = false;
+    if let Some(line) = read_lock_holder(&lock_path) {
+        match lock_holder_pid(&line) {
+            Some(pid) if pid != me && kill_pid_tree(pid) => {
+                // Wait for it to actually go. A `kill` that returns success is
+                // not an exit, and starting the next tree against a dying one
+                // is the row-346 failure again.
+                let deadline = Instant::now() + Duration::from_secs(15);
+                while pid_alive(pid) && Instant::now() < deadline {
+                    std::thread::sleep(Duration::from_millis(250));
+                }
+                if pid_alive(pid) {
+                    asciiprintln!(
+                        "[stop] supervisor pid {pid} (from {}): signalled but still alive after \
+                         15 s — falling back to a name sweep",
+                        lock_path.display()
+                    );
+                } else {
+                    asciiprintln!(
+                        "[stop] supervisor pid {pid} (from {}): stopped with its tree",
+                        lock_path.display()
+                    );
+                    stopped_own_tree = true;
+                }
+            }
+            Some(pid) => asciiprintln!(
+                "[stop] {} names pid {pid}, which is not running (stale record) — scanning",
+                lock_path.display()
+            ),
+            None => asciiprintln!(
+                "[stop] {} has no readable pid — scanning by name",
+                lock_path.display()
+            ),
+        }
+    }
+    if stopped_own_tree {
+        // Nothing else on the machine belongs to this data directory. A name
+        // sweep here is how a unit test of `--stop` once killed every GPN
+        // service on the host: the tree we owned was already down, and the
+        // prefix sweep then killed the unrelated production fleet.
+        asciiprintln!("[stop] done — the recorded tree is down (no name sweep)");
+        return 0;
+    }
 
     // Enumerate via the OS, then kill by PID: names are whoever wrote them.
     let listing = if cfg!(windows) {
@@ -618,7 +867,11 @@ fn run_stop() -> i32 {
     }
 
     if targets.is_empty() {
-        asciiprintln!("[stop] no gpn* process is running");
+        if stopped_own_tree {
+            asciiprintln!("[stop] the recorded tree is down; no gpn* orphans remain");
+        } else {
+            asciiprintln!("[stop] no gpn* process is running");
+        }
         return 0;
     }
 
@@ -6288,6 +6541,47 @@ async fn main() {
         }
     }
 
+    // ── Row 346: one supervisor per data directory. Take the exclusive lock
+    //    BEFORE `build_children` and before any child is spawned. A second
+    //    start (the failed-apply fallback that used `Win32_Process.Create`
+    //    while the old tree lived) must not get as far as opening the DB.
+    let mut _supervisor_lock = match SupervisorLock::acquire(&cfg.base_path) {
+        Ok(Some(lock)) => lock,
+        Ok(None) => {
+            let holder = read_lock_holder(&SupervisorLock::path_for(&cfg.base_path))
+                .unwrap_or_else(|| "(holder did not record a pid)".to_string());
+            exit_report::fatal(
+                ExitKind::ALREADY_RUNNING,
+                format!(
+                    "another supervisor already owns {} — {holder}",
+                    cfg.base_path.display()
+                ),
+                format!(
+                    "one tree per data dir: stop the running one with `{} --stop` (it kills \
+                     the pid recorded in supervisor.lock), then start this one. Starting both \
+                     gives one DB two writers and two binds on the same ports",
+                    std::env::current_exe()
+                        .map(|p| p.display().to_string())
+                        .unwrap_or_else(|_| "gpn_node".into())
+                ),
+            );
+        }
+        Err(e) => exit_report::fatal(
+            ExitKind::BASE_PATH,
+            format!(
+                "cannot take the supervisor lock {}: {e}",
+                SupervisorLock::path_for(&cfg.base_path).display()
+            ),
+            "check that the data directory exists and is writable by this user",
+        ),
+    };
+    if let Err(e) = _supervisor_lock.publish_owner() {
+        log_event(
+            "node",
+            &format!("could not record this pid in supervisor.lock: {e}"),
+        );
+    }
+
     let specs = build_children(&cfg);
     if specs.is_empty() {
         exit_report::fatal(
@@ -7617,6 +7911,111 @@ mod tests {
         let signal = child_exit_report("ml", None, 3);
         assert_eq!(signal.kind, "provider");
         assert!(signal.detail.contains("signal"));
+    }
+    // ── row 346: one supervisor per data dir, one listener, one lock holder ──
+
+    /// Helper process for the test below. Run as its own process (libtest
+    /// `--exact … --ignored`), it behaves like the supervisor's start path:
+    /// take the lock, then bind the heartbeat port. If the lock is held it
+    /// exits 76 **without binding** — the failed-apply restart that used to
+    /// produce a second tree.
+    #[test]
+    #[ignore]
+    fn lock_helper_runs_one_tree() {
+        let base = PathBuf::from(std::env::var("GPN_LOCK_TEST_BASE").unwrap());
+        let port: u16 = std::env::var("GPN_LOCK_TEST_PORT")
+            .unwrap()
+            .parse()
+            .unwrap();
+        let mut lock = match SupervisorLock::acquire(&base) {
+            Ok(Some(l)) => l,
+            Ok(None) => {
+                eprintln!("lock held — refusing to start a second tree");
+                std::process::exit(76);
+            }
+            Err(e) => panic!("lock error: {e}"),
+        };
+        lock.publish_owner().unwrap();
+        let _listener = std::net::TcpListener::bind(("127.0.0.1", port))
+            .unwrap_or_else(|e| panic!("the single tree must own the port: {e}"));
+        std::fs::write(base.join("ready"), std::process::id().to_string()).unwrap();
+        std::thread::sleep(Duration::from_secs(20));
+    }
+
+    #[test]
+    fn a_second_supervisor_cannot_spawn_a_tree_while_the_first_holds_the_datadir() {
+        let base = td("sup-lock");
+        // An ephemeral port stands in for 8093; the invariant is the same and
+        // the test must never touch the production heartbeat port.
+        let port = {
+            let l = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            l.local_addr().unwrap().port()
+        };
+        let exe = std::env::current_exe().unwrap();
+        let helper = |base: &Path| {
+            Command::new(&exe)
+                .args([
+                    "--exact",
+                    "tests::lock_helper_runs_one_tree",
+                    "--ignored",
+                    "--nocapture",
+                ])
+                .env("GPN_LOCK_TEST_BASE", base)
+                .env("GPN_LOCK_TEST_PORT", port.to_string())
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap()
+        };
+
+        let mut first = helper(&base);
+        let ready = base.join("ready");
+        let deadline = Instant::now() + Duration::from_secs(15);
+        while !ready.exists() {
+            if Instant::now() > deadline {
+                let _ = first.kill();
+                panic!("the first tree never got the lock and the port");
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+
+        // The failed-apply restart: start a second tree while the first lives.
+        let second = helper(&base);
+        let out = second.wait_with_output().unwrap();
+        assert_eq!(
+            out.status.code(),
+            Some(76),
+            "a second supervisor must exit already-running (76), not start: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+
+        // One lock holder, and it is the first tree.
+        let line = read_lock_holder(&SupervisorLock::path_for(&base)).unwrap();
+        assert_eq!(lock_holder_pid(&line), Some(first.id()));
+
+        // One listener: the port is still held, so a bind must fail.
+        assert!(
+            std::net::TcpListener::bind(("127.0.0.1", port)).is_err(),
+            "a second listener appeared on the heartbeat port"
+        );
+
+        let _ = first.kill();
+        let _ = first.wait();
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn a_stale_lock_record_names_a_pid_but_does_not_block_the_next_start() {
+        let base = td("sup-lock-stale");
+        std::fs::write(
+            SupervisorLock::path_for(&base),
+            "pid=999999 started=1 version=0.0.0 exe=/nonexistent\n",
+        )
+        .unwrap();
+        // No process holds it, so the next supervisor gets it.
+        let lock = SupervisorLock::acquire(&base).unwrap();
+        assert!(lock.is_some(), "a dead holder must not keep the lock");
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
 

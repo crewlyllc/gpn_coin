@@ -1,3 +1,36 @@
+## 17:58 PT (01:58Z) — 0.3.92 box 4 of 10: row 346 landed (one supervisor per data dir)
+
+**A0 CI.** HEAD `3e480b79` is a docs/log commit ⇒ no run (`total_count: 0`, paths-ignore).
+The last code push `b2e0538f` has run `47012861804` pending — noted, not waited on; the
+previous push's run `47008650113` is `cancelled`, not a failure.
+
+**A — box 346 ticked.** `SupervisorLock` (exclusive `flock`/`LockFileEx` on
+`<base>/supervisor.lock`, the same mechanism as `gpu_yield`) is taken in `main()` **before
+`build_children`**, and publishes `pid=… started=… version=… exe=…`. A second start exits
+**76 already-running**, naming the holder and `gpn_node --stop` — so the failed-apply
+fallback that used `Win32_Process.Create` while the old tree lived can no longer open the
+DB or bind 8093. `--stop` kills the pid recorded in that file first (`taskkill /T` /
+`SIGTERM`), waits up to 15 s for the exit, and skips the name sweep when the recorded tree
+is down (sweep kept only for orphans).
+
+Evidence: `cargo test --bin gpn_node` 52 passed / 0 failed / 1 ignored. The new
+`a_second_supervisor_cannot_spawn_a_tree_while_the_first_holds_the_datadir` re-execs the
+test binary twice: tree 1 holds the lock + binds a port, tree 2 exits 76 without binding,
+the lock file names tree 1's pid, and a second bind fails — one listener, one lock holder
+(ephemeral port stands in for 8093). `a_stale_lock_record_names_a_pid_but_does_not_block_the_next_start`
+passes. Live: temp base whose `supervisor.lock` named a live `sleep` → `[stop] supervisor pid
+N … stopped with its tree` / `[stop] done — the recorded tree is down (no name sweep)`; the
+sleep was gone. fmt + clippy (`--release --all-targets`, ci.yml allow-list, `-D warnings`)
+clean; `cargo test --release --lib exit_report` 13 passed.
+
+**Incident (self-inflicted, repaired).** While proving `--stop` I ran it on this host with a
+temp base but *before* adding the early return: the prefix sweep killed 10 production
+processes (scheduler :8092, node, providers). systemd user units auto-restarted within ~40 s;
+verified `:9944` peers 3 / not syncing, `:8092` chat answered `job_id 6620`, `:8093` status
+up. The early return now makes a recorded-tree stop skip the sweep; note added to TOOLS.md.
+
+Box 347 (`--apply` cannot find the install it belongs to) is next.
+
 ## 17:35 PT (01:35Z) — 0.3.92 box 3 of 10: row 345 landed (`--apply` names the path and the stage)
 
 **A0 CI.** HEAD `8b1c13c0` is a docs/log commit ⇒ no run (paths-ignore), expected. The previous run's

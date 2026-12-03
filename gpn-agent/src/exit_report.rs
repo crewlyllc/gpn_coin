@@ -89,6 +89,18 @@ impl ExitKind {
         code: 75,
         slug: "port-in-use",
     };
+    /// 76 `EX_PROTOCOL`(reused) — a live supervisor already owns this data
+    /// directory, so this start would be a **second tree** on one DB and one
+    /// port (row 346: after a failed `--apply` the launcher fell back to
+    /// `Win32_Process.Create` while the old tree was still running, and the
+    /// box spent minutes on `LOCK: being used by another process` and
+    /// `cannot bind 0.0.0.0:8093 (os error 10048)`). The supervisor now takes
+    /// an exclusive lock on `<base>/supervisor.lock` before spawning anything;
+    /// this code says the lock was held and names the holder.
+    pub const ALREADY_RUNNING: ExitKind = ExitKind {
+        code: 76,
+        slug: "already-running",
+    };
     /// 65 `EX_DATAERR` — the chain spec / genesis hash is not the pinned one.
     pub const CHAIN_SPEC: ExitKind = ExitKind {
         code: 65,
@@ -551,6 +563,11 @@ pub fn default_fix(kind: ExitKind) -> &'static str {
              never hand-edit genesis (`gpn_node --diagnose` checks it)"
         }
         ExitKind::NO_OLLAMA => "gpn_node --setup",
+        ExitKind::ALREADY_RUNNING => {
+            "a supervisor is already running for this data directory: stop it with \
+             `gpn_node --stop` (it kills by the pid recorded in supervisor.lock), then start \
+             once. Do not start a second tree on the same DB and ports"
+        }
         ExitKind::CORRUPT_KEY => {
             "restore the keystore from backup, then `gpn_node --ensure-wallet`"
         }
@@ -583,6 +600,7 @@ pub fn kind_for_exit_code(code: i32) -> Option<ExitKind> {
         4 => Some(ExitKind::BASE_PATH),
         2 => Some(ExitKind::BAD_CONFIG),
         75 => Some(ExitKind::PORT_IN_USE),
+        76 => Some(ExitKind::ALREADY_RUNNING),
         _ => None,
     }
 }
