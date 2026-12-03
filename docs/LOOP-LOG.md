@@ -1,3 +1,18 @@
+## 04:31 PT (12:31Z) gate CI windows job at step 8 (22 min in), windows release build still queued — no box tickable
+
+- **A0 CI:** HEAD `fb73832e` docs-only ⇒ no run (expected). Gate run **47080454006** (`c145a98f`)
+  `in_progress`: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` success,
+  `Build + unit tests (windows, self-hosted)` step 8 `Build + test gpn-agent (release)` running since
+  12:09:25Z (22 min; step 7 gpn-node took 40 min, so this is on-pace, not stuck). No conclusion ⇒ §4
+  stays unticked.
+- **§5 windows:** `release-windows` run **47097206001** (`bb266a8d`) still `queued` (57 min old;
+  single box-1 slot held by the CI windows job). The >90-min stale rule does not apply yet.
+- **No box ticked, no code change.** Filing (§0b), stranger lifecycle (§0e), cut (§7) and publish
+  (§8–§10) all require `gpn-windows.zip` / a published version; nothing else is independent.
+- **Next run:** read 47080454006 conclusion first (`success` ⇒ tick §4), then 47097206001
+  (`success` ⇒ §5.7–§5.9 + §6 on its digests, then §7 cut). If either has failed, quote the failing
+  job's line and fix. If the windows job sits in step 8 >90 min with no change, cancel and re-dispatch.
+
 ## 04:11 PT (12:11Z) gate CI windows job advancing (step 8), windows release build still queued — no box tickable
 
 - **A0 CI:** HEAD `c0bdbc6c` docs-only ⇒ no run (expected). Gate run **47080454006** (`c145a98f`)
