@@ -1,3 +1,20 @@
+## 01:56 PT (09:56Z) A0 red was ours: one clippy doc lint; fixed, pushed, run 47080454006 pending
+
+- **A0 CI:** run 47078481295 (`6c8ad9b1`, the Windows supervisor-lock fix) concluded **failure** in
+  job 144155866403 `fmt + clippy` at 09:44Z: `error: doc list item without indentation` at
+  `gpn-agent/src/bin/gpn_node.rs:599:5` and `:600:5`, `-D clippy::doc-lazy-continuation`.
+  Classification: **our code** (the doc comment added by the previous fix).
+- **Cause:** the `Unix flock is advisory…` paragraph followed the three-bullet "Proven on box 1" list
+  directly, so clippy read it as a lazy continuation of the last bullet. Wording correct, syntax wrong.
+- **Fix:** one blank `///` line between the list and the paragraph (`c145a98f`). Local verification:
+  `cargo clippy --release --all-targets` with CI's full allow-list and `-D warnings` in `gpn-agent`
+  ⇒ `Finished release profile`, no warnings; `cargo fmt --check` clean.
+- **Dispatched, not waited on:** CI run **47080454006** on `c145a98f`, `pending` at 09:53Z. Next run
+  reads its conclusion only; if `success`, re-dispatch both release builds (linux + windows) from this
+  SHA, then §6 verification against the new digests, then §7 cut.
+- **Release state:** 0.3.92 checklist unchanged otherwise (builds/attestation verified only for the
+  superseded `53a03639`). No new version, no new bundle.
+
 ## 01:40 PT (09:40Z) found and fixed the red: the Windows supervisor lock made its own holder line unreadable
 
 - **A0 CI:** HEAD `fc69d7bc` docs-only ⇒ no run with the full 40-char sha (expected; `paths-ignore`).
