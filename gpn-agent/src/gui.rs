@@ -398,6 +398,15 @@ pub fn handle(
                 obj.insert("durations".into(), json!([30, 60, 120, 240, 360]));
                 obj.insert("force_idle".into(), json!(opts.force_idle));
                 obj.insert("version".into(), json!(env!("CARGO_PKG_VERSION")));
+                // Row 344: supervisor / node / latest side by side. A source
+                // that already answered gets to keep its own reading; this only
+                // guarantees the field exists so the page never prints a blank.
+                if obj.get("versions").is_none() {
+                    obj.insert(
+                        "versions".into(),
+                        crate::nodestatus::versions_doc(env!("CARGO_PKG_VERSION"), None, None),
+                    );
+                }
                 let vram_gb = obj
                     .get("gpu_vram_gb")
                     .and_then(Value::as_f64)
@@ -812,6 +821,45 @@ mod tests {
         assert!(r.body.contains("<html"), "the page must be embedded");
         // No CDN: the page must not reference any external URL.
         assert!(!r.body.contains("http://") && !r.body.contains("https://"));
+    }
+
+    #[test]
+    fn the_dashboard_shows_supervisor_node_and_latest_side_by_side() {
+        // Row 344: the status card must carry all three, each from its own
+        // source, and the page must render them and name the fix on a skew.
+        let src = || {
+            json!({
+                "node": "up",
+                "versions": crate::nodestatus::versions_doc(
+                    "0.3.85", Some("0.3.88"), Some("0.3.90")
+                ),
+            })
+        };
+        let r = handle("GET", "/api/status", "", &src, &opts("versions"), 1_000);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["versions"]["supervisor"], "0.3.85", "{v}");
+        assert_eq!(v["versions"]["node"], "0.3.88", "{v}");
+        assert_eq!(v["versions"]["latest"], "0.3.90", "{v}");
+        assert_eq!(v["versions"]["skew"], true, "{v}");
+        assert!(
+            v["versions"]["fix"]
+                .as_str()
+                .unwrap_or("")
+                .contains("gpn_node.exe"),
+            "the skew must carry the fix: {v}"
+        );
+
+        let page = handle("GET", "/", "", &src, &opts("versions-page"), 1_000);
+        assert!(page.body.contains("renderVersions"), "missing the renderer");
+        assert!(
+            page.body.contains("supervisor "),
+            "missing the supervisor label"
+        );
+        assert!(page.body.contains("id=\"verFix\""), "missing the fix line");
+        assert!(
+            page.body.contains("version skew"),
+            "the mismatch must be said out loud"
+        );
     }
 
     #[test]

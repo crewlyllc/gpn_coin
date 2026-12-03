@@ -53,6 +53,77 @@ pub fn best_block(rpc_port: u16) -> Option<u64> {
     u64::from_str_radix(hex.trim_start_matches("0x"), 16).ok()
 }
 
+/// The version the RUNNING node process reports over `system_version`.
+///
+/// `None` when the RPC is unreachable, or when the answer is empty — the panel
+/// must never substitute the supervisor's own number for the node's (row 344:
+/// that substitution is exactly how a stale supervisor printed a version that
+/// was false of every other process on the box).
+pub fn node_version(rpc_port: u16) -> Option<String> {
+    let body = serde_json::json!({"jsonrpc":"2.0","id":1,"method":"system_version","params":[]});
+    let resp: serde_json::Value = client()?
+        .post(format!("http://127.0.0.1:{rpc_port}"))
+        .json(&body)
+        .send()
+        .ok()?
+        .json()
+        .ok()?;
+    let raw = resp.get("result")?.as_str()?.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    // Substrate answers `0.3.91` on this fork, but a future build may answer
+    // `gpn-node 0.3.91-abcdef`; take the leading digit-looking token.
+    let token = raw
+        .split_whitespace()
+        .find(|t| t.chars().next().is_some_and(|c| c.is_ascii_digit()))
+        .unwrap_or(raw);
+    Some(token.to_string())
+}
+
+/// The three versions an operator has to see side by side (row 344).
+///
+/// `supervisor` is the binary serving the page, `node` is what `system_version`
+/// answered, `latest` is the newest version the updater has seen. A skew is the
+/// one condition the page must not hide: it is marked, and the `fix` names the
+/// command that starts the newest installed bundle.
+pub fn versions_doc(
+    supervisor: &str,
+    node: Option<&str>,
+    latest: Option<&str>,
+) -> serde_json::Value {
+    use serde_json::json;
+
+    let node_known = node.filter(|n| !n.trim().is_empty()).map(str::trim);
+    let mut newest = supervisor.trim();
+    if let Some(n) = node_known {
+        if crate::update::is_newer(n, newest) {
+            newest = n;
+        }
+    }
+    if let Some(l) = latest.filter(|l| !l.trim().is_empty()).map(str::trim) {
+        if crate::update::is_newer(l, newest) {
+            newest = l;
+        }
+    }
+    let node_differs = node_known.is_some_and(|n| n != supervisor.trim());
+    let supervisor_behind = latest
+        .filter(|l| !l.trim().is_empty())
+        .is_some_and(|l| crate::update::is_newer(l.trim(), supervisor.trim()));
+    let skew = node_differs || supervisor_behind;
+
+    json!({
+        "supervisor": supervisor.trim(),
+        "node": node_known,
+        "latest": latest.map(str::trim),
+        "newest": newest,
+        "skew": skew,
+        // The command from the row: start the newest installed bundle. Only a
+        // skew gets one; a consistent box shows nothing to do.
+        "fix": skew.then(|| format!("start data\\update\\versions\\{newest}\\gpn_node.exe")),
+    })
+}
+
 /// GPU name + VRAM/utilisation as one-line strings for the dashboard.
 ///
 /// `GPUMonitor` falls back to a placeholder when no tool answers, so an
@@ -264,12 +335,56 @@ pub fn status_doc(p: &StatusParams<'_>) -> serde_json::Value {
             .map_or(serde_json::Value::Null, |b| serde_json::json!(b)),
         "balance_note": "free balance on chain, read from this node's RPC",
         "spec": env!("CARGO_PKG_VERSION"),
+        // Row 344: all three versions, from their own sources — never one
+        // number standing in for another process.
+        "versions": versions_doc(
+            env!("CARGO_PKG_VERSION"),
+            node_version(p.rpc_port).as_deref(),
+            None,
+        ),
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Row 344: a consistent box shows three equal numbers and no skew; the
+    // stale-supervisor case (the one that actually happened) shows all three
+    // and names the fix. The version the page prints must come from the
+    // source that owns it — never one process's number for another's.
+    #[test]
+    fn versions_doc_shows_all_three_and_marks_the_skew() {
+        let same = versions_doc("0.3.90", Some("0.3.90"), Some("0.3.90"));
+        assert_eq!(same["skew"], false, "{same}");
+        assert!(
+            same["fix"].is_null(),
+            "a consistent box has nothing to fix: {same}"
+        );
+        assert_eq!(same["node"], "0.3.90");
+
+        // The observed defect: page 0.3.85, node 0.3.88, published 0.3.90.
+        let skew = versions_doc("0.3.85", Some("0.3.88"), Some("0.3.90"));
+        assert_eq!(skew["skew"], true, "{skew}");
+        assert_eq!(skew["supervisor"], "0.3.85");
+        assert_eq!(skew["node"], "0.3.88");
+        assert_eq!(skew["latest"], "0.3.90");
+        assert_eq!(skew["newest"], "0.3.90");
+        assert_eq!(
+            skew["fix"], r"start data\update\versions\0.3.90\gpn_node.exe",
+            "the fix must name the newest installed bundle: {skew}"
+        );
+
+        // Supervisor newer than the node is still a skew (the node is stale).
+        let node_lag = versions_doc("0.3.90", Some("0.3.85"), None);
+        assert_eq!(node_lag["skew"], true, "{node_lag}");
+
+        // Node unreachable: a dash, not the supervisor's number repeated, and
+        // no skew claim the page cannot support.
+        let down = versions_doc("0.3.90", None, None);
+        assert!(down["node"].is_null(), "{down}");
+        assert_eq!(down["skew"], false, "{down}");
+    }
 
     #[test]
     fn unreachable_rpc_is_none_not_a_panic() {

@@ -25,6 +25,10 @@
   .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
   .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
   .brand small{color:var(--muted);font-weight:500;font-size:13px}
+  .brand small.skew{color:var(--amber)}
+  .verfix{display:none;font-size:12.5px;color:var(--amber);margin-top:2px}
+  .verfix.on{display:block}
+  .verfix code{font-family:var(--mono);font-size:12.5px;color:var(--text);background:rgba(240,166,58,.10);padding:1px 5px;border-radius:5px}
   h1{font-size:20px;margin:0}
   h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
 
@@ -162,7 +166,11 @@
 <div class="wrap">
   <header>
     <div class="brand"><span class="dot" aria-hidden="true"></span>
-      <h1>GPN node</h1><small id="ver"></small>
+      <div>
+        <h1>GPN node</h1>
+        <small id="ver">—</small>
+        <div class="verfix" id="verFix"></div>
+      </div>
     </div>
     <div class="pill" id="statePill" role="status" aria-live="polite">
       <span class="dot" aria-hidden="true"></span><span id="stateText">connecting…</span>
@@ -548,8 +556,38 @@
       });
     }
 
-    text($("ver"), s.version ? ("v" + s.version) : "");
+    renderVersions(s);
     text($("stamp"), s.now ? ("· now " + new Date(s.now * 1000).toLocaleTimeString()) : "");
+  }
+
+  // Row 344: supervisor, node and latest side by side. Each comes from its own
+  // source, so a stale supervisor can no longer print one number as if it were
+  // the whole box. A mismatch is the one thing this line must not hide: it goes
+  // amber and names the command that starts the newest installed bundle.
+  function renderVersions(s) {
+    var v = s.versions || {};
+    var supervisor = v.supervisor || s.version || null;
+    var node = v.node || null;
+    var latest = v.latest || null;
+    var label = [
+      "supervisor " + (supervisor || "—"),
+      "node " + (node || "—"),
+      "latest " + (latest || "—")
+    ].join(" · ");
+    var el = $("ver");
+    el.textContent = label;
+    var skew = v.skew === true;
+    el.className = skew ? "skew" : "";
+    var fix = $("verFix");
+    if (skew) {
+      fix.className = "verfix on";
+      fix.innerHTML = "version skew — the processes disagree on this box. Fix: <code>" +
+        ((v.fix || "start data\\update\\versions\\" + (v.newest || "<version>") + "\\gpn_node.exe")
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;")) + "</code>";
+    } else {
+      fix.className = "verfix";
+      fix.textContent = "";
+    }
   }
 
   function poll() {

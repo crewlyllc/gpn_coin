@@ -4956,6 +4956,16 @@ fn status_doc(cfg: &Config, shared: &Shared) -> serde_json::Value {
             .map_or(serde_json::Value::Null, |b| json!(b)),
         "balance_note": "free balance on chain, read from this node's RPC",
         "spec": env!("CARGO_PKG_VERSION"),
+        // Row 344: the status card shows supervisor, node and latest from three
+        // separate sources; `latest` comes from the updater's cached state so a
+        // box that has not checked yet shows a dash, not a guess.
+        "versions": gpn_agent::nodestatus::versions_doc(
+            env!("CARGO_PKG_VERSION"),
+            gpn_agent::nodestatus::node_version(cfg.rpc_port).as_deref(),
+            update::load_state(&cfg.update_dir())
+                .map(|s| s.latest_version)
+                .as_deref(),
+        ),
     })
 }
 
