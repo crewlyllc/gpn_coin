@@ -2009,10 +2009,18 @@ mod tests {
             let mut c = ergo_card();
             c.intensity_percent = configured;
             assert_eq!(validate_card(&c), Ok(()), "config {configured} must load");
-            let argv = miner_argv_with_status(Path::new("/usr/bin/miner"), &c, Path::new("/tmp/s.json"))
-                .expect("argv");
-            let i = argv.iter().position(|a| a == "--intensity-percent").expect("flag");
-            assert_eq!(argv[i + 1], "30", "config {configured} must still run at 30 %");
+            let argv =
+                miner_argv_with_status(Path::new("/usr/bin/miner"), &c, Path::new("/tmp/s.json"))
+                    .expect("argv");
+            let i = argv
+                .iter()
+                .position(|a| a == "--intensity-percent")
+                .expect("flag");
+            assert_eq!(
+                argv[i + 1],
+                "30",
+                "config {configured} must still run at 30 %"
+            );
         }
     }
 
@@ -2023,9 +2031,13 @@ mod tests {
         assert_eq!(DEFAULT_INTENSITY, 30);
         // the status struct is written from DEFAULT_INTENSITY; this asserts the
         // constant cannot drift away from the value the argv passes
-        let argv = miner_argv_with_status(Path::new("/usr/bin/miner"), &c, Path::new("/tmp/s.json"))
-            .expect("argv");
-        let i = argv.iter().position(|a| a == "--intensity-percent").expect("flag");
+        let argv =
+            miner_argv_with_status(Path::new("/usr/bin/miner"), &c, Path::new("/tmp/s.json"))
+                .expect("argv");
+        let i = argv
+            .iter()
+            .position(|a| a == "--intensity-percent")
+            .expect("flag");
         assert_eq!(argv[i + 1], DEFAULT_INTENSITY.to_string());
     }
 
