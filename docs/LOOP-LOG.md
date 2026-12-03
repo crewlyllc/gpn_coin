@@ -1,5 +1,16 @@
-## 02:51 PT (10:51Z) CI gate still not answerable: same single box-1 slot holds the stale windows CI job
+## 03:12 PT (11:12Z) cancelled the stale red CI run that held box 1; gate + windows build now unblocked
 
+- **A0 CI:** HEAD `1da03576` docs-only ⇒ `total_count: 0` (expected). Gate run **47080454006**
+  (`c145a98f`) was `pending` with 0 jobs, parked behind **47078481295** (`6c8ad9b1`): its
+  `fmt + clippy` job failed 09:44Z, but its `Build + unit tests (windows, self-hosted)` job had held
+  box 1 since 10:09Z. Run created 09:41Z ⇒ 91 min > the 90-min stale-run rule for a build box.
+- **Action:** cancelled 47078481295 (`POST /cancel` ⇒ 202, `cancelled`). This frees the single box-1
+  slot so gate run 47080454006 and windows release build 47083729436 (`2d14820c`, queued since
+  10:12Z) can start. No box ticked — §4 needs 47080454006 `success`. No code change.
+- **Next run:** read 47080454006's **jobs** (not just run.status); `success` ⇒ tick §4 and run §7 cut
+  once windows build 47083729436 succeeds; `failure` ⇒ quote the failing line and fix.
+
+## 02:51 PT (10:51Z) CI gate still not answerable: same single box-1 slot holds the stale windows CI job
 - **A0 CI:** HEAD `9fe5d531` is docs-only ⇒ `total_count: 0` (expected). Gate run **47080454006**
   (`c145a98f`) is still `pending` with **0 jobs**, parked on `ci-refs/heads/main` behind
   **47078481295** (`6c8ad9b1`), which is already red (`fmt + clippy` failed 09:44Z) but whose
