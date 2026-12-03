@@ -1,3 +1,12 @@
+## 14:15 PT (22:15Z) A0 red fixed — the aabe65ee CI failure was the row-354 test, corrected and pushed; queue still 1 NEW (batch 1/5)
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `986aed73` (docs: loop log 13:51).
+- **A0:** run **47200657151** (`8c528084`) was in flight (`fmt + clippy` green, lib tests in progress); the last *completed* code-SHA run **47186740199** (`aabe65ee`) was `failure`. Read the failing Windows job `144551603321`: `test result: FAILED. 931 passed; 1 failed` —
+  `gui::tests::second_coin_can_be_enabled_from_the_dashboard_and_is_validated` panicked at `src/gui.rs:1301`: `left: 200, right: 400` (a stale `intensity_percent: 90` POST was expected to be refused, but row 354 now coerces it to 30). Our test, not our code.
+- **Fix:** the test now posts 90 and asserts `200` + `"intensity_percent":30`, matching `secondary::write_state_at`'s coercion. `cargo test --lib gui::tests::second_coin_can_be_enabled_from_the_dashboard_and_is_validated` ⇒ **1 passed**; `cargo fmt -- --check` clean. Commit `17afb577`, pushed to `main` once (no push loop).
+- **Queue:** 0 IN-PROGRESS, 1 NEW (#354), batch 1/5, not critical ⇒ no version opened. Row 354's implementation + corrected test are on `main`, unreleased (state stays `NEW`).
+- **Jeremy:** nothing owed. No [TRIAGE].
+
 ## 13:51 PT (21:51Z) verification-only — releases 0.3.92 fully closed (67/67, node reports it); 0 IN-PROGRESS, 1 NEW (#354, batch 1/5) ⇒ nothing to bundle, nothing pushed
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `b5302cc1` (docs: loop log 13:31), == `GET /commits/main`; docs-only ⇒ `total_count 0` runs for that SHA (expected, paths-ignore).
