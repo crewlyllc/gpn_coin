@@ -1,3 +1,30 @@
+## 23:16 PT (07:16Z) fixed the red CI: row348 unix-layout test failed on Windows; windows release build now running
+
+- **A0 CI (acted on):** run **47041676539** (`head 99d2ffab`) ended **failure** 07:10Z — exactly one
+  failing job, `Build + unit tests (windows, self-hosted)` step 8:
+  `test update::row348_tests::all_four_components_agree_on_a_unix_layout_and_the_newest_state_wins ... FAILED`
+  at `src\update.rs:8714`: `assertion left == right failed: the supervisor must reconcile to the
+  live tree, not its own stale one  left: ...\.gpn\node\update  right: ...\.gpn\update`,
+  `931 passed; 1 failed`. **Classified: our test** (portability), not a resolver defect — on Windows
+  the layout is `<install>\update`, so the resolver correctly answers with the base path; the test
+  describes the Unix layout and can only be meaningful on Unix. Its sibling
+  `..._windows_style_layout` already skips itself on unix via `#[cfg(not(unix))] return`; the unix
+  test had no mirror guard.
+- **Fix:** `#[cfg(unix)]` on that test fn + a comment naming the reason (commit **9e40e2f2**, pushed
+  once, `c73cacf8..9e40e2f2`). Narrow check on this host:
+  `cargo test --release --lib update::row348` ⇒ **3 passed / 0 failed**. Cross-compile check to
+  `x86_64-pc-windows-msvc` is not available here (build scripts `ring`/`wasmtime-runtime` need a
+  Windows C toolchain), so the Windows side is proven by the next CI run on 9e40e2f2.
+- **Release 0.3.92 status:** linux half **47047004673** success 06:14Z on `53a03639`; windows release
+  run **47047008261** finally started (queue released by the CI job) — step 2 `checkout` at 07:11Z,
+  `in_progress`. §5.8/§5.9/§6.1/§6.2 all still wait on `gpn-windows.zip`, so no box was tickable.
+- **Next run:** query 47047008261 once. If `success`: download `gpn-windows.zip` via the API asset
+  endpoint, assert sha256 == asset digest, `cosign verify-blob` with the `release-windows.yml`
+  identity, grep the §3b literals, `gpn-node --version` == 0.3.92, tick §5.8/§5.9/§6.1/§6.2, then
+  `scripts/release-cut.sh --timeout 300`. Also read the new CI run for 9e40e2f2 — it must be green
+  on the windows job for the cut gate to accept this tree.
+- No blocker for Jeremy; nothing [TRIAGE].
+
 ## 22:56 PT (06:56Z) CI windows job still building — windows release build still queued; no box tickable
 
 - **A0 CI:** HEAD `70fdf51c` docs-only ⇒ `total_count: 0` (expected; check-runs shows only the
