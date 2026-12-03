@@ -579,6 +579,27 @@ fn same_subnet_bootnodes(bootnodes: &[String]) -> Vec<String> {
 /// Name of the single-instance lock, inside the node's data directory.
 const SUPERVISOR_LOCK_FILE: &str = "supervisor.lock";
 
+/// Bytes at the head of `supervisor.lock` that are NOT covered by the Windows
+/// byte-range lock, because that is where the holder line lives.
+///
+/// Windows locks are enforced on reads, not just on other locks: with the lock
+/// taken over `0..MAX` a second process that opens the file successfully still
+/// gets "another process has locked a portion of the file" from `ReadFile`, so
+/// the supervisor that must name the holder (`--stop`, the ALREADY_RUNNING
+/// message) could not read the pid it was refusing on — and the Windows test
+/// `a_second_supervisor_cannot_spawn_a_tree_while_the_first_holds_the_datadir`
+/// failed at `read_lock_holder(..).unwrap()` (CI run 47056830572, job
+/// 144082193840, `gpn_node.rs:8122`).
+///
+/// Proven on box 1, 2026-12-03, with a PowerShell LockFileEx harness:
+/// - lock `offset=0, len=MAX` → header read fails, "locked a portion";
+/// - lock `offset=4096, len=4 GiB` → 60-byte header read OK, a second lock of the
+///   same range still fails with `ERROR_LOCK_VIOLATION` (33), and the lock
+///   survives the owner's `set_len(0)` + rewrite.
+/// Unix `flock` is advisory and does not block plain reads, so the offset only
+/// matters on Windows — but the reader is bounded on both for symmetry.
+const SUPERVISOR_LOCK_HEADER: u64 = 4096;
+
 /// Exclusive, non-blocking lock held for the lifetime of the supervisor.
 ///
 /// The lock is tied to the open file description (`flock` on Unix,
@@ -620,6 +641,10 @@ impl SupervisorLock {
     /// lock is taken, so a reader that sees a line is looking at the holder
     /// (or at a holder that has since died, which the lock check will show).
     fn publish_owner(&mut self) -> std::io::Result<()> {
+        // `set_len(0)` is safe with the lock held from SUPERVISOR_LOCK_HEADER:
+        // proven on box 1 that truncating does not release the range lock, and
+        // the new holder line is written back at offset 0 inside the unlocked
+        // header region.
         use std::io::{Seek, SeekFrom, Write};
         let exe = std::env::current_exe()
             .map(|p| p.display().to_string())
@@ -650,7 +675,15 @@ fn lock_holder_pid(line: &str) -> Option<u32> {
 
 /// Read the holder line written by the owner of the lock at `path`.
 fn read_lock_holder(path: &Path) -> Option<String> {
-    let body = std::fs::read_to_string(path).ok()?;
+    // Read ONLY the header region: on Windows a whole-file read touches the
+    // locked byte range and fails with ERROR_LOCK_VIOLATION, which is exactly
+    // how the refusal path lost the holder's pid.
+    use std::io::Read;
+    let file = std::fs::File::open(path).ok()?;
+    let mut body = String::new();
+    file.take(SUPERVISOR_LOCK_HEADER)
+        .read_to_string(&mut body)
+        .ok()?;
     let line = body.lines().next()?.trim();
     (!line.is_empty()).then(|| line.to_string())
 }
@@ -682,6 +715,12 @@ fn try_lock_exclusive(f: &std::fs::File) -> std::io::Result<bool> {
     use windows_sys::Win32::System::IO::OVERLAPPED;
 
     let mut ov: OVERLAPPED = unsafe { std::mem::zeroed() };
+    // Lock from the end of the header region, not from 0: a lock over the whole
+    // file also blocks other processes' reads of the holder line (see
+    // SUPERVISOR_LOCK_HEADER). 4 GiB of range is far more than this file can
+    // ever hold, and locking past EOF is legal on Windows.
+    ov.Anonymous.Anonymous.Offset = SUPERVISOR_LOCK_HEADER as u32;
+    ov.Anonymous.Anonymous.OffsetHigh = (SUPERVISOR_LOCK_HEADER >> 32) as u32;
     let h = f.as_raw_handle() as HANDLE;
     let ok = unsafe {
         LockFileEx(
@@ -689,7 +728,7 @@ fn try_lock_exclusive(f: &std::fs::File) -> std::io::Result<bool> {
             LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
             0,
             u32::MAX,
-            u32::MAX,
+            0,
             &mut ov,
         )
     };

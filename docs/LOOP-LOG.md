@@ -1,3 +1,36 @@
+## 01:40 PT (09:40Z) found and fixed the red: the Windows supervisor lock made its own holder line unreadable
+
+- **A0 CI:** HEAD `fc69d7bc` docs-only ⇒ no run with the full 40-char sha (expected; `paths-ignore`).
+  The previous run's "in_progress, nothing to do" reading was wrong: `.status` was `in_progress` but
+  job **144082193840** (`Build + test gpn-agent (release)`, run 47056830572 on `9e40e2f2`) had
+  already **failed** at 09:13Z. `in_progress` on the run is not "no conclusion in the jobs".
+- **The failure:** `tests::a_second_supervisor_cannot_spawn_a_tree_while_the_first_holds_the_datadir`
+  panicked at `gpn_node.rs:8122:71` — `called Option::unwrap() on a None value`, from
+  `read_lock_holder(&SupervisorLock::path_for(&base)).unwrap()`. The exit-76 assertion above it
+  **passed**, so exclusion worked; only the *name of the holder* was unreadable.
+- **Cause (mechanism, proven on box 1 2026-12-03 with a PowerShell LockFileEx harness):** Windows
+  enforces byte-range locks on **reads**, not just on other lock attempts. The lock covered
+  `0 .. 2^64-1`, i.e. the holder line `pid=… started=… version=… exe=…` at offset 0. A second
+  handle could open the file but every `ReadFile` in the locked range failed:
+  `lock offset=0 len=MAX` → `The process cannot access the file because another process has locked
+  a portion of the file`; `lock offset=4096 len=4 GiB` → 60-byte header read **OK**, a second lock of
+  the same range still fails `ERROR_LOCK_VIOLATION (33)`, and the lock survives the owner's
+  `set_len(0)` + rewrite. That is production, not just the test: `--stop` (line 817) reads the same
+  line to find the pid, so on Windows it silently fell back to the name sweep while a supervisor was
+  alive.
+- **Fix (`gpn-agent/src/bin/gpn_node.rs`):** new `SUPERVISOR_LOCK_HEADER = 4096`; the Windows
+  `LockFileEx` now locks from offset 4096 for 4 GiB, leaving the header out of the locked range;
+  `read_lock_holder` reads only the first 4096 bytes (`take(...)`), so it never touches a locked
+  byte. Unix `flock` is unaffected (advisory, readers not blocked) but uses the same bounded reader.
+- **Checks run:** `cargo fmt` clean; the Windows-specific code type-checked against `windows-sys
+  0.59` for `x86_64-pc-windows-msvc` in an isolated crate (`Finished dev profile`, the OVERLAPPED
+  union compiles as written); `cargo test --bin gpn_node a_second_supervisor` →
+  `1 passed; 0 failed` on Linux. The Windows proof is CI itself — this commit starts a fresh run,
+  which is what the next run reads.
+- **Release effect:** `9e40e2f2` was the last code SHA, and it is a **failure**, which is exactly what
+  the §7 cut gate refuses to sign (`53a03639` was refused for the same reason). This fix is the only
+  route to a signable 0.3.92; no new version, no new bundle.
+
 ## 01:11 PT (09:11Z) both 0.3.92 builds in flight and healthy — nothing to fix, ran out of waitable boxes, ended
 
 - **A0 CI:** `HEAD d28b0e94` docs-only ⇒ no run (expected: docs-only SHAs start no build; verified
