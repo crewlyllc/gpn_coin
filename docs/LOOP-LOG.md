@@ -1,3 +1,33 @@
+## 18:15 PT (02:15Z) AUDIT — fixed 2 (disk 73G→94G free), needs-attention: GPU driver mismatch (already triaged)
+
+**Disk first.** `df -h /` before **73G free / 439G, 83% used (16.6%)** → after **94G free, 78% used (21.4%)**.
+Inodes 10% (`df -i`). No cargo/rustc running at any point of the cleanup (`pgrep -x` empty before each rm).
+
+Deleted (each measured first):
+- `~/.ci-cache/gpn-agent-target/debug/incremental` — **3.0G** (rebuildable, no build running).
+- `~/gpn-loop/gpn-agent/target/debug` — **7.6G** and `~/gpn-loop/gpn-node/target/debug` — **9.2G** (debug trees of the loop worktree; release trees untouched).
+- `~/.cache/gpn-release-cut` — **590M**, `~/.cache/gpn-artifact-verify` — absent (re-downloadable).
+- `/tmp/ts.tgz` 29M, `/tmp/fleet-dec1.log` 8M, 19 × `/tmp/gpn-ap-token-it-corrupt-*` 228K.
+
+Left alone, deliberately: **`~/.ci-cache` 109G** (hot — 33,929 files modified in the last 3 days; pruning buys nothing and costs a full rebuild), `~/.cache/huggingface` 53G (XTTS-v2 + diffusion models, in use), `~/.gpn` 24G (chain data), `~/ollama` 8.1G, `~/.openclaw/agents/*/sessions` **200 jsonl >30d = 177M** (report only, owner decision), `~/.openclaw/cron/runs` 34M (18 files >30d, report only), `/tmp/gpn-bundle-proof{,2}` 651M each (1.5 h old — under the 12 h duplicate-verification rule).
+
+**Top five consumers now:** `.ci-cache` 109G · `huggingface` 53G · `.gpn` 24G · `~/.openclaw` 17G (workspace/shared 15G) · `ollama` 8.1G.
+
+**Units.** `list-unit-files | enabled` ⇒ 10 enabled services, **all active**: accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider. No enabled-but-dead unit. `gpn-node.service` disabled (fleet runs the node) — expected.
+
+**Ports.** 9944, 8092, 8093, 8099, 11434 all open. `system_version` **0.3.91**, `system_health` peers 3 isSyncing false, blocks **404239→404241 in 20 s** (10 s/block). `POST :8092/v1/chat/completions` (llama3.2:1b) ⇒ 200 in **0.304 s**, paid via `"payment":"channel"`. `:8094` channel answers 400 to an empty body (listening, `gpn_llm_provide`).
+
+**Logs.** `journalctl --user -u gpn-fleet -n 300` — **0** matches for `panic|Reason:|ERROR`; only peer re-dial and duplicate-bootnode notices. `~/.gpn/update/update-attempts.json` last row: `0.3.91 … outcome confirmed, attempts 1, reason ""`. Release-loop cron `feff1358` last entry `action finished, status ok` (ts 1796263523155).
+
+**Fault seen and self-healed — all gpn units SIGKILLed at 17:45:54.**
+`gpn-fleet`, `-accesspoint`, `-provider`, `-provider-heartbeat`, `-diffusion`, `-finetune`, `-oracle`, `-explorer`, `-faucet`, `-fleet` all: `Main process exited, code=killed, status=9/KILL` in the same second; systemd restarted them (`restart counter is at 1`, fleet back 17:46:00, 6 s). Signature = a name sweep killing every `gpn*` process, i.e. the row-346 stop-path incident already recorded in TOOLS.md; the class fix (SupervisorLock + skip the sweep when the recorded tree is down) landed 17:58 today. No OOM (`dmesg`/journal have no `oom-kill`). No lasting damage: peers 3, chat 0.3 s, height advancing.
+
+**CI.** 4 `cancelled` runs 01:05–01:48Z = superseded pushes in the concurrency group, not failures. `47005899903` Windows job is **in_progress since 00:56Z** but genuinely building on box 1 (`cargo` started 17:58, `rustc` 18:09 local) — not stuck, left running. `47016824032` (HEAD `d200c469`) is `pending` behind it; the release loop is mid-cycle (boxes 346/347 landed), so nothing restarted.
+
+**Release record.** 0.3.91 has all three: `docs/releases/INDEX.md` line 8, `docs/releases/archive/0.3.91.md`, 6 rows in `GPN-LIST.md`. Versions agree: site `releases.json` 0.3.91 == running node 0.3.91 == box 1 RPC 0.3.91 (`C:\gpn\data\update\current\gpn-node.exe`, PID 37596).
+
+**Remains / needs-attention.** GPU: `nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library version mismatch`, NVRM 580.178.04 loaded vs 580.196 userspace; the miner is on the CPU backend (incident alarm `gpu_backend_unusable` firing hourly — 192 min at 02:05Z). Already in `docs/NEEDS-TRIAGE.md` (ROW-337-driver); needs a `modprobe`/reboot window, not an unattended action. Also note: deleting `~/gpn-loop/*/target/debug` while the loop is mid-cycle means its next *debug* build pays a full rebuild (release targets untouched).
+
 ## 18:04 PT (02:04Z) — 0.3.92 box 5 of 10: row 347 landed (layout from exe path)
 
 **A0 CI.** HEAD `014a825e` (code) run `47014624668` is `pending` — noted, not waited on.
