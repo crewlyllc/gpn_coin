@@ -1,3 +1,32 @@
+## 16:18 PT (00:18Z) — 0.3.91 checklist complete 62/62, release filed, rows 337/338/340/341/342 COMPLETE
+
+**A0 CI.** No run exists for HEAD `8703ddc2` (docs-only, paths-ignore) — expected, not waited on.
+
+**§8 Verify as a stranger (4/4).** `scripts/release-cut.sh --verify-published --version 0.3.91` exit 0:
+linux `354213162` B sha256 `d39419c1…26ce50`, windows `264125000` B sha256 `e3fd1960…5e189a`, both
+`matches the manifest`, `PASS`. `check-site-version.sh 0.3.91` green: releases.json ×2 (10 s apart),
+`/download` literal, `/docs/downloads` stamp.
+
+**§9 Deploy and confirm (4/4).** Box 1 self-updated 15:49–15:51 PT: `downloading 0.3.91` → `current ->
+versions/0.3.91 previous: 0.3.90` → `copied 68 binaries` → `CONFIRMED: 0.3.91 is running … after 148 s`.
+Running pids 59556/37596 both from `C:\gpn\data\update\current`; `versions` holds `0.3.90,0.3.91`.
+
+**§10 Prove the behaviour (3/3).** Live 0.3.91 on box 1: `miner-backend.json` ⇒
+`{"backend":"opencl","cause":"ok","version":"0.3.91"}` (row 337); collapse WARN at 16:06:32
+`0.5 Mhash/s, 18.3x below 8.4 peak … GPU: not throttled, 75C, 253 W; other CUDA clients: ChatGPT.exe,
+python.exe` (row 340, induced with 24 CPU burners 16:02–16:05, all killed, recovered 8.4 by 16:08:22);
+`2/8 peer slot(s) connected now` 15:52–15:59 (row 341); third-party tenant line naming
+ChatGPT.exe/python.exe/ollama.exe (row 342). `Reason:`/`gpn-isolated`/`gpn-forked` = 0 over 8000 lines.
+
+**Filed.** `archive/0.3.91.md` + INDEX row; §10b timing committed (7h51m total, slowest 1h45m release-cut
+waiting on the Windows runner). Rows 337,338,340,341,342 → COMPLETE 0.3.91 (release `4e02748b`).
+
+**[TRIAGE]** `incident-alarm.py` appended at 00:04Z: openclawassist GPU present but miner on **cpu**
+backend 71 min (cause `gpu_backend_failed`, userspace 580.196.07, since 22:53:33Z) — this host's
+split-driver problem from row 337's escalation recurred. Recommend A: reload the NVIDIA modules or
+reboot in a window (Xorg on :0 holds the card), then restart gpn-node so it re-probes. Needs his
+call on the window; chain is degraded, not stopped. Row-RT-337-driver entry updated by the alarm.
+
 ## 15:55 PT (23:55Z) — §7b finished + §7c canary proof published, fleet gate open (0.3.91)
 
 **A0 CI.** `728cbc51` website fix → CI run `46993998226` was `pending` at session start; not waited on
