@@ -1,0 +1,19 @@
+{
+ "head": 408987,
+ "sampled_blocks": 500,
+ "extrinsics_per_block": 1.0,
+ "avg_block_bytes": 11.3,
+ "avg_extrinsic_bytes": 11.2,
+ "mldsa65": {
+  "signature_bytes": 3309,
+  "added_bytes_per_block": 3251.5,
+  "projected_block_bytes": 3262.8,
+  "block_size_multiple": 289.76
+ },
+ "reference": {
+  "sr25519_sig": 64,
+  "sr25519_pk": 32,
+  "mldsa65_pk": 1952,
+  "slhdsa128s_sig": 7856
+ }
+}
