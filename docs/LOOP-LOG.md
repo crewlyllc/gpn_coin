@@ -1,3 +1,13 @@
+## 15:5x PT (23:5xZ) 0.3.93 §0e closed — every failure names an action (17 call sites + 6 reject codes); lifecycle still venue-blocked
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `f1eac69e` (docs: loop log 15:45); `git status --short` clean, no soak doc modified.
+- **A0:** newest run **47228565208** (`1351e001`, push) `in_progress` since 23:34Z (17 min) — its push diff contains `scripts/stranger-lifecycle.ps1` from `5fa19254`, so the run is legitimate (not a paths-ignore break); not waited on (§5–§7 not involved). Last concluded code-SHA failure `8c528084` was the row-354 GUI test already fixed in `17afb577`; the runs after it are `cancelled` (single-slot supersession), not red.
+- **Checklist:** 0.3.93 open, 9 IN-PROGRESS. §0e box 1 was already ticked `blocked — owner-run venue`. This run closed **§0e box 2** and **box 3**; section now 3/3 (box 1 blocked, not passed).
+- **Box 2 evidence (two halves, on the tree being released):** `/usr/bin/python3 scripts/tests/test-lifecycle-fail-actions.py` ⇒ `PASS: 17 Fail call site(s) all name a cause and an action to take`; `cargo test --lib onboard::tests::pool_boundary_reject_codes_are_translated_back_into_reasons` ⇒ `1 passed`. Script side: all 17 `Fail()` sites carry a fourth action argument. Node side: spec 54 sends refusals as `InvalidTransaction::Custom(n)` (`runtime/src/lib.rs:130`) and `onboard::classify_submit_error` maps codes 1–6 to six DIFFERENT sentences (target moved / no GPU fingerprint / account used / GPU used / per-block cap / 24 h cooldown), the test asserting each phrase and that none says "bad signature"; an unknown code stays unknown instead of borrowing an old reason.
+- **Box 3:** the lifecycle cannot be run this release (box 2 is owner-run per `OPS-ACCESS.md`, box 3 runs a live provider, box 1 build-only, box 4 off the tailnet) — stated in the checklist, runbook `docs/runbook-stranger-test-box2.md` holds the handover; box 1 stays `blocked`, not a false pass.
+- **Next run:** first unticked box is §1 Test first, then §3b item 256 (still venue-blocked, so rows 295/354–360 and §2–§3 are where work happens).
+- **Jeremy:** nothing new owed. The existing [TRIAGE] handover (15:45) stands: run the runbook on box 2 in elevated PowerShell; the loop cannot.
+- **Pushed:** this checklist + log (docs-only; no build expected).
 ## 15:45 PT (23:45Z) [TRIAGE] 0.3.93 box 1 / row 256 — venue is box 2 (owner-run): script hardened for it (`5fa19254`), runbook ready, handover needs Jeremy
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `98a36c41` (loop log 15:11); tree clean, no soak doc modified.
