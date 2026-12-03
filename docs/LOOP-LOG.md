@@ -1,4 +1,23 @@
-## 22:22 PT (06:22Z) release-cut refused the 9710dfa1 pair (CI cancelled) — rebuilt from 53a03639
+## 22:20 PT (06:20Z) linux half of the 53a03639 re-verification green; windows build still queued
+
+- **A0 CI:** HEAD `22e5d1a4` is a docs-only SHA ⇒ `total_count: 0`, expected (no run, not a fault).
+  CI for the code SHA `99d2ffab` (run **47041676539**) is `in_progress`: fmt+clippy ✅, linux ✅,
+  windows `Build + unit tests` in step 7 since 05:48Z. Not waited on.
+- **Box worked (§5.8 / §5.9 / §6.1 / §6.2, linux half):**
+  - linux rebuild run **47047004673** (`head 53a03639`) `completed success` 06:14Z; published asset
+    `gpn-linux.tar.gz` id 825818774, 354,432,908 B, digest `bbaa9f19…c543` — re-downloaded via the
+    API asset endpoint, `sha256sum` matches exactly.
+  - `cosign verify-blob` against the published bundle (asset 825825765) ⇒ **`Verified OK`**.
+  - version: `gpn-node 0.3.92`; `gpn_node 0.3.92 (spec 55, 53a036392dab…)` — sha is the rebuild SHA;
+    `gpn_update 0.3.92`.
+  - strings (`grep -aF`): `bundle-switch`, `version-skew`, `a third-party AV is registered`,
+    `gpu: unreadable`, `rolled back`, `[stage: ` all present in the expected binaries.
+- **Not ticked:** those boxes cover both platforms; windows `gpn-windows.zip` on `windows-latest` is
+  still the superseded `a478fe38…` pair until run **47047008261** (queued behind CI on the single
+  box-1 runner) finishes. Next run re-checks the windows digest/bundle/strings/version, ticks
+  §5.8/§5.9/§6.1/§6.2/§7.1, then runs the cut.
+- No blocker for Jeremy; nothing [TRIAGE].
+
 
 - **What happened:** §5/§6 went fully green on the `9710dfa1` artifacts (both release runs success,
   digests `a478fe38…` / `13a0517e…`, `cosign verify-blob` ⇒ `Verified OK`, linux binaries print
