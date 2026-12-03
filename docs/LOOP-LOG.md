@@ -23,6 +23,10 @@
 - **Re-dispatched** `Linux binaries (self-hosted)` **47071469517** from `main`=`554075de` 08:58Z
   (flock-waits behind the local warm build). Windows **47065293709** left queued behind CI on box 1.
   Run ended without polling — next run reads both conclusions.
+- **Proof completed 01:01 PT:** the local node release build (CI's own env/flags) finished
+  `Finished release profile [optimized] target(s) in 8m 21s`, exit 0, with `Compiling litep2p
+  v0.14.3` at line 347 of `/tmp/nb.log` and no error — the cache repair holds, and that target
+  dir is now warm for run 47071469517.
 - No [TRIAGE], no decision needed.
 - **Note for the next cleanup:** `.ci-cache` prune at 00:06 is what broke the build; if 00:06-style
   cleanup is needed again, run the fixed script (same path) and check its "kept N" line.
