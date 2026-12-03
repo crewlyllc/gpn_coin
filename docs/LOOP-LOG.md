@@ -1,3 +1,29 @@
+## 05:51 PT (13:51Z) gate windows job still building gpn-node; fourth-round builds running — no box tickable
+
+- **A0:** HEAD `f4da7d6b` docs-only ⇒ no run (expected). Gate run **47113883653** (`03c7099f` —
+  the diagnose_cli AV-inventory pin, i.e. the code SHA §4 needs) `in_progress`, **no failed job inside
+  it**: `fmt + clippy` success (incl. all six guards), `secret-scan` success, `Build + unit tests
+  (linux)` **success 13:44:41Z** (all 34 steps green, incl. `Test gpn-agent` and `Test gpn_update CLI`),
+  `Build + unit tests (windows, self-hosted)` step 7 `Build + test gpn-node (release)` running since
+  13:21:56Z (**30 min**; step 7 took 40 min on the 47080454006 attempt, so on pace, not stuck).
+  No conclusion ⇒ §4 stays unticked. Not waited on.
+- **Fourth-round builds (dispatched from `6c7bb263`, docs atop `03c7099f`):** `Linux binaries
+  (self-hosted)` **47116969168** `in_progress` step 5 `build (waits for ~/.gpn/build.lock)` since
+  13:44:51Z — the lock is genuinely held by its own `cargo build --release --manifest-path
+  gpn-agent/Cargo.toml` (pid 459565), so it is building, not blocked; `Windows binaries`
+  **47116973225** still `queued` (18 min) behind the CI windows job on box 1's single slot.
+  Runners API: both `DESKTOP-USBUADL` and `openclawassist` `busy: true` — contention, not a fault.
+- **Why nothing was ticked:** §4's condition is `conclusion == success` for a code SHA and there is
+  none yet. §0b (filing) needs a published version; §0e (stranger lifecycle) needs the new version
+  published *and* a clean Windows guest (its self-update step consumes the release that does not exist
+  yet); §5–§10 all hang off `gpn-windows.zip` from a signable SHA. No code change, no dispatch,
+  no blocker, no [TRIAGE].
+- **Next run:** read 47113883653's **jobs**. `success` ⇒ tick §4 with its job ids, then read the two
+  fourth-round builds; when both are `success` and same SHA ⇒ §5.7–§5.9 + §6 on the new digests, then
+  §7 `release-cut` (dispatch-and-end). `failure` ⇒ quote the failing line, fix, push once. If box 1's
+  CI job passes >90 min in step 7 with no step change (i.e. after 14:51Z) ⇒ cancel the stale run and
+  re-dispatch, since it also holds 47116973225's slot.
+
 ## 05:33 PT (13:33Z) windows artifact verified on 47097206001; red gate on 2d14820c ⇒ fourth-round rebuild dispatched
 
 - **A0:** HEAD `6c7bb263` docs-only ⇒ no run (expected). CI **47113883653** (`03c7099f`, the
