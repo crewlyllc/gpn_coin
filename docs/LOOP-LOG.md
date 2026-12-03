@@ -1,3 +1,13 @@
+## 12:52 PT (20:52Z) A0 → real red fixed: rustfmt on the #354 tests; pushed once, run ended without waiting
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `0a2b9d7f` (docs: loop log 12:31). Docs-only ⇒ no run for that SHA (expected, paths-ignore).
+- **A0:** the newest code SHA's run **47186740199** (`aabe65ee`, #354's commit, in_progress 76 min) has a **failed job: `fmt + clippy`**, step `nice -n 19 cargo fmt --all -- --check`. Exact line: `Diff in …/gpn-agent/src/secondary.rs:2009` and `:2023`, then `##[error]Process completed with exit code 1.` The two diffs are the row-354 tests `intensity_is_locked_at_the_default_whatever_the_config_says` / `status_reports_the_locked_intensity` — our test code, never rustfmt'd. Classification: **our code (formatting only)**, not the environment (toolchain 1.98.1 matched, secret-scan/deps/version-lockstep steps all green in the same job).
+- **Reproduced locally:** `cd gpn-agent && cargo fmt --all -- --check` ⇒ same two diffs, exit 1. **Fixed:** `cargo fmt --all` ⇒ only `gpn-agent/src/secondary.rs` changed (+19/−7); `cargo fmt --all -- --check` in both `gpn-agent` and `gpn-node` ⇒ exit 0.
+- **Pushed once:** commit `8c528084` (`style: rustfmt gpn-agent/src/secondary.rs (row 354 tests)`) ⇒ `0a2b9d7f..8c528084 main`. Ends the run here; the CI run it starts is not waited on.
+- **Queue:** 0 IN-PROGRESS, 1 NEW (#354, 1/5 for the five-fix batch, not critical ⇒ still held), 5 BLOCKED, 2 AWAITING-OWNER. No version opened.
+- **Health, measured this run:** RPC `system_version` ⇒ **0.3.92**, `system_health` {peers 2, isSyncing false}; AP chat `llama3.2:1b` ⇒ **HTTP 200 in 0.085 s** (channel 14, job 1796331150426); `canary.json` ⇒ 0.3.92 ok/job_served true (job 6620); `releases.json` ⇒ 0.3.92 (published 15:41:57Z); disk `/` 113 G free (74 % used).
+- **Jeremy:** nothing owed. No [TRIAGE].
+
 ## 12:31 PT (20:31Z) verification-only — prior red CI root-caused to a test that was already fixed; queue 1 NEW, held for batch
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `cf1607a7` (docs: loop log + #354 evidence), == `GET /commits/main`. Docs-only ⇒ no run for that SHA (expected, paths-ignore).
