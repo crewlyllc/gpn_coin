@@ -104,3 +104,62 @@ Order by loss magnitude:
 3. **Rekey extrinsic + map** — with the four tests above.
 4. **Treasury rekey** — the first real use, recorded.
 5. **Docs + dashboard** — an account shows which key type is authorised, and when.
+
+---
+
+## 7. What the field says (researched online, 2026-12-03)
+
+Sources read directly: Algorand's post-quantum account documentation (v42 consensus, algod 5.0.0),
+arXiv:2501.11798 (blockchain quantum risk assessment, IEEE COMST 2025), and ePrint 2025/1626
+("The Grand Challenge of PQC Migration", Dec 2025).
+
+### 7.1 Algorand is the reference implementation, and it solves a trap we had not noticed
+
+Their `pqsig` envelope is scheme-agnostic — `sch` (scheme id), `slt` (one-byte salt), `pk`, `sig` — with
+schemes registered and gated by consensus parameters, each with its own fee contribution. **That is
+cryptographic agility designed in**, not bolted on: a scheme can be retired later without changing the
+transaction format.
+
+**The trap:** a post-quantum address must not also be a valid Ed25519 public key. If it were, a quantum
+attacker could derive the Ed25519 private key for that address and spend with an ordinary signature —
+defeating the whole point. Algorand avoids this by deriving the address as
+
+```
+address = SHA512-256("PQA" || scheme || salt || public key)
+```
+
+and searching for a salt that makes the result **off-curve**. The salt exists purely to rule out that
+attack, and they note it is a *tooling convention*, not a consensus rule (consensus accepts any salt).
+
+**What this means for GPN:** our account id is a bare sr25519 public key, so we cannot retro-hash
+existing accounts. But **new** PQ accounts should be hashed the same way — address = hash(scheme ||
+salt || pq_pk), with an off-curve search — rather than "the PQ public key truncated to 32 bytes".
+Otherwise we recreate exactly the attack Algorand engineered against.
+
+### 7.2 Rekeying, not replacement, is the consensus answer
+
+Algorand's migration path for existing accounts is rekeying, with PQ accounts living alongside Ed25519
+accounts indefinitely. Nothing in the literature recommends a flag day; ePrint 2025/1626 argues that
+decentralised migration is blocked less by cryptography than by **incentives** — miners, holders and
+exchanges each have a reason to defer, and a migration that requires everyone to act at once never
+happens.
+
+**Design consequence for GPN:** the overlap window is not a compromise, it is the only mechanism that
+survives contact with real stakeholders. Write it in as permanent, not transitional.
+
+### 7.3 The consensus recommendation across sources
+
+| Recommendation | Source |
+|---|---|
+| Plan for **hybrid** during transition (classical + PQ), never a hard cut | arXiv:2501.11798; PQCC roadmap |
+| Design **agility** in: scheme ids, per-scheme fees, retireable | Algorand v42 |
+| **Do not** rely on QKD for a public chain | consensus across the literature |
+| Treat **key management and ceremony** as the hard part, not the algorithm | ePrint 2025/1626; Mastercard migration paper |
+| Migrate **high-value, low-frequency** keys first | arXiv:2501.11798 |
+
+### 7.4 Two amendments to this design
+
+1. **Add a scheme id and salt to our own PQ envelope from day one** (`sch`, `slt`, `pk`, `sig`), so a
+   future scheme (or a weakened one) can be added or retired without a transaction-format change.
+2. **New PQ accounts get a hashed, off-curve address** — not a truncated public key. Existing accounts
+   migrate by the rekey map in §3.2; the two coexist.
