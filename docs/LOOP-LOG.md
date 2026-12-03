@@ -1,3 +1,23 @@
+## 05:33 PT (13:33Z) windows artifact verified on 47097206001; red gate on 2d14820c ⇒ fourth-round rebuild dispatched
+
+- **A0:** HEAD `6c7bb263` docs-only ⇒ no run (expected). CI **47113883653** (`03c7099f`, the
+  diagnose_cli AV-inventory fix) `in_progress`: `fmt + clippy` success, `secret-scan` success,
+  `Build + unit tests (linux)` step 7 `Test gpn-agent` running, `Build + unit tests (windows)` step 7
+  `Build + test gpn-node` running. Not waited on.
+- **§5/§6 windows evidence collected (run 47097206001, `bb266a8d`, success 13:20:56Z):** released
+  `gpn-windows.zip` asset 827283098, 264,311,442 B, digest
+  `sha256:3ecc4f9f381d0e977e34bbf02093d94d13a72660c603faa29e524fd6e43251a4`; downloaded via the API
+  asset endpoint and `sha256sum` matches the release digest; `cosign verify-blob` against the
+  published bundle (asset 827287616, 8,705 B) ⇒ **`Verified OK`**; `grep -aF` in the extracted exes
+  finds `version=0.3.92`, `version-skew`, `a third-party AV is registered`, `bundle-switch`.
+- **But those bytes cannot be signed:** the gate walks from the stamp sha to the nearest code
+  ancestor `c145a98f`, whose CI 47080454006 is `failure` (the test fixed only in `03c7099f`).
+- **Dispatched (and run ended without polling):** both builds from `main` = `6c7bb263` (docs atop
+  `03c7099f`) — `Linux binaries (self-hosted)` **47116969168**, `Windows binaries` **47116973225**,
+  `queued` 13:33Z; both runners showed `busy: true` (CI), which is contention, not a fault.
+- **No box newly ticked:** §4 needs 47113883653's green conclusion; §5/§6 notes updated with the
+  47097206001 evidence and the superseded-stamp reason. No blocker, no [TRIAGE].
+
 ## 05:15 PT (13:15Z) A0 gate run FAILED — our test was machine-coupled; fixed, pushed `03c7099f`, re-running
 
 - **A0 CI:** HEAD `41db477a` docs-only ⇒ no run. Gate run **47080454006** (`c145a98f`) came back
