@@ -258,6 +258,22 @@ finished work from the thing that ships it.
 done **through the runner** (so it carries an attestation); **everything else Windows is done over
 SSH on box 1.** No per-attempt dispatches, no install tests through CI, no queue in the loop.
 
+**The gate that makes that rule mechanical** (added 2026-12-04, after 0.3.95 was dispatched four
+times in a day and the runner found a long-path failure and a failing test that a warm local build
+finds in minutes):
+
+- [ ] **Local prebuild is GREEN before the dispatch.** On box 1 over SSH:
+      `powershell -ExecutionPolicy Bypass -File scripts/prebuild-windows.ps1`
+      It builds `gpn-node` + `gpn-agent` (release), runs the lib tests and clippy with CI's exact
+      `-D warnings` flags. **Red there means no dispatch** — fix, re-run, and only then dispatch.
+- [ ] **Exactly one dispatch per version.** A second dispatch is allowed only after cancelling the
+      first **and** recording why in this file. A fix that arrives mid-build becomes the next patch
+      version; it does not get a re-dispatch.
+
+**What the local build cannot prove, and why the runner still exists:** provenance/attestation bound
+to a workflow run at a SHA, and a cold-checkout environment (long paths, encoding, missing tooling).
+Local is for speed; the runner is for the claim.
+
 **Ordering when both land on box 1:** SSH verification work **yields** while a release job is in
 flight — that job builds, verifies, publishes, attests and then replaces `C:\gpn\bin`, so an
 install test running at that moment would race the deploy. Check the runners API (`busy`) before
