@@ -1,3 +1,12 @@
+## 04:2x PT (12:2xZ) 0.3.93 filed — published release was unfiled (archive moved, INDEX row, timing recorded); 0.3.94 windows build still queued
+
+- **A0:** main HEAD `714cf254` (docs) ⇒ no CI by design. Code SHA `caa0aaa8` CI run **47311403288** still `in_progress`: only live job is `Build + unit tests (windows, self-hosted)` **144985276138** (`Build + test gpn-agent (release)`), box 1 single-slot runner busy since 10:56Z. Windows release run **47321285308** still `queued` behind it — contention, not a fault; did not wait.
+- **Filed 0.3.93 (was published 2026-12-04T09:01:54Z and NOT filed):** `git mv docs/releases/0.3.93.md docs/releases/archive/0.3.93.md`; added the INDEX row (items 354, 355, 356, 357, 358, 359, 360, 295 — source half; note that row 366's fix ships in 0.3.94); ticked §0b (both filing boxes) and §10b (timing + slowest step) in the checklist. All 0.3.93 boxes now ticked.
+- **Timing recorded:** `scripts/release-timing.py 0.3.93 --json docs/releases/timing/0.3.93.json` ⇒ committed `docs/releases/timing/0.3.93.{json,md}`. Slowest step 48m31s = §5 `release-linux-selfhosted.yml` (a 14-min build plus single-slot queue, not a re-do); shortening: dispatch the release build right after the bump so it overlaps §6 paperwork.
+- **Not ticked:** §3b item 256 (§0e stranger lifecycle) needs Jeremy to run it on box 2 under `C:\gpn-test` per `docs/runbook-stranger-test-box2.md` — the loop must never run commands there. §5 windows proof boxes yield while the release job is in flight. Rows 354-360/295 stay `IN-PROGRESS` and ride 0.3.94 (row 366's regression fix is the reason 0.3.93 is superseded).
+- **No code committed.** One docs commit: 0.3.93 filing + timing + this log.
+- Next run: read **47321285308** (and CI **47311403288**) once; if both `success`, download the `caa0aaa8` pair, hash + `cosign verify-blob` each, then `scripts/release-cut.sh --version 0.3.94`. Do not wait inside the run.
+
 ## 03:38 PT (11:38Z) 0.3.94 §5/§6 — linux artifact of the caa0aaa8 pair downloaded, hashed and cosign-verified; windows build still queued behind CI's own Windows job
 
 - **A0:** main HEAD `e2fe0ff6` (docs) ⇒ docs-only, no CI by design (`total_count: 0`). Code SHA `caa0aaa8` CI run **47311403288** `in_progress` — only job live is `Build + unit tests (windows, self-hosted)` **144985276138**, step `Build + test gpn-node (release)` running since 10:56:41Z; fmt+clippy **144985276225**, linux build+tests **144986461728** (2,280 tests), secret-scan all green. Conclusion not yet `failure` ⇒ nothing to fix, did not wait.
