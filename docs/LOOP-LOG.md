@@ -1,3 +1,37 @@
+## 00:14 PT (08:14Z) AUDIT — fixed 1 (deploy-drift cron had no Discord recipient; alerts could never be delivered)
+
+**Checked, with commands:**
+- `df -h /` ⇒ 439G, 326G used, **91G free = 20.7 %** (above the 20 % stop line, below the 25 % clean line — see disk below).
+- `systemctl --user list-units 'gpn*' --all` ⇒ 35 units; every `enabled` service `active/running`: `gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`. `gpn-node.service` `disabled` + dead (by design — `gpn-fleet` owns the chain; started 2 peers). No enabled-but-dead unit.
+- Ports: 9944 405, 8092 404 (HTTP up), 8093 404, 8099 200, 11434 200. `GET :8092/v1/models` ⇒ 5 models. `GET :8093/status` ⇒ provider `5ENqSp5Q…`, capabilities LLM/Image/Video/ML/FineTune/Audio, `disk_free_pct 20`.
+- Chain: `system_chain` = "GPN Public Testnet", `system_version` = **0.3.92**, `system_peers` ⇒ 2 authorities, header `0x646a2` = **#411305** advancing (`Imported #411305` at 00:07:48 in the journal).
+- `journalctl --user -u gpn-fleet -n 300 | grep -icE 'panic|Reason:|banned|error'` ⇒ **0**. Tail shows block production + peer priority, no bans, no pruning-mode errors.
+- **`finalized #0` is by design, not a fault** — verified against `docs/GPN-MASTER-REFERENCE.md:200` ("no finality gadget … `finalized` stays at genesis"); `chain_getFinalizedHead` = `0xb8e4636a…` = the genesis hash the fleet theme posts since 2026-10-18. Recorded so it stops being re-flagged.
+- `~/.gpn/update/update-attempts.json` ⇒ last entry `0.3.92 … "outcome":"confirmed" … "attempts":1`, `release_id 8bc8bd52…afdd6`. No failed attempt in the ledger.
+- Box 1 over SSH: `Get-Process gpn-node` ⇒ pid 10720 `C:\gpn\data\update\current\gpn-node.exe`; `system_version` ⇒ **0.3.92**.
+- Release trio for 0.3.92: INDEX row present, `archive/0.3.92.md` present (108 KB), **10** `COMPLETE 0.3.92` rows in `GPN-LIST.md`. 0.3.93 is an **open bundle** (`docs/releases/0.3.93.md`, mtime 00:05) — correctly absent from INDEX; nothing was restarted or pruned near it.
+- Version consistency: site `releases.json` **0.3.92** == Linux node **0.3.92** == box 1 **0.3.92** == update ledger's last confirmed. `scripts/check-deploy-drift.sh` ⇒ exit 0.
+- Release loop `cron runs` ⇒ last 6 runs all `status: ok`, most recent 9.7 min before this audit. **GPN loop deadman** running normally.
+- Resources: `free -h` available **23 Gi**; load **1.96**; GPU RTX 4060 **1610 / 8188 MiB, 100 % util** (provider working, not stalled).
+
+**Wrong (1):** `GPN site deploy drift` (cron `a7def23d`) has been erroring since 00:07 — `"lastError": "Discord recipient is required. Use \"channel:<id>\" for channels or \"user:<id>\" for DMs."`, `consecutiveErrors 1`. Its `delivery` was `{"mode":"announce","channel":"discord"}` — a channel with **no recipient**, so a real drift alert would have failed to deliver silently. Every other alerting job (`GPN loop deadman`, `daily chain snapshot`, `link campaign`, `X campaign`) carries `"to": "user:564638747501789185"`.
+
+**Did:** `openclaw cron edit a7def23d-… --channel discord --to user:564638747501789185 --best-effort-deliver`. Before/after, read from `cron list --json`:
+- before `{"mode":"announce","channel":"discord"}` → after `{"mode":"announce","channel":"discord","to":"user:564638747501789185","bestEffort":true}`.
+- The check script itself is healthy and returns 0 by hand (`bash scripts/check-deploy-drift.sh` ⇒ `EXIT=0`), i.e. this was a delivery-config defect, not a drift. A manual `cron run` to prove end-to-end delivery is queued behind this audit session (the job targets `agentId main`), so the first scheduled tick at 00:27 PT is the confirmation; its exit-0 path replies `NO_REPLY`, so no message is sent unless drift appears.
+
+**Disk (free 91G / 20.7 % — above the 20 % stop line, no deletion this run):**
+Top five tenants, measured:
+1. `~/.ci-cache` **99 G** — `gpn-agent-target` 84 G (debug 43 G / release 41 G), `gpn-node-target` 15 G, `gpn-agent-win-target` 381 M; newest file **2026-12-03 22:27** (hot, 0.3.93 builds).
+2. `~/.cache/huggingface` **53 G** — models (XTTS-v2, sd-turbo/sd-v1-5/sdxl-turbo/LTX) — **never delete** per owner rule.
+3. `~/.gpn` **24 G** — `models` 16 G, `node` 2.6 G, `update/versions` 2.0 G (0.3.91+0.3.92 bundles, both needed), `public` 1.1 G.
+4. `~/.openclaw/workspace/shared` **15 G** — data, never delete.
+5. `~/ollama` **8.1 G** — weights served by the providers, never delete.
+Also measured: `/tmp` **2.4 G** (all entries ≤ 2 days old; `find -mtime +7` ⇒ **0 B**), `~/.openclaw/agents` 451 M (208 `*.jsonl` > 30 d = **181 MB** — reported, not deleted), `~/.openclaw/cron/runs` 34 M (18 files > 30 d — reported), `state/bin-snapshots` **empty**, no `target/debug` under `projectmanager07`.
+**Left deliberately:** `~/.ci-cache` 8 247 files dated **2026-11-25** (8.48 G, all one stale generation). They are `-mtime +8` only as of today, so the daily `gpn-ci-cache-prune` timer will reclaim them at 04:20 PT; forcing it now would race the in-flight 0.3.93 build for ~2 % of the disk. Nothing else on the safe list has aged past its threshold.
+
+**Remains:** none blocking. Watch the deploy-drift job's 00:27 tick to confirm delivery is green; if the 04:20 prune is skipped again (a build running), the 8.5 G of Nov-25 cache will be picked up the following day.
+
 ## 00:0x PT (08:0xZ) 0.3.93 §5 box 2 ticked — second miner `mining` on box 3; two real defects filed (364, 365)
 
 - **A0:** HEAD `3547f5f3` — `GET /actions/runs?head_sha=3547f5f36a5de56086e1816ffa2fc6eea4e7d1b6` ⇒ `total_count 0` (docs-only, `paths-ignore`), nothing to wait on. Both runners idle (`busy: false`).
