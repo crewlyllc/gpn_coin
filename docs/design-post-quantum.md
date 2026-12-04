@@ -123,9 +123,42 @@ Re-evaluate yearly regardless. A date invented today would be a guess wearing a 
 |---|---|
 | `gpncoin.ai` minimum TLS raised from **1.0 → 1.2** (Cloudflare zone setting) | **done** — verified via API (`min_tls_version = 1.2`) |
 | TLS 1.3 already on; ciphers suite default | verified |
-| Hybrid PQ key agreement (X25519MLKEM768) | offered by Cloudflare's edge; **verification needs a PQ-capable client** — this host's OpenSSL is too old to offer the group, so the check must be done in a modern browser (DevTools → Security → key exchange) or a newer client |
-| Node transport PQ | not started — dependency on libp2p Noise + ML-KEM support |
-| Signature migration | design only (this document) |
+| Hybrid PQ key agreement (X25519MLKEM768) | **done — negotiated and measured 2026-12-03** (see §8); every TLS connection to the site is already harvest-now-resistant |
+| Node transport PQ | **blocked on a dependency, no local code path** — `libp2p-noise 0.45.0` is X25519-only (see §8); needs an upstream Noise-with-ML-KEM release, then a libp2p bump |
+| Signature migration | design only (this document) — gated by the trigger in §4, not by work we can start today |
+
+---
+
+## 8. Measured 2026-12-03: the two transport questions, answered
+
+**(A) Hybrid key agreement is live on the edge — confirmed, not assumed.** The earlier note said this
+host could not verify it. That was true of the system OpenSSL (3.0.13, no ML-KEM) but not of Node 24,
+which links OpenSSL **3.5.9**:
+
+```
+$ node -p "process.versions.openssl"            # 3.5.9
+$ node pq_probe.js                              # servername gpncoin.ai, TLS1.3, ecdhCurve=X25519MLKEM768
+protocol TLSv1.3 cipher TLS_AES_256_GCM_SHA384
+ephemeral {"type":"TLSGroup","name":"X25519MLKEM768"}   <- negotiated group, from getEphemeralKeyInfo()
+issuer Google Trust Services   valid_to Jan 18 19:06:58 2027 GMT
+```
+
+Control run on the same host, offering only classical X25519, negotiates `{"type":"ECDH","name":"X25519","size":253}`
+— so the group above is a real selection, not a client-side label. `www.gpncoin.ai` behaves identically.
+The zone settings behind it were re-read from the API this run: `min_tls_version = 1.2`, `tls_1_3 = on`.
+
+Conclusion: **Option A is complete.** Traffic recorded from today onward is protected against a future
+CRQC on the key-exchange half; only the *signature* half (Option B/C) remains open, and it is trigger-gated.
+
+**(B) Node transport PQ is not ours to implement yet — and that is now a citation, not a guess.**
+Both lockfiles pin `libp2p-noise 0.45.0`, whose own docs say the handshake is
+"over a particular choice of Diffie–Hellman key agreement (currently only X25519)"
+(`libp2p-noise-0.45.0/src/lib.rs:28`), with `x25519_dalek::{x25519, X25519_BASEPOINT_BYTES}` at
+`src/protocol.rs:28` and `snow::params::DHChoice::Curve25519` at `src/protocol.rs:174` — there is no
+ML-KEM code path to enable. The upgrade path is: wait for a `libp2p-noise` release that adds a hybrid
+handshake, bump `libp2p`, and re-check the two-noise-peer handshake in the fork/lifecycle tests. No local
+work can move this; re-check at the yearly re-evaluation in §4 or when the crate publishes.
+
 
 **Note on the TLS 1.0 → 1.2 change:** it is the free, reversible part of "post-quantum posture" and
 it is also just hygiene — TLS 1.0/1.1 are deprecated and removed from every current browser. Any

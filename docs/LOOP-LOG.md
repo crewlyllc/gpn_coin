@@ -1,3 +1,18 @@
+## 16:5x PT (00:5xZ) 0.3.93 §3b row 355 — PQ posture plan complete; hybrid key agreement MEASURED live (X25519MLKEM768), node transport traced to libp2p-noise 0.45.0
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `39583312`; tree clean, no soak doc modified.
+- **A0:** no run exists for `39583312` (docs-only ⇒ paths-ignore, expected). Latest runs: `47238003275` (`55487574`, my code push) **pending**, queued behind `47228565208` (`1351e001`) still `in_progress` on box 1's single-slot Windows job since 23:34Z. No conclusion to act on, so not waited on (§5–§7 not involved in this box); no red.
+- **Queue:** 0.3.93 open, 9 IN-PROGRESS. First unticked box: §3b row 355 (post-quantum posture).
+- **Work — the row said (A) "cannot be verified from this host, OpenSSL too old". That was true of the system OpenSSL (3.0.13) and false of Node 24 (OpenSSL 3.5.9):**
+  - **A — confirmed, with a control.** `node pq_probe.js` → `gpncoin.ai`, TLS1.3, `ecdhCurve=X25519MLKEM768` ⇒ `getEphemeralKeyInfo()` = `{"type":"TLSGroup","name":"X25519MLKEM768"}`, cipher `TLS_AES_256_GCM_SHA384`; `www.gpncoin.ai` identical. Control offering only classical X25519 ⇒ `{"type":"ECDH","name":"X25519","size":253}` — so the group is negotiated, not a client-side label. Zone settings re-read from the Cloudflare API: `min_tls_version = 1.2`, `tls_1_3 = on`.
+  - **B — blocked upstream, now by citation.** Both lockfiles pin `libp2p-noise 0.45.0`; the crate says the handshake is "currently only X25519" (`src/lib.rs:28`), uses `x25519_dalek` (`protocol.rs:28`) and `snow DHChoice::Curve25519` (`protocol.rs:174`). No local code path; upgrade = wait for hybrid noise + bump libp2p + re-run the two-noise-peer handshake.
+  - **C/D** stay costed (ML-DSA-65 1,952 B key / 3,309 B sig vs 32/64 B, ~50×) and trigger-gated per §4, re-evaluated yearly.
+- **Evidence:** doc `docs/design-post-quantum.md` §7 table + new §8 with the exact commands and outputs; checklist box 355 ticked with the same evidence inline.
+- **Box ticked honestly, not as "migration done":** the deliverable of this row is a plan plus its free portion, and the box's done-when says exactly that. Signature migration is not started, by design — there is no CRQC and the trigger has not fired.
+- **Next run:** §3b row 356 (PQ exposure audit) — first unticked after 355; its sibling `docs/design-pq-exposure-audit.md` already exists, so read it before writing anything new.
+- **Jeremy:** nothing new. ROW-295-mainnet (funded Solana key) remains the only standing decision.
+- **Pushed:** doc + checklist + list + this log in one commit (docs-only ⇒ no CI run expected).
+
 ## 16:4x PT (00:4xZ) 0.3.93 §3b row 295 — curated validator list implemented (owner policy 2026-12-03); box ticked blocked on a funded wallet
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `c79dea29`; tree clean, no soak doc touched.
