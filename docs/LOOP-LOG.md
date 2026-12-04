@@ -1,3 +1,15 @@
+## 14:35 PT 0.3.95 §7c — canary proof published; the fleet is unblocked
+
+- **A0:** `origin/main` at `d41191b8` (docs-only) ⇒ **0 runs** for that sha (paths-ignore, expected). No failure conclusion.
+- **§7c 3/4 boxes ticked (the canary gate is open for 0.3.95):**
+  - `gpn-canary-auto.timer` had been ticking for 90 min stopping at `no loopback provider has a job Completed after #6621` — the published 0.3.95 was unreachable for every non-canary node. Cause is not a bug in the timer: no job had been served on 0.3.95 yet.
+  - Sent one onchain job pinned to a loopback-only model: `POST :8092/v1/chat/completions {"model":"stories260K:latest","mode":"onchain"}` ⇒ `job_id 6622`, `payment onchain`, 37.8 s; `/jobs` ⇒ `6622 Completed 5ENqSp5Q65bx…` (the loopback provider).
+  - `canary-report.py --provider 5ENqSp5Q… --job-id 6622` ⇒ `0.3.95 confirmed by the running node (system_version)` + `job #6622 is Completed`, rc 0, proof `{"version":"0.3.95","ok":true,"job_id":6622}`.
+  - `canary-publish.sh --report …` ⇒ `canary proof for 0.3.95 is green` / `committed 15575aed` / `published canary proof for 0.3.95 (15575aed)`.
+  - Live `https://gpncoin.ai/canary.json` polled: still 0.3.94 at 14:32:22 PT, then `0.3.95 / job_id 6622` at **14:32:37** and again at 14:32:49 (two reads >10 s apart) — ticked on the live URL, not the repo file.
+- **Remaining in 0.3.95:** §7c box 4 (a non-canary node self-updating — read `C:\gpn\update.log` on box 1 after its next hourly tick), §8 `--verify-published`, §9 deploy/confirm, §10 proof, §10b timing, §0b filing, rows 362–367 COMPLETE.
+- No [TRIAGE], no owner decision pending.
+
 ## 14:25 PT 0.3.95 §7b — capability-discoverability box ticked (wallet PQ page was never generated)
 
 - **A0:** `origin/main` HEAD `a3c2f747` (docs-only) ⇒ no runs for that sha (paths-ignore, expected). No failure conclusion.
