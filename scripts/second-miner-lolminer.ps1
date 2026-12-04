@@ -354,7 +354,7 @@ if ($minerOut) {
       $line = $clean[$idx].Trim()
       # The rejection line names no device by itself (`Active:  false (Unsupported
       # device or driver version.)`): the card is on the `Name:` line of the same
-      # `Device N:` block, a few lines above. Measured on box 1, 2026-12-04 — the
+      # `Device N:` block, a few lines above. Measured on box 1, 2026-12-04 - the
       # earlier code reported the bare rejection line, so the dashboard said
       # `lolMiner.exe - Active:  false (...)` and named no card at all.
       $card = ''
