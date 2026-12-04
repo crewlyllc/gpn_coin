@@ -1,3 +1,13 @@
+## 16:2x PT (00:2xZ) 0.3.93 §3b: row 256 ticked blocked (owner-run venue), row 354 verified and ticked (47 + 1 tests)
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `4c4a647d` (0.3.93 §0e closed); tree clean.
+- **A0:** HEAD `4c4a647d` is docs-only ⇒ `total_count 0` runs (expected under paths-ignore). Not waited on; no red.
+- **Box 1 — §3b row 256 (stranger lifecycle): ticked `blocked — owner-run venue`.** Box 2 under `C:\gpn-test` is the only approved venue and `OPS-ACCESS.md` bars this loop from running anything there; box 3 serves a live provider, box 1 is build-only, box 4 is off the tailnet. Handover: `docs/runbook-stranger-test-box2.md`; script hardened for it in `5fa19254` (`-InstallDir` forwarded, unreachable manifest names cause+action), `scripts/tests/test-lifecycle-fail-actions.py` ⇒ `PASS: 17 Fail call site(s)…`. Not a pass — steps 1-6 still owe Jeremy's run.
+- **Box 2 — §3b row 354 (second-coin intensity locked at 30 %): ticked on evidence.** Three lock sites on this tree: `secondary.rs:58` `DEFAULT_INTENSITY=30`, argv at `:1113` always pushes it, `write_state_at:941` coerces every card; `gui/index.html:271` `30 % (fixed)`, `:850` posts 30. `cargo test --lib secondary::` ⇒ **47 passed; 0 failed** (incl. `intensity_is_locked_at_the_default_whatever_the_config_says`, `status_reports_the_locked_intensity`); `cargo test --lib gui::tests::second_coin_can_be_enabled_from_the_dashboard_and_is_validated` ⇒ **1 passed** (stale 90 ⇒ 200 + stored 30).
+- **Next run:** §3b row 295 (Solana staking) is next in order; rows 355-360 are PQ design/audit work.
+- **Jeremy:** nothing new; the 15:45 [TRIAGE] handover (run the box-2 runbook) still stands.
+- **Pushed:** checklist + this log (docs-only; no build expected).
+
 ## 15:5x PT (23:5xZ) 0.3.93 §0e closed — every failure names an action (17 call sites + 6 reject codes); lifecycle still venue-blocked
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `f1eac69e` (docs: loop log 15:45); `git status --short` clean, no soak doc modified.
