@@ -1,3 +1,13 @@
+## 03:16 PT (11:16Z) 0.3.94 §1/§2/§4 — test-first + implement proven from CI at the release SHA; builds still in flight
+
+- **A0:** main HEAD `278f9992` (docs) ⇒ `total_count: 0` for the full sha, so no CI by design. Code sha `caa0aaa8` CI run **47311403288** `in_progress` since 09:57Z — only the Windows build job is running (10:56:41Z→); every other job green (fmt+clippy, linux build+tests, secret-scan). No failure ⇒ nothing to fix, did not wait.
+- **§5 build pair re-read once:** linux **47321276653** `in_progress`, windows **47321285308** `queued` behind CI's Windows job on box 1 (`DESKTOP-USBUADL busy=True`). 15 min into a 40–75 min build — not stale, not cancelled, nothing to tick yet.
+- **Ticked (§1 3/3, §2 6/6, §4 4/4 = 9 boxes):** row 366's regression test `gpn-node/runtime/tests/pallet_indices_abi.rs` ran green at the release sha in CI job **144986461728** step 5 (10:37:14Z): `canonical_pallet_indices_are_unchanged ... ok`, `pq_accounts_is_appended_last_and_never_in_the_middle ... ok`, `2 passed; 0 failed`. Whole workspace: **116 suites, 2280 passed, 0 failed**. fmt/clippy green in job **144985276225** steps 11–14 (10:32Z). `570c2fcb` is an ancestor of `caa0aaa8`.
+  - Honest label: the pre-fix (0.3.93) ordering — `PqAccounts` at position 8, `GPUPoW` pushed to 9 — is pasted from `git show 570c2fcb^:gpn-node/runtime/src/lib.rs`, not from a fresh red run; the build cache is held by the release build.
+- **§5 two Windows boxes deferred, not ticked:** row 321 (second miner on a Windows box) needs a mutating SSH change on box 1 and its single-slot runner is mid-build — §5's ordering rule says yield. Reason recorded in the box so the next run picks it up after the windows artifact lands.
+- **No code committed** (release in flight). One docs commit: checklist §1/§2/§4 + this log.
+- Next run: read 47321276653 + 47321285308 + CI 47311403288 once. On `success` for the pair: download both assets, sha256 + `cosign verify-blob` each bundle, re-scan the pallet arms, then §7 cut.
+
 ## 02:36 PT (10:36Z) 0.3.94 §5 — windows release build STARTED on box 1 (10:30:59Z); run ended without waiting
 
 - **A0:** main HEAD `19b0c682` (docs) ⇒ no CI by design. Code run **47311403288** (`caa0aaa8`, seed-parity fix) `queued` behind the Windows build — not blocking, not waited on.
