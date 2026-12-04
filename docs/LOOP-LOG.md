@@ -1,3 +1,14 @@
+## 18:12 PT (02:12Z) 0.3.93 §3b row 358 — PQ hashed/off-curve address box TICKED on re-run evidence (8 + 2 tests green)
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `76be2a4c`.
+- **A0:** check-runs for `76be2a4c` ⇒ `Workers Builds: gpn-coin` **completed / success**. No failure to act on.
+- **Queue:** first unticked box in `docs/releases/0.3.93.md` = **row 358** (its code existed; the box was only held behind row 357, ticked last run).
+- **Verified this run (not taken on trust):** `pq.rs:51` `pq_account_id` = `blake2_256("PQA"||sch||slt||pk)` (hash, never a truncated key); `pq.rs:71` `find_offcurve_salt` searches salt 0..=255; `pq.rs:64` `is_curve_point` via ed25519-dalek decompression.
+  `cargo test -p gpn-runtime --release --features pq-accounts --lib pq::` ⇒ **2 passed; 0 failed** (`address_is_a_hash_and_lands_off_curve`, `ml_dsa_signature_verifies_and_rejects_tampering`);
+  `cargo test -p gpn-runtime --release --features pq-accounts --test pq_accounts_spike` ⇒ **8 passed; 0 failed** (rekeyed account accepts ML-DSA at the same address; sr25519 unchanged; wrong-key rekey and foreign-account claims rejected).
+- **Unchanged:** feature `pq-accounts` stays OFF by default, canonical WASM/spec untouched; row 358 remains `IN-PROGRESS` in GPN-LIST until 0.3.93 publishes.
+- **Next box:** row 359 (envelope carries `{sch, slt, pk, sig}`) — also already implemented in `pq.rs`, needs its own evidence re-run.
+
 ## 18:10 PT (02:10Z) AUDIT — fixed 2 (15 G freed), services / chain / box 1 / release record healthy
 
 - **Disk first:** `/` 86 G free / 439 G (20 %) → **101 G free (23 %)** after cleanup, 15 G freed in total.
