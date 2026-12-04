@@ -1,3 +1,13 @@
+## 20:40 PT (04:40Z) 0.3.93 §2 box 1 — every affected suite re-run green on `1568edb4`
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `1568edb4`.
+- **A0:** `total_count 0` for `1568edb4` (docs-only SHA ⇒ `paths-ignore`, expected, nothing red).
+- **Queue:** first unticked box = **§2 "The test passes."**
+- **Ticked with fresh output, not quoted from §3b:** 256 `test-lifecycle-fail-actions.py` ⇒ 17 PASS; 295 `--lib solana_stake` 26 passed + `--lib gui::` 21 passed; 354 `--lib secondary::` 47 passed; 355 live `pq_probe.js` ⇒ `X25519MLKEM768`; 356 `pq-audit.py` ⇒ 25/42 accounts, 99.92 % of issuance (head #410453); 357/358 `pq_accounts_spike` 8 passed + `--lib pq::` 3 passed; 359 pallet 3 passed; 360 `test-pq-exposure-metric.py` 12 OK + `pq_exposure` 2 passed.
+- **Note:** `cargo test -p pallet-gpn-pq-accounts` prints `0 passed` for the doc-test target — the 3 real tests are in `unittests src/lib.rs`; a bare `tail -5` hides that, so check both result lines.
+- **Next box:** §2 "`cargo fmt --check` clean; clippy with CI's `-D warnings` clean".
+- **Jeremy:** nothing new; ROW-295-mainnet remains the only standing decision.
+
 ## 20:20 PT (04:20Z) 0.3.93 §1 box 3 — untestable halves named, not passed over
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `1162071c`.
