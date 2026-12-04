@@ -1,3 +1,16 @@
+## 19:2x PT (03:2xZ) 0.3.93 §3b row 360 — PQ exposure becomes a metric: daily timer, durable JSON + `/status`, 99.5 % alarm FIRED at 99.92 %
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `3835a9fd`.
+- **A0:** runs for `3835a9fd` ⇒ **total_count 0** (that SHA is a LOOP-LOG/docs push ⇒ `paths-ignore`, expected). Nothing red.
+- **Queue:** first unticked box in `docs/releases/0.3.93.md` = **row 360** (last item of the bundle).
+- **The trap this box had:** a rolling window lies. Measured this run: last 60 blocks ⇒ **0.00 %** (no signed extrinsic at all), last 20,000 ⇒ **40.95 %**, whole chain ⇒ **99.92 %**. So the metric scans **full history by default** (`--blocks 0`) and a windowed scan that saw no signer is published as `unknown`, never as 0 %.
+- **Changed:** new `scripts/pq-exposure-metric.py` (wraps `pq-accounts.py`, evaluates the bound, writes the record, appends the triage line, reuses `incident-alarm.py`'s Discord delivery), `scripts/systemd/gpn-pq-exposure.{service,timer}` (USER units, `OnCalendar=*-*-* 07:20`, `Persistent=true`), `gpn-agent/src/bin/gpn_provider_status.rs` (`pq_exposure` on `/status`: omitted when never run, `null` + `pq_exposure_error` when corrupt, `pq_exposure_stale` past 48 h), `docs/design-pq-exposure-audit.md` §4a.
+- **Installed + observed:** `systemctl --user list-timers` ⇒ `Fri 2026-12-04 07:24:49 PST gpn-pq-exposure.timer gpn-pq-exposure.service`; started the service by hand and the installed copy ran the full scan (`journal: Starting gpn-pq-exposure.service`, exit 0).
+- **Evidence (first real full-history sample, head #410094):** 25 signers, 18,524,518.22 of 18,540,249.72 tokens ⇒ **99.92 %**, `verdict fired`; `~/.gpn/pq-exposure.json` carries `latest` + history; `docs/NEEDS-TRIAGE.md` got `- [ ] ALARM-2026-12-04T03:03Z — PQ exposure above bound …`; the very next run printed `alarm: open — already announced at 1796353403 (6 min ago), inside the 6 h cooldown; no new line` (no duplicate).
+- **Tests:** `scripts/tests/test-pq-exposure-metric.py` ⇒ **12 passed**; `cargo test --bin gpn_provider_status pq_exposure` ⇒ **2 passed**; `cargo fmt --check` clean; clippy on that bin with CI's `CLIPPY_ALLOWS` `-D warnings` clean.
+- **Note on the alarm being open:** at the baseline it *should* be open — that is the finding row 360 asked to be visible, and it closes by itself when migration moves the number under 99.5 %. Nothing owed from Jeremy today.
+- **Next box:** none left in §3b ⇒ next run takes §3 (bump/CHANGELOG), then builds.
+
 ## 18:45 PT (02:45Z) 0.3.93 §3b row 359 — PQ envelope scheme-id agility: registry + NAMED UnknownScheme + dummy-scheme proof (3+8+3 tests green)
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `c0f2b716`.

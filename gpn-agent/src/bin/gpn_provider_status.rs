@@ -1520,6 +1520,98 @@ fn attach_update_retry(body: &mut Value, state_dir: Option<&std::path::Path>, no
     }
 }
 
+// ── row 360: the PQ exposure metric, on `/status` ────────────────────────
+
+/// Where `scripts/pq-exposure-metric.py` keeps its record + history.
+///
+/// Default `$HOME/.gpn/pq-exposure.json`, overridable with
+/// `GPN_PQ_EXPOSURE` — mirroring the writer so `/status` cannot publish a
+/// figure from a file nothing writes.
+fn pq_exposure_path() -> String {
+    if let Ok(p) = std::env::var("GPN_PQ_EXPOSURE") {
+        return p;
+    }
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    format!("{home}/.gpn/pq-exposure.json")
+}
+
+/// What `/status` can say about PQ exposure.
+#[derive(Debug, PartialEq, Eq)]
+enum PqExposure {
+    /// No file: this box never ran the metric — omit the field entirely.
+    Absent,
+    /// A record the metric wrote; published verbatim (the fields an operator reads).
+    Present(Value),
+    /// The file exists but cannot be read or parsed — publish `null` + the reason.
+    Unknown(String),
+}
+
+fn read_pq_exposure(path: &str) -> PqExposure {
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return PqExposure::Absent,
+        Err(e) => return PqExposure::Unknown(format!("read {path}: {e}")),
+    };
+    let v: Value = match serde_json::from_str(&text) {
+        Ok(v) => v,
+        Err(e) => return PqExposure::Unknown(format!("{path} is not a PQ exposure record: {e}")),
+    };
+    let Some(latest) = v.get("latest").filter(|l| l.is_object()) else {
+        return PqExposure::Unknown(format!("{path} has no `latest` record"));
+    };
+    let field = |k: &str| latest.get(k).cloned().unwrap_or(Value::Null);
+    PqExposure::Present(json!({
+        "at_iso": field("at_iso"),
+        "at": field("at"),
+        "share_of_issuance": field("share_of_issuance"),
+        "bound": field("bound"),
+        "distinct_signers": field("distinct_signers"),
+        "revealed_held": field("revealed_held"),
+        "total_issuance": field("total_issuance"),
+        "migration_complete": field("migration_complete"),
+        "alarm": field("alarm"),
+        "verdict": field("verdict"),
+        "full_history": field("full_history"),
+    }))
+}
+
+/// Staleness bound: the timer runs daily, so two missed days is a dead metric.
+const PQ_EXPOSURE_STALE_SECS: u64 = 48 * 3600;
+
+/// Attach `pq_exposure` to a `/status` body (row 360).
+///
+/// Three states, like every other published fact here: omitted when this box has
+/// never run the metric (a healthy older box keeps a byte-identical `/status`),
+/// the record itself when it has, and `null` + `pq_exposure_error` when the file
+/// is corrupt — a corrupt metric must never read as "no exposure". A record older
+/// than [`PQ_EXPOSURE_STALE_SECS`] is still published, with `pq_exposure_stale`
+/// naming its age, because a two-day-old figure is a fact and a silently fresh
+/// `0 %` would be a lie.
+fn attach_pq_exposure(body: &mut Value, state: &PqExposure, now: u64) {
+    match state {
+        PqExposure::Absent => {}
+        PqExposure::Present(rec) => {
+            body["pq_exposure"] = rec.clone();
+            if let Some(at) = rec.get("at").and_then(|v| v.as_u64()) {
+                if now > at && now - at > PQ_EXPOSURE_STALE_SECS {
+                    body["pq_exposure_stale"] = json!(format!(
+                        "measured {} h ago ({}), older than the {} h bound",
+                        (now - at) / 3600,
+                        rec.get("at_iso")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("unknown"),
+                        PQ_EXPOSURE_STALE_SECS / 3600
+                    ));
+                }
+            }
+        }
+        PqExposure::Unknown(why) => {
+            body["pq_exposure"] = Value::Null;
+            body["pq_exposure_error"] = json!(why);
+        }
+    }
+}
+
 /// #W78: how many peers THIS box's node is connected to, read live.
 ///
 /// Three-state, like every other published fact here: `Some(n)` is a real
@@ -3179,6 +3271,15 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                 // must be answerable from the network, not only from a log on
                 // the box. Omitted when the last attempt succeeded.
                 attach_update_retry(&mut body, update_state_dir().as_deref(), now_secs());
+                // Row 360: the PQ exposure metric, so the revealed-key share of
+                // issuance is on the node page instead of only in a one-off report.
+                // Omitted when this box never ran the metric (byte-identical for
+                // an older box), `null` + error when the record is corrupt.
+                attach_pq_exposure(
+                    &mut body,
+                    &read_pq_exposure(&pq_exposure_path()),
+                    now_secs(),
+                );
                 (body, 200)
             }
             (Method::Get, "/health") => (json!({"status":"ok"}), 200),
@@ -5251,5 +5352,88 @@ mod tests {
         // A non-array answer is not a count either.
         let odd = |m: &str| (m == "system_peers").then(|| json!({"error":"boom"}));
         assert_eq!(live_peer_count(&odd), None);
+    }
+
+    // ── row 360: pq_exposure on /status ──────────────────────────────────
+
+    fn pq_dir(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "gpn-360-status-{tag}-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A box that never ran the metric keeps a byte-identical `/status`, and the
+    /// record the timer writes is published with the number an operator reads.
+    #[test]
+    fn pq_exposure_is_omitted_when_absent_and_published_when_present() {
+        let dir = pq_dir("present");
+        let path = dir.join("pq-exposure.json");
+        assert_eq!(read_pq_exposure(path.to_str().unwrap()), PqExposure::Absent);
+        let mut body = json!({"address": "5X"});
+        let before = body.to_string();
+        attach_pq_exposure(&mut body, &PqExposure::Absent, 1_000);
+        assert_eq!(body.to_string(), before, "absent must add nothing");
+        assert_eq!(body.get("pq_exposure"), None);
+
+        std::fs::write(
+            &path,
+            serde_json::to_string(&json!({
+                "latest": {
+                    "at": 1_000_u64, "at_iso": "2026-12-03T07:20:00Z",
+                    "share_of_issuance": 0.9991, "bound": 0.995,
+                    "distinct_signers": 25, "revealed_held": 18_471_018_u64,
+                    "total_issuance": 18_486_749_u64,
+                    "migration_complete": false, "alarm": true, "verdict": "fired",
+                    "full_history": true
+                },
+                "history": []
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let st = read_pq_exposure(path.to_str().unwrap());
+        let mut body = json!({"address": "5X"});
+        attach_pq_exposure(&mut body, &st, 1_000);
+        assert_eq!(body["pq_exposure"]["share_of_issuance"], json!(0.9991));
+        assert_eq!(body["pq_exposure"]["verdict"], json!("fired"));
+        assert_eq!(body["pq_exposure"]["distinct_signers"], json!(25));
+        assert_eq!(body.get("pq_exposure_stale"), None, "fresh: not stale");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A corrupt metric must never read as "no exposure": `null` + the reason,
+    /// and a two-day-old figure is published *as stale*, not as current.
+    #[test]
+    fn pq_exposure_corrupt_is_null_and_old_is_marked_stale() {
+        let dir = pq_dir("corrupt");
+        let path = dir.join("pq-exposure.json");
+        std::fs::write(&path, "{not json").unwrap();
+        let st = read_pq_exposure(path.to_str().unwrap());
+        let mut body = json!({"address": "5X"});
+        attach_pq_exposure(&mut body, &st, 1_000);
+        assert!(body["pq_exposure"].is_null(), "{body}");
+        assert!(body["pq_exposure_error"].as_str().is_some(), "{body}");
+
+        // Right shape, no `latest` → still unknown, never "0 %".
+        std::fs::write(&path, "{\"history\": []}").unwrap();
+        match read_pq_exposure(path.to_str().unwrap()) {
+            PqExposure::Unknown(why) => assert!(why.contains("latest"), "{why}"),
+            other => panic!("expected Unknown, got {other:?}"),
+        }
+
+        // Old record: published, with the age named.
+        let rec = PqExposure::Present(json!({
+            "at": 1_000_u64, "at_iso": "2026-12-01T07:20:00Z", "share_of_issuance": 0.9991
+        }));
+        let mut body = json!({});
+        attach_pq_exposure(&mut body, &rec, 1_000 + PQ_EXPOSURE_STALE_SECS + 3_600);
+        assert_eq!(body["pq_exposure"]["share_of_issuance"], json!(0.9991));
+        let stale = body["pq_exposure_stale"].as_str().unwrap();
+        assert!(stale.contains("49 h ago"), "{stale}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

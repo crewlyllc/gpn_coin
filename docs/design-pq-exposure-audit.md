@@ -91,6 +91,20 @@ quantifying; AccountId-as-pubkey chains do not, and that difference is the audit
 **Gate for calling it a product:** milestone 5. If the audit cannot produce a credible report about
 a chain nobody on this team runs, it is not a product — it is a script with a README.
 
+### 4a. The metric, not the report (row 360)
+
+A one-off audit cannot show whether exposure is shrinking, so the number runs on a timer:
+
+- `scripts/pq-exposure-metric.py` — full-history scan by default (a rolling window is a *flow*: the
+  last 60 blocks hold no signed extrinsic at all, so a window would report 0 % against a real 99.91 %).
+- `gpn-pq-exposure.timer` (daily 07:20, `scripts/systemd/`) writes `~/.gpn/pq-exposure.json` with the
+  latest sample and a 90-sample history; `gpn_provider_status.rs` publishes it as `pq_exposure` in the
+  provider `/status` JSON, so the figure is on the node page rather than in a filed report.
+- The alarm is armed while the PQ migration is incomplete (no `~/.gpn/pq-migration-complete` marker):
+  revealed share of issuance above **99.5 %** appends `ALARM-PQ-EXPOSURE-…` to `docs/NEEDS-TRIAGE.md`
+  and DMs the owner, with the measurement in the line. At the 2026-12-03 baseline (99.91 %) the alarm
+  is open — that is the finding, and it closes when migration moves the number under the bound.
+
 ## 5. Why this belongs to GPN
 
 - We have to do the migration ourselves anyway; the tooling is a by-product, not a detour.

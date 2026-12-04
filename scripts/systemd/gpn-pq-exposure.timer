@@ -1,0 +1,13 @@
+[Unit]
+Description=Run the GPN PQ exposure metric daily (row 360)
+
+[Timer]
+# 07:20 UTC — after the 04:20 cache prune and before the 09:07 soak record.
+OnCalendar=*-*-* 07:20:00
+RandomizedDelaySec=600
+AccuracySec=2min
+Persistent=true
+Unit=gpn-pq-exposure.service
+
+[Install]
+WantedBy=timers.target
