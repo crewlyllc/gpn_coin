@@ -1,3 +1,12 @@
+## 00:17 PT (08:17Z) 0.3.93 §5 — both release builds dispatched on one SHA; run ended without waiting
+
+- **A0:** origin/main HEAD `e55ca27b` is a docs commit ⇒ no CI run by design (paths-ignore). Last code run `28686b1f` = **success** (run 47270707478). Continue to A.
+- **A:** 0.3.93 checklist open; first unticked section is §5 Build both platforms (1/8, counting only the linux/windows boxes).
+- **Did:** dispatched both release builds on the **same sha** `e55ca27be40b1dbc657123d43cdfd74f9d783ec6` so the same-SHA pairing requirement holds:
+  - `release-linux-selfhosted.yml` run **47296194377** (2026-12-04T08:17:10Z, in_progress)
+  - `release-windows.yml` run **47296198080** (2026-12-04T08:17:11Z, in_progress)
+- Handles written into both boxes in `docs/releases/0.3.93.md`. Ended the run immediately per the dispatch rule — no polling, no verification in-run.
+- Next run: read both runs' conclusions; if green, scan artifacts (§6) and cut (§7).
 ## 00:14 PT (08:14Z) AUDIT — fixed 1 (deploy-drift cron had no Discord recipient; alerts could never be delivered)
 
 **Checked, with commands:**
