@@ -196,9 +196,29 @@ if [ "$rc" -ne 0 ]; then
   [ -n "$unsupported" ] || unsupported=$(tail -n 40 "$STATUS" 2>/dev/null \
     | grep -i 'no devices selected\|deselected' | grep -iv 'miner-unsupported\|pool-disconnected' | tail -n 1)
   if [ -n "$unsupported" ]; then
-    ver=$(timeout 10 "$BIN" --version 2>/dev/null | head -n 1)
-    [ -n "$ver" ] || ver=$(basename "$BIN")
-    die "miner-unsupported-device: $ver — ${unsupported#* }" 7
+    ver=$(timeout 10 "$BIN" --version 2>/dev/null | grep -oE 'v?[0-9]+\.[0-9]+[A-Za-z0-9.]*' | head -n 1)
+    if [ -z "$ver" ]; then
+      # lolMiner's banner carries no version (it prints `Bugfix Version`, no
+      # number) and `--version` prints the same banner, so the install
+      # directory is the only place the version really is:
+      # `...\lolminer\1.98a\lolMiner.exe`. Measured on box 1, 2026-12-04 —
+      # the older code fell back to the file name and shipped `lolMiner.exe`.
+      d=$(basename "$(dirname "$BIN")")
+      case "$d" in [0-9]*) ver=$d ;; *) ver=$(basename "$BIN") ;; esac
+    fi
+    # The rejection line (`    Active:  false (Unsupported device ...)`) names
+    # no device by itself: the card is on the `Name:` line of the same
+    # `Device N:` block, a few lines above. Same measurement.
+    tail40=$(tail -n 40 "$STATUS" 2>/dev/null)
+    card=$(printf '%s\n' "$tail40" | grep -iE '^[0-9:]+Z +Name: *' | tail -n 1 \
+      | sed 's/^[0-9:]*Z *//; s/^[Nn]ame: *//; s/ *$//')
+    dev=$(printf '%s\n' "$tail40" | grep -oiE '^[0-9:]+Z +Device +[0-9]+' | tail -n 1 \
+      | grep -oE 'Device +[0-9]+')
+    detail=${unsupported#* }
+    if [ -n "$card" ]; then
+      if [ -n "$dev" ]; then detail="$dev: $card — $detail"; else detail="$card — $detail"; fi
+    fi
+    die "miner-unsupported-device: $ver — $detail" 7
   fi
   die "pool-disconnected: miner exited $rc" "$rc"
 fi

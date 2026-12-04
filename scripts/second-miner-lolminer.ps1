@@ -342,15 +342,45 @@ if ($minerOut) {
     }
     # The device line names the card; `All devices deselected...` is the
     # generic sentence that follows it. Prefer the one an operator can act on.
-    $hit = $body | Where-Object { $_ -match 'Unsupported device|no devices selected' } | Select-Object -Last 1
-    if (-not $hit) {
-      $hit = $body | Where-Object { $_ -match 'deselected' } | Select-Object -Last 1
+    $clean = @($body | ForEach-Object { ($_ -replace '\x1b\[[0-9;]*m', '') })
+    $idx = -1
+    $fallback = -1
+    for ($k = $clean.Count - 1; $k -ge 0; $k--) {
+      if ($clean[$k] -match 'Unsupported device|no devices selected') { $idx = $k; break }
+      if ($fallback -lt 0 -and $clean[$k] -match 'deselected') { $fallback = $k }
     }
-    if ($hit) { $unsupported = ($hit -replace '\x1b\[[0-9;]*m', '').Trim(); break }
+    if ($idx -lt 0) { $idx = $fallback }
+    if ($idx -ge 0) {
+      $line = $clean[$idx].Trim()
+      # The rejection line names no device by itself (`Active:  false (Unsupported
+      # device or driver version.)`): the card is on the `Name:` line of the same
+      # `Device N:` block, a few lines above. Measured on box 1, 2026-12-04 — the
+      # earlier code reported the bare rejection line, so the dashboard said
+      # `lolMiner.exe - Active:  false (...)` and named no card at all.
+      $card = ''
+      $dev = ''
+      for ($k = $idx; $k -ge 0 -and $k -ge $idx - 14; $k--) {
+        $t = $clean[$k]
+        if (-not $card -and $t -match '^\s*Name:\s*(\S.*?)\s*$') { $card = $Matches[1] }
+        if (-not $dev -and $t -match '(Device\s+\d+)\s*:?\s*$') { $dev = $Matches[1] }
+        if ($card -and $dev) { break }
+      }
+      if ($card) {
+        if ($dev) { $line = "${dev}: $card - $line" } else { $line = "$card - $line" }
+      }
+      $unsupported = $line
+      break
+    }
   }
 }
 if ($unsupported) {
-  if (-not $minerVer) { $minerVer = Split-Path $Bin -Leaf }
+  if (-not $minerVer) {
+  # lolMiner's banner carries no version (`Bugfix Version`, no number), so the
+  # install directory is the only place it really is:
+  # `...\lolminer\1.98a\lolMiner.exe`. Before this, box 1 reported `lolMiner.exe`.
+  $dirName = Split-Path (Split-Path $Bin -Parent) -Leaf
+  $minerVer = if ($dirName -match '^\d') { $dirName } else { Split-Path $Bin -Leaf }
+}
   Die ("miner-unsupported-device: {0} - {1}" -f $minerVer, $unsupported) 7
 }
 if ($why -match 'not authorized|Authorization problem') {
