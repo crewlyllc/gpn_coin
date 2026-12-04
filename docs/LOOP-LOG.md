@@ -1,3 +1,12 @@
+## 20:20 PT (04:20Z) 0.3.93 §1 box 3 — untestable halves named, not passed over
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `1162071c`.
+- **A0:** run `47263008556` for `1162071c` ⇒ **status pending, conclusion null** — noted, not waited on (the SHA carries `scripts/pq_probe.js`, so CI legitimately runs; not a paths-ignore break).
+- **Queue:** first actionable unticked box = **§1 box 3** (the §0b filing boxes only apply after §10 + publication).
+- **Ticked:** §1 box 3 with the two halves this loop genuinely cannot exercise — **256** (live stranger lifecycle: box 2 is owner-run per `OPS-ACCESS.md`; handover `docs/runbook-stranger-test-box2.md`) and **295** (end-to-end delegation needs a funded key: devnet `410 The RPC faucet is closed on this cluster`, faucet needs browser OAuth, mainnet is real SOL; filed as `NEEDS-TRIAGE.md` ROW-295-mainnet). The other seven items are tested on-tree with evidence per row in §3b.
+- **State:** nothing left open silently; no new decision needed from Jeremy.
+- **Next box:** §2 "The test passes" — run the full affected suites on this tree and paste output.
+
 ## 19:57 PT (03:57Z) 0.3.93 §1 box 2 — pre-fix failing evidence for all nine items; `pq_probe.js` committed (355 evidence was unreproducible)
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `9d05fe58`.
