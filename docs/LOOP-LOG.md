@@ -1,3 +1,13 @@
+## 08:0x PT (16:0xZ) 0.3.95 §3b — row 367 fixed for real: one state dir, so a hand-run `--apply` and the scheduled task agree
+
+- **A0:** main HEAD at start `e80fd256` is docs-only (records run 47369728554) ⇒ `total 0` for that SHA. The code run that matters, **47369728554 on `dd3a48c3`** (row 365's fix), asked once ⇒ `queued` (created 15:53:02Z) ⇒ noted, not waited on. Nothing red to read.
+- **Box worked — §3b row 367** (Windows: hand-run `gpn_update --apply` and the scheduled task used *different* state dirs). Root cause: `update::update_dir_for` chose the **newest** version across all candidate state dirs, so a stray `%USERPROFILE%\.gpn\update` (0.3.94, from an earlier hand run anchored to HOME) beat the real install `C:\gpn\data\update` (0.3.92, what the `GPN-Update` task and `start-node.cmd`'s `GPN_BASE_PATH=…\data` use). The apply staged into the home tree, the supervisor `bundle-switch` re-exec'd there, no process came up, the updater rolled back, and the polite stop fell to `taskkill /T /F` — both symptoms in the row are downstream of the stray tree.
+- **Fix:** a state dir derived from the exe the binaries run from, or named by the installer (`install`/`env`/`target`), is now **authoritative**; a `home` fallback is a guess and is rejected — and named in the resolver's notes — whenever an authoritative install exists, even when the home tree looks newer. With one state dir the re-exec stays on `C:\gpn\data`, so the supervisor's `supervisor.lock` is where the stop path looks.
+- **Evidence:** `cargo test --lib row367` ⇒ 2 passed — the win-layout test reproduced the defect first (pre-fix it returned `.../home/.gpn/update`) and now returns `.../data/update`; the unix-home-wins test stays green. `cargo test --lib update::` ⇒ **143 passed, 0 failed, 2 ignored**. `cargo fmt -- --check` clean. `cargo clippy --all-targets` with CI's allow-list ⇒ exit 0.
+- **Not yet proven live:** the full Windows apply cycle (both hands) is re-verified in §5 on the published build; the resolver logic itself is platform-agnostic and proven by the tests here.
+- **Handle for the next run:** read run 47369728554 (or this push's newer run) once — `success` ticks §4's "code SHA must be `success`" box; `failure` means reading its failing job.
+- No [TRIAGE], no owner decision pending.
+
 ## 07:5x PT (15:5xZ) 0.3.95 §3b — row 365 implemented for real (pool failover + restart on pool/address change)
 
 - **A0:** main HEAD at start `a8a1316e` is docs-only ⇒ `total 0` for that SHA, expected. The code run on `d69356ab` (**47367032448**) was `pending` (created 15:38:21Z) ⇒ noted, not waited on; this run's code push supersedes it.

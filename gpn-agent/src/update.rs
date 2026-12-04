@@ -4797,15 +4797,54 @@ pub fn update_dir_for(input: &UpdateLayoutInput<'_>) -> UpdateLayout {
     }
 
     let cands = layout_candidates(input);
-    let mut best: Option<(PathBuf, &'static str, String)> = None;
-    let mut notes = Vec::new();
+    // Candidates that actually hold state, with the source that produced them.
+    let mut found: Vec<(PathBuf, &'static str, String)> = Vec::new();
     for (dir, src) in &cands {
-        let Some(v) = installed_version(dir) else {
-            continue;
+        if let Some(v) = installed_version(dir) {
+            found.push((dir.clone(), src, v));
+        }
+    }
+
+    // Row 367: a tree derived from the exe the binaries actually run from, or
+    // named by the installer, is the **authoritative** install. The
+    // `%USERPROFILE%\.gpn` fallback is only a guess. A hand-run
+    // `gpn_update --apply` from `C:\gpn\bin` used to let a NEWER stray tree
+    // under `C:\Users\<user>\.gpn` win the "newest version" race, so the apply
+    // staged into that tree while the service kept running from
+    // `C:\gpn\data\update` — two state dirs, then a rollback and a `taskkill`
+    // stop (box 3, 2026-12-04). A home fallback must never outrank the install
+    // the service records, even when it looks newer. See `row367_tests`.
+    let is_authoritative = |src: &str| matches!(src, "install" | "env" | "target");
+    let authoritative = found
+        .iter()
+        .filter(|(_, s, _)| is_authoritative(s))
+        .max_by_key(|(_, _, v)| version_key(v))
+        .cloned();
+
+    let mut notes = Vec::new();
+    let mut best: Option<(PathBuf, &'static str, String)> = None;
+    for (dir, src, v) in &found {
+        // A home candidate is rejected only when an authoritative install exists.
+        let rejected_home = if *src == "home" {
+            authoritative.as_ref()
+        } else {
+            None
         };
+        if let Some((adir, _, aver)) = rejected_home {
+            // Named, not silently ignored: the operator must see the stray tree.
+            notes.push(format!(
+                "{} ({}) ignored — a home fallback is not the install the binaries run from \
+                 ({} ({}) is authoritative)",
+                layout_str(dir),
+                v,
+                layout_str(adir),
+                aver
+            ));
+            continue;
+        }
         match &best {
-            Some((bdir, _, bver)) if version_key(&v) <= version_key(bver) => {
-                if dir != bdir && version_key(&v) < version_key(bver) {
+            Some((bdir, _, bver)) if version_key(v) <= version_key(bver) => {
+                if dir != bdir && version_key(v) < version_key(bver) {
                     notes.push(format!(
                         "{} ({}) is older than {} ({})",
                         layout_str(dir),
@@ -4823,9 +4862,9 @@ pub fn update_dir_for(input: &UpdateLayoutInput<'_>) -> UpdateLayout {
                     layout_str(bdir),
                     bver
                 ));
-                best = Some((dir.clone(), src, v));
+                best = Some((dir.clone(), *src, v.clone()));
             }
-            None => best = Some((dir.clone(), src, v)),
+            None => best = Some((dir.clone(), *src, v.clone())),
         }
     }
 
@@ -8941,5 +8980,109 @@ mod row352_tests {
         assert!(cov.expected.is_empty());
         assert!(!cov.complete());
         assert!(cov.sentence().contains("no GPN binary"));
+    }
+}
+
+#[cfg(test)]
+mod row367_tests {
+    use super::*;
+
+    fn td(tag: &str) -> PathBuf {
+        let n = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let p = std::env::temp_dir().join(format!("gpn-row367-{tag}-{}-{n}", std::process::id()));
+        std::fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    fn point_current(state: &Path, version: &str) {
+        std::fs::create_dir_all(state.join("versions").join(version)).unwrap();
+        #[cfg(unix)]
+        {
+            let link = state.join("current");
+            let _ = std::fs::remove_file(&link);
+            std::os::unix::fs::symlink(state.join("versions").join(version), &link).unwrap();
+        }
+    }
+
+    /// Row 367 (box 3, 2026-12-04): a hand-run `gpn_update --apply` from
+    /// `C:\gpn\bin` must use the install the service records (`data\update`),
+    /// NOT a newer stray tree under `%USERPROFILE%\.gpn\update`.
+    ///
+    /// Before the fix "newest version wins" picked the home tree, so an apply
+    /// staged 0.3.94 there while the service ran 0.3.92 from
+    /// `C:\gpn\data\update` — two state dirs, then a rollback and a taskkill
+    /// stop. The install derived from the exe the binaries run from is
+    /// authoritative; the home fallback is only a guess.
+    #[test]
+    #[cfg(unix)]
+    fn a_home_fallback_never_outranks_the_install_the_service_uses() {
+        let root = td("win");
+        let bin = root.join("bin");
+        let install = root.join("data").join("update");
+        let home = root.join("home");
+        let home_state = home.join(".gpn").join("update");
+        // The install the service runs: 0.3.92.
+        point_current(&install, "0.3.91");
+        point_current(&install, "0.3.92");
+        // A stray home tree that a previous bad run left NEWER: 0.3.94 — the trap.
+        point_current(&home_state, "0.3.94");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("gpn_update"), b"x").unwrap();
+
+        // A hand run from <root>\bin with no --state-dir and no GPN_UPDATE_DIR.
+        let got = update_dir_for(&UpdateLayoutInput {
+            exe: Some(&bin.join("gpn_update")),
+            home: Some(&home),
+            ..Default::default()
+        });
+        assert_eq!(
+            got.state_dir, install,
+            "the install the service runs must win over a newer home fallback; got {:?}",
+            got.state_dir
+        );
+        assert_eq!(installed_version(&got.state_dir).as_deref(), Some("0.3.92"));
+        assert!(
+            got.notes
+                .iter()
+                .any(|n| n.contains("0.3.94") && n.contains("ignored")),
+            "the stray home tree must be named and marked ignored: {:?}",
+            got.notes
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The fix must not touch the Unix layout, where the home tree IS the live
+    /// install and the `~/.gpn/node` base tree is the stale one — there is no
+    /// install sibling, so the home fallback is still allowed to win.
+    #[test]
+    #[cfg(unix)]
+    fn the_unix_home_tree_still_wins_when_there_is_no_install_sibling() {
+        let root = td("unix");
+        let home = root.join("home");
+        let live = home.join(".gpn").join("update");
+        let base = root.join("node");
+        let stale = base.join("update");
+        point_current(&live, "0.3.94");
+        point_current(&stale, "0.3.26");
+        let bin = home.join(".local").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("gpn_update"), b"x").unwrap();
+
+        let got = update_dir_for(&UpdateLayoutInput {
+            exe: Some(&bin.join("gpn_update")),
+            base_path: Some(&base),
+            home: Some(&home),
+            ..Default::default()
+        });
+        assert_eq!(
+            got.state_dir, live,
+            "no install sibling ⇒ the home tree still wins"
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
