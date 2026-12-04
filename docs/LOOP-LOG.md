@@ -1,3 +1,14 @@
+## 15:5x PT 0.3.95 CLOSED — §10/§10b green, checklist filed, rows 362–367 COMPLETE
+
+- **A0:** `origin/main` HEAD `09b766f4` (docs-only) ⇒ check-runs for that sha = 1 (`Workers Builds: gpn-coin`) **conclusion success**; no code CI run (paths-ignore, expected). Nothing to fix.
+- **§10 box 1 — the change observed on the published artifact, not the dev build:** extracted `gpn_wallet` from the cached live asset (`gpn-linux.tar.gz`, 354,016,260 B, `sha256 a60b798e…95fbcf` == manifest) and ran `pq-keygen` ⇒ `address 5CQEhDTTQGq8…CbznS`, `scheme ML-DSA-65 (id 1), off-curve salt 0`, exit 0; same extraction `./gpn-node --version` ⇒ `gpn-node 0.3.95`. Installed copy cross-check ⇒ `5DgHkWfeMsAu…frWK8U`, salt 1.
+- **§10 box 2:** `journalctl --user -u gpn-fleet --since -60min` ⇒ 574 × `(2 peers)` + 146 × `(1 peers)`, **zero `(0 peers)`** (14:51:03→15:50:58 PT, best #414745→#414969); `system_health` ×3 ⇒ `peers 2, isSyncing false`; `grep -iE 'Reason:|gpn-isolated|gpn-forked|ban'` on gpn-node 45 min ⇒ no matches; `system_syncState` current == highest = 414969.
+- **§10b:** `release-timing.py 0.3.95` ⇒ 55/62 boxes, total 9h14m; slowest single step 1h22m = §7 `release-cut.sh` (asset-propagation wait, not rework) — noted with two concrete shortenings.
+- **§0b filed:** checklist → `docs/releases/archive/0.3.95.md`; `INDEX.md` row added (362, 363, 364, 365, 367).
+- **Rows 362/363/364/365/367 → `COMPLETE 0.3.95 (2026-12-04)`.** Row 365's live-card half had no venue (box 1's only free card refused by lolMiner 1.98a, row 364) ⇒ residual filed as **row 371** (failover proof on box 3's RTX 4060).
+- Batch state after this run: no IN-PROGRESS rows; NEW = 368, 369, 370, 371 (4 of 5 needed for the next bundle).
+- No [TRIAGE], no owner decision pending.
+
 ## 15:45 PT 0.3.95 §8 + §9 — stranger check green, and the docs-stamp box was actually red (fixed at the source)
 
 - **A0:** `origin/main` at `b8bdab3e` (docs-only) ⇒ **0 runs** for that sha (paths-ignore, expected). No failure conclusion.
