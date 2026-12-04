@@ -8,6 +8,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.95] - 2026-12-04
+
+Bumped from 0.3.94 (`scripts/bump-version.py patch`). A five-item batch under the batch policy
+(owner, 2026-11-25). No item here is in the critical class: AI serving, peering and registration
+all keep working unchanged; the second-coin miner and the Windows updater get their fixes in this
+release because five real defects were ready.
+
+### Added
+- **ML-DSA (post-quantum) keys a user can actually hold** (row 362) — row 357 proved the runtime
+  accepts an ML-DSA-signed extrinsic, but nothing shipped could *produce* one: `gpn_wallet`/CLI
+  generated and signed sr25519 only. `gpn_wallet` can now generate an ML-DSA-65 key, print its
+  hashed off-curve `pq` address, sign an extrinsic with it, and verify a signature locally.
+
+### Changed
+- **`pallet-gpn-pq-accounts` is gated at the `pq-accounts` feature boundary** (row 363) — the
+  pallet was in `construct_runtime!` unconditionally, so a default-feature node advertised
+  `PqAccounts::authorise_pq_key`/`revoke_pq_key` in its metadata while the verification half was
+  not compiled in. Hidden behind `#[cfg(feature = "pq-accounts")]` together with the PQ runtime
+  arm, so metadata never promises a call the binary cannot decode.
+
+### Fixed
+- **The second miner works on an RTX 50-series (Blackwell) card, and the dashboard stops blaming
+  the pool** (row 364) — measured on box 1 (RTX 5070 Ti, driver 610.88, compute 12.0): lolMiner
+  1.98a reported `Active: false (Unsupported device or driver version.)` and exited, while the
+  dashboard showed a pool failure. Miner selection now picks a Blackwell-capable miner and the
+  card-level rejection is reported as a card/driver fault naming the device.
+- **Second-coin pools fail over, and a pool/address change takes effect** (row 365) — two measured
+  defects: the curated first alephium pool accepted TCP and then dropped every stratum session
+  (0.00 Mh/s with a generic message), and a pool/address change from the dashboard was silently
+  ignored while the card was running. The miner now walks the pool list on connect failure and a
+  saved pool/address change restarts the card process instead of being dropped.
+- **One Windows updater, one state directory** (row 367) — a hand `gpn_update --apply` staged into
+  `%USERPROFILE%\.gpn\update` while the `GPN-Update` scheduled task used `C:\gpn\data\update`, so
+  the supervisor re-exec'd from a tree the task then discarded: the install rolled back and the
+  node restarted a third time. Both entry points now resolve the same state directory, and the
+  polite stop no longer waits 60 s before `taskkill /T /F` without saying so.
+
 ## [0.3.94] - 2026-12-04
 
 Bumped from 0.3.93 (`scripts/bump-version.py patch`). **Critical fix, cut alone** under the
