@@ -1,3 +1,10 @@
+## 00:0x PT (08:0xZ) 0.3.93 §5 box 2 ticked — second miner `mining` on box 3; two real defects filed (364, 365)
+
+- **A0:** HEAD `3547f5f3` — `GET /actions/runs?head_sha=3547f5f36a5de56086e1816ffa2fc6eea4e7d1b6` ⇒ `total_count 0` (docs-only, `paths-ignore`), nothing to wait on. Both runners idle (`busy: false`).
+- **§5 box 2 DONE (2/8) — second miner actually starts on a Windows box:** box 1's RTX 5070 Ti (Blackwell) cannot run lolMiner 1.98a at all (see row 364), so the pass was taken on box 3 (RTX 4060 8 GB, `gpn-node.exe 0.3.92`, the venue row 294 used): `POST :8099/api/secondary` (alephium, `eu.alph.k1pool.com:1220`, 30 %) ⇒ `secondary-status.json` `state: mining` (pid 2780, since 08:03:42Z), miner log `Authorized worker: 1B4nx…AMPP`, `New Alephium job … received`, `Average speed (15s): 234.54 Mh/s`. Card switched back off afterwards (`cards: []`, `lolMiner` count 0); box 1's card also switched back off (its crash-loop stopped, `cards: []`).
+- **Filed:** row **364** (lolMiner 1.98a has no Blackwell support — `Active: false (Unsupported device or driver version.)`, `All devices deselected or failed compatiblity check`, yet the dashboard cycles `mining`/`pool-disconnected` with no unsupported-device state) and row **365** (curated first alephium pool woolypooly:3106 drops every stratum session with no failover to k1pool; a pool/address change from the dashboard does not restart the running card).
+- No blockers, no [TRIAGE] item. Next run: §5 box 3 — `release-linux-selfhosted.yml` dispatch (dispatch then end the run).
+
 ## 23:40 PT (07:40Z) A0 clean (docs SHA, 0 CI runs); 0.3.93 §5 box 1 ticked — per-item Windows evidence over SSH
 
 - **A0:** HEAD `c3714272` is a docs-only commit ⇒ `GET /actions/runs?head_sha=<full>` ⇒ `total_count 0`,
