@@ -96,8 +96,24 @@ def reference() -> set[str]:
     return seeds
 
 
-def live() -> tuple[set[str], set[str]] | None:
-    """(dialable multiaddrs, addresses the document attributes to AP rows)."""
+PEER = re.compile(r"/p2p/([A-Za-z0-9]+)$")
+
+
+def peer_of(addr: str) -> str:
+    m = PEER.search(norm(addr))
+    return m.group(1) if m else ""
+
+
+def live() -> tuple[set[str], set[str], set[str]] | None:
+    """(dialable multiaddrs, addresses attributed to AP rows, peers of AP rows).
+
+    The peer set matters as much as the address set: a provider that is reachable
+    on both IPv4 and IPv6 publishes one row (the address the AP saw it on) while
+    `multiaddrs` carries every dialable address it reported. The same peer on its
+    second address is not drift - on 2026-12-04 that combination (row
+    /ip4/172.117.107.91, extra /ip6/2603:8002:.../p2p/12D3KooWP1JAFq...) turned CI red
+    on every SHA while every launcher and the site were correct.
+    """
     try:
         req = urllib.request.Request(
             "https://gpncoin.ai/seeds.json",
@@ -111,6 +127,7 @@ def live() -> tuple[set[str], set[str]] | None:
         return None
     dialable = {norm(a) for a in doc.get("multiaddrs", [])}
     ap_published: set[str] = set()
+    ap_peers: set[str] = set()
     for key in ("seeds", "nodes"):
         for row in doc.get(key) or []:
             if not isinstance(row, dict):
@@ -118,7 +135,11 @@ def live() -> tuple[set[str], set[str]] | None:
             ma = row.get("multiaddr")
             if isinstance(ma, str) and row.get("source") == "ap":
                 ap_published.add(norm(ma))
-    return dialable, ap_published
+            if row.get("source") == "ap":
+                pid = row.get("peer_id") or (peer_of(ma) if isinstance(ma, str) else "")
+                if pid:
+                    ap_peers.add(pid)
+    return dialable, ap_published, ap_peers
 
 
 def main() -> int:
@@ -151,10 +172,10 @@ def main() -> int:
 
     got_live = live()
     if got_live is not None:
-        dialable, ap_published = got_live
+        dialable, ap_published, ap_peers = got_live
         missing = want - dialable
         extra = dialable - want
-        unexplained = extra - ap_published
+        unexplained = {a for a in extra if a not in ap_published and peer_of(a) not in ap_peers}
         if missing or unexplained:
             failures += 1
             print(f"  FAIL  https://gpncoin.ai/seeds.json: {len(dialable)} dialable address(es)")

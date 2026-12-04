@@ -1,3 +1,12 @@
+## 02:05 PT (10:05Z) A0 red fixed — seed-parity live check called a provider's IPv6 address "drift"
+
+- **A0:** main HEAD `e3302a76` is docs-only ⇒ 0 CI (by design). But the last code run, CI **47302743638** on `7104e6f3`, had `fmt + clippy` **failure** at 09:03:20Z:
+  `FAIL https://gpncoin.ai/seeds.json: 4 dialable address(es)` / `extra (not an AP-published provider row): /ip6/2603:8002:e400:204f:bb98:54bf:d0e:5fb0/tcp/30333/p2p/12D3KooWP1JAFq…`.
+- **Classification: our test, not the fleet.** The provider `12D3KooWP1JAFqvEvfsTuefkfQ6jH5vk7xe96A5Soj8o7tN63bm5` is published by the AP on its `/ip4/172.117.107.91` address (`source: ap`); it also reports an IPv6 address, which `worker/worker.js` correctly puts in `multiaddrs`. The check compared **addresses only**, so one peer's second address read as unexplained drift — red on every SHA since that provider went dual-stack, with the site and every launcher actually correct.
+- **Fixed** (`scripts/tests/test-seed-parity.py`): attribute extra live addresses by **peer id** too (`peer_of()` + `ap_peers` from `source: ap` rows). Reproduced locally first (`FAILED (6/7)`, exit 1), after the fix `PASSED (7/7 files match)`, and a negative case still fails (`/ip4/9.9.9.9/…/p2p/12D3KooWUNKNOWNPEERxxxx` ⇒ `FAILED (6/7)`, exit 1) so the detector is not weakened.
+- **§3 parity box ticked** with that evidence. Nothing else in the checklist touched.
+- **Release state:** windows release run **47305571984** still **queued** (36 min at 09:56Z) behind CI 47302743638's `Build + unit tests (windows, self-hosted)` job, in progress on box 1's single-slot runner since 09:02Z. Not cancelled — under the 90-minute stale threshold. Next run: read it again; the runner frees when that CI job finishes.
+
 ## 01:35 PT (09:35Z) 0.3.93 built, published, deployed to the canary — then FOUND BROKEN onchain; 0.3.94 fix cut
 
 - **A0:** HEAD `84bdf967` docs-only ⇒ 0 CI (by design). Both release builds from the previous run had **finished success** on `e55ca27b` (linux `47296194377` 15m32s, windows `47296198080` 31m03s).
