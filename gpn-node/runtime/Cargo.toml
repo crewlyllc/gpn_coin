@@ -53,6 +53,9 @@ scale-info = { workspace = true, default-features = false }
 log = { workspace = true, default-features = false }
 serde = { workspace = true, optional = true }
 bls12_381 = { version = "0.8", default-features = false, features = ["alloc","pairings"] }
+# Post-quantum accounts spike (feature `pq-accounts`, OFF by default). See `src/pq.rs`.
+ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc"], optional = true }
+ed25519-dalek = { version = "2.2", default-features = false, optional = true }
 
 [features]
 default = ["std"]
@@ -131,6 +134,11 @@ runtime-benchmarks = [
     "pallet-gpn-bridge/runtime-benchmarks",
 ]
 try-runtime = ["frame-try-runtime/try-runtime"]
+# Post-quantum account spike (rows 357/358/359): adds `MultiSignature`-shaped
+# `GpnSignature::MlDsa65 { sch, slt, pk, sig }` and hashed off-curve addresses.
+# NEVER enabled for a wasm build: the runtime `Signature` alias changes, which is
+# a transaction-format change and needs its own spec bump + enactment.
+pq-accounts = ["dep:ml-dsa", "dep:ed25519-dalek"]
 
 [build-dependencies]
 substrate-wasm-builder = { optional = true, workspace = true, default-features = true }

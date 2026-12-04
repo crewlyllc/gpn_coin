@@ -15,6 +15,9 @@ extern crate alloc;
 // Feature-2 spike: confirm a BLS12-381 pairing curve compiles in no_std Wasm.
 // This is the foundation for the shielded-pool zk-SNARK verifier.
 #[allow(dead_code)]
+#[cfg(feature = "pq-accounts")]
+pub mod pq;
+
 pub mod shield_spike {
     /// Return a valid (non-identity) BLS12-381 pairing result to prove the
     /// curve + pairing code compiles and runs on-chain (no_std/wasm).
@@ -98,7 +101,14 @@ pub type UncheckedExtrinsic =
     generic::UncheckedExtrinsic<Address, RuntimeCall, Signature, SignedExtra>;
 
 /// Signature type
+///
+/// With `--features pq-accounts` this is `pq::GpnSignature`, which keeps the three classical
+/// variants byte-identical and adds `MlDsa65 { sch, slt, pk, sig }`. The feature is OFF by
+/// default: enabling it changes the transaction format and therefore requires a spec bump.
+#[cfg(not(feature = "pq-accounts"))]
 pub type Signature = MultiSignature;
+#[cfg(feature = "pq-accounts")]
+pub type Signature = pq::GpnSignature;
 
 // ###########################################################################
 // Parameter configuration

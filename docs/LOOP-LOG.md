@@ -1,3 +1,22 @@
+## 17:4x PT (01:4xZ) 0.3.93 §3b row 357 — PQ accounts: ML-DSA-65 signature variant implemented behind a flag, 6 tests green; rekey half still open
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `b4d38633` (row 356's pq-audit commit); tree clean.
+- **A0:** runs for main ⇒ `b4d38633` **pending** (started 01:25Z), `1351e001` still `in_progress` since 23:34Z (box 1 single-slot), three earlier runs `cancelled`. No conclusion to act on; not waited on (this box is code, not §5–§7).
+- **Queue:** 0.3.93 open, rows 256/295/354/355/356 ticked, 357/358/359/360 open in §3b. First unticked box: row 357.
+- **What the box needed, and what the design forced:** a `MultiSignature`-style variant cannot consult storage inside `Verify`, so an ML-DSA signature can only be state-free if the account id is *derived from the envelope*. That is exactly row 358's rule — `address = blake2_256("PQA" || scheme || salt || pk)` with an off-curve salt — so 357's signature half and 358's address rule are the same code path.
+- **Implemented** (`gpn-node/runtime/src/pq.rs`, feature `pq-accounts`, **OFF by default**):
+  - `GpnSignature` = Ed25519 | Sr25519 | Ecdsa | `MlDsa65 { sch, slt, pk, sig }`; the three classical variants keep their exact SCALE encoding, so a classical extrinsic is byte-identical to today's.
+  - `pq_account_id` (hash, never a truncated key), `is_curve_point` (ed25519-dalek decompression), `find_offcurve_salt` (search 0..=255).
+  - `Verify` for the new variant checks scheme id → derived address == signer → ML-DSA verify, so an unknown scheme id or a foreign key fails closed.
+  - `runtime/src/lib.rs`: `Signature` alias switches only under the feature, so the committed canonical WASM and every existing signer are untouched; the wasm is NOT rebuilt (no spec change, nothing enacted).
+- **Evidence:**
+  - `cargo test -p gpn-runtime --release --features pq-accounts --test pq_accounts_spike` ⇒ **4 passed**: `ml_dsa_extrinsic_is_accepted_and_bound_to_its_hashed_offcurve_address` (real `UncheckedExtrinsic` → `checkable::check` → `ExtrinsicFormat::Signed(who)`), `sr25519_extrinsic_still_works_unchanged`, `tampered_ml_dsa_payload_is_rejected_by_the_extrinsic_check`, `a_pq_signature_cannot_claim_someone_elses_account`.
+  - `cargo test -p gpn-runtime --release --features pq-accounts --lib pq::` ⇒ **2 passed** (`address_is_a_hash_and_lands_off_curve`, `ml_dsa_signature_verifies_and_rejects_tampering`).
+  - `cargo clippy -p gpn-runtime --release --features pq-accounts --all-targets` — no finding in the new files; default-feature clippy and `cargo fmt --check` clean.
+- **Honest status:** box 357 is **not ticked**. Its row also demands the rekey map, and that half needs state (a `TransactionExtension`) plus a pallet/storage change — a runtime change that deserves its own run, not a rushed add to a security-critical path. Boxes 358/359 are implemented-and-tested but left unticked because §0 orders boxes. Row 357 in GPN-LIST carries the same evidence and stays IN-PROGRESS.
+- **Next run:** row 357's rekey half — pallet `PqKeyOf` + `rekey` (signed by the current key, proving possession of the new one) + the extension that accepts an authorised PQ key for a legacy account, then the "wrong-key rekey rejected" test.
+- **Jeremy:** nothing new. ROW-295-mainnet (funded Solana key) remains the only standing decision.
+
 ## 17:1x PT (01:1xZ) 0.3.93 §3b row 356 — PQ exposure audit: census method + report generator, product gate met on WESTEND (a chain we do not run)
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `6e667480`; tree clean.
