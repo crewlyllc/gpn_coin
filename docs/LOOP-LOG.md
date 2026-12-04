@@ -1,3 +1,14 @@
+## 09:3x PT (17:3xZ) A0 — two red code-SHA runs were box 1's runner losing the ability to start `pwsh`; fixed (listener restart) and verified
+
+- **A0 found a real failure this time.** `origin/main` HEAD `2201f5c1` is docs-only ⇒ `total 0`, expected. But two consecutive code pushes were red on the **windows** job with the same line:
+  `##[error]An error occurred trying to start process 'C:\Program Files\PowerShell\7\pwsh.EXE' with working directory 'C:\actions-runner\_work\gpn_coin\gpn_coin'. Access is denied.`
+  — run **47369728554** on `dd3a48c3` (job 145179444194, at 16:58:01Z, *after* ~50 min of green test steps) and run **47373600243** on `d78b1e93` (job 145211890550, at 16:59:03Z, on its first step).
+- **Classified: environment — box 1's self-hosted runner, not our code.** Evidence: the linux job of the same SHA was green through `Build gpn-node (release)` and `Build gpn-agent (release)`; `pwsh.exe` starts fine from ssh *as the same account* in the *same* working directory (`7.6.10`), so the denial was specific to processes created by `Runner.Listener`. Mechanism beyond that is unproven and said so: no System/Application error event at 16:58Z, Bitdefender (installed) logged nothing for the window — so this is repaired state, not a proven root cause.
+- **Repair:** `Stop-ScheduledTask gpn-actions-runner` (task went `Ready` but left `Runner.Listener` pid 69588 alive) → `Stop-Process -Id 69588 -Force` → `Start-ScheduledTask` ⇒ new listener pid 36724, task `Running`, runner 21 `online busy=False`.
+- **Verified on the same runner, not by a dispatch made to learn one fact:** cancelled the blocked run 47373600243 (windows job already failed, so its conclusion could not change, and it was holding the `ci-main` concurrency group — pushes do not cancel in progress, only PRs do) ⇒ `6a90280a`'s run **47382718673** started 09:23 PT on `DESKTOP-USBUADL`, and the exact previously-denied step `Install system deps (Windows)` ran `completed success` at 09:24; build step running 09:28.
+- **Not ticked:** §4's "the run that matters must be `success`" box stays open — 47382718673 is in progress (windows build ≈90 min). Handle written into the checklist. Nothing else in the bundle was touched; no new version, no code commit.
+- No [TRIAGE], no owner decision pending.
+
 ## 09:0x PT (17:0xZ) 0.3.95 §5 — box 1's second-miner verdict measured live; the plan got two boxes and a real defect fixed
 
 - **A0:** main HEAD at start `8d69eac2` is docs-only (files row 368) ⇒ no run for that SHA, expected. The code run that matters, **47373600243 on `d78b1e93`**, asked once ⇒ still `pending` 49 min after creation (queued behind the single-slot runner) ⇒ noted, not waited on. Nothing red to read.
