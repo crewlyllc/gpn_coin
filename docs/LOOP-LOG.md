@@ -1,3 +1,13 @@
+## 21:5x PT (05:5xZ) 0.3.93 §2 box 4 — call sites grepped, every new symbol is on a shipped path
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `61664e9e`.
+- **A0:** `total_count 0` for `61664e9e` (docs-only SHA, `paths-ignore` — expected, nothing to act on).
+- **Queue:** first actionable unticked box = **§2 "A call site exists for anything new — grep the caller, not the definition"** (§0b filing waits for publication).
+- **Evidence:** definitions excluded, callers only — 295 `gui.rs:395` + `bin/gpn_node.rs:4137,4144`; 354 `secondary.rs:941` (`c.intensity_percent = DEFAULT_INTENSITY` on the load path); 357/358 `runtime/src/lib.rs:111` (`pub type Signature = pq::GpnSignature`) with `pq.rs:194-195` doing `pq_account_id` + `verify_ml_dsa_65`; 359 `pallets/gpn-pq-accounts/src/lib.rs:137` (`scheme_pk_len(...).ok_or(Error::UnknownScheme)` in `authorise`); 360 `bin/gpn_provider_status.rs:3278` (`attach_pq_exposure` on `GET /status`) fed by the installed `gpn-pq-exposure.timer`. 256/356 are operator scripts, invoked by runbook/timer.
+- **Left for next box:** `pq-accounts` is OFF by default and no workflow enables it — that is the next box ("nothing new off by default behind a flag nobody sets"); row 355 made the flag-off deliberate, so it needs the trigger language, not a code change.
+- **Next box:** §2 "Nothing new is off by default behind a flag nobody sets."
+- **Jeremy:** nothing new; ROW-295-mainnet remains the only standing decision.
+
 ## 21:27 PT (05:27Z) 0.3.93 §2 box 3 — full affected suites, not the filtered names
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `28686b1f`.
