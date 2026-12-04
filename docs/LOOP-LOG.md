@@ -1450,3 +1450,12 @@ Daily auditor pass (§1–§6). Measured first, then verified; nothing needed re
 - **§6 both ticked:** extracted artifact ⇒ `gpn-node 0.3.94`, `gpn_node 0.3.94 (spec 55, 570c2fcb…)`, `gpn_update 0.3.94`; `RuntimeCall` decode arms show `…ShieldedPool PqAccounts Sudo GpnGovernance` — PqAccounts appended, not mid-inserted (the 0.3.93 break).
 - **NOT done:** windows build still queued ⇒ **no cut this run** (§7 needs both platforms' attestation checks). Handle `47305571984` written in the box. Next run: read that run id once, then `release-cut.sh`.
 - No [TRIAGE], no owner decision outstanding.
+
+## 03:05 PT (11:05Z) 0.3.94 §5 — windows build landed, but release-cut refused an un-CI'd SHA; fresh pair dispatched on caa0aaa8
+
+- **A0:** HEAD `f58cb9d7` docs-only ⇒ no CI by design. Code run **47311403288** (`caa0aaa8`) was `in_progress` — `fmt + clippy` **success** at 10:33Z (that job carries the seed-parity test), windows/linux build jobs still running. Not waited on.
+- **§5 windows box:** run **47305571984** on `570c2fcb` ⇒ `completed success` 10:56:39Z; asset `gpn-windows.zip` 264,370,435 B `sha256:50b95a5c…3115`, downloaded via the asset API, hash matched, `cosign verify-blob` ⇒ `Verified OK`; strings scan shows `PqAccounts` **after** `ShieldedPool` and `gpn_node 0.3.94`.
+- **Then the cut refused:** `scripts/release-cut.sh --version 0.3.94` aborted at **3/6** — `ABORT: CI for 570c2fc is 'completed:cancelled' -- refusing to sign an unverified build`. Cause: the release SHA's CI run (47305533145) was superseded before it ran, and CI at `570c2fcb` cannot be made green — the seed-parity test it would fail was only fixed in `caa0aaa8` (test-side). Checked: no override flag exists in release-cut, so the honest fix is a pair whose SHA has green CI.
+- **Fix:** re-dispatched both release builds on **`caa0aaa8208714d45726702e70757ab9e1e26c90`** (`git diff --stat 570c2fcb caa0aaa8` = docs + `scripts/tests/test-seed-parity.py` only, so identical product code): linux **47321276653**, windows **47321285308**, both queued 11:01Z behind CI's windows job. Run ended without waiting (dispatch rule); handles written into §5.
+- **§3** (bump/CHANGELOG/lockstep) ticked with evidence: `bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`, `CHANGELOG.md:11` = `## [0.3.94] - 2026-12-04`.
+- **Unticked** the two artifact-specific §5 boxes (attestation-exists, verify-downloaded) — their `Verified OK` was for the superseded `570c2fcb` zip; they get re-ticked against the new pair. No blockers, nothing needs Jeremy.
