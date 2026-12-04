@@ -1,3 +1,14 @@
+## 09:4x PT (17:4xZ) 0.3.95 §5 — both release builds dispatched on `6a90280a` and the run ended (dispatch rule)
+
+- **A0:** `origin/main` HEAD `f32b3c6c` is docs-only ⇒ no CI run for it, expected. The code run that matters, **47382718673 on `6a90280a`** (`CI`, created 17:02:58Z), is `in_progress` (windows build running since 09:24 PT on the repaired runner) ⇒ noted, not waited on. Nothing red to read; the two earlier `pwsh` denials were fixed last run.
+- **Box worked — §5 `release-linux-selfhosted.yml` + `release-windows.yml`:** dispatched both on the code SHA `6a90280abebf3ca70c8a9219c231577d86c1d419` via `scripts/dispatch-release.sh` (tag `build/6a90280abebf`):
+  - linux run **47388963676** (queued 17:37:18Z)
+  - windows run **47388973239** (queued 17:37:21Z behind CI's own Windows job — box 1 single slot, contention not a fault)
+  - `release-unix.yml` run 47388968552 ⇒ `completed: skipped` (macOS not in the manifest) — expected.
+- **Not ticked:** both build boxes carry the run handles and stay unticked per the dispatch rule; the next run reads each once (`success` ⇒ tick + download/verify, `failure` ⇒ read the failing job). §4's "code SHA must be `success`" box still waits on 47382718673.
+- **Ended the run immediately after dispatch** — no polling, no waiting.
+- No [TRIAGE], no owner decision pending.
+
 ## 09:3x PT (17:3xZ) A0 — two red code-SHA runs were box 1's runner losing the ability to start `pwsh`; fixed (listener restart) and verified
 
 - **A0 found a real failure this time.** `origin/main` HEAD `2201f5c1` is docs-only ⇒ `total 0`, expected. But two consecutive code pushes were red on the **windows** job with the same line:
