@@ -1,3 +1,13 @@
+## 21:27 PT (05:27Z) 0.3.93 §2 box 3 — full affected suites, not the filtered names
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `28686b1f`.
+- **A0:** run `47270707478` on `28686b1f` is `pending` (queued) — noted, not waited on; box worked is not a build step.
+- **Queue:** first actionable unticked box = **§2 "Full affected suites run, not just the new test"** (§0b filing boxes wait for publication).
+- **Evidence (whole suites, fresh):** agent `cargo test --lib` ⇒ `948 passed; 0 failed; 16 ignored`; agent `cargo test --release --tests` ⇒ all **77** test targets `ok`, `0 failed` (incl. `idle_mode` 6, `argv_contract` 5, `image_channel` 5, `channel_settle` 6 — targets `--lib` never compiles). gpn-node `pallet-gpn-pq-accounts` ⇒ `3 passed; 0 failed`; `pq_accounts_spike` ⇒ `8 passed`; `--lib pq::` ⇒ `3 passed`. Scripts: `test-lifecycle-fail-actions.py` ⇒ `PASS: 17…`; `test-pq-exposure-metric.py` ⇒ `Ran 12 tests … OK`.
+- **Note:** pallet log prints a first `0 passed` doc-test result line before the 3 real tests — check both result lines.
+- **Next box:** §2 "A call site exists for anything new — grep the caller, not the definition."
+- **Jeremy:** nothing new; ROW-295-mainnet is still the only standing decision.
+
 ## 20:56 PT (04:56Z) 0.3.93 §2 box 2 — CI's own lint set run locally, and it found a real CI break
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `2bad7cc0`.
