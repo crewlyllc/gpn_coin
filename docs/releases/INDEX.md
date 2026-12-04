@@ -47,3 +47,4 @@ the checklist's last box is ticked and the version is published.
 | 0.3.70 | 2026-11-23 | 240, 241, 242, 243 (source in 0.3.70; spec-54 `set_code` enacted live 2026-11-23 02:2x PT), 244, 245, 246, 247 | archive/0.3.70.md |
 | 0.3.92 | 2026-12-03 | 343, 344, 345, 346, 347, 348, 349, 350, 351, 352 | archive/0.3.92.md |
 | 0.3.93 | 2026-12-04 | 354, 355, 356, 357, 358, 359, 360, 295 (source half; the row 366 runtime-pallet-order fix that 0.3.93 broke ships in 0.3.94) | archive/0.3.93.md |
+| 0.3.94 | 2026-12-04 | 354, 355, 356, 357, 358, 359, 360, 366 | archive/0.3.94.md |
