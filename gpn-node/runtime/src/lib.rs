@@ -436,6 +436,11 @@ impl pallet_gpn_bridge::Config for Runtime {
     type WeightInfo = ();
 }
 
+/// Row 357: the rekey map for post-quantum accounts
+/// (`docs/design-pq-accounts.md` §3.2). This pallet only owns the map; the accepted-signature
+/// half lives in `pq::GpnSignature::verify` under the `pq-accounts` feature.
+impl pallet_gpn_pq_accounts::Config for Runtime {}
+
 // ###########################################################################
 // Transaction payment (fees)
 // ###########################################################################
@@ -836,6 +841,7 @@ construct_runtime!(
         Sudo: pallet_sudo,
         GpnGovernance: pallet_gpn_governance,
         GpnBridge: pallet_gpn_bridge,
+        PqAccounts: pallet_gpn_pq_accounts,
         GPUPoW: pallet_gpu_pow,
         GPUAttestation: pallet_gpu_attestation,
         Liveness: pallet_gpn_liveness,
@@ -924,6 +930,7 @@ mod benches {
         [pallet_shielded_pool, ShieldedPool]
         [pallet_gpn_governance, GpnGovernance]
         [pallet_gpn_bridge, GpnBridge]
+        [pallet_gpn_pq_accounts, PqAccounts]
     );
 }
 

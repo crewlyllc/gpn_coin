@@ -1,3 +1,14 @@
+## 18:1x PT (02:1xZ) 0.3.93 §3b row 357 — rekey map landed (pallet + verify fallback), 8 tests green; row 357's done-when fully met
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `3eb79214` (row 357's signature-half commit).
+- **A0:** run `47245454092` for `3eb79214` ⇒ `pending` (started 01:40Z). No conclusion; not waited on (this box is code, not §5–§7).
+- **Queue:** first unticked box in `docs/releases/0.3.93.md` = row 357 (rekey half).
+- **Implemented:** new pallet `gpn-node/pallets/gpn-pq-accounts` — `AuthorisedKeys: AccountId → PqPublicKey{sch,slt,pk}`, `authorise_pq_key` (signed by the caller's current key; rejects unknown scheme, wrong key length, salt landing on curve) + `revoke_pq_key`; wired into the workspace and `construct_runtime` (`PqAccounts`). `pq::GpnSignature::verify` now: derived address == signer ⇒ stateless verify as before; otherwise read `AuthorisedKeys[signer]` and accept the ML-DSA signature only if the stored envelope matches exactly. **No `TransactionExtension` needed** — `Verify::verify` already runs in-runtime with storage and `Address` stays `AccountId`; the design doc's contrary note is corrected in place.
+- **Why the shipped WASM is untouched:** feature `pq-accounts` is OFF by default and `runtime/build.rs` embeds the committed canonical WASM, so this is a native-runtime/test-only change — no spec bump rides the box.
+- **Evidence:** `cargo test -p gpn-runtime --release --features pq-accounts --test pq_accounts_spike` ⇒ **8 passed / 0 failed** (4 new: rekeyed account accepts ML-DSA for the same address; sr25519 still works after rekey; wrong-key rekey rejected; unknown scheme / truncated key rejected); `--lib pq::` ⇒ 2 passed; `cargo clippy -p pallet-gpn-pq-accounts --all-targets` clean; default-feature `cargo test -p gpn-runtime --lib` ⇒ 2 passed (runtime-integrity, genesis); `cargo check --release -p gpn-node` OK.
+- **Filed:** row 362 (`NEW`) — wallet/CLI ML-DSA key generation + signing (design §6 step 2, not part of 357's done-when). Treasury rekey ceremony stays an owner process.
+- **Next box:** row 358 (hashed off-curve address) — its code already exists and 357's rekey half was the only thing blocking the tick.
+
 ## 17:4x PT (01:4xZ) 0.3.93 §3b row 357 — PQ accounts: ML-DSA-65 signature variant implemented behind a flag, 6 tests green; rekey half still open
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `b4d38633` (row 356's pq-audit commit); tree clean.

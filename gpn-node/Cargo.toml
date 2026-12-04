@@ -10,6 +10,7 @@ members = [
     "pallets/shielded-pool",
     "pallets/gpn-governance",
     "pallets/gpn-bridge",
+    "pallets/gpn-pq-accounts",
     "gpn-shield",
     "runtime",
     "node",

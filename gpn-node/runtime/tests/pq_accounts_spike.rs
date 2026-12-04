@@ -188,3 +188,170 @@ fn a_pq_signature_cannot_claim_someone_elses_account() {
         );
     });
 }
+
+// ── Row 357, second half: the rekey map (§3.2) ────────────────────────────────────────────────
+//
+// A pre-existing account was born as an sr25519 key, so its address is that public key. It cannot
+// "become" a PQ account's hashed address. Rekeying stores `Account → authorised PQ key` and the
+// runtime then accepts either signature — the address never changes and the old key keeps working.
+
+fn ml_dsa_key(
+    seed: u8,
+) -> (
+    ml_dsa::SigningKey<ml_dsa::MlDsa65>,
+    [u8; pq::ML_DSA_65_PK_LEN],
+) {
+    let sk = ml_dsa::SigningKey::<ml_dsa::MlDsa65>::from_seed(&ml_dsa::Seed::from([seed; 32]));
+    let mut pk = [0u8; pq::ML_DSA_65_PK_LEN];
+    pk.copy_from_slice(sk.expanded_key().verifying_key().encode().as_slice());
+    (sk, pk)
+}
+
+fn ml_dsa_sign(
+    sk: &ml_dsa::SigningKey<ml_dsa::MlDsa65>,
+    salt: u8,
+    pk: [u8; pq::ML_DSA_65_PK_LEN],
+    payload: &[u8],
+) -> Signature {
+    let mut sig = [0u8; pq::ML_DSA_65_SIG_LEN];
+    sig.copy_from_slice(
+        sk.expanded_key()
+            .sign_deterministic(payload, b"")
+            .expect("sign")
+            .encode()
+            .as_slice(),
+    );
+    Signature::MlDsa65 {
+        sch: pq::PQ_SCHEME_ML_DSA_65,
+        slt: salt,
+        pk,
+        sig,
+    }
+}
+
+/// Authorise a PQ key for `who` **through the pallet call**, signed by `who` — the same shape a
+/// real account uses on chain.
+fn authorise(
+    who: &AccountId,
+    sch: u8,
+    salt: u8,
+    pk: &[u8],
+) -> Result<(), sp_runtime::DispatchError> {
+    type MaxPk = sp_runtime::traits::ConstU32<4096>;
+    let pk: sp_runtime::BoundedVec<u8, MaxPk> =
+        sp_runtime::BoundedVec::try_from(pk.to_vec()).expect("bounded");
+    gpn_runtime::PqAccounts::authorise_pq_key(
+        gpn_runtime::RuntimeOrigin::signed(who.clone()),
+        sch,
+        salt,
+        pk,
+    )
+}
+
+#[test]
+fn rekeyed_account_accepts_ml_dsa_signature_without_changing_its_address() {
+    new_test_ext().execute_with(|| {
+        // A legacy (sr25519-born) account: its address IS its classical public key.
+        let pair = sp_core::sr25519::Pair::from_seed(&[21u8; 32]);
+        let account = AccountId::new(pair.public().0);
+
+        let (sk, pk) = ml_dsa_key(31);
+        let (salt, _pq_address) =
+            pq::find_offcurve_salt(pq::PQ_SCHEME_ML_DSA_65, &pk).expect("salt");
+        assert!(authorise(&account, pq::PQ_SCHEME_ML_DSA_65, salt, &pk).is_ok());
+
+        // The address did not change and the map is keyed by it.
+        assert_eq!(account, AccountId::new(pair.public().0));
+        let stored = gpn_runtime::PqAccounts::authorised_key(&account).expect("authorised");
+        assert_eq!(stored.sch, pq::PQ_SCHEME_ML_DSA_65);
+        assert_eq!(stored.slt, salt);
+        assert_eq!(stored.pk.as_slice(), &pk);
+
+        // An ML-DSA signature from the authorised key now signs for the SAME address.
+        let call = remark();
+        let payload = signing_payload(&call);
+        let signature = ml_dsa_sign(&sk, salt, pk, &payload);
+        let xt = UncheckedExtrinsic::new_signed(call, account.clone(), signature, extra());
+        let checked = xt
+            .check(&IdentityLookup::<AccountId>::default())
+            .expect("rekeyed account's ML-DSA signature accepted");
+        match checked.format {
+            ExtrinsicFormat::Signed(who, _) => assert_eq!(who, account),
+            _ => panic!("expected a signed extrinsic"),
+        }
+    });
+}
+
+#[test]
+fn sr25519_extrinsic_still_works_on_a_rekeyed_account() {
+    new_test_ext().execute_with(|| {
+        let pair = sp_core::sr25519::Pair::from_seed(&[22u8; 32]);
+        let account = AccountId::new(pair.public().0);
+
+        let (_sk, pk) = ml_dsa_key(32);
+        let (salt, _) = pq::find_offcurve_salt(pq::PQ_SCHEME_ML_DSA_65, &pk).expect("salt");
+        assert!(authorise(&account, pq::PQ_SCHEME_ML_DSA_65, salt, &pk).is_ok());
+
+        // §3.2 "the old key keeps working": nobody is locked out by rekeying.
+        let call = remark();
+        let payload = signing_payload(&call);
+        let signature = Signature::Sr25519(pair.sign(&payload));
+        let xt = UncheckedExtrinsic::new_signed(call, account.clone(), signature, extra());
+        let checked = xt
+            .check(&IdentityLookup::<AccountId>::default())
+            .expect("classical signature still accepted after rekey");
+        match checked.format {
+            ExtrinsicFormat::Signed(who, _) => assert_eq!(who, account),
+            _ => panic!("expected a signed extrinsic"),
+        }
+    });
+}
+
+#[test]
+fn rekey_signed_by_a_wrong_key_is_rejected() {
+    new_test_ext().execute_with(|| {
+        // The victim never rekeys.
+        let victim_pair = sp_core::sr25519::Pair::from_seed(&[23u8; 32]);
+        let victim = AccountId::new(victim_pair.public().0);
+
+        // An attacker authorises their own PQ key (for their own account — legitimate) …
+        let attacker_pair = sp_core::sr25519::Pair::from_seed(&[24u8; 32]);
+        let attacker = AccountId::new(attacker_pair.public().0);
+        let (attacker_sk, attacker_pk) = ml_dsa_key(33);
+        let (salt, _) =
+            pq::find_offcurve_salt(pq::PQ_SCHEME_ML_DSA_65, &attacker_pk).expect("salt");
+        assert!(authorise(&attacker, pq::PQ_SCHEME_ML_DSA_65, salt, &attacker_pk).is_ok());
+
+        // … and then presents that signature naming the victim. The map is keyed by the account,
+        // so the victim has no authorised PQ key and the extrinsic must fail.
+        let call = remark();
+        let payload = signing_payload(&call);
+        let signature = ml_dsa_sign(&attacker_sk, salt, attacker_pk, &payload);
+        let xt = UncheckedExtrinsic::new_signed(call, victim.clone(), signature, extra());
+        assert!(
+            xt.check(&IdentityLookup::<AccountId>::default()).is_err(),
+            "a PQ key authorised by another account must not spend from this one"
+        );
+        assert!(gpn_runtime::PqAccounts::authorised_key(&victim).is_none());
+    });
+}
+
+#[test]
+fn authorise_rejects_unknown_scheme_and_wrong_key_length() {
+    new_test_ext().execute_with(|| {
+        let pair = sp_core::sr25519::Pair::from_seed(&[25u8; 32]);
+        let account = AccountId::new(pair.public().0);
+
+        let (_sk, pk) = ml_dsa_key(34);
+        let (salt, _) = pq::find_offcurve_salt(pq::PQ_SCHEME_ML_DSA_65, &pk).expect("salt");
+        assert!(
+            authorise(&account, 0xEE, salt, &pk).is_err(),
+            "unknown scheme id must be rejected by name"
+        );
+        assert!(
+            authorise(&account, pq::PQ_SCHEME_ML_DSA_65, salt, &pk[..32]).is_err(),
+            "a truncated key must not be stored"
+        );
+        assert!(gpn_runtime::PqAccounts::authorised_key(&account).is_none());
+    });
+}

@@ -58,9 +58,13 @@ Because `AccountId32` *is* the public key (§3b of the exposure audit), an accou
 address. Rekeying therefore means:
 
 - an account submits **one** extrinsic signed by its **current** key, naming a new PQ key;
-- the runtime stores `Account → authorised PQ key` in a new map;
+- the runtime stores `Account → authorised PQ key` in a new map (`pallet-gpn-pq-accounts`);
 - from then on, the runtime accepts **either** a valid sr25519 signature from the account key **or** a
   valid ML-DSA signature from the authorised PQ key.
+
+_Implementation note (2026-12-03): this turned out **not** to need a `TransactionExtension`._
+`Verify::verify` runs inside the runtime, where storage is already readable, so the map lookup is
+just a storage read inside the signature check and `Address` stays `AccountId`._
 
 **Critical property:** the old key keeps working. An operator who never rekeys is never locked out.
 The map is per-account, so the migration can proceed one account at a time, forever if necessary.
@@ -104,6 +108,12 @@ Order by loss magnitude:
 3. **Rekey extrinsic + map** — with the four tests above.
 4. **Treasury rekey** — the first real use, recorded.
 5. **Docs + dashboard** — an account shows which key type is authorised, and when.
+
+_Status 2026-12-03: steps 1 and 3 are implemented behind the `pq-accounts` feature (runtime
+`pq` module + `pallet-gpn-pq-accounts` rekey map, 8 integration tests green). Step 2 (wallet/CLI)
+is filed as GPN-LIST row 362; step 4 needs the owner's key-custody decision; step 5 follows the
+dashboard work._
+
 
 ---
 

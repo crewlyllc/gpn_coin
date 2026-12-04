@@ -3240,6 +3240,7 @@ dependencies = [
  "pallet-gpn-bridge",
  "pallet-gpn-governance",
  "pallet-gpn-liveness",
+ "pallet-gpn-pq-accounts",
  "pallet-gpn-token",
  "pallet-gpn-treasury",
  "pallet-gpu-attestation",
@@ -5915,6 +5916,22 @@ dependencies = [
  "parity-scale-codec 3.7.5",
  "scale-info",
  "serde",
+ "sp-core",
+ "sp-io",
+ "sp-runtime",
+ "sp-std",
+]
+
+[[package]]
+name = "pallet-gpn-pq-accounts"
+version = "0.3.93"
+dependencies = [
+ "ed25519-dalek",
+ "frame-benchmarking",
+ "frame-support",
+ "frame-system",
+ "parity-scale-codec 3.7.5",
+ "scale-info",
  "sp-core",
  "sp-io",
  "sp-runtime",

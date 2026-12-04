@@ -19,10 +19,12 @@
 //!    searched until the resulting account id does not decompress to a valid Ed25519 point.
 //!
 //! Because the address is derived from the key material inside the signature, verification is
-//! **stateless**: `Verify::verify` can check an ML-DSA signature without reading storage. That
-//! is what makes this variant wireable at the `UncheckedExtrinsic` level at all. The rekey map
-//! for *pre-existing* (sr25519-born) accounts needs state and therefore a signed extension;
-//! that half is not in this module.
+//! **stateless for a PQ-native account**: `Verify::verify` can check an ML-DSA signature without
+//! reading storage. That is what makes this variant wireable at the `UncheckedExtrinsic` level at
+//! all. A *pre-existing* (sr25519-born) account cannot change its address, so its PQ key cannot
+//! derive it — that second signing path is bounded by the rekey map in
+//! `pallet-gpn-pq-accounts` (`AuthorisedKeys`), which `verify` consults when the derived address
+//! is not the signer.
 
 use codec::{Decode, DecodeWithMemTracking, Encode};
 use scale_info::TypeInfo;
@@ -153,15 +155,25 @@ impl Verify for GpnSignature {
                 )
             }
             Self::MlDsa65 { sch, slt, pk, sig } => {
-                // The address is derived from the envelope itself, so a signature under a
-                // different key simply does not match this signer.
                 if *sch != PQ_SCHEME_ML_DSA_65 {
                     return false;
                 }
-                if pq_account_id(*sch, *slt, pk) != *signer {
-                    return false;
+                // The address is derived from the envelope itself, so a signature under a
+                // different key simply does not match a PQ-native signer.
+                if pq_account_id(*sch, *slt, pk) == *signer {
+                    return verify_ml_dsa_65(msg.get(), pk, sig);
                 }
-                verify_ml_dsa_65(msg.get(), pk, sig)
+                // Rekeyed legacy account (§3.2): its address was born as a classical key, so
+                // the PQ key cannot derive it. Accept the signature only if this account has
+                // authorised exactly this envelope — the map lookup is what bounds it.
+                match crate::PqAccounts::authorised_key(signer) {
+                    Some(k)
+                        if k.sch == *sch && k.slt == *slt && k.pk.as_slice() == pk.as_slice() =>
+                    {
+                        verify_ml_dsa_65(msg.get(), pk, sig)
+                    }
+                    _ => false,
+                }
             }
         }
     }
@@ -198,72 +210,76 @@ mod tests {
 
     #[test]
     fn ml_dsa_signature_verifies_and_rejects_tampering() {
-        let (sk, pk) = keypair(9);
-        let (salt, account) = find_offcurve_salt(PQ_SCHEME_ML_DSA_65, &pk).expect("salt");
-        let msg = b"gpn pq spike payload";
-        let sig_enc = sk
-            .expanded_key()
-            .sign_deterministic(msg, b"")
-            .expect("sign")
-            .encode();
-        let mut sig = [0u8; ML_DSA_65_SIG_LEN];
-        sig.copy_from_slice(sig_enc.as_slice());
+        // `Verify` consults `PqAccounts::authorised_key` when the derived address is not the
+        // signer, so even the rejection paths need storage; run inside externalities.
+        sp_io::TestExternalities::default().execute_with(|| {
+            let (sk, pk) = keypair(9);
+            let (salt, account) = find_offcurve_salt(PQ_SCHEME_ML_DSA_65, &pk).expect("salt");
+            let msg = b"gpn pq spike payload";
+            let sig_enc = sk
+                .expanded_key()
+                .sign_deterministic(msg, b"")
+                .expect("sign")
+                .encode();
+            let mut sig = [0u8; ML_DSA_65_SIG_LEN];
+            sig.copy_from_slice(sig_enc.as_slice());
 
-        let good = GpnSignature::MlDsa65 {
-            sch: PQ_SCHEME_ML_DSA_65,
-            slt: salt,
-            pk,
-            sig,
-        };
-        assert!(
-            good.verify(msg.as_slice(), &account),
-            "valid ML-DSA signature must verify"
-        );
+            let good = GpnSignature::MlDsa65 {
+                sch: PQ_SCHEME_ML_DSA_65,
+                slt: salt,
+                pk,
+                sig,
+            };
+            assert!(
+                good.verify(msg.as_slice(), &account),
+                "valid ML-DSA signature must verify"
+            );
 
-        // Tampered payload.
-        assert!(!good.verify(b"gpn pq spike payloaX".as_slice(), &account));
+            // Tampered payload.
+            assert!(!good.verify(b"gpn pq spike payloaX".as_slice(), &account));
 
-        // Tampered signature.
-        let mut bad_sig = sig;
-        bad_sig[0] ^= 1;
-        let tampered = GpnSignature::MlDsa65 {
-            sch: PQ_SCHEME_ML_DSA_65,
-            slt: salt,
-            pk,
-            sig: bad_sig,
-        };
-        assert!(!tampered.verify(msg.as_slice(), &account));
+            // Tampered signature.
+            let mut bad_sig = sig;
+            bad_sig[0] ^= 1;
+            let tampered = GpnSignature::MlDsa65 {
+                sch: PQ_SCHEME_ML_DSA_65,
+                slt: salt,
+                pk,
+                sig: bad_sig,
+            };
+            assert!(!tampered.verify(msg.as_slice(), &account));
 
-        // A different key cannot claim this account.
-        let (sk2, pk2) = keypair(11);
-        let sig2_enc = sk2
-            .expanded_key()
-            .sign_deterministic(msg, b"")
-            .expect("sign")
-            .encode();
-        let mut sig2 = [0u8; ML_DSA_65_SIG_LEN];
-        sig2.copy_from_slice(sig2_enc.as_slice());
-        let wrong_key = GpnSignature::MlDsa65 {
-            sch: PQ_SCHEME_ML_DSA_65,
-            slt: salt,
-            pk: pk2,
-            sig: sig2,
-        };
-        assert!(
-            !wrong_key.verify(msg.as_slice(), &account),
-            "wrong key must be rejected"
-        );
+            // A different key cannot claim this account.
+            let (sk2, pk2) = keypair(11);
+            let sig2_enc = sk2
+                .expanded_key()
+                .sign_deterministic(msg, b"")
+                .expect("sign")
+                .encode();
+            let mut sig2 = [0u8; ML_DSA_65_SIG_LEN];
+            sig2.copy_from_slice(sig2_enc.as_slice());
+            let wrong_key = GpnSignature::MlDsa65 {
+                sch: PQ_SCHEME_ML_DSA_65,
+                slt: salt,
+                pk: pk2,
+                sig: sig2,
+            };
+            assert!(
+                !wrong_key.verify(msg.as_slice(), &account),
+                "wrong key must be rejected"
+            );
 
-        // An unknown scheme id is rejected by name (no silent downgrade).
-        let unknown = GpnSignature::MlDsa65 {
-            sch: 0xEE,
-            slt: salt,
-            pk,
-            sig,
-        };
-        assert!(
-            !unknown.verify(msg.as_slice(), &account),
-            "unknown scheme id must be rejected"
-        );
+            // An unknown scheme id is rejected by name (no silent downgrade).
+            let unknown = GpnSignature::MlDsa65 {
+                sch: 0xEE,
+                slt: salt,
+                pk,
+                sig,
+            };
+            assert!(
+                !unknown.verify(msg.as_slice(), &account),
+                "unknown scheme id must be rejected"
+            );
+        });
     }
 }
