@@ -1,3 +1,12 @@
+## 22:5x PT (06:5xZ) 0.3.93 §4 box 1 — docs-only pushes provably buy no build; A0 clean, known red already fixed
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `465fda6c3d246fcbe06bad1d5d5e3d8f468fed0e`.
+- **A0:** `GET /actions/runs?head_sha=465fda6c…` (full sha) ⇒ `total_count: 0` — docs-only SHA, expected. Two recent code SHAs do have runs: `28686b1f` (in_progress, started 05:00Z) and `1162071c` (failure). Not waited on; worked the checklist instead.
+- **The one red, diagnosed:** run `47263008556` (sha `1162071c`) — jobs `fmt + clippy` step 14 and `Build + unit tests (windows)` step 8 both red, log lines `--> tests/idle_mode.rs:39:5` and `--> tests/idle_mode.rs:321:17` = a `Config` field (`staking_validators_path`) added without updating the `tests/idle_mode.rs` fixture. That is our test, not the environment; it is already fixed by `28686b1f` (“fmt+clippy green; fix tests/idle_mode.rs missing staking_validators_path”), which is in `main` and whose CI run is in flight — that run is the confirmation.
+- **§4 box 1 (docs-only must not start a build):** `ci.yml:28-35` `on.push.paths-ignore` = `docs/**`, `**/*.md`, `x-campaign/**`, `link-campaign/**`, `brand/**`, `.gpn/**`; API over the seven newest docs SHAs `465fda6c`/`2c3ce797`/`01b22e10`/`24911fde`/`8a98eb54`/`2bad7cc0`/`1568edb4` ⇒ `total_count: 0` each. Ticked with that evidence.
+- **Ticked:** `docs/releases/0.3.93.md` §4 box 1.
+- **Next box:** §4 box 2 (batch docs into one commit) — these edits ride one commit; then §4 box 3/4, then §5 dispatch + END THE RUN.
+
 ## 22:5x PT (06:5xZ) 0.3.93 §2 box 6 + §3 boxes 2-4 — every shipped file is in the tree, changelog/lockstep/seed parity green
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `2c3ce797`.
