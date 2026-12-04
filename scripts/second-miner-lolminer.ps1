@@ -327,6 +327,32 @@ if ($minerOut) {
     if ($hit) { $why = ($hit -replace '\x1b\[[0-9;]*m', '').Trim(); break }
   }
 }
+# Row 364: a device the miner itself refuses is not the pool's fault. Report it
+# as a card/driver fault naming the device and the miner version, and let the
+# supervisor park the card instead of respawning a miner that can never hash.
+$unsupported = ''
+$minerVer = ''
+if ($minerOut) {
+  foreach ($f in @($minerOut, "${minerOut}.err")) {
+    if (-not (Test-Path $f)) { continue }
+    $body = Get-Content $f -ErrorAction SilentlyContinue
+    if (-not $minerVer) {
+      $v = $body | Where-Object { $_ -match 'lolMiner\s+v?\d' } | Select-Object -First 1
+      if ($v) { $minerVer = ($v -replace '\x1b\[[0-9;]*m', '').Trim() }
+    }
+    # The device line names the card; `All devices deselected...` is the
+    # generic sentence that follows it. Prefer the one an operator can act on.
+    $hit = $body | Where-Object { $_ -match 'Unsupported device|no devices selected' } | Select-Object -Last 1
+    if (-not $hit) {
+      $hit = $body | Where-Object { $_ -match 'deselected' } | Select-Object -Last 1
+    }
+    if ($hit) { $unsupported = ($hit -replace '\x1b\[[0-9;]*m', '').Trim(); break }
+  }
+}
+if ($unsupported) {
+  if (-not $minerVer) { $minerVer = Split-Path $Bin -Leaf }
+  Die ("miner-unsupported-device: {0} - {1}" -f $minerVer, $unsupported) 7
+}
 if ($why -match 'not authorized|Authorization problem') {
   Die ("pool-refused: {0}" -f $why) 5
 }

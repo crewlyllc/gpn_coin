@@ -142,7 +142,21 @@ say "starting $COIN via $BIN (algo $ALGO, device $DEVICE, intensity ${INTENSITY}
 "$BIN" --algo "$ALGO" --pool "$POOL" --user "$ADDRESS" --devices "$DEVICE" \
        ${GPN_SECOND_MINER_EXTRA_ARGS:-} > >(while IFS= read -r l; do say "$l"; done) 2>&1 &
 child=$!
-trap 'kill -CONT "$child" 2>/dev/null; kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; say "miner stopped"' EXIT TERM INT
+# Row 364: the wrapper's own words must be the LAST line of the status file,
+# or the supervisor reads the wrong verdict. This trap used to say
+# `miner stopped` unconditionally — including on the way out of `die`, after the
+# real reason (`pool-refused`, `miner-unsupported-device`) was already written —
+# so the dashboard and `classified_state` saw `miner stopped` and reported the
+# card as fine. Say it only when we really are the one stopping a live miner.
+stop_child_and_note() {
+  if kill -0 "$child" 2>/dev/null; then
+    kill -CONT "$child" 2>/dev/null
+    kill "$child" 2>/dev/null
+    wait "$child" 2>/dev/null
+    say "miner stopped"
+  fi
+}
+trap stop_child_and_note EXIT TERM INT
 
 on_ms=$(( WINDOW_MS * INTENSITY / 100 ))
 PAUSE_FILE="${STATUS}.pause"
@@ -171,6 +185,21 @@ while kill -0 "$child" 2>/dev/null; do
 done
 wait "$child"; rc=$?
 if [ "$rc" -ne 0 ]; then
+  # Row 364 (box 1, 2026-12-04): on an RTX 50-series card lolMiner prints
+  # `Active: false (Unsupported device or driver version.)`, deselects every
+  # device and exits. That is not the pool: reporting it as
+  # `pool-disconnected: miner exited` made the dashboard blame the pool and
+  # respawn a card that can never hash. Exit 7 = "this device is unusable by
+  # this miner", with the miner's own line (and its version) as the detail.
+  unsupported=$(tail -n 40 "$STATUS" 2>/dev/null \
+    | grep -i 'unsupported device' | grep -iv 'miner-unsupported' | tail -n 1)
+  [ -n "$unsupported" ] || unsupported=$(tail -n 40 "$STATUS" 2>/dev/null \
+    | grep -i 'no devices selected\|deselected' | grep -iv 'miner-unsupported\|pool-disconnected' | tail -n 1)
+  if [ -n "$unsupported" ]; then
+    ver=$(timeout 10 "$BIN" --version 2>/dev/null | head -n 1)
+    [ -n "$ver" ] || ver=$(basename "$BIN")
+    die "miner-unsupported-device: $ver — ${unsupported#* }" 7
+  fi
   die "pool-disconnected: miner exited $rc" "$rc"
 fi
 say "pool-disconnected: miner exited 0"

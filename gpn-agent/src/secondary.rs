@@ -962,7 +962,8 @@ pub struct CardStatus {
     pub device: u32,
     pub coin: String,
     /// `mining` · `paused-for-job` · `paused-idle` · `pool-disconnected` ·
-    /// `miner-not-installed` · `off`
+    /// `miner-not-installed` · `miner-launch-failed` · `pool-refused` ·
+    /// `miner-unsupported-device` · `off`
     pub state: String,
     #[serde(default)]
     pub pid: u32,
@@ -1236,6 +1237,16 @@ pub struct Supervisor {
     /// fresh session at 07:58Z authorised and received a job again — i.e. the
     /// retry rate itself kept the card refused. Windows must grow.
     pub retry_count: std::collections::BTreeMap<u32, u32>,
+    /// Cards the miner itself refused as unusable devices, with the exact
+    /// config that was refused: `(config, detail, since)`. Row 364 (box 1,
+    /// 2026-12-04): on an RTX 5070 Ti lolMiner 1.98a printed `Active: false
+    /// (Unsupported device or driver version.)` and exited in ~2 s, so the
+    /// card cycled `mining` → `pool-disconnected: miner exited` forever and
+    /// the dashboard blamed the pool. A device fault is permanent for that
+    /// config, so it is parked here — not retried — until the card's config
+    /// changes (which is a new question, and the fix for a user who switched
+    /// coin/pool/address to escape it) or the node restarts.
+    pub unsupported: std::collections::BTreeMap<u32, (CardConfig, String, u64)>,
 }
 
 /// Seconds to wait before the next spawn after `attempts` consecutive
@@ -1262,6 +1273,7 @@ impl Supervisor {
             retry_at: Default::default(),
             retry_note: Default::default(),
             retry_count: Default::default(),
+            unsupported: Default::default(),
         }
     }
 
@@ -1316,6 +1328,7 @@ impl Supervisor {
             self.retry_at.remove(&d);
             self.retry_note.remove(&d);
             self.retry_count.remove(&d);
+            self.unsupported.remove(&d);
         }
 
         for card in wanted {
@@ -1356,7 +1369,21 @@ impl Supervisor {
                 }
             }
 
-            // Start what is not running.
+            // Start what is not running — unless the miner already refused
+            // this exact card as an unusable device (row 364). A different
+            // config is a new question, so it clears the verdict and tries.
+            if let Some((refused, detail, since)) = self.unsupported.get(&card.device) {
+                if *refused == *card {
+                    continue;
+                }
+                let detail = detail.clone();
+                let since = *since;
+                self.unsupported.remove(&card.device);
+                out.push(format!(
+                    "secondary: device {} reconfigured — retrying a card the miner refused ({}): {detail}",
+                    card.device, since
+                ));
+            }
             if !self.runs.contains_key(&card.device) {
                 if let Some(at) = self.retry_at.get(&card.device) {
                     if now < *at {
@@ -1412,6 +1439,31 @@ impl Supervisor {
                     }
                     None => card.coin.clone(),
                 };
+                // A device the miner itself refused (row 364) is permanent
+                // for this config: park it with the miner's own line instead
+                // of respawning a card that will never hash. The wrapper exits
+                // 7 for it and its status file carries the miner's words.
+                if code == 7 {
+                    let tail = unsupported_device_line(&self.card_status(card.device));
+                    let detail = if tail.is_empty() {
+                        format!(
+                            "miner exited 7: the device was refused by the miner ({})",
+                            self.miner.display()
+                        )
+                    } else {
+                        tail
+                    };
+                    self.retry_note.remove(&card.device);
+                    self.retry_at.remove(&card.device);
+                    self.retry_count.remove(&card.device);
+                    self.unsupported
+                        .insert(card.device, (card.clone(), detail.clone(), now));
+                    out.push(format!(
+                        "secondary: device {} ({coin}) miner-unsupported-device: {detail}",
+                        card.device
+                    ));
+                    continue;
+                }
                 // Back off on the two exits that are not transient: 3 = the
                 // miner binary is missing, 5 = the pool refused our address.
                 // Respawning those every 5 s is a loop, not a recovery.
@@ -1546,7 +1598,13 @@ impl Supervisor {
                 self.miner.display()
             ));
         }
-        let argv = miner_argv(&self.miner, card)?;
+        // Point the wrapper at THIS supervisor's status file. `miner_argv`
+        // uses the default `~/.gpn` path, so with a relocated status dir (a
+        // second node on the host, or any test) the wrapper wrote its verdict
+        // somewhere `status()` never read — measured here: a fake miner that
+        // wrote `Unsupported device` then exited 7 had its detail reported as
+        // an empty string.
+        let argv = miner_argv_with_status(&self.miner, card, &self.card_status(card.device))?;
         let mut cmd = std::process::Command::new(&argv[0]);
         cmd.args(&argv[1..])
             .stdin(std::process::Stdio::null())
@@ -1625,6 +1683,21 @@ impl Supervisor {
         // A card parked for a retry is still a card the operator enabled: say
         // `pool-refused` (or `miner-not-installed`) instead of dropping it out
         // of the list, which read as "nothing is configured".
+        // An unsupported device is still a card the operator enabled, and the
+        // miner's own line is the only honest explanation (row 364).
+        for (d, (_refused, detail, since)) in &self.unsupported {
+            if cards.iter().all(|c| c.device != *d) {
+                cards.push(CardStatus {
+                    device: *d,
+                    coin: String::new(),
+                    state: "miner-unsupported-device".into(),
+                    pid: 0,
+                    intensity_percent: 0,
+                    since: *since,
+                    detail: detail.clone(),
+                });
+            }
+        }
         for (d, (state, detail, since)) in &self.retry_note {
             if cards.iter().all(|c| c.device != *d) {
                 cards.push(CardStatus {
@@ -1665,6 +1738,8 @@ fn classified_state(tail: &str, current: &str) -> String {
         "miner-not-installed".into()
     } else if low.contains("miner-launch-failed") {
         "miner-launch-failed".into()
+    } else if low.contains("miner-unsupported-device") || low.contains("unsupported device") {
+        "miner-unsupported-device".into()
     } else if low.contains("pool-refused") {
         "pool-refused".into()
     } else if low.contains("pool-disconnected") {
@@ -1694,13 +1769,45 @@ fn spawn_failure_state(err: &str) -> String {
     }
 }
 
+/// Row 364: the miner's own line that names the device it refused. The status
+/// file's last line is usually the generic `All devices deselected or failed
+/// compatiblity check.` sentence, which names no card — the line an operator
+/// can act on is the one with the device and `Unsupported device` on it. Scan
+/// the tail for that and fall back to the last non-empty line.
+fn unsupported_device_line(path: &Path) -> String {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return String::new();
+    };
+    let mut last = String::new();
+    for l in text.lines().rev().take(40) {
+        let t = l.trim();
+        if t.is_empty() {
+            continue;
+        }
+        let low = t.to_ascii_lowercase();
+        if low.contains("unsupported device") || low.contains("no devices selected") {
+            return t.to_string();
+        }
+        if last.is_empty() {
+            last = t.to_string();
+        }
+    }
+    last
+}
+
 fn last_status_line(path: &Path) -> String {
     std::fs::read_to_string(path)
         .ok()
         .and_then(|s| {
             s.lines()
                 .rev()
-                .find(|l| !l.trim().is_empty())
+                // `miner stopped` is the wrapper's own shutdown note, not the
+                // pool's (or the device's) verdict — row 364: it used to be the
+                // last line after every failure, hiding the reason above it.
+                .find(|l| {
+                    let t = l.trim();
+                    !t.is_empty() && !t.ends_with("miner stopped")
+                })
                 .map(|l| l.trim().to_string())
         })
         .unwrap_or_default()
@@ -2575,6 +2682,91 @@ mod tests {
         assert!(inside.is_empty(), "still backing off: {inside:?}");
         let after = sup.reconcile(&st, None, second_at + 1);
         assert!(!after.is_empty(), "the 120 s window must expire: {after:?}");
+        let _ = sup.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Row 364 (box 1, 2026-12-04): on an RTX 50-series card lolMiner 1.98a
+    /// printed `Active: false (Unsupported device or driver version.)` and
+    /// exited, and the supervisor reported `pool-disconnected: miner exited` —
+    /// a card that cannot be used at all looked like a pool outage, respawned
+    /// every 5 s forever, and `state` flickered back to `mining` because the
+    /// wrapper had just started. A device the miner refuses is not the pool's
+    /// fault: it must be reported once, naming the miner's own line, and not
+    /// retried until the card is reconfigured.
+    #[cfg(unix)]
+    #[test]
+    fn an_unsupported_device_is_reported_and_not_respawned() {
+        let dir = tmpdir("sup-unsupported");
+        let miner = dir.join("unsupported-miner.sh");
+        std::fs::write(
+            &miner,
+            r#"#!/bin/sh
+status=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --status-file) status=$2; shift 2;;
+    *) shift 2;;
+  esac
+done
+{
+  printf '%s starting alephium via lolMiner.exe\n' "$(date -u +%H:%M:%SZ)"
+  printf '%s Device 0: NVIDIA GeForce RTX 5070 Ti (16302 MByte) Active: false (Unsupported device or driver version.)\n' "$(date -u +%H:%M:%SZ)"
+  printf '%s All devices deselected or failed compatiblity check. Closing lolMiner\n' "$(date -u +%H:%M:%SZ)"
+} >> "$status"
+exit 7
+"#,
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
+        let st = SecondaryState {
+            enabled: true,
+            cards: vec![ergo_card()],
+        };
+        let mut lines = sup.reconcile(&st, None, 100);
+        wait_until_children_exit(&mut sup, std::time::Duration::from_secs(10));
+        lines.extend(sup.reconcile(&st, None, 101));
+        assert!(
+            lines.iter().any(|l| l.contains("miner-unsupported-device")),
+            "the exit must be named as a device fault, not a pool one: {lines:?}"
+        );
+        let status = sup.status(102);
+        let card = status
+            .cards
+            .iter()
+            .find(|c| c.device == 0)
+            .expect("the card must stay visible");
+        assert_eq!(card.state, "miner-unsupported-device", "{status:?}");
+        assert!(
+            card.detail.contains("Unsupported device") && card.detail.contains("5070 Ti"),
+            "the detail must carry the miner's own line and the device: {card:?}"
+        );
+        // Not a respawn loop: later ticks do nothing and start no child.
+        for t in 110..120 {
+            assert!(
+                sup.reconcile(&st, None, t).is_empty(),
+                "an unsupported device must not be retried every tick"
+            );
+        }
+        assert!(sup.runs.is_empty(), "no child may be spawned for it");
+        // A reconfiguration (a different card config) is a new question.
+        let mut changed = ergo_card();
+        changed.pool = "eu.ergo.herominers.com:1180".into();
+        let again = sup.reconcile(
+            &SecondaryState {
+                enabled: true,
+                cards: vec![changed],
+            },
+            None,
+            120,
+        );
+        assert!(
+            !again.is_empty(),
+            "changing the card config must retry it: {again:?}"
+        );
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
     }
