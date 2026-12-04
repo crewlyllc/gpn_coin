@@ -1,3 +1,13 @@
+## 22:0x PT (06:0xZ) 0.3.93 §3 box 1 — bump verified lockstep at 0.3.93
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `8a98eb54`.
+- **A0:** `total_count 0` for `8a98eb54` (docs-only SHA — expected under `paths-ignore`; nothing to act on).
+- **Queue:** first actionable unticked box = **§3 "`scripts/bump-version.py patch`"** (§0b filing waits for publication; §3b all nine items already ticked).
+- **Evidence:** `gpn-agent/Cargo.toml` ⇒ `version = "0.3.93"`; `network.json:25` ⇒ `"latest_version": "0.3.93"`; `python3 scripts/bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree` / `gpn version: 0.3.93`. Published surface untouched: `gpncoin.ai/releases.json` still serves `0.3.92` (bump landed, nothing published — correct at this box).
+- **Ticked:** `docs/releases/0.3.93.md` §3 box 1, pushed as `24911fde` (docs-only, no CI expected).
+- **Next box:** §3 "CHANGELOG section written — what a user notices, no `_TODO_`" (0.3.93 section already has real prose at CHANGELOG.md:11).
+- **Jeremy:** nothing new; ROW-295-mainnet remains the only standing decision.
+
 ## 21:5x PT (05:5xZ) 0.3.93 §2 box 4 — call sites grepped, every new symbol is on a shipped path
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `61664e9e`.
