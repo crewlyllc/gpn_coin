@@ -1,3 +1,13 @@
+## 13:0x PT 0.3.95 CUT — CI green on 34a3d273, release published (`f12138a8`), §7 done
+
+- **A0:** `origin/main` HEAD at run start `719f361d` (docs-only audit commit) ⇒ `GET /actions/runs?head_sha=719f361d…` ⇒ `total 0`, expected (paths-ignore). The code SHA is `34a3d273`.
+- **§4 ticked (4/4):** `GET /actions/runs/47399677923` ⇒ **`completed success`** on `34a3d27390e7dfb07c355504a132c6b087dac1ca` (created 18:37:20Z, completed 20:43:58Z). Both release runs on the same SHA are also `success` (linux 47399689585, windows 47399697545).
+- **§7 cut:** `scripts/release-cut.sh --timeout 300` ⇒ `released 0.3.95`, exit 0, release commit **`f12138a8`**. Detect saw `published 0.3.94` ≠ built assets; content scan `OK: 0.3.95 artifacts verified on linux, windows — 5 marker(s) present in each`; mirror upload + digest re-check both platforms (`linux 354016260 B a60b798e…`, `windows 264404026 B 3a441c9c…`); signed with the local ed25519 key; pushed `66c3d93a..f12138a8`; `live manifest is 0.3.95`; anonymous stranger check passed (both files, GET 206, digests match the signed manifest). Log `/tmp/release-cut-0.3.95.log`.
+- **§7 boxes 2–3 ticked:** `network.json latest_version` ⇒ `0.3.95`; `https://gpncoin.ai/releases.json` polled 10 s apart ⇒ `0.3.95 published_at=2026-12-04T20:58:04Z` both times.
+- **Next run:** §7b (surfaces: gpncoin.ai pages, GitHub releases/mirror, binary agreement, capability discoverability), then §7c canary (`canary-auto.timer` should publish on its own — verify `canary.json` names 0.3.95 twice), §8 `--verify-published`, §9 deploy/confirm, §10 behaviour proof, then §0b filing and rows 362–367 COMPLETE.
+- Release in flight ⇒ no new version bundled, no unrelated commits. Docs-only commit ⇒ no CI run.
+- No [TRIAGE], no owner decision pending.
+
 ## 12:47 PT AUDIT — clean, no faults; disk cleaned 101 G → 113 G free (23 % → 26 %)
 
 - **Disk (measured first):** `/dev/sdb3 439G, used 317G → 304G, avail 101G → 113G (76 % → 73 %), 23 % → 26 % free`. Below the 25 % trigger at start ⇒ cleanup run immediately, no fault.
