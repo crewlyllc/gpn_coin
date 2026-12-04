@@ -1,3 +1,13 @@
+## 19:40 PT (03:40Z) 0.3.93 §1 box 1 — batch behaviours + observables named for all nine items (docs only)
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `75db3005` (row 360, PQ exposure metric).
+- **A0:** CI run `47258231875` for `75db3005` ⇒ **status pending, conclusion null** — not waited on (A0 rule). No red observed.
+- **Queue:** §3b is fully ticked; the first unticked box in `docs/releases/0.3.93.md` is **§1 "Test first" box 1** (the §0b filing boxes only apply once §10 is done and the version is published).
+- **Done this run:** wrote the one-sentence behaviour **and its machine-observable proof** for all nine bundled rows (256, 295, 354, 355, 356, 357, 358, 359, 360), each pointing at the test/command already recorded in §3b. Verified every observable cited still exists on this tree before writing it: `/api/staking` (`gui.rs:668`), `Error::UnknownScheme` (`pq.rs:105`), dummy scheme `0x7E` (`pq.rs:230`), `pq_exposure` in the status bin (32 references), `address_is_a_hash_and_lands_off_curve` (`pq.rs:270`).
+- **Why this gap existed:** the batch's box work went straight into §3b (per-item evidence), leaving the generic §1/§2 template boxes behind. They are being closed in order, one per run, with the same evidence standard — nothing invented.
+- **Next box:** §1 box 2 ("write the test that fails now" — the pre-fix failing measurement for each item, pasted from §3b/commit history), then §2, then §3 (bump/CHANGELOG already landed in `33a86b2f`, needs verification ticks).
+- **Jeremy:** nothing new; ROW-295-mainnet (Solana devnet funding) remains the only standing decision.
+
 ## 19:2x PT (03:2xZ) 0.3.93 §3b row 360 — PQ exposure becomes a metric: daily timer, durable JSON + `/status`, 99.5 % alarm FIRED at 99.92 %
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `3835a9fd`.
