@@ -12,7 +12,7 @@
 - **Box ticked `blocked — funded wallet`:** the done-when's live clause needs a funded key. Re-measured: devnet `requestAirdrop` ⇒ `410 The RPC faucet is closed on this cluster`; faucet.solana.com needs a browser; mainnet is real SOL. Filed as ROW-295-mainnet in `docs/NEEDS-TRIAGE.md` since 2026-11-28, still unanswered. One click (devnet, `GfG95s61g5RbzAEqAg2b4uuWVF2hUEvHgfaRqScs3a1D`, 2 SOL) closes the devnet half.
 - **Next run:** §3b row 355 (post-quantum posture) — first unticked after 295; note row 361 is BLOCKED on a genesis-key decision.
 - **Jeremy:** nothing new; ROW-295-mainnet remains the only gate to the live staking half.
-- **Pushed:** code + checklist + list + this log in one commit (this push DOES start CI — a code change).
+- **Pushed:** code + checklist + list + this log in one commit `55487574` (this push DOES start CI — a code change). **CI not waited on.** At push time run `47228565208` (`1351e001`) was still in progress because its **Windows job** has held box 1's single-slot runner since 23:49Z; its `fmt + clippy` and `Build + unit tests (linux)` jobs both completed **success**, so the toolchain is healthy. The new SHA is queued behind that run's concurrency group (`ci-refs/heads/main`); no run object existed for `55487574` when this run ended — the next run's A0 checks HEAD again and acts only on a conclusion.
 
 ## 16:2x PT (00:2xZ) 0.3.93 §3b: row 256 ticked blocked (owner-run venue), row 354 verified and ticked (47 + 1 tests)
 
