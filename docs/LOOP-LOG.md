@@ -1,3 +1,16 @@
+## 08:5x PT (16:5xZ) 0.3.95 §5 per-item Windows evidence — attempted on box 1, blocked by an unnamed `Access is denied.`; filed as row 368
+
+- **A0:** main HEAD at start `49ab566e` is docs-only (records run 47373600243) ⇒ `total 0` for that SHA, expected. The code run that matters, **47373600243 on `d78b1e93`** (row 367's fix), asked once ⇒ `pending` (created 16:13:57Z, 14 min old) ⇒ noted, not waited on. Both runners `busy` (linux + windows jobs of the superseded run on `dd3a48c3`). Nothing red to read.
+- **Box worked — §5 box 1, "per-item Windows evidence collected over SSH":** went to box 1 for row 364's card proof. Environment findings, measured, in order:
+  - `powershell.exe` is in the 2026-11-25 outage class again: `Access is denied.` on launch from ssh, from `cmd /c`, from a `wmic`-created process (`ReturnValue = 2`) and from a `schtasks /run` of an Interactive task. Retried over ~25 min, unchanged.
+  - **Workaround that works: `C:\Progra~1\PowerShell\7\pwsh.exe` (7.6.10).** `pwsh -Command` and `pwsh -File C:\t.ps1` both run; `lolMiner.exe --help` runs; `Start-Process -FilePath C:\gpn\lolminer\1.98a\lolMiner.exe -PassThru -Wait` returns normally.
+  - **The wrapper itself fails:** `pwsh -File …\scripts\second-miner-lolminer.ps1 --help` prints the header (file readable, script parses), but the same file with real args (`--coin alephium --pool eu.alph.k1pool.com:1220 --address … --device 0 --intensity-percent 100 --status-file <temp>`) prints exactly `Access is denied.` and creates no status file. `-NoProfile -Command "try { & script } catch { … }"` and `Set-PSDebug -Trace 1` print nothing before it, so the failing statement is not yet named.
+  - Rig trap for the next run: **`.ps1` files transferred through the ssh stdin pipe (`cmd /c more > file`) and `scp` are unusable** — `The process cannot access the file … because it is being used by another process` — while the same content works from the git checkout on the box (`C:\actions-runner\_work\gpn_coin\gpn_coin\scripts\…`). Use the checkout copy, or `cmd /c copy` from it.
+- **Filed:** row **368** (NEW, not bundled — 0.3.95 is in flight): the wrapper's run path on Windows under pwsh 7 fails with a bare `Access is denied.`; done-when is that the failing statement is named and the card status path works on box 1.
+- **Not ticked:** §5 box 1 stays open — row 364's live box-1 proof did not happen; §4's "code SHA must be `success`" box still waits on run 47373600243.
+- **Cleanup:** test artefacts on box 1 (`C:\sm-out.txt`, `C:\sm3.ps1`, `C:\sm4.ps1`, `C:\x3.ps1`, `C:\x5.ps1`, `C:\t.ps1`, `C:\run-sm.cmd`, `C:\gpn-sm-test.ps1`, `C:\gpn-sm\`), the `GPNSmTest` scheduled task, and the `C:\wmic-test.txt`/`C:\Wmicps.txt` probes removed after the run; nothing on box 1's config was changed.
+- No [TRIAGE], no owner decision pending.
+
 ## 08:0x PT (16:0xZ) 0.3.95 §3b — row 367 fixed for real: one state dir, so a hand-run `--apply` and the scheduled task agree
 
 - **A0:** main HEAD at start `e80fd256` is docs-only (records run 47369728554) ⇒ `total 0` for that SHA. The code run that matters, **47369728554 on `dd3a48c3`** (row 365's fix), asked once ⇒ `queued` (created 15:53:02Z) ⇒ noted, not waited on. Nothing red to read.
