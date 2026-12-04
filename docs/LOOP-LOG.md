@@ -1419,3 +1419,11 @@ Daily auditor pass (§1–§6). Measured first, then verified; nothing needed re
   not run.
 - Run ended without waiting on the build, per the dispatch rule.
 
+
+## 01:4x PT (09:4xZ) 0.3.94 §5/§6 — linux artifact verified by hand (cosign OK); windows build queued, handle written; run ended without waiting
+
+- **A0:** HEAD `cdf00049` docs-only ⇒ `GET /actions/runs?head_sha=…` ⇒ `total_count 0` (nothing to wait on). The three 0.3.94 runs: linux `47305568249` **success** (09:34:05Z, 14m), windows `47305571984` **queued** (box 1 runner `busy: true` behind a current job), CI `47305533145` pending.
+- **§5 linux ticked:** asset `gpn-linux.tar.gz` 354,670,554 B on `linux-latest`, API digest `sha256:d8b98dd2…5f2233`; downloaded through the asset API, `sha256sum` matched, `cosign verify-blob --bundle` ⇒ **Verified OK** (identity `release-linux-selfhosted.yml@.*`, issuer `token.actions.githubusercontent.com`).
+- **§6 both ticked:** extracted artifact ⇒ `gpn-node 0.3.94`, `gpn_node 0.3.94 (spec 55, 570c2fcb…)`, `gpn_update 0.3.94`; `RuntimeCall` decode arms show `…ShieldedPool PqAccounts Sudo GpnGovernance` — PqAccounts appended, not mid-inserted (the 0.3.93 break).
+- **NOT done:** windows build still queued ⇒ **no cut this run** (§7 needs both platforms' attestation checks). Handle `47305571984` written in the box. Next run: read that run id once, then `release-cut.sh`.
+- No [TRIAGE], no owner decision outstanding.
