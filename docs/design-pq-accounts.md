@@ -114,6 +114,36 @@ _Status 2026-12-03: steps 1 and 3 are implemented behind the `pq-accounts` featu
 is filed as GPN-LIST row 362; step 4 needs the owner's key-custody decision; step 5 follows the
 dashboard work._
 
+### 6.1 Who sets `pq-accounts`, and when (the flag is OFF, not forgotten)
+
+The feature is off by default **on purpose**: turning it on changes `Signature`
+(`runtime/src/lib.rs:108-111`), which changes the transaction format, so it needs a runtime
+(WASM) rebuild and a spec bump — never a plain binary release. It is set by the owner, at the
+trigger in `docs/design-post-quantum.md` §4 (**a major chain or standards body ships PQ
+signatures in production, or credible estimates put a CRQC inside 10 years**), and not before
+step 2 (wallet/CLI signing, row 362) exists — otherwise no user could produce an ML-DSA extrinsic.
+
+When the trigger fires, the person doing it runs:
+
+```bash
+# 1. build the runtime WITH the feature (this is the "setting")
+cargo build --release -p gpn-runtime --features pq-accounts
+# 2. rebuild the committed canonical WASM at a new spec_version
+cargo run --release -p gpn-node -- build-spec --chain gpn_dev ...   # standard spec build
+# 3. enact by governance (2-of-3 committee), then verify on chain
+#    system_getRuntimeVersion ⇒ specVersion matches the new one
+```
+
+The signal that says the trigger is getting close is already running: `gpn-pq-exposure.timer`
+(`scripts/systemd/gpn-pq-exposure.timer`, daily 07:20) measures how much issuance still sits on
+curve-addressable keys and raises a triage line above the bound (row 360). So the flag has an
+owner, a written condition, and a live instrument — it is not "a flag nobody sets".
+
+**Known transitional wart (row 363):** `pallet-gpn-pq-accounts` is in `construct_runtime!`
+unconditionally, so a default build advertises `PqAccounts` extrinsics whose verification half is
+not compiled in. They are inert until the feature lands; gate the pallet at the feature boundary
+when it is next touched.
+
 
 ---
 

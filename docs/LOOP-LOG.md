@@ -1,3 +1,15 @@
+## 22:2x PT (06:2xZ) 0.3.93 §2 box 5 — the only off-by-default flag now has an owner, a condition and an instrument
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `01b22e10`.
+- **A0:** `check-runs` for `01b22e10` ⇒ `(no output)` / total_count 0 — docs-only SHA under `paths-ignore`, expected; nothing to act on.
+- **Queue:** first actionable unticked box = **§2 "Nothing new is off by default behind a flag nobody sets"** (the two §0b filing boxes wait for publication; §3 box 1 was ticked 22:0x, so §2 box 5 was the earliest open one — the 22:0x run skipped it and I closed the gap in order).
+- **Audit (all nine rows, not a sample):** the only new gate is `pq-accounts` (`grep -n 'cfg(feature' gpn-node/runtime/src/lib.rs` ⇒ `:18`/`:110`; the `testnet-*` gates at `:377`/`:550` predate the batch). Its OFF default is deliberate (enabling changes `Signature`, so it needs a WASM rebuild + spec bump) and is now documented where a person setting it will look: new `docs/design-pq-accounts.md` §6.1 — trigger (`docs/design-post-quantum.md` §4), the exact command (`cargo build --release -p gpn-runtime --features pq-accounts` + spec build), and the prerequisite (row 362 wallet/CLI signing). Everything else is ON with no flag: intensity is a constant (`secondary.rs:58,363,1113`), curated staking list refreshes regardless of `enabled`, 256/356 are scripts invoked by runbook/timer.
+- **Instrument:** `systemctl --user list-timers gpn-pq-exposure.timer --all` ⇒ `Fri 2026-12-04 07:20:18 PST gpn-pq-exposure.timer gpn-pq-exposure.service`.
+- **Found, not parked:** `pallet-gpn-pq-accounts` is unconditional in `construct_runtime!` (`lib.rs:844,933`), so a default build advertises rekey extrinsics whose verify half is not compiled in — filed as **row 363 (NEW)**, not bundled in this release.
+- **Ticked:** `docs/releases/0.3.93.md` §2 box 5 (docs-only push, no CI).
+- **Next box:** §2 "The change is in the tree you are about to release: `git log --oneline -3 -- <file>`".
+- **Jeremy:** nothing new; ROW-295-mainnet remains the only standing decision.
+
 ## 22:0x PT (06:0xZ) 0.3.93 §3 box 1 — bump verified lockstep at 0.3.93
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `8a98eb54`.
