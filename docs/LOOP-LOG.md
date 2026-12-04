@@ -1,3 +1,17 @@
+## 18:10 PT (02:10Z) AUDIT — fixed 2 (15 G freed), services / chain / box 1 / release record healthy
+
+- **Disk first:** `/` 86 G free / 439 G (20 %) → **101 G free (23 %)** after cleanup, 15 G freed in total.
+  - `~/gpn-loop/gpn-agent/target/debug` **7.6 G** deleted (no `cargo`/`rustc` running at the time; `gpn-node/target` is release-only and untouched). `~/.cache/gpn-release-cut` **591 M** deleted (re-downloadable). ⇒ 86 G → 94 G.
+  - `/tmp` verification duplicates older than 12 h: `rel392` `rel392c` `rel392d` `linux-verify` `win392` `lin092` `win092` ⇒ **7.2 G**, `lsof +D` empty and no release/verify process running. ⇒ 94 G → 101 G. `/tmp` now 2.4 G (was 9.2 G).
+  - **Left deliberately:** `/tmp/rel092` 2.1 G (10.5 h old — inside the 12 h re-download rule), `/tmp/pqbench` 174 M (3.5 h), `~/.ci-cache` **97 G** and `~/.cache/huggingface/hub` **53 G** and `~/ollama/models` 2.6 G (owner decision 2026-11-20: models and ci-cache stay — reported, not deleted).
+  - **Top five consumers now:** `~/.ci-cache` 97 G · `~/.cache/huggingface` 53 G · `~/gpn-loop` 17 G (`gpn-node/target/release` 6.4 G + `gpn-agent/target/release` 9.5 G) · `~/.openclaw/workspace` 15 G (`shared` 15 G) · `/tmp` 2.4 G. `~/.openclaw/plugin-runtime-deps` 1.5 G, `agents/*/sessions` 452 M, `cron/runs` 34 M (untouched).
+- **Units:** `systemctl --user list-units 'gpn*'` — all 10 enabled `gpn*` services `active running` (fleet, accesspoint, provider, provider-heartbeat, diffusion, finetune, explorer, faucet, oracle, fleet-directive); no enabled-but-dead unit. `gpn-node.service` and `gpn-update.service` are `disabled` by design (chain runs under `gpn-fleet`, updater under `gpn-update.timer`). `gpn-incident-alarm.service` showed `activating` mid-run because it is a oneshot fired by its timer — it finished `status=0/SUCCESS` at 18:04:55 with `peers=2 height=409863 jobs_seen=256 / ok: no incident conditions`.
+- **Ports:** 9944, 8092, 8093, 8099, 11434 all OPEN. `system_chain` ⇒ `GPN Public Testnet`; `system_health` ⇒ `peers 2, isSyncing false`; `system_version` ⇒ `0.3.92`; height **409868 → 409870** over three 20 s samples, `⛏ GPU sealed block` at 18:07:30. `:8092/v1/models` lists 5 models.
+- **Box 1:** `Get-Process gpn-node` ⇒ pid 10720 `C:\gpn\data\update\current\gpn-node.exe`; its `:9944` answers `system_version 0.3.92`.
+- **Logs:** `journalctl --user -u gpn-fleet -n 300 | grep -cE 'panic|Reason:'` ⇒ **0**; last 300 lines are Idle/peer/seal/import lines only. `~/.gpn/update/update-attempts.json` last entry `0.3.92, outcome confirmed, attempts 1, reason ""`. Release-loop cron `feff1358` last 5 runs `status ok` (working 0.3.93 rows 357/358). Deploy-drift and cadence-gate timers ran clean (cadence-gate 18:00:37 finished).
+- **Release record:** site `releases.json` **0.3.92** == running node **0.3.92** == `docs/releases/archive/0.3.92.md` == INDEX row 48; sampled 0.3.71–0.3.92 each have an INDEX row and an archive file; `GPN-LIST.md` has 10 `COMPLETE 0.3.92` rows. No missing publication artefact found.
+- **GPU:** RTX 4060, 1.6/8.2 GiB VRAM, 100 % util. **Mem** 24 Gi avail, load 1.67. **Remains:** no fault found; disk at 23 % still merits the every-6-hour cleanup cadence.
+
 ## 18:1x PT (02:1xZ) 0.3.93 §3b row 357 — rekey map landed (pallet + verify fallback), 8 tests green; row 357's done-when fully met
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `3eb79214` (row 357's signature-half commit).
