@@ -1,3 +1,12 @@
+## 23:1x PT (07:1xZ) 0.3.93 §4 closed — docs-only SHA confirmed, the idle_mode red confirmed fixed by 28686b1f
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `7d913bba03eac18afeffc2943ca2c9bce6541660`.
+- **A0:** `GET /actions/runs?head_sha=7d913bba…` (full sha) ⇒ `total_count: 0` — docs-only SHA under `paths-ignore`, expected; nothing to wait on. Nothing new to fix.
+- **The 22:5x red, now closed with evidence:** run `47270707478` (sha `28686b1f`) — `fmt + clippy` ✅ (completed 05:57:50Z), `Build + unit tests (linux)` ✅, `secret-scan` ✅; only `Build + unit tests (windows, self-hosted)` still `in_progress` on DESKTOP-USBUADL. So the `tests/idle_mode.rs` `staking_validators_path` fixture miss is fixed in main, not merely believed fixed. Runner state at 07:20Z: `DESKTOP-USBUADL online busy=true`, `openclawassist online busy=false` — box 1's single slot is occupied by that Windows CI job, which matters for §5 dispatch ordering.
+- **Ticked:** `docs/releases/0.3.93.md` §4 boxes 2-4 (batch-into-one-commit, CI observed once & not waited on, docs-only SHA has no run) — §4 is now 4/4.
+- **Next box:** §5 box 1 (per-item Windows evidence over SSH). §5 box 2 (second miner on a Windows box) must wait until box 1's runner is idle — the rule says mutating SSH yields while a release job is in flight, and `busy=true` right now.
+- **Jeremy:** nothing new; ROW-295-mainnet remains the only standing decision.
+
 ## 22:5x PT (06:5xZ) 0.3.93 §4 box 1 — docs-only pushes provably buy no build; A0 clean, known red already fixed
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `465fda6c3d246fcbe06bad1d5d5e3d8f468fed0e`.
