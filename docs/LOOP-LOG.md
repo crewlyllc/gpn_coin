@@ -1,3 +1,11 @@
+## 15:12 PT 0.3.95 §7c-4 — box 1 actually updated itself to 0.3.95; canary gate clears for the fleet
+
+- **A0:** `origin/main` at `ee03bd70` (docs-only) ⇒ **0 runs** for that sha (paths-ignore, expected). No failure conclusion.
+- **§7c box 4 ticked (the last gate before deploy):** the `GPN-Update` task started 14:50:50 finished the whole cycle unattended on box 1 (a non-canary: its 14:19:57 check HELD with "this node is not the canary"). `C:\gpn\update.log`: `update available: 0.3.95` → `stopping GPN-Node before applying` → `installed 0.3.95 … current -> versions/0.3.95 previous: 0.3.94` → `copied 68 binaries to C:\gpn\bin` → `start (after apply)` → `confirm: process=up rpc=yes 22s version=0.3.95` → **`CONFIRMED: 0.3.95 is running (rpc http://127.0.0.1:9944) after 22 s`**. Running process `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, `--version` ⇒ `gpn-node.exe 0.3.95`. No `HELD here`.
+- Inventory: 61 stale `GPN node (<exe> 0.3.94)` firewall rules pruned after the swap; 14:54:31 the old worker tree needed a `taskkill /T /F` (the node didn't exit in 60 s) — recovered on its own, node up 22 s later. Worth a row eventually (graceful shutdown on Windows), not a release blocker.
+- **Remaining in 0.3.95:** §8 `--verify-published`, §9 deploy/confirm, §10 proof, §10b timing, §0b filing, rows 362–367 COMPLETE.
+- No [TRIAGE], no owner decision pending.
+
 ## 14:52 PT 0.3.95 §7c-4 — non-canary update dispatched on box 1
 
 - **A0:** `origin/main` at `a84255a6` (docs-only) ⇒ **0 runs** for that sha (paths-ignore, expected). No failure conclusion.
