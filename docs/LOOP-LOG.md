@@ -1,3 +1,13 @@
+## 10:38 PT (18:38Z) A0 RED — our code: a non-ASCII em dash in `second-miner-lolminer.ps1` failed the PS 5.1 parse guard; fixed, pushed, release rebuilt on the new SHA
+
+- **A0 read the conclusion, not the status:** CI **47382718673** on `6a90280a` was `in_progress`, but its linux job **145228424370** had already concluded **`failure`** at 17:49:47Z with exactly one red assertion:
+  `FAIL .../scripts/second-miner-lolminer.ps1 contains non-ASCII bytes (breaks Windows PowerShell 5.1 parsing)` → `FAILED`, exit 1 (every other section `ok`).
+- **Cause and classification:** the em dash landed in a *comment* added by `6a90280a` (row 364's verdict fix). Windows PowerShell 5.1 decodes `run:` scripts with the ANSI codepage, so any byte >0x7F can close a literal early — this is **our code**, not the environment. Evidence: `LC_ALL=C grep -nP '[\x80-\xFF]'` showed exactly one line (357).
+- **Fix, verified narrow:** em dash → ASCII hyphen, commit **`34a3d273`**, pushed once. `bash scripts/tests/test-autostart-installers.sh` ⇒ `all autostart/installer assertions passed`; the byte scan over `scripts/*.ps1 install.ps1 uninstall.ps1` now returns zero hits.
+- **Consequence for §5, handled in the same run:** the linux asset from `6a90280a` would have shipped the unparseable script, so `34a3d273` is the release SHA now. Cancelled the stale windows release run (47388973239, HTTP 202) and re-dispatched on the new SHA: **linux 47399689585**, **windows 47399697545**, unix 47399693351 `skipped` (no macOS). CI for the new SHA is **47399677923**. Handles written into the checklist, then the run ended — no polling.
+- **Not ticked yet:** §4's code-SHA box and both §5 build boxes wait on those conclusions next run.
+- No [TRIAGE], no owner decision pending.
+
 ## 10:16 PT (18:16Z) 0.3.95 §5 — Linux release build concluded `success` and its signed asset is published; Windows still queued behind CI
 
 - **A0:** `origin/main` HEAD `18cc22bd` is docs-only ⇒ `GET /actions/runs?head_sha=18cc22bd…` ⇒ `total 0`, expected. Read the three handles once each, no polling: **CI 47382718673** on `6a90280a` (`in_progress`, created 17:02:58Z, 73 min — under the 90-min rule, not stale), **linux release 47388963676** ⇒ **`success`**, **windows release 47388973239** ⇒ still `queued` since 17:37:21Z (box 1 single slot, CI's own Windows job ahead of it — documented contention). Nothing red to read.
