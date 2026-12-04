@@ -1,3 +1,15 @@
+## 01:35 PT (09:35Z) 0.3.93 built, published, deployed to the canary — then FOUND BROKEN onchain; 0.3.94 fix cut
+
+- **A0:** HEAD `84bdf967` docs-only ⇒ 0 CI (by design). Both release builds from the previous run had **finished success** on `e55ca27b` (linux `47296194377` 15m32s, windows `47296198080` 31m03s).
+- **§5/§6 closed:** both assets re-downloaded through the asset API and verified by hand with `cosign verify-blob` (private repo path) ⇒ **`Verified OK`** for both; `gpn-node 0.3.93`, `gpn_node 0.3.93 (spec 55, e55ca27b…)`, `gpn_update 0.3.93`; marker scan found `pq_exposure` in `gpn_provider_status`, `30 % (fixed)` and the curated-validator strings in `gpn_node`.
+- **§7 cut:** `scripts/release-cut.sh --version 0.3.93` ⇒ **released**, commit `7104e6f3`, mirror digests equal to source on both platforms, anonymous range GET 206 + sha256 match, `live manifest is 0.3.93`.
+- **§7b:** three surfaces corrected rather than ticked over — `download.html`/`run-a-node`/`downloads` version stamps, `docs/second-coin-mining` §2/§4 (intensity is **fixed at 30 %**, not a 5–50 picker), `docs/solana-staking` §2/§4 (curated list is the **default**, `Other validator` is the opt-out with its warning). Commit `c63c76ac`.
+- **§9 deploy:** canary self-updated via `gpn_update --apply` ⇒ `confirmed 0.3.93 is running` in 26 s; `current.previous` = 0.3.92.
+- **THEN THE DEFECT.** First onchain job after the update: `[create] create_job submit rejected: … ServerError(1001), "Extrinsic has invalid format: Invalid length prefix"` — one occurrence in 7 days, and a `payment:"channel"` request on the same AP answered in 2.3 s. **Cause:** 0.3.93 inserted `PqAccounts` at position 8 of `construct_runtime!`; pallet position is the first byte of `RuntimeCall`, and the published spec-55 WASM has no such pallet (`state_getMetadata` ⇒ `find(b'PqAccounts') = -1`), so GPUPoW–ShieldedPool sat one index higher in the node's native decoder than on chain.
+- **Fixed in 0.3.94** (`570c2fcb`): pallet appended after `ShieldedPool`; new `gpn-node/runtime/tests/pallet_indices_abi.rs` pins all 16 spec-55 indices — **fails** on the shipped order (`GPUPoW is at call index 9 but the published WASM has it at 8`), **passes** on the fix (`2 passed; 0 failed`). No spec bump. Builds dispatched: linux `47305568249`, windows `47305571984` (09:20Z), CI `47305533145`.
+- **Deliberately NOT done:** no canary proof for 0.3.93. `canary.json` still proves 0.3.92, so the fleet is **HELD** — that is the gate doing its job, not a failure.
+- **Filed:** row **366** (IN-PROGRESS, 0.3.94). Next run: read the three builds, then cut 0.3.94 and canary-prove it.
+
 ## 00:17 PT (08:17Z) 0.3.93 §5 — both release builds dispatched on one SHA; run ended without waiting
 
 - **A0:** origin/main HEAD `e55ca27b` is a docs commit ⇒ no CI run by design (paths-ignore). Last code run `28686b1f` = **success** (run 47270707478). Continue to A.
