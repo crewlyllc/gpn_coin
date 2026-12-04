@@ -1,3 +1,14 @@
+## 19:57 PT (03:57Z) 0.3.93 §1 box 2 — pre-fix failing evidence for all nine items; `pq_probe.js` committed (355 evidence was unreproducible)
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `9d05fe58`.
+- **A0:** runs for `9d05fe58` ⇒ **total_count 0** (docs-only SHA ⇒ `paths-ignore`, expected). Nothing red.
+- **Queue:** first unticked box in `docs/releases/0.3.93.md` = **§1 box 2** (“write the test that fails now, paste the failing output”), as the previous run's log predicted.
+- **Done:** pasted a real pre-fix failure for each of the nine bundled rows by running each row's test against the **parent commit of its fix** — 256 (`test-lifecycle-fail-actions.py` vs `7b4ef5d3^` ⇒ 11 × `Fail has 3 argument(s), needs 4` + missing `What to do:`), 295 (`no match` for `curated_list_is_stake_ranked` / `custom_warning`), 354 (`no match` for `intensity_is_locked...` / `30 % (fixed)`), 355 (design said “needs a browser”, probe absent), 356 (`scripts/pq-audit.py` not in `b4d38633^`), 357/358 (`pq.rs` not in `3eb79214^`; both test symbols `no match`), 359 (`lookup_scheme|PQ_SCHEMES` `no match` at `0bb4e3e3^`), 360 (`FileNotFoundError` running the test against `75db3005^`'s scripts tree; `pq_exposure` `no match`). Rust items are proven by compile-time absence via `git grep` at the parent sha, not by rebuilding historical trees — same fact, no 20-minute rebuild each.
+- **Gap found and fixed:** row 355's evidence pointed at `node pq_probe.js`, a file that existed only in `/tmp` — the claim could not be reproduced from the repo. Committed `scripts/pq_probe.js` and re-ran it: `{"protocol":"TLSv1.3","ephemeral":{"type":"TLSGroup","name":"X25519MLKEM768"}}`; control `--curve X25519` ⇒ `{"type":"ECDH","name":"X25519","size":253}`. Design doc §8 updated to the committed path.
+- **Push:** docs + script only (no CI run expected).
+- **Next box:** §1 box 3 (n/a — every item has a test), then §2 Implement boxes.
+- **Jeremy:** nothing new; ROW-295-mainnet (Solana devnet funding) remains the only standing decision.
+
 ## 19:40 PT (03:40Z) 0.3.93 §1 box 1 — batch behaviours + observables named for all nine items (docs only)
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `75db3005` (row 360, PQ exposure metric).

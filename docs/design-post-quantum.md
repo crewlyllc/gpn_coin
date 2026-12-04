@@ -137,13 +137,15 @@ which links OpenSSL **3.5.9**:
 
 ```
 $ node -p "process.versions.openssl"            # 3.5.9
-$ node pq_probe.js                              # servername gpncoin.ai, TLS1.3, ecdhCurve=X25519MLKEM768
-protocol TLSv1.3 cipher TLS_AES_256_GCM_SHA384
-ephemeral {"type":"TLSGroup","name":"X25519MLKEM768"}   <- negotiated group, from getEphemeralKeyInfo()
-issuer Google Trust Services   valid_to Jan 18 19:06:58 2027 GMT
+$ node scripts/pq_probe.js gpncoin.ai          # committed probe, row 355(A); see exit code 0
+{"host":"gpncoin.ai","protocol":"TLSv1.3","cipher":"TLS_AES_256_GCM_SHA384",
+ "ephemeral":{"type":"TLSGroup","name":"X25519MLKEM768"}}   <- negotiated group, getEphemeralKeyInfo()
 ```
 
-Control run on the same host, offering only classical X25519, negotiates `{"type":"ECDH","name":"X25519","size":253}`
+(Re-run 2026-12-03 20:0x PT with the probe now committed as `scripts/pq_probe.js`; before that the
+probe lived in `/tmp` and the claim could not be reproduced from the repo — fixed in that box.)
+
+Control run on the same host, offering only classical X25519 (`--curve X25519`), negotiates `{"type":"ECDH","name":"X25519","size":253}`
 — so the group above is a real selection, not a client-side label. `www.gpncoin.ai` behaves identically.
 The zone settings behind it were re-read from the API this run: `min_tls_version = 1.2`, `tls_1_3 = on`.
 
