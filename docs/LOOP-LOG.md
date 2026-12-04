@@ -1,3 +1,19 @@
+## 23:40 PT (07:40Z) A0 clean (docs SHA, 0 CI runs); 0.3.93 §5 box 1 ticked — per-item Windows evidence over SSH
+
+- **A0:** HEAD `c3714272` is a docs-only commit ⇒ `GET /actions/runs?head_sha=<full>` ⇒ `total_count 0`,
+  expected. Noted, not waited on. Note: CI run `47270707478` (head `28686b1f`) is `in_progress` on box 1's
+  single runner; per the ordering rule only read-only SSH checks were run.
+- **§5 box 1 DONE (1/8):** `scripts/box1.sh` read-only ⇒ `gpn_node 0.3.92 (spec 55, 6c7bb263)`,
+  `gpn-node.exe 0.3.92` (both `C:\gpn\data\update\current` and `C:\gpn\bin`), **38 firewall rules,
+  one per shipped image, each naming its 0.3.92 path** (row 352's per-image set is live),
+  `(Get-MpPreference).ExclusionPath` **empty**, no `secondary-status.json` anywhere under `C:\gpn`,
+  C: free 348.8 GB. Per-item mapping: rows 355–360 have no Windows surface; 354's Windows proof is
+  the deployed 0.3.93 second-coin path (§10); 295 (funded wallet) and 256 (box 2 venue) already `blocked`.
+  Zero runner dispatches used for any of it.
+- Observation to re-check, not a claim: 7 `gpn_node.exe --diagnose` children are alive under the in-flight
+  CI job's `target\release` tree; verify they clear when the run finishes before calling it leakage.
+- No blockers, no [TRIAGE] item.
+
 ## 23:1x PT (07:1xZ) 0.3.93 §4 closed — docs-only SHA confirmed, the idle_mode red confirmed fixed by 28686b1f
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `7d913bba03eac18afeffc2943ca2c9bce6541660`.
