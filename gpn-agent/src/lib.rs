@@ -44,6 +44,9 @@ pub mod network_registry;
 pub mod nodestatus;
 pub mod ollama;
 pub mod onboard;
+/// Row 362 — ML-DSA-65 (PQ) wallet keys, hashed off-curve addresses and the
+/// PQ-enabled transaction format shared by `gpn_wallet` and the runtime.
+pub mod pq;
 pub mod pricing;
 pub mod profitability;
 /// Row 302 — public provenance detection (design §5): payload extraction and the

@@ -391,7 +391,7 @@ fn cmd_sign(args: &[String]) -> Result<(), String> {
 }
 
 fn print_usage() {
-    eprintln!("gpn_wallet — lightweight, node-free GPN wallet (sr25519)");
+    eprintln!("gpn_wallet — lightweight, node-free GPN wallet (sr25519 + ML-DSA-65)");
     eprintln!();
     eprintln!("  gpn_wallet keygen  [--out <file>] [--password <pw>]");
     eprintln!("  gpn_wallet address <keystore.json|mnemonic|//URI> [--password <pw>]");
@@ -404,7 +404,326 @@ fn print_usage() {
         "  gpn_wallet sign    <keystore.json|mnemonic|//URI> <message> [--hex] [--password <pw>]"
     );
     eprintln!();
+    eprintln!("Post-quantum (ML-DSA-65) — needs a runtime built with --features pq-accounts:");
+    eprintln!("  gpn_wallet pq-keygen  [--out <file>]");
+    eprintln!("  gpn_wallet pq-address <pq-keystore.json>");
+    eprintln!("  gpn_wallet pq-sign    <pq-keystore.json> <message> [--hex]");
+    eprintln!(
+        "  gpn_wallet pq-remark  <pq-keystore.json> <message> [--hex] [--account <ss58|0xhex>] \
+         [--endpoint <ws://…>] [--spec-version N] [--tx-version N] [--genesis-hash 0x…] \
+         [--nonce N] [--submit]"
+    );
+    eprintln!("  gpn_wallet pq-authorise <endpoint> <sr25519-keystore|//URI> <pq-keystore.json>");
+    eprintln!("  gpn_wallet pq-revoke    <endpoint> <sr25519-keystore|//URI>");
+    eprintln!();
     eprintln!("Env: ENDPOINT (default ws://127.0.0.1:9944), GPN_WALLET_PASSWORD");
+}
+
+// ── Post-quantum (ML-DSA-65) commands, row 362 ─────────────────────────────
+
+fn load_pq_key(path: &str) -> Result<gpn_agent::pq::PqKey, String> {
+    let raw = std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read PQ keystore '{path}': {e}"))?;
+    gpn_agent::pq::pq_keystore_from_json(&raw)
+}
+
+fn cmd_pq_keygen(args: &[String]) -> Result<(), String> {
+    let mut out: Option<String> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--out" | "-o" => {
+                out = args.get(i + 1).cloned();
+                i += 2;
+            }
+            _ => i += 1,
+        }
+    }
+    let key = gpn_agent::pq::PqKey::generate()?;
+    println!("🔐 New GPN wallet (ML-DSA-65 post-quantum)");
+    println!("  address : {}", gpn_agent::pq::ss58(&key.account));
+    println!("  hex     : 0x{}", hex::encode(key.account));
+    println!(
+        "  scheme  : ML-DSA-65 (id {}), off-curve salt {}",
+        gpn_agent::pq::PQ_SCHEME_ML_DSA_65,
+        key.salt
+    );
+    println!("  ⚠  the keystore seed IS the private key — back it up offline, never share it.");
+    if let Some(path) = out {
+        std::fs::write(&path, gpn_agent::pq::pq_keystore_json(&key))
+            .map_err(|e| format!("cannot write keystore '{path}': {e}"))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+        }
+        println!("  keystore: {path} (mode 0600)");
+    }
+    Ok(())
+}
+
+fn cmd_pq_address(args: &[String]) -> Result<(), String> {
+    let path = args.first().ok_or("usage: pq-address <pq-keystore.json>")?;
+    let key = load_pq_key(path)?;
+    println!("{}", gpn_agent::pq::ss58(&key.account));
+    println!("  hex: 0x{}", hex::encode(key.account));
+    Ok(())
+}
+
+fn cmd_pq_sign(args: &[String]) -> Result<(), String> {
+    let (pos, _password, hex_mode) = extract_flags(args);
+    let path = pos
+        .first()
+        .ok_or("usage: pq-sign <pq-keystore.json> <message> [--hex]")?;
+    let message = pos.get(1).ok_or("missing <message>")?;
+    let key = load_pq_key(path)?;
+    let payload: Vec<u8> = if hex_mode {
+        hex::decode(message.trim_start_matches("0x").trim_start_matches("0X"))
+            .map_err(|e| format!("invalid hex message: {e}"))?
+    } else {
+        message.as_bytes().to_vec()
+    };
+    let signature = key.sign(&payload);
+    println!(
+        "signer   : {} (ML-DSA-65)",
+        gpn_agent::pq::ss58(&key.account)
+    );
+    println!(
+        "blake2_256: 0x{}",
+        hex::encode(sp_core::hashing::blake2_256(&payload))
+    );
+    println!("signature: 0x{}", hex::encode(&signature));
+    Ok(())
+}
+
+/// Parse the PQ-remark flag set into (positional, params overrides, endpoint, submit).
+struct PqRemarkFlags {
+    account: Option<String>,
+    endpoint: Option<String>,
+    spec_version: Option<u32>,
+    tx_version: Option<u32>,
+    genesis_hash: Option<String>,
+    nonce: Option<u32>,
+    submit: bool,
+    hex: bool,
+}
+
+fn parse_pq_remark_flags(args: &[String]) -> Result<(Vec<String>, PqRemarkFlags), String> {
+    fn value_after(args: &[String], i: usize, name: &str) -> Result<String, String> {
+        args.get(i + 1)
+            .cloned()
+            .ok_or_else(|| format!("{name} needs a value"))
+    }
+    let mut pos = Vec::new();
+    let mut f = PqRemarkFlags {
+        account: None,
+        endpoint: None,
+        spec_version: None,
+        tx_version: None,
+        genesis_hash: None,
+        nonce: None,
+        submit: false,
+        hex: false,
+    };
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--account" => {
+                f.account = Some(value_after(args, i, "--account")?);
+                i += 2;
+            }
+            "--endpoint" => {
+                f.endpoint = Some(value_after(args, i, "--endpoint")?);
+                i += 2;
+            }
+            "--spec-version" => {
+                f.spec_version = Some(
+                    value_after(args, i, "--spec-version")?
+                        .parse()
+                        .map_err(|e| format!("bad --spec-version: {e}"))?,
+                );
+                i += 2;
+            }
+            "--tx-version" => {
+                f.tx_version = Some(
+                    value_after(args, i, "--tx-version")?
+                        .parse()
+                        .map_err(|e| format!("bad --tx-version: {e}"))?,
+                );
+                i += 2;
+            }
+            "--genesis-hash" => {
+                f.genesis_hash = Some(value_after(args, i, "--genesis-hash")?);
+                i += 2;
+            }
+            "--nonce" => {
+                f.nonce = Some(
+                    value_after(args, i, "--nonce")?
+                        .parse()
+                        .map_err(|e| format!("bad --nonce: {e}"))?,
+                );
+                i += 2;
+            }
+            "--submit" => {
+                f.submit = true;
+                i += 1;
+            }
+            "--hex" => {
+                f.hex = true;
+                i += 1;
+            }
+            other => {
+                pos.push(other.to_string());
+                i += 1;
+            }
+        }
+    }
+    Ok((pos, f))
+}
+
+async fn cmd_pq_remark(args: &[String]) -> Result<(), String> {
+    let (pos, f) = parse_pq_remark_flags(args)?;
+    let path = pos
+        .first()
+        .ok_or("usage: pq-remark <pq-keystore.json> <message> [flags]")?;
+    let message = pos.get(1).ok_or("missing <message>")?;
+    let key = load_pq_key(path)?;
+    let msg_bytes: Vec<u8> = if f.hex {
+        hex::decode(message.trim_start_matches("0x").trim_start_matches("0X"))
+            .map_err(|e| format!("invalid hex message: {e}"))?
+    } else {
+        message.as_bytes().to_vec()
+    };
+
+    // Signer account: the PQ-derived address, unless a rekeyed account is named.
+    let signer = match &f.account {
+        Some(a) => Some(parse_dest(a)?),
+        None => None,
+    };
+    let account = signer.unwrap_or(key.account);
+
+    let endpoint = f
+        .endpoint
+        .clone()
+        .or_else(|| std::env::var("ENDPOINT").ok())
+        .filter(|e| e.contains("://"));
+    let params = if let Some(ep) = &endpoint {
+        let mut p = gpn_agent::pq::fetch_params(ep, &account, f.nonce).await?;
+        if let Some(v) = f.spec_version {
+            p.spec_version = v;
+        }
+        if let Some(v) = f.tx_version {
+            p.tx_version = v;
+        }
+        if let Some(g) = &f.genesis_hash {
+            let bytes = hex::decode(g.trim_start_matches("0x"))
+                .map_err(|e| format!("invalid --genesis-hash: {e}"))?;
+            if bytes.len() != 32 {
+                return Err(format!(
+                    "genesis hash must be 32 bytes (got {})",
+                    bytes.len()
+                ));
+            }
+            p.genesis_hash.copy_from_slice(&bytes);
+        }
+        p
+    } else {
+        let spec_version = f.spec_version.ok_or(
+            "offline mode needs --spec-version (or pass --endpoint to read it from the node)",
+        )?;
+        let tx_version = f.tx_version.ok_or(
+            "offline mode needs --tx-version (or pass --endpoint to read it from the node)",
+        )?;
+        let genesis = f.genesis_hash.as_ref().ok_or(
+            "offline mode needs --genesis-hash (or pass --endpoint to read it from the node)",
+        )?;
+        let bytes = hex::decode(genesis.trim_start_matches("0x"))
+            .map_err(|e| format!("invalid --genesis-hash: {e}"))?;
+        if bytes.len() != 32 {
+            return Err(format!(
+                "genesis hash must be 32 bytes (got {})",
+                bytes.len()
+            ));
+        }
+        let mut genesis_hash = [0u8; 32];
+        genesis_hash.copy_from_slice(&bytes);
+        gpn_agent::pq::ExtrinsicParams {
+            spec_version,
+            tx_version,
+            genesis_hash,
+            nonce: f.nonce.unwrap_or(0),
+        }
+    };
+
+    let xt = gpn_agent::pq::pq_remark_extrinsic(&key, signer, &msg_bytes, &params);
+    println!(
+        "signer   : {} ({})",
+        gpn_agent::pq::ss58(&account),
+        if signer.is_some() {
+            "rekeyed legacy account"
+        } else {
+            "PQ-derived address"
+        }
+    );
+    println!(
+        "params   : spec {} / tx {} / nonce {}",
+        params.spec_version, params.tx_version, params.nonce
+    );
+    println!("extrinsic: 0x{}", hex::encode(&xt));
+    if f.submit {
+        let ep = endpoint.ok_or("--submit needs --endpoint")?;
+        let hash = gpn_agent::pq::submit_extrinsic(&ep, &xt).await?;
+        println!("✅ submitted: {hash}");
+    }
+    Ok(())
+}
+
+/// `pq-authorise <endpoint> <sr25519 source> <pq-keystore>` — the owner signs
+/// `PqAccounts::authorise_pq_key(sch, salt, pk)` for their own account.
+async fn cmd_pq_authorise(args: &[String]) -> Result<(), String> {
+    let (pos, password, _hex) = extract_flags(args);
+    let endpoint = pos
+        .first()
+        .cloned()
+        .ok_or("usage: pq-authorise <endpoint> <sr25519-keystore|//URI> <pq-keystore.json>")?;
+    let source = pos.get(1).ok_or("missing <sr25519-keystore|//URI>")?;
+    let pq_path = pos.get(2).ok_or("missing <pq-keystore.json>")?;
+    let pair = load_pair(source, password.as_deref())?;
+    let key = load_pq_key(pq_path)?;
+
+    let client = signer::connect(&endpoint)
+        .await
+        .map_err(|e| format!("cannot connect to {endpoint}: {e}"))?;
+    let call = gpn_agent::pq::authorise_pq_key_call(&client, &key).await?;
+    let p = gpn_agent::pq::fetch_params(&endpoint, &pair.public().0, None).await?;
+    let xt = gpn_agent::pq::sr25519_call_extrinsic(&pair, &call, &p);
+    let hash = gpn_agent::pq::submit_extrinsic(&endpoint, &xt).await?;
+    println!("✅ authorise_pq_key submitted: {hash}");
+    println!(
+        "   account {} now accepts ML-DSA-65 key 0x{}",
+        sr25519::Public::from_raw(pair.public().0).to_ss58check(),
+        hex::encode(&key.pk)
+    );
+    Ok(())
+}
+
+async fn cmd_pq_revoke(args: &[String]) -> Result<(), String> {
+    let (pos, password, _hex) = extract_flags(args);
+    let endpoint = pos
+        .first()
+        .cloned()
+        .ok_or("usage: pq-revoke <endpoint> <sr25519-keystore|//URI>")?;
+    let source = pos.get(1).ok_or("missing <sr25519-keystore|//URI>")?;
+    let pair = load_pair(source, password.as_deref())?;
+    let client = signer::connect(&endpoint)
+        .await
+        .map_err(|e| format!("cannot connect to {endpoint}: {e}"))?;
+    let call = gpn_agent::pq::revoke_pq_key_call(&client).await?;
+    let p = gpn_agent::pq::fetch_params(&endpoint, &pair.public().0, None).await?;
+    let xt = gpn_agent::pq::sr25519_call_extrinsic(&pair, &call, &p);
+    let hash = gpn_agent::pq::submit_extrinsic(&endpoint, &xt).await?;
+    println!("✅ revoke_pq_key submitted: {hash}");
+    Ok(())
 }
 
 #[tokio::main]
@@ -418,6 +737,12 @@ async fn main() {
         "balance" => cmd_balance(rest).await,
         "send" => cmd_send(rest).await,
         "sign" => cmd_sign(rest),
+        "pq-keygen" => cmd_pq_keygen(rest),
+        "pq-address" => cmd_pq_address(rest),
+        "pq-sign" => cmd_pq_sign(rest),
+        "pq-remark" => cmd_pq_remark(rest).await,
+        "pq-authorise" => cmd_pq_authorise(rest).await,
+        "pq-revoke" => cmd_pq_revoke(rest).await,
         _ => {
             print_usage();
             std::process::exit(2);

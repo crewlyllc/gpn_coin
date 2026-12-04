@@ -65,6 +65,39 @@ gpn_wallet balance ws://127.0.0.1:9944 wallet.json
 gpn_wallet send    ws://127.0.0.1:9944 wallet.json 5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY 1.0
 ```
 
+## Post-quantum keys (ML-DSA-65)
+
+`gpn_wallet` can also hold a **post-quantum** key (FIPS 204 ML-DSA-65). The address is a
+hash — `blake2_256("PQA" || scheme || salt || pk)` — searched off the Ed25519 curve, so it can
+never be spent with an ordinary signature; that is the point of the migration.
+
+These commands produce the **PQ transaction format**, which only a runtime built with
+`--features pq-accounts` accepts. Against a default node, the extrinsic is rejected by the
+runtime version check — that is expected, not a wallet error.
+
+```bash
+gpn_wallet pq-keygen  --out pq.json            # offline: ML-DSA-65 key + hashed address
+gpn_wallet pq-address pq.json                  # offline: the hashed off-curve address
+gpn_wallet pq-sign    pq.json "message"        # offline: detached ML-DSA-65 signature
+
+# offline extrinsic (needs the chain's spec/tx version and genesis hash)
+gpn_wallet pq-remark pq.json "hello" \
+  --spec-version 55 --tx-version 1 --genesis-hash 0x00… --nonce 0
+
+# or let the node supply those values, and submit it
+gpn_wallet pq-remark pq.json "hello" --endpoint ws://127.0.0.1:9944 --submit
+
+# rekeyed legacy account: the PQ key signs, the address stays the sr25519 one
+gpn_wallet pq-remark pq.json "hello" --account 5Grwva… --endpoint ws://127.0.0.1:9944
+
+# authorise / revoke a PQ key for an existing account (pq-enabled runtime only)
+gpn_wallet pq-authorise ws://127.0.0.1:9944 wallet.json pq.json
+gpn_wallet pq-revoke    ws://127.0.0.1:9944 wallet.json
+```
+
+The PQ keystore is `{address, crypto: "ml-dsa-65", seed, salt}` written `0600`; the 32-byte
+seed **is** the private key, exactly like the mnemonic above.
+
 ## Security notes
 
 - **Never log or transmit the mnemonic.** The keystore is written `0600`; keep it that way.

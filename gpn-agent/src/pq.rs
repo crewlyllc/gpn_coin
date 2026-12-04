@@ -1,0 +1,593 @@
+//! Post-quantum (ML-DSA-65) wallet support — GPN-LIST row 362.
+//!
+//! Row 357 proved the runtime accepts an ML-DSA-signed extrinsic (feature
+//! `pq-accounts`) and that a rekeyed legacy account can authorise a PQ key.
+//! This module is the missing other half: **something a user holds** can
+//! generate an ML-DSA-65 key, derive its hashed off-curve address, sign a
+//! transaction with it, and build the `PqAccounts::authorise_pq_key` /
+//! `revoke_pq_key` calls.
+//!
+//! The rules mirror `gpn-node/runtime/src/pq.rs` exactly:
+//!
+//! * address = `blake2_256("PQA" || scheme || salt || pk)`, salt searched so
+//!   the result is not a valid Ed25519 point (off-curve);
+//! * signature envelope = `{sch, slt, pk, sig}` with SCALE variant byte `3`
+//!   in the runtime's `GpnSignature` enum;
+//! * the signed-extension tuple, its encoding order and the "hash the payload
+//!   when longer than 256 bytes" rule match `runtime::SignedExtra`.
+//!
+//! The PQ transaction format only exists on a runtime built with
+//! `--features pq-accounts` (it changes `Signature`), so this code deliberately
+//! prints raw extrinsic hex and only submits when asked; against a default
+//! runtime the chain will reject the format, and the error says why.
+
+use ml_dsa::{EncodedSignature, EncodedVerifyingKey, MlDsa65, Seed, Signature, SigningKey};
+use sp_core::sr25519;
+
+/// Scheme id for ML-DSA-65 (FIPS 204), identical to the runtime constant.
+pub const PQ_SCHEME_ML_DSA_65: u8 = 1;
+/// FIPS 204 ML-DSA-65 public key length.
+pub const ML_DSA_65_PK_LEN: usize = 1952;
+/// FIPS 204 ML-DSA-65 signature length.
+pub const ML_DSA_65_SIG_LEN: usize = 3309;
+/// Domain separator used by the runtime's address derivation.
+pub const PQ_ADDRESS_DOMAIN: &[u8; 3] = b"PQA";
+
+/// SCALE variant index of `GpnSignature::Sr25519` (classical variant).
+const SIG_VARIANT_SR25519: u8 = 1;
+/// SCALE variant index of `GpnSignature::MlDsa65` in the runtime enum.
+const SIG_VARIANT_ML_DSA65: u8 = 3;
+/// Substrate signed-extrinsic version byte (version 4, signed bit set).
+pub const SIGNED_EXTRINSIC_VERSION: u8 = 0x84;
+
+// ── Address rule ────────────────────────────────────────────────────────────
+
+/// `blake2_256("PQA" || scheme || salt || pk)` — the account id a PQ key controls.
+pub fn pq_account_id(scheme: u8, salt: u8, pk: &[u8]) -> [u8; 32] {
+    let mut buf: Vec<u8> = Vec::with_capacity(PQ_ADDRESS_DOMAIN.len() + 2 + pk.len());
+    buf.extend_from_slice(PQ_ADDRESS_DOMAIN);
+    buf.push(scheme);
+    buf.push(salt);
+    buf.extend_from_slice(pk);
+    sp_core::hashing::blake2_256(&buf)
+}
+
+/// Is this 32-byte value a valid compressed Ed25519 point (i.e. curve-addressable)?
+pub fn is_curve_point(account: &[u8; 32]) -> bool {
+    ed25519_dalek::VerifyingKey::from_bytes(account).is_ok()
+}
+
+/// Search salt `0..=255` for an account id that is **not** a valid Ed25519 point.
+pub fn find_offcurve_salt(scheme: u8, pk: &[u8]) -> Option<(u8, [u8; 32])> {
+    for salt in 0u8..=255 {
+        let account = pq_account_id(scheme, salt, pk);
+        if !is_curve_point(&account) {
+            return Some((salt, account));
+        }
+    }
+    None
+}
+
+/// Verify an ML-DSA-65 signature over `msg` with `pk` (same code path as the runtime).
+pub fn verify_ml_dsa_65(msg: &[u8], pk: &[u8], sig: &[u8]) -> bool {
+    use ml_dsa::signature::Verifier as _;
+    let enc_pk = match EncodedVerifyingKey::<MlDsa65>::try_from(pk) {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    let enc_sig = match EncodedSignature::<MlDsa65>::try_from(sig) {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    let Some(sig) = Signature::<MlDsa65>::decode(&enc_sig) else {
+        return false;
+    };
+    let vk = ml_dsa::VerifyingKey::<MlDsa65>::decode(&enc_pk);
+    vk.verify(msg, &sig).is_ok()
+}
+
+// ── Keys ────────────────────────────────────────────────────────────────────
+
+/// An ML-DSA-65 keypair plus the salt that puts its address off-curve.
+pub struct PqKey {
+    /// 32-byte FIPS 204 seed — this IS the secret; the keystore keeps it 0600.
+    pub seed: [u8; 32],
+    /// Off-curve salt that participates in the address derivation.
+    pub salt: u8,
+    /// The derived account id (hashed, never a truncated key).
+    pub account: [u8; 32],
+    /// FIPS 204 public key.
+    pub pk: Vec<u8>,
+    sk: SigningKey<MlDsa65>,
+}
+
+impl PqKey {
+    /// Rebuild a key from its seed (deterministic; the salt search is deterministic too).
+    pub fn from_seed(seed: [u8; 32]) -> Result<Self, String> {
+        let sk = SigningKey::<MlDsa65>::from_seed(&Seed::from(seed));
+        let pk = sk
+            .expanded_key()
+            .verifying_key()
+            .encode()
+            .as_slice()
+            .to_vec();
+        let (salt, account) = find_offcurve_salt(PQ_SCHEME_ML_DSA_65, &pk)
+            .ok_or("could not find an off-curve salt for this key (probability ~2^-256)")?;
+        Ok(Self {
+            seed,
+            salt,
+            account,
+            pk,
+            sk,
+        })
+    }
+
+    /// Generate a fresh key from 32 CSPRNG bytes.
+    pub fn generate() -> Result<Self, String> {
+        let mut seed = [0u8; 32];
+        getrandom::getrandom(&mut seed).map_err(|e| format!("CSPRNG unavailable: {e}"))?;
+        Self::from_seed(seed)
+    }
+
+    /// Detached ML-DSA-65 signature over `msg` (3,309 bytes).
+    pub fn sign(&self, msg: &[u8]) -> Vec<u8> {
+        self.sk
+            .expanded_key()
+            .sign_deterministic(msg, b"")
+            .expect("ML-DSA signing cannot fail for an in-range key")
+            .encode()
+            .as_slice()
+            .to_vec()
+    }
+
+    /// The encoded `GpnSignature::MlDsa65{..}` variant for `sig` over `msg`.
+    pub fn signature_scale(&self, sig: &[u8]) -> Vec<u8> {
+        ml_dsa_signature_scale(PQ_SCHEME_ML_DSA_65, self.salt, &self.pk, sig)
+    }
+}
+
+/// Keystore JSON for a PQ key: `{address, crypto, seed, salt}` (seed = secret).
+pub fn pq_keystore_json(key: &PqKey) -> String {
+    serde_json::to_string_pretty(&serde_json::json!({
+        "address": format!("0x{}", hex::encode(key.account)),
+        "crypto": "ml-dsa-65",
+        "seed": format!("0x{}", hex::encode(key.seed)),
+        "salt": key.salt,
+    }))
+    .unwrap_or_else(|_| "{}".to_string())
+}
+
+/// Parse a PQ keystore and recompute the key (the salt is re-derived, and a
+/// stored salt that disagrees is a corrupted file, not a quiet fallback).
+pub fn pq_keystore_from_json(raw: &str) -> Result<PqKey, String> {
+    let v: serde_json::Value =
+        serde_json::from_str(raw).map_err(|e| format!("invalid keystore JSON: {e}"))?;
+    let crypto = v
+        .get("crypto")
+        .and_then(|c| c.as_str())
+        .ok_or("keystore missing `crypto`")?;
+    if crypto != "ml-dsa-65" {
+        return Err(format!(
+            "keystore crypto is `{crypto}`, not `ml-dsa-65` — this command only signs with PQ keys"
+        ));
+    }
+    let seed_hex = v
+        .get("seed")
+        .and_then(|s| s.as_str())
+        .ok_or("keystore missing `seed`")?
+        .trim_start_matches("0x");
+    let seed_bytes = hex::decode(seed_hex).map_err(|e| format!("invalid seed hex: {e}"))?;
+    if seed_bytes.len() != 32 {
+        return Err(format!("seed must be 32 bytes (got {})", seed_bytes.len()));
+    }
+    let mut seed = [0u8; 32];
+    seed.copy_from_slice(&seed_bytes);
+    let key = PqKey::from_seed(seed)?;
+    if let Some(stored) = v.get("salt").and_then(|s| s.as_u64()) {
+        if stored as u8 != key.salt {
+            return Err(format!(
+                "keystore salt {stored} disagrees with the derived salt {} — refusing a \
+                 half-corrupted key",
+                key.salt
+            ));
+        }
+    }
+    Ok(key)
+}
+
+// ── SCALE encoding for the PQ transaction format ────────────────────────────
+
+/// Parameters a signed extrinsic commits to. `genesis_hash` is the hash of block 0.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ExtrinsicParams {
+    pub spec_version: u32,
+    pub tx_version: u32,
+    pub genesis_hash: [u8; 32],
+    pub nonce: u32,
+}
+
+/// SCALE compact encoding (used for the call length, nonce and tip).
+fn compact(n: u128) -> Vec<u8> {
+    if n < 1 << 6 {
+        vec![n as u8]
+    } else if n < 1 << 14 {
+        (((n as u16) << 2) | 0b01).to_le_bytes().to_vec()
+    } else if n < 1 << 30 {
+        (((n as u32) << 2) | 0b10).to_le_bytes().to_vec()
+    } else {
+        // Big-integer mode: little-endian bytes, length encoded in the prefix.
+        let mut out = n.to_le_bytes().to_vec();
+        while out.len() > 4 && *out.last().unwrap() == 0 {
+            out.pop();
+        }
+        let prefix = (((out.len() as u8) - 4) << 2) | 0b11;
+        let mut v = vec![prefix];
+        v.extend_from_slice(&out);
+        v
+    }
+}
+
+/// `System::remark(remark)` call bytes: pallet 0, call 0, compact length, bytes.
+pub fn remark_call(message: &[u8]) -> Vec<u8> {
+    let mut out = vec![0u8, 0u8];
+    out.extend_from_slice(&compact(message.len() as u128));
+    out.extend_from_slice(message);
+    out
+}
+
+/// The encoded signed-extension *extra*: immortal era, nonce, zero tip.
+fn extra_bytes(p: &ExtrinsicParams) -> Vec<u8> {
+    let mut out = Vec::with_capacity(8);
+    out.push(0x00); // Era::immortal()
+    out.extend_from_slice(&compact(p.nonce as u128));
+    out.extend_from_slice(&compact(0)); // ChargeTransactionPayment tip
+    out
+}
+
+/// The `AdditionalSigned` half: spec/tx version and the genesis hash for both
+/// `CheckGenesis` and `CheckEra`.
+fn additional_signed(p: &ExtrinsicParams) -> Vec<u8> {
+    let mut out = Vec::with_capacity(72);
+    out.extend_from_slice(&p.spec_version.to_le_bytes());
+    out.extend_from_slice(&p.tx_version.to_le_bytes());
+    out.extend_from_slice(&p.genesis_hash);
+    out.extend_from_slice(&p.genesis_hash);
+    out
+}
+
+/// Exactly what the signature commits to: `call ++ extra ++ additional`, blake2-256
+/// hashed when longer than 256 bytes (the runtime's own rule).
+pub fn signing_payload(call: &[u8], p: &ExtrinsicParams) -> Vec<u8> {
+    let mut raw = Vec::with_capacity(call.len() + 64);
+    raw.extend_from_slice(call);
+    raw.extend_from_slice(&extra_bytes(p));
+    raw.extend_from_slice(&additional_signed(p));
+    if raw.len() > 256 {
+        sp_core::hashing::blake2_256(&raw).to_vec()
+    } else {
+        raw
+    }
+}
+
+/// Encode `GpnSignature::MlDsa65{sch,slt,pk,sig}`.
+pub fn ml_dsa_signature_scale(sch: u8, salt: u8, pk: &[u8], sig: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(3 + pk.len() + sig.len());
+    out.push(SIG_VARIANT_ML_DSA65);
+    out.push(sch);
+    out.push(salt);
+    out.extend_from_slice(pk);
+    out.extend_from_slice(sig);
+    out
+}
+
+/// Encode `GpnSignature::Sr25519(sig)` — needed because a PQ-enabled runtime
+/// expects every extrinsic, including classical ones, in that enum.
+pub fn sr25519_signature_scale(sig: &[u8; 64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(65);
+    out.push(SIG_VARIANT_SR25519);
+    out.extend_from_slice(sig);
+    out
+}
+
+/// Assemble the signed extrinsic: version byte, signer account, signature, extra, call.
+pub fn build_extrinsic(
+    account: &[u8; 32],
+    signature_scale: &[u8],
+    call: &[u8],
+    p: &ExtrinsicParams,
+) -> Vec<u8> {
+    let mut out = Vec::with_capacity(1 + 32 + signature_scale.len() + 16 + call.len());
+    out.push(SIGNED_EXTRINSIC_VERSION);
+    out.extend_from_slice(account);
+    out.extend_from_slice(signature_scale);
+    out.extend_from_slice(&extra_bytes(p));
+    out.extend_from_slice(call);
+    out
+}
+
+/// Build a `remark` extrinsic signed by a PQ key. `signer` overrides the account
+/// the extrinsic is *from* — that is the rekey path, where the account id is a
+/// pre-existing (sr25519-born) address and the PQ key is merely authorised for it.
+pub fn pq_remark_extrinsic(
+    key: &PqKey,
+    signer: Option<[u8; 32]>,
+    message: &[u8],
+    p: &ExtrinsicParams,
+) -> Vec<u8> {
+    let call = remark_call(message);
+    let payload = signing_payload(&call, p);
+    let sig = key.sign(&payload);
+    let account = signer.unwrap_or(key.account);
+    build_extrinsic(&account, &key.signature_scale(&sig), &call, p)
+}
+
+/// Build an arbitrary call extrinsic signed by an sr25519 pair, encoded in the
+/// PQ-enabled runtime's `GpnSignature` enum (variant 1).
+pub fn sr25519_call_extrinsic(pair: &sr25519::Pair, call: &[u8], p: &ExtrinsicParams) -> Vec<u8> {
+    use sp_core::crypto::Pair as _;
+    let payload = signing_payload(call, p);
+    let sig = pair.sign(&payload);
+    build_extrinsic(&pair.public().0, &sr25519_signature_scale(&sig.0), call, p)
+}
+
+/// ss58 rendering of a raw 32-byte account (the same convention the rest of
+/// `gpn_wallet` prints; ss58 is just base58 of the bytes plus a network prefix).
+pub fn ss58(account: &[u8; 32]) -> String {
+    use sp_core::crypto::Ss58Codec as _;
+    sr25519::Public::from_raw(*account).to_ss58check()
+}
+
+// ── Chain parameters over plain JSON-RPC ────────────────────────────────────
+
+/// One JSON-RPC call against the endpoint's HTTP twin (`ws://` → `http://`).
+pub async fn rpc_call(
+    endpoint: &str,
+    method: &str,
+    params: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let url = endpoint
+        .replace("ws://", "http://")
+        .replace("wss://", "https://");
+    let body = serde_json::json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
+    let resp: serde_json::Value = reqwest::Client::new()
+        .post(&url)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("cannot reach {url}: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("invalid JSON from {url}: {e}"))?;
+    if let Some(err) = resp.get("error") {
+        return Err(format!("{method} failed: {err}"));
+    }
+    resp.get("result")
+        .cloned()
+        .ok_or_else(|| format!("{method} returned no `result`"))
+}
+
+/// Read spec version, transaction version, genesis hash and nonce from the node.
+pub async fn fetch_params(
+    endpoint: &str,
+    account: &[u8; 32],
+    nonce: Option<u32>,
+) -> Result<ExtrinsicParams, String> {
+    let rv = rpc_call(endpoint, "state_getRuntimeVersion", serde_json::json!([])).await?;
+    let spec_version = rv
+        .get("specVersion")
+        .and_then(|v| v.as_u64())
+        .ok_or("runtime version has no specVersion")? as u32;
+    let tx_version = rv
+        .get("transactionVersion")
+        .and_then(|v| v.as_u64())
+        .ok_or("runtime version has no transactionVersion")? as u32;
+    let genesis_hex = rpc_call(endpoint, "chain_getBlockHash", serde_json::json!([0]))
+        .await?
+        .as_str()
+        .ok_or("chain_getBlockHash(0) returned no hash")?
+        .trim_start_matches("0x")
+        .to_string();
+    let genesis = hex::decode(genesis_hex).map_err(|e| format!("invalid genesis hash: {e}"))?;
+    if genesis.len() != 32 {
+        return Err(format!(
+            "genesis hash must be 32 bytes (got {})",
+            genesis.len()
+        ));
+    }
+    let mut genesis_hash = [0u8; 32];
+    genesis_hash.copy_from_slice(&genesis);
+    let nonce = match nonce {
+        Some(n) => n,
+        None => rpc_call(
+            endpoint,
+            "system_accountNextIndex",
+            serde_json::json!([ss58(account)]),
+        )
+        .await?
+        .as_u64()
+        .ok_or("system_accountNextIndex returned no number")? as u32,
+    };
+    Ok(ExtrinsicParams {
+        spec_version,
+        tx_version,
+        genesis_hash,
+        nonce,
+    })
+}
+
+/// Submit a raw extrinsic by hex; returns the tx hash the node reports.
+pub async fn submit_extrinsic(endpoint: &str, xt: &[u8]) -> Result<String, String> {
+    let hex_xt = format!("0x{}", hex::encode(xt));
+    rpc_call(
+        endpoint,
+        "author_submitExtrinsic",
+        serde_json::json!([hex_xt]),
+    )
+    .await?
+    .as_str()
+    .map(|s| s.to_string())
+    .ok_or_else(|| "author_submitExtrinsic returned no hash".to_string())
+}
+
+// ── Rekey calls (the runtime's `pallet-gpn-pq-accounts`) ───────────────────
+
+/// Encode `PqAccounts::authorise_pq_key(sch, salt, pk)` from the chain's own
+/// metadata, so the pallet/call indices cannot be guessed. On a runtime that
+/// does not carry the pallet (the default build — `pq-accounts` is a feature),
+/// the error names the reason instead of sending a call the chain cannot route.
+pub async fn authorise_pq_key_call(
+    client: &subxt::OnlineClient<crate::chain::signer::GpnConfig>,
+    key: &PqKey,
+) -> Result<Vec<u8>, String> {
+    let call = subxt::dynamic::tx(
+        "PqAccounts",
+        "authorise_pq_key",
+        vec![
+            subxt::dynamic::Value::u128(PQ_SCHEME_ML_DSA_65 as u128),
+            subxt::dynamic::Value::u128(key.salt as u128),
+            subxt::dynamic::Value::from_bytes(&key.pk),
+        ],
+    );
+    client.tx().call_data(&call).map_err(|e| {
+        format!(
+            "this chain does not offer PqAccounts::authorise_pq_key — the runtime must be \
+             built with --features pq-accounts (default builds gate the pallet out): {e}"
+        )
+    })
+}
+
+/// Encode `PqAccounts::revoke_pq_key()` from the chain's own metadata.
+pub async fn revoke_pq_key_call(
+    client: &subxt::OnlineClient<crate::chain::signer::GpnConfig>,
+) -> Result<Vec<u8>, String> {
+    let call = subxt::dynamic::tx(
+        "PqAccounts",
+        "revoke_pq_key",
+        Vec::<subxt::dynamic::Value>::new(),
+    );
+    client.tx().call_data(&call).map_err(|e| {
+        format!(
+            "this chain does not offer PqAccounts::revoke_pq_key — the runtime must be \
+             built with --features pq-accounts: {e}"
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key(seed_byte: u8) -> PqKey {
+        PqKey::from_seed([seed_byte; 32]).expect("key")
+    }
+
+    fn params() -> ExtrinsicParams {
+        ExtrinsicParams {
+            spec_version: 55,
+            tx_version: 1,
+            genesis_hash: [9u8; 32],
+            nonce: 7,
+        }
+    }
+
+    #[test]
+    fn address_is_a_hash_and_lands_off_curve() {
+        let k = key(42);
+        assert_eq!(k.pk.len(), ML_DSA_65_PK_LEN);
+        assert_eq!(k.account, pq_account_id(PQ_SCHEME_ML_DSA_65, k.salt, &k.pk));
+        assert!(!is_curve_point(&k.account), "address must be off-curve");
+        assert_ne!(&k.account[..], &k.pk[..32], "never a truncated key");
+        // Derivation is deterministic: the same seed rebuilds the same address.
+        assert_eq!(PqKey::from_seed([42u8; 32]).unwrap().account, k.account);
+        assert_ne!(
+            key(43).account,
+            k.account,
+            "different seed, different address"
+        );
+    }
+
+    #[test]
+    fn signature_verifies_over_a_message_and_rejects_tampering() {
+        let k = key(7);
+        let sig = k.sign(b"gpn pq wallet");
+        assert_eq!(sig.len(), ML_DSA_65_SIG_LEN);
+        assert!(verify_ml_dsa_65(b"gpn pq wallet", &k.pk, &sig));
+        assert!(!verify_ml_dsa_65(b"gpn pq walleX", &k.pk, &sig));
+        let mut bad = sig.clone();
+        bad[0] ^= 1;
+        assert!(!verify_ml_dsa_65(b"gpn pq wallet", &k.pk, &bad));
+    }
+
+    #[test]
+    fn remark_extrinsic_is_signed_by_the_derived_address_and_verifies() {
+        let k = key(11);
+        let p = params();
+        let xt = pq_remark_extrinsic(&k, None, b"hello from a PQ wallet", &p);
+
+        // Shape: version, 32-byte account, GpnSignature::MlDsa65{sch,slt,pk,sig}.
+        assert_eq!(xt[0], SIGNED_EXTRINSIC_VERSION);
+        let mut account = [0u8; 32];
+        account.copy_from_slice(&xt[1..33]);
+        assert_eq!(account, k.account, "signer is the hashed PQ address");
+        assert_eq!(xt[33], SIG_VARIANT_ML_DSA65);
+        assert_eq!(xt[34], PQ_SCHEME_ML_DSA_65);
+        assert_eq!(xt[35], k.salt);
+        let pk = &xt[36..36 + ML_DSA_65_PK_LEN];
+        let sig = &xt[36 + ML_DSA_65_PK_LEN..36 + ML_DSA_65_PK_LEN + ML_DSA_65_SIG_LEN];
+        assert_eq!(pk, k.pk.as_slice());
+        assert_eq!(sig.len(), ML_DSA_65_SIG_LEN);
+
+        // The signature covers the payload the runtime will rebuild.
+        let call = remark_call(b"hello from a PQ wallet");
+        let msg = b"hello from a PQ wallet";
+        let mut expected_call = vec![0u8, 0u8, msg.len() as u8];
+        expected_call.extend_from_slice(msg);
+        assert_eq!(call, expected_call);
+        let payload = signing_payload(&call, &p);
+        assert!(
+            verify_ml_dsa_65(&payload, pk, sig),
+            "signature must verify over call ++ extra ++ additional"
+        );
+
+        // Extrinsic tail = extra (era, nonce, tip) then the call.
+        let tail = &xt[36 + ML_DSA_65_PK_LEN + ML_DSA_65_SIG_LEN..];
+        assert_eq!(tail, [extra_bytes(&p), call].concat());
+    }
+
+    #[test]
+    fn rekeyed_account_keeps_its_address_while_the_pq_key_signs() {
+        let k = key(13);
+        let legacy = [0xABu8; 32]; // a pre-existing (sr25519-born) account id
+        let p = params();
+        let xt = pq_remark_extrinsic(&k, Some(legacy), b"rekeyed", &p);
+        let mut account = [0u8; 32];
+        account.copy_from_slice(&xt[1..33]);
+        assert_eq!(account, legacy, "the address never changes on rekey");
+        let pk = &xt[36..36 + ML_DSA_65_PK_LEN];
+        let sig = &xt[36 + ML_DSA_65_PK_LEN..36 + ML_DSA_65_PK_LEN + ML_DSA_65_SIG_LEN];
+        let payload = signing_payload(&remark_call(b"rekeyed"), &p);
+        assert!(
+            verify_ml_dsa_65(&payload, pk, sig),
+            "the authorised PQ key signs for the legacy account"
+        );
+    }
+
+    #[test]
+    fn payload_over_256_bytes_is_hashed() {
+        let p = params();
+        let call = remark_call(&vec![b'x'; 300]);
+        let payload = signing_payload(&call, &p);
+        assert_eq!(payload.len(), 32, "long payloads are blake2-256 hashed");
+    }
+
+    #[test]
+    fn keystore_roundtrips_and_refuses_a_wrong_crypto() {
+        let k = key(17);
+        let js = pq_keystore_json(&k);
+        let back = pq_keystore_from_json(&js).expect("parse");
+        assert_eq!(back.account, k.account);
+        assert_eq!(back.seed, k.seed);
+        let bad = js.replace("ml-dsa-65", "sr25519");
+        assert!(pq_keystore_from_json(&bad).is_err());
+    }
+}

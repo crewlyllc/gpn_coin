@@ -38,6 +38,10 @@ getrandom = "0.2"
 
 # Crypto
 sha2 = "0.10"
+# ML-DSA-65 (FIPS 204) — row 362, the PQ key type the runtime's `pq-accounts`
+# feature verifies. Same crate/version the runtime uses so the envelope bytes
+# cannot drift between signer and verifier.
+ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc"] }
 # Release-manifest signature verification (ed25519). Already in the dependency
 # graph via sp-core; pinned here as a direct dependency so the updater cannot be
 # silently re-pointed at a different verifier.
