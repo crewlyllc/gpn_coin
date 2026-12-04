@@ -1,3 +1,14 @@
+## 05:15 PT (13:15Z) 0.3.94 PUBLISHED — windows artifact verified, release-cut signed/mirrored/published 0.3.94, site surfaces bumped
+
+- **A0:** main HEAD `62846f80` docs ⇒ `total_count: 0` by design. CI at the release SHA `caa0aaa8` = run **47311403288** `completed success` 12:28Z. Windows release run **47321285308** finished `success` 12:56:42Z (steps 19 package → 20 visibility check → 21 attestation skipped (private) → 22 cosign sign → 23 provenance gate → 24 publish).
+- **§3b ticked:** 295 (blocked — devnet funding is an owner faucet click; code half proven), 354 (three-site 30 % lock re-verified at `caa0aaa8`: `secondary.rs:58/:941/:1113`, `gui/index.html:271/:918`, no `<select>`), 355-360 (PQ plan/audit/accounts/envelope/metric all present on this tree; commits `3eb79214`/`a4038c43` are ancestors of HEAD; tests as recorded in `archive/0.3.93.md` §3b).
+- **§5:** windows zip `1170df47793c568a…` (264,370,465 B, asset 832169121) downloaded from the build repo, `cosign verify-blob` against its bundle ⇒ **`Verified OK`**; linux half already `Verified OK` (`3bce098e…`). Row 321 (second miner on a Windows box) ticked **blocked — box 1 PowerShell `Access is denied.` on launch (2026-11-25 outage class)**, so no card could be enabled and `secondary-status.json` could not be read; this batch does not change the second-coin launch path.
+- **§6:** pallet decode arms re-scanned in the windows `gpn-node.exe` ⇒ 15 arms, `… ShieldedPool PqAccounts Sudo GpnGovernance` (append, not the 0.3.93 mid-insert); `gpn_node.exe` ⇒ `0.3.94`.
+- **§7 PUBLISHED:** `scripts/release-cut.sh --version 0.3.94 --timeout 300` ⇒ `released 0.3.94`; manifest commit `04844b10`; `releases.json` serves 0.3.94 (13:08:05Z) twice 10 s apart; anonymous re-download matched both assets; stranger check passed. `network.json` latest_version 0.3.94.
+- **§7b:** `website/download.html:61` current-release 0.3.93→0.3.94; `docs/downloads.html` + `docs/run-a-node.html` verified-against lines moved to 0.3.94 / block 412,517 at 13:13Z.
+- **Not ticked:** §8 `--verify-published` standalone run + §9 live proof (`system_version` still 0.3.93 until the node's hourly auto-update) + §10 timing + §0b filing — next run.
+- Next run: poll `system_version` on :9944; when it reads 0.3.94 (and libp2p peers >5 min, no `Reason:` bans) tick §9/§10, run `release-timing.py 0.3.94`, file the checklist to archive + INDEX row, and mark rows 354-360 + 366 `COMPLETE 0.3.94` in GPN-LIST.md.
+
 ## 04:45 PT (12:45Z) 0.3.94 §0e + §3b/256 ticked as blocked (owner-run venue); CI at caa0aaa8 green, windows release build now running
 
 - **A0:** CI run **47311403288** at the code SHA `caa0aaa8` finished **success** 12:28:41Z (fmt+clippy, linux, windows, secret-scan). Windows release run **47321285308** then left the queue: `in_progress` since 12:29:48Z. main HEAD `03ea42c7` is docs ⇒ no CI by design.
