@@ -8,6 +8,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.94] - 2026-12-04
+
+Bumped from 0.3.93 (`scripts/bump-version.py patch`). **Critical fix, cut alone** under the
+critical-exception rule (owner, 2026-11-25): AI job creation is broken in 0.3.93 for one of the
+two payment paths, which is the "AI does not work" case that does not wait for a batch.
+
+**What broke in 0.3.93.** The new `PqAccounts` pallet was inserted in the *middle* of
+`construct_runtime!`, at index 8. `construct_runtime!` numbers pallets by position, and that
+number is the first byte of every `RuntimeCall` — but the published spec-55 WASM does **not**
+contain that pallet, so the node's native runtime (which decodes an extrinsic handed to
+`author_submitExtrinsic`) numbered every later pallet one higher than the chain does. Calls
+encoded from chain metadata therefore decoded as a different call. Observed on the canary
+immediately after it updated (2026-12-04 01:16 UTC, first occurrence in seven days):
+
+```
+[create] create_job submit rejected: Rpc error: RPC error: ErrorObject { code: ServerError(1001),
+  message: "Extrinsic has invalid format: Invalid length prefix", data: None }
+```
+
+`payment: "channel"` requests kept working (they never submit an extrinsic); only `payment:
+"onchain"` failed, i.e. every user who pays on chain got an error instead of an AI answer.
+
+### Fixed
+- **Onchain job creation works again** — `PqAccounts` is appended *after* `ShieldedPool` so it
+  cannot shift a pallet the published WASM has. New test `gpn-node/runtime/tests/pallet_indices_abi.rs`
+  pins the call-index of all 16 spec-55 pallets and asserts `PqAccounts` is last: it fails on the
+  shipped 0.3.93 ordering (`GPUPoW is at call index 9 but the published WASM has it at 8`) and
+  passes on this tree (2 passed; 0 failed). Adding a pallet at the end stays safe; inserting one
+  in the middle is now a test failure rather than a silent fleet outage.
+
+### Notes
+- No spec bump and no runtime upgrade: the canonical WASM is unchanged and spec stays 55. Only the
+  node binary's native pallet ordering changed.
+- 0.3.93 is published but was never canary-proven, so no node installed it beyond the canary host.
+
 ## [0.3.93] - 2026-12-03
 
 Bumped from 0.3.92 (`scripts/bump-version.py patch`). A **batch** cut under the batch policy

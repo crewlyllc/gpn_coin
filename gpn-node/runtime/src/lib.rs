@@ -841,7 +841,6 @@ construct_runtime!(
         Sudo: pallet_sudo,
         GpnGovernance: pallet_gpn_governance,
         GpnBridge: pallet_gpn_bridge,
-        PqAccounts: pallet_gpn_pq_accounts,
         GPUPoW: pallet_gpu_pow,
         GPUAttestation: pallet_gpu_attestation,
         Liveness: pallet_gpn_liveness,
@@ -850,6 +849,14 @@ construct_runtime!(
         GPNToken: pallet_gpn_token,
         GPNTreasury: pallet_gpn_treasury,
         ShieldedPool: pallet_shielded_pool,
+        // MUST STAY LAST. `construct_runtime!` assigns call indices by position, and this
+        // pallet is NOT in the published spec-55 WASM, so inserting it anywhere earlier
+        // shifts every pallet after it: the node's *native* runtime then decodes RPC
+        // extrinsics with different call indices than the clients encode from chain
+        // metadata, and every submission fails with `Invalid length prefix`
+        // (regression shipped in 0.3.93, 2026-12-04 — `create_job` with
+        // `payment: onchain` broke; `tests/pallet_indices_abi.rs` pins the order).
+        PqAccounts: pallet_gpn_pq_accounts,
     }
 );
 
