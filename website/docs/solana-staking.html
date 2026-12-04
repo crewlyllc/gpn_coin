@@ -47,7 +47,7 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Solana staking</span></nav>
     <article class="prose">
 <h1>Solana staking</h1>
-<p><em>Verified against: release 0.3.87 — every command output below was produced by the shipped <code>gpn_stake</code> binary on 2026-11-29 (devnet RPC, Linux).</em></p>
+<p><em>Verified against: release 0.3.93 — the command outputs below were produced by the shipped <code>gpn_stake</code> binary on 2026-11-29 (devnet RPC, Linux); the curated-list default described in §4 shipped in 0.3.93 and is exercised by <code>cargo test --lib solana_stake</code> (26 tests) plus a live <code>getVoteAccounts</code> read.</em></p>
 <p>Your node can delegate <strong>its own SOL</strong> to a Solana validator, from a keypair that lives on your machine. Nothing is staked by default, and no third party ever holds your key. GPN does not take a cut, does not route your stake, and the rewards are not GPN earnings.</p>
 <blockquote>
 <p><strong>Your SOL, your keys, your validator choice.</strong> The transaction is built and signed locally; the only thing that leaves the machine is the signed transaction you authorised being broadcast. The keypair file <em>is</em> the wallet for this stake — back it up.</p>
@@ -59,9 +59,10 @@
 <li><strong>Create + delegate in one signed transaction.</strong> <code>gpn_stake execute</code> creates the stake account and delegates it to the validator you name; the stake account address is derived, not random, so re-running is idempotent rather than duplicating your stake.</li>
 <li><strong>It shows the real lock, not a spinner.</strong> Rewards accrue per epoch. Deactivating takes <strong>1–3 days</strong> and lands at an epoch boundary, so the dashboard prints the date rather than a progress animation.</li>
 <li><strong>Commission and uptime are shown before you commit.</strong> <code>gpn_stake refresh</code> reads the validator's own commission and uptime from the cluster.</li>
+<li><strong>A curated list is the default choice.</strong> The supervisor refreshes a short list of validators from the live cluster every 10 minutes (not delinquent, commission ≤ 5 %, top 5 by activated stake, in a stable order) and the dashboard's drop-down starts at the first entry. The rule is printed next to the list, so you can see why a validator is there. See §4 for the opt-out.</li>
 </ul>
 <h2 id="2-from-the-node-dashboard">2. From the node dashboard</h2>
-<p>The dashboard has a <strong>Solana staking — your SOL, your keys</strong> panel. It carries a status pill (<code>off</code> until enabled), an <em>Enable Solana delegation</em> checkbox, the amount in SOL, the validator <strong>vote account</strong> (base58 — not the identity key), and the RPC endpoint. <em>Save</em> writes the same config file the CLI reads, so the two never disagree.</p>
+<p>The dashboard has a <strong>Solana staking — your SOL, your keys</strong> panel. It carries a status pill (<code>off</code> until enabled), an <em>Enable Solana delegation</em> checkbox, the amount in SOL, a <strong>validator</strong> drop-down pre-filled with the curated list, and the RPC endpoint. Choosing <em>Other validator — I choose it myself</em> reveals the vote-account field (base58 — not the identity key) and the warning that goes with it. <em>Save</em> writes the same config file the CLI reads, so the two never disagree.</p>
 <p>While delegation is active, the <strong>Other earnings</strong> panel separates staking rewards from GPN earnings and from second-coin mining — they are deliberately never added together into one number.</p>
 <h2 id="3-from-the-command-line">3. From the command line</h2>
 <pre><code>$ gpn_stake --help
@@ -107,7 +108,7 @@ gpn_stake: usage: gpn_stake status STAKE_ACCOUNT (none delegated yet on this mac
 <ul>
 <li><strong>It does not stake your GPN.</strong> GPN's own staking tier is a separate on-chain thing; this panel is about SOL.</li>
 <li><strong>It does not hold a pool, or an operator's keys.</strong> There is no custodial path: no server of ours ever sees your keypair.</li>
-<li><strong>It does not choose a validator for you.</strong> You paste a vote account. We do not rank or recommend validators — commission and uptime are displayed, the choice is yours.</li>
+<li><strong>It does not pick a validator behind your back, and it does not hide the choice.</strong> The default is a curated list — not delinquent, commission ≤ 5 %, top 5 by activated stake — and the dashboard shows that rule in words next to the list. You can pick <em>Other validator</em> and paste any vote account; the dashboard then shows, verbatim, that you are choosing it yourself, that we make no other check, and that a validator can raise its commission later. We do not tell you a validator is safe; we tell you what we measured and what we did not.</li>
 <li><strong>It does not promise a yield.</strong> Rewards depend on the epoch, the validator and the network; the page shows measured values, never an estimate dressed as a number.</li>
 </ul>
 <h2 id="5-current-state-honestly">5. Current state, honestly</h2>

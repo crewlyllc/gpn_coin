@@ -4,17 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Second-coin mining (dual mining) — GPN docs</title>
-<meta name="description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
+<meta name="description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin and payout address, intensity fixed at 30 % so it cannot starve GPN, paused for every AI job." />
 <meta name="theme-color" content="#07090f" />
 <link rel="canonical" href="https://gpncoin.ai/docs/second-coin-mining" />
 <meta property="og:site_name" content="GPN" />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://gpncoin.ai/docs/second-coin-mining" />
 <meta property="og:title" content="Second-coin mining (dual mining) — GPN docs" />
-<meta property="og:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
+<meta property="og:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin and payout address, intensity fixed at 30 %%, paused for every AI job." />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Second-coin mining (dual mining) — GPN docs" />
-<meta name="twitter:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
+<meta name="twitter:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin and payout address, intensity fixed at 30 %%, paused for every AI job." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c6cff'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2307090f'%3EG%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="../assets/style.css" />
 <link rel="stylesheet" href="../assets/docs.css" />
@@ -100,7 +100,8 @@ option: the operator configures it, restarts, and gets silence.</p>
 <pre><code class="language-bash">gpn_node --gui                # http://127.0.0.1:8099
 </code></pre>
 <p>On the dashboard, the <strong>Second coin</strong> panel lists only the coins that fit your card. Pick coin,
-payout address, pool and intensity per card, tick <em>Enable</em>, press Save. The supervisor
+payout address and pool per card — the <strong>intensity is fixed at 30&nbsp;%</strong> and is shown as
+<code>30&nbsp;% (fixed)</code>, not a picker (see §4) — then tick <em>Enable</em> and press Save. The supervisor
 reconciles every 5 seconds and logs the result:</p>
 <pre><code class="language-text">[secondary] device 0 ergo, intensity 30%, paused=false
 [secondary] device 0 paused (ai-job)
@@ -128,9 +129,11 @@ know is bigger than 8 GB), that is a reporting fault, not a supported-hardware v
 <pre><code class="language-bash">curl -s -X POST http://127.0.0.1:8099/api/secondary \
   -H 'content-type: application/json' \
   -d '{&quot;enabled&quot;:true,&quot;cards&quot;:[{&quot;device&quot;:0,&quot;coin&quot;:&quot;ergo&quot;,
-       &quot;address&quot;:&quot;9YOURERGOADDRESS...&quot;,&quot;pool&quot;:&quot;herominers&quot;,
-       &quot;intensity_percent&quot;:30}]}'
+       &quot;address&quot;:&quot;9YOURERGOADDRESS...&quot;,&quot;pool&quot;:&quot;herominers&quot;}]}'
 </code></pre>
+<p><code>intensity_percent</code> is still accepted on this endpoint for compatibility with older
+clients, but it is <strong>ignored and coerced to 30</strong> — a saved config, the API and the miner argv
+all agree on 30 (see §4). Sending <code>&quot;intensity_percent&quot;:45</code> stores 30 and returns 200.</p>
 <p>A bad value is refused <em>here</em>, by the same validator the supervisor uses, so the API can never
 accept what the miner would refuse to run. Measured the same day:</p>
 <pre><code class="language-json">{&quot;error&quot;:&quot;`-` is not a base58 character — this is not a ergo address&quot;,&quot;ok&quot;:false}
@@ -139,11 +142,16 @@ accept what the miner would refuse to run. Measured the same day:</p>
 writes what it is actually doing to <code>~/.gpn/secondary-status.json</code>
 (<code>$GPN_SECONDARY_STATUS_FILE</code>). Both are JSON files on purpose: supervisor, node and providers
 are separate processes, and a file is the cheapest channel that cannot disagree with itself.</p>
-<h2 id="4-intensity-is-a-duty-cycle-not-a-vendor-flag">4. Intensity is a duty cycle, not a vendor flag</h2>
-<p><code>intensity_percent</code> is 5–50, default <strong>30</strong>. It is enforced as a measured on/off duty cycle over
-a 60-second window (30 % = 18 s mining, 42 s off) rather than trusted from a miner option,
-because the failure mode of dual mining is an AI job arriving at a busy card. Raising it above
-50 is refused with the reason, and the AI-job pause is not configurable: a job always wins.</p>
+<h2 id="4-intensity-is-a-duty-cycle-not-a-vendor-flag">4. Intensity is fixed at 30 % (a duty cycle, not a vendor flag)</h2>
+<p><strong>Since 0.3.93 the intensity is fixed at 30&nbsp;% and cannot be changed</strong> (owner decision
+2026-12-03: a second coin must never be able to starve GPN mining or an AI job, and a picker is an
+option an operator can be talked into turning up). The dashboard renders <code>30&nbsp;% (fixed)</code> with no
+control; the API accepts <code>intensity_percent</code> for compatibility but coerces it to 30; a stored
+config with any other value is rewritten to 30 on read; and the miner argv always carries 30. There
+is no flag to raise it.</p>
+<p>30 % is enforced as a measured on/off duty cycle over a 60-second window (18 s mining, 42 s off)
+rather than trusted from a miner option, because the failure mode of dual mining is an AI job
+arriving at a busy card. The AI-job pause is not configurable either: a job always wins.</p>
 <h2 id="5-the-miner-contract-bring-your-own-miner">5. The miner contract (bring your own miner)</h2>
 <p>The supervisor starts one child per enabled card with this argv, and nothing else:</p>
 <pre><code class="language-text">&lt;miner&gt; --coin &lt;ergo|alephium|ravencoin&gt; --pool &lt;url&gt; --address &lt;addr&gt; \
