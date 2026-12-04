@@ -1,3 +1,12 @@
+## 04:45 PT (12:45Z) 0.3.94 §0e + §3b/256 ticked as blocked (owner-run venue); CI at caa0aaa8 green, windows release build now running
+
+- **A0:** CI run **47311403288** at the code SHA `caa0aaa8` finished **success** 12:28:41Z (fmt+clippy, linux, windows, secret-scan). Windows release run **47321285308** then left the queue: `in_progress` since 12:29:48Z. main HEAD `03ea42c7` is docs ⇒ no CI by design.
+- **Box worked (§0e, item 256):** re-verified the evidence on this tree — `scripts/tests/test-lifecycle-fail-actions.py` ⇒ `PASS: 17 Fail call site(s) all name a cause and an action to take` (exit 0); pwsh 7.4.6 `[Parser]::ParseFile` on `scripts/stranger-lifecycle.ps1` ⇒ `parse OK`. Ticked §0e 3/3 and §3b/256 **blocked — owner-run venue** (box 2 is owner-only by `OPS-ACCESS.md:115-124`; handover `docs/runbook-stranger-test-box2.md`). Not a pass, stated as such.
+- **Added without ticking:** §3b/354's artifact evidence from the `caa0aaa8` linux tarball (sha256 `3bce098e…4e00`) — extracted `gpn_node 0.3.94` embeds `id="secIntFixed" … 30&nbsp;% (fixed)` and no intensity `<select>`; the next run can tick 354 without re-downloading 354 MB.
+- **Not ticked:** §5 attestation/verify boxes and §7 onward all wait on the `caa0aaa8` windows zip; §5 row 321 (second miner) needs a mutating step on box 1 while its runner builds — yields.
+- **No code committed** (release in flight). One docs commit: checklist §0e + 256 + 354 note, this log.
+- Next run: read **47321285308** once. On `success`: download `gpn-windows.zip`, hash it, `cosign verify-blob` its bundle, scan the pallet arms, tick §5's two verify boxes, then `scripts/release-cut.sh --version 0.3.94`. If still `in_progress` >90 min from 12:29Z, cancel and re-dispatch.
+
 ## 04:2x PT (12:2xZ) 0.3.93 filed — published release was unfiled (archive moved, INDEX row, timing recorded); 0.3.94 windows build still queued
 
 - **A0:** main HEAD `714cf254` (docs) ⇒ no CI by design. Code SHA `caa0aaa8` CI run **47311403288** still `in_progress`: only live job is `Build + unit tests (windows, self-hosted)` **144985276138** (`Build + test gpn-agent (release)`), box 1 single-slot runner busy since 10:56Z. Windows release run **47321285308** still `queued` behind it — contention, not a fault; did not wait.
