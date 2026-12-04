@@ -1,6 +1,6 @@
 # Second-coin mining (dual mining)
 
-*Verified against: release 0.3.87 — `GET /api/status` and `GET /api/secondary` were polled live on 2026-11-30 05:26Z (the read shapes below are the 0.3.87 fleet dashboard's own output; the write example was last exercised on box 1 on 2026-11-29 in row 320's proof).*
+*Verified against: release 0.3.95 — `GET /api/status` and `GET /api/secondary` were polled live on 2026-11-30 05:26Z (the read shapes below are the 0.3.87 fleet dashboard's own output); the write example was last exercised on box 1 on 2026-11-29 in row 320's proof; the pool failover and `miner-unsupported-device` states were measured on box 3 and box 1 on 2026-12-04 (rows 364/365).*
 
 Your node's card can mine something else while it is not doing AI work. **Second-coin mining**
 runs a second, entirely separate miner process beside GPN, on the same GPU, at a share of the
@@ -17,9 +17,9 @@ both the GPN miner and the second miner stop, and both resume afterwards.
   Ravencoin on the other, or nothing on either.
 - **Only coins whose DAG fits the card are offered.** The rule is
   `0.95 × nominal VRAM ≥ 2.0 GB (GPN) + coin DAG + 2.0 GB (AI headroom)`, so a card is never
-  offered a coin that would be killed by the next AI job. On an 8 GB card the panel offers
-  *nothing*: the measured Ergo DAG no longer fits beside the node (lolMiner fails to allocate
-  with 5.91 GiB free).
+  offered a coin that would be killed by the next AI job. On an 8 GB card the measured Ergo DAG
+  no longer fits beside the node (lolMiner fails to allocate with 5.91 GiB free), so the panel
+  offers `alephium` there and not Ergo.
 - **No new miner is written.** The second coin runs lolMiner (or any wrapper that speaks the
   same argv contract) as a supervised child process — see §5.
 - **No arbitrary pool URLs.** Pools are a curated list, checked for reachability; a coin whose
@@ -27,13 +27,25 @@ both the GPN miner and the second miner stop, and both resume afterwards.
 
 | Nominal card | Coins offered |
 |---|---|
-| 8 GB (e.g. RTX 4060) | none — the DAG cannot fit beside GPN |
-| 12 GB | `ergo`, `ravencoin` |
-| 16 GB and up (e.g. RTX 5070 Ti) | `ergo`, `ravencoin` |
+| 8 GB (e.g. RTX 4060) | `alephium` — the Ergo DAG (>5.9 GB) cannot fit beside GPN |
+| 12 GB | `ergo`, `alephium`, `ravencoin` |
+| 16 GB and up (e.g. RTX 5070 Ti) | `ergo`, `alephium`, `ravencoin` |
 
-`alephium` exists in the miner's own support list but has **no reachable curated pool** as of
-2026-11-28, so it is not offered. An option that can never produce a share is worse than no
-option: the operator configures it, restarts, and gets silence.
+The curated pools (verified live; a pool that does not answer stratum is removed, not
+published):
+
+| Coin | Pools, in attempt order |
+|---|---|
+| `ergo` | `de.ergo.herominers.com:1180`, `pool.woolypooly.com:3100` |
+| `alephium` | `pool.woolypooly.com:3106`, `eu.alph.k1pool.com:1220` |
+| `ravencoin` | `rvn.2miners.com:6060` |
+
+If a pool refuses the session (or keeps dropping it), the supervisor walks to the **next** pool
+in the list for that card and logs `secondary: device N (<coin>) pool <a> refused — failing over
+to <b>`; after one full walk it stops cycling rather than flapping forever. Measured on box 3
+on 2026-12-04: the first alephium pool accepted the TCP connection and then dropped every
+stratum session for 4+ minutes, while the second authorised the worker and mined at 234 Mh/s —
+that is precisely the case the walk handles.
 
 ## 2. Enable it from the dashboard
 
@@ -128,10 +140,11 @@ lolMiner's flags, enforces the duty cycle and the AI-job pause, and reports
 `miner-not-installed` (exit 3) when lolMiner is absent instead of failing silently. Any other
 wrapper that speaks the same contract works unchanged.
 
-**Platform note.** 0.3.85 packages the Linux wrapper (`second-miner-lolminer.sh`). The Windows
-wrapper (`second-miner-lolminer.ps1`, same argv, pause through `NtSuspendProcess`) is merged on
-`main` and ships in the next Windows build. Until then a Windows node reports
-`miner-not-installed` for every card — accurate, not a crash.
+**Platform note.** Both wrappers ship in every artifact since 0.3.87: the Linux
+`second-miner-lolminer.sh` and the Windows `second-miner-lolminer.ps1` (same argv, pause through
+`NtSuspendProcess`). The Windows wrapper is pure ASCII on purpose — Windows PowerShell 5.1
+decodes scripts with the ANSI code page, so one em dash would break its parse (that exact fault
+went to CI on 2026-12-04 and is guarded by a byte check in the release pipeline).
 
 lolMiner is installed separately; GPN does not bundle a third-party miner. Confirm the wrapper
 sits beside the binary:
@@ -145,6 +158,8 @@ ls "$(dirname "$(command -v gpn_node)")/scripts/second-miner-lolminer.sh"
 | Symptom | Cause and fix |
 |---|---|
 | `miner-not-installed` | lolMiner (or the wrapper) is not where the node looks: beside the binary (`scripts/…`, then `…`), then `PATH`. Install lolMiner and keep the wrapper beside `gpn_node`. |
+| `miner-unsupported-device` | the miner started and rejected the card itself (`Unsupported device or driver version`, e.g. lolMiner 1.98a on an RTX 50-series/Blackwell card). This is **not** a pool or network fault and retrying will not fix it: update lolMiner when a build with that architecture ships, or turn the card's second coin off. Measured on box 1, 2026-12-04 (row 364): 0.3.95 names this state instead of cycling `pool-disconnected`. |
+| `pool-refused` | the pool refused the stratum session (wrong coin for that port, banned worker, or a dead endpoint). The supervisor fails over to the next curated pool automatically; if every pool in the list refuses, the state stays `pool-refused` and the `detail` names the last error. |
 | `miner-launch-failed` | the wrapper exists but the OS refused to start it — the `detail` carries the OS error (e.g. `cannot start powershell.exe: Access is denied. (os error 5)`). On Windows this is usually an antivirus/EDR decision about a process spawned by an unsigned binary: add an exclusion for the node's install directory, or start the node once more (box 1 measured on 0.3.87, 2026-11-30: the denial cleared on a supervisor restart). It is **not** a missing miner, so do not reinstall lolMiner for it. |
 | `pool-disconnected` | the miner's own status file says it cannot reach the pool. Check the pool name is one of the curated ones and that outbound TCP to that port works. |
 | No coins offered (`"vram_gb":0.0`) | this node's status does not report `gpu_vram_gb` — the fit rule cannot run, so nothing is offered. Fixed on `main` (0.3.85's fleet dashboard omitted the field); use a build that carries the fix. |

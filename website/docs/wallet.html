@@ -4,17 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Wallet — GPN docs</title>
-<meta name="description" content="gpn_wallet: a node-free sr25519 wallet for holding and moving GPN." />
+<meta name="description" content="gpn_wallet: a node-free wallet for holding and moving GPN — sr25519, plus post-quantum ML-DSA-65 keys and PQ-signed extrinsics." />
 <meta name="theme-color" content="#07090f" />
 <link rel="canonical" href="https://gpncoin.ai/docs/wallet" />
 <meta property="og:site_name" content="GPN" />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://gpncoin.ai/docs/wallet" />
 <meta property="og:title" content="Wallet — GPN docs" />
-<meta property="og:description" content="gpn_wallet: a node-free sr25519 wallet for holding and moving GPN." />
+<meta property="og:description" content="gpn_wallet: a node-free wallet for holding and moving GPN — sr25519, plus post-quantum ML-DSA-65 keys and PQ-signed extrinsics." />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Wallet — GPN docs" />
-<meta name="twitter:description" content="gpn_wallet: a node-free sr25519 wallet for holding and moving GPN." />
+<meta name="twitter:description" content="gpn_wallet: a node-free wallet for holding and moving GPN — sr25519, plus post-quantum ML-DSA-65 keys and PQ-signed extrinsics." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c6cff'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2307090f'%3EG%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="../assets/style.css" />
 <link rel="stylesheet" href="../assets/docs.css" />
@@ -124,6 +124,33 @@ gpn_wallet sign wallet.json &quot;pay:job=42;amount=1.5&quot;
 gpn_wallet balance ws://127.0.0.1:9944 wallet.json
 gpn_wallet send    ws://127.0.0.1:9944 wallet.json 5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY 1.0
 </code></pre>
+<h2 id="post-quantum-keys-ml-dsa-65">Post-quantum keys (ML-DSA-65)</h2>
+<p><code>gpn_wallet</code> can also hold a <strong>post-quantum</strong> key (FIPS 204 ML-DSA-65). The address is a
+hash — <code>blake2_256("PQA" || scheme || salt || pk)</code> — searched off the Ed25519 curve, so it can
+never be spent with an ordinary signature; that is the point of the migration.</p>
+<p>These commands produce the <strong>PQ transaction format</strong>, which only a runtime built with
+<code>--features pq-accounts</code> accepts. Against a default node, the extrinsic is rejected by the
+runtime version check — that is expected, not a wallet error.</p>
+<pre><code class="language-bash">gpn_wallet pq-keygen  --out pq.json            # offline: ML-DSA-65 key + hashed address
+gpn_wallet pq-address pq.json                  # offline: the hashed off-curve address
+gpn_wallet pq-sign    pq.json &quot;message&quot;        # offline: detached ML-DSA-65 signature
+
+# offline extrinsic (needs the chain's spec/tx version and genesis hash)
+gpn_wallet pq-remark pq.json &quot;hello&quot; \
+  --spec-version 55 --tx-version 1 --genesis-hash 0x00… --nonce 0
+
+# or let the node supply those values, and submit it
+gpn_wallet pq-remark pq.json &quot;hello&quot; --endpoint ws://127.0.0.1:9944 --submit
+
+# rekeyed legacy account: the PQ key signs, the address stays the sr25519 one
+gpn_wallet pq-remark pq.json &quot;hello&quot; --account 5Grwva… --endpoint ws://127.0.0.1:9944
+
+# authorise / revoke a PQ key for an existing account (pq-enabled runtime only)
+gpn_wallet pq-authorise ws://127.0.0.1:9944 wallet.json pq.json
+gpn_wallet pq-revoke    ws://127.0.0.1:9944 wallet.json
+</code></pre>
+<p>The PQ keystore is <code>{address, crypto: "ml-dsa-65", seed, salt}</code> written <code>0600</code>; the 32-byte
+seed <strong>is</strong> the private key, exactly like the mnemonic above.</p>
 <h2 id="security-notes">Security notes</h2>
 <ul>
 <li><strong>Never log or transmit the mnemonic.</strong> The keystore is written <code>0600</code>; keep it that way.</li>
@@ -141,7 +168,7 @@ gpn_wallet send    ws://127.0.0.1:9944 wallet.json 5GrwvaEF5zXb26Fz9rcQpDWS57CtE
   user-facing, node-free replacement that also does keygen and offline signing.</li>
 </ul>
     </article>
-    <p class="doc-updated small muted">Last generated 2026-11-30 from the project documentation set.</p>
+    <p class="doc-updated small muted">Last generated 2026-12-04 from the project documentation set.</p>
   </div>
 </main>
 

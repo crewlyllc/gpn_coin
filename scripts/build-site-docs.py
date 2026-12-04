@@ -57,7 +57,8 @@ PAGES = {
     "wallet": (
         "wallet.md",
         "Wallet",
-        "gpn_wallet: a node-free sr25519 wallet for holding and moving GPN.",
+        "gpn_wallet: a node-free wallet for holding and moving GPN — sr25519, plus post-quantum "
+        "ML-DSA-65 keys and PQ-signed extrinsics.",
         None,
     ),
     "fast-sync": (
@@ -322,7 +323,7 @@ def write_index():
         "technical-overview": ("Technical overview", "Node model, mining, marketplace, escrow in a few pages."),
         "whitepaper": ("Whitepaper", "The full design paper (v0.9 draft)."),
         "one-pager": ("One-pager", "The whole thesis on one page."),
-        "wallet": ("Wallet", "Hold and move GPN without running a node."),
+        "wallet": ("Wallet", "Hold and move GPN without running a node — sr25519 or post-quantum ML-DSA-65 keys."),
         "fast-sync": ("Fast sync", "Snapshots, checkpoints and sync times."),
         "peer-discovery": ("Peer discovery", "Bootnodes, seed lists and DNS seeds."),
         "mainnet-launch-runbook": ("Mainnet launch runbook", "Operational go/no-go checklist (internal, published for transparency)."),

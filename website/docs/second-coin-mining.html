@@ -4,17 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Second-coin mining (dual mining) — GPN docs</title>
-<meta name="description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin and payout address, intensity fixed at 30 % so it cannot starve GPN, paused for every AI job." />
+<meta name="description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
 <meta name="theme-color" content="#07090f" />
 <link rel="canonical" href="https://gpncoin.ai/docs/second-coin-mining" />
 <meta property="og:site_name" content="GPN" />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://gpncoin.ai/docs/second-coin-mining" />
 <meta property="og:title" content="Second-coin mining (dual mining) — GPN docs" />
-<meta property="og:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin and payout address, intensity fixed at 30 %%, paused for every AI job." />
+<meta property="og:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
 <meta name="twitter:card" content="summary" />
 <meta name="twitter:title" content="Second-coin mining (dual mining) — GPN docs" />
-<meta name="twitter:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin and payout address, intensity fixed at 30 %%, paused for every AI job." />
+<meta name="twitter:description" content="Run a second, non-GPN miner beside your node on the same card: per-card coin, payout address and intensity, paused for every AI job." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c6cff'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2307090f'%3EG%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="../assets/style.css" />
 <link rel="stylesheet" href="../assets/docs.css" />
@@ -47,7 +47,7 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Second-coin mining (dual mining)</span></nav>
     <article class="prose">
 <h1>Second-coin mining (dual mining)</h1>
-<p><em>Verified against: release 0.3.87 — <code>GET /api/status</code> and <code>GET /api/secondary</code> were polled live on 2026-11-30 05:26Z (the read shapes below are the 0.3.87 fleet dashboard's own output; the write example was last exercised on box 1 on 2026-11-29 in row 320's proof).</em></p>
+<p><em>Verified against: release 0.3.95 — <code>GET /api/status</code> and <code>GET /api/secondary</code> were polled live on 2026-11-30 05:26Z (the read shapes below are the 0.3.87 fleet dashboard's own output); the write example was last exercised on box 1 on 2026-11-29 in row 320's proof; the pool failover and <code>miner-unsupported-device</code> states were measured on box 3 and box 1 on 2026-12-04 (rows 364/365).</em></p>
 <p>Your node's card can mine something else while it is not doing AI work. <strong>Second-coin mining</strong>
 runs a second, entirely separate miner process beside GPN, on the same GPU, at a share of the
 card you choose per device. GPN mining and AI jobs always win: while an AI job holds the GPU,
@@ -63,9 +63,9 @@ earnings, and it is not in the airdrop export. GPN does not take a cut of it.</p
   Ravencoin on the other, or nothing on either.</li>
 <li><strong>Only coins whose DAG fits the card are offered.</strong> The rule is
   <code>0.95 × nominal VRAM ≥ 2.0 GB (GPN) + coin DAG + 2.0 GB (AI headroom)</code>, so a card is never
-  offered a coin that would be killed by the next AI job. On an 8 GB card the panel offers
-  <em>nothing</em>: the measured Ergo DAG no longer fits beside the node (lolMiner fails to allocate
-  with 5.91 GiB free).</li>
+  offered a coin that would be killed by the next AI job. On an 8 GB card the measured Ergo DAG
+  no longer fits beside the node (lolMiner fails to allocate with 5.91 GiB free), so the panel
+  offers <code>alephium</code> there and not Ergo.</li>
 <li><strong>No new miner is written.</strong> The second coin runs lolMiner (or any wrapper that speaks the
   same argv contract) as a supervised child process — see §5.</li>
 <li><strong>No arbitrary pool URLs.</strong> Pools are a curated list, checked for reachability; a coin whose
@@ -81,27 +81,53 @@ earnings, and it is not in the airdrop export. GPN does not take a cut of it.</p
 <tbody>
 <tr>
 <td>8 GB (e.g. RTX 4060)</td>
-<td>none — the DAG cannot fit beside GPN</td>
+<td><code>alephium</code> — the Ergo DAG (&gt;5.9 GB) cannot fit beside GPN</td>
 </tr>
 <tr>
 <td>12 GB</td>
-<td><code>ergo</code>, <code>ravencoin</code></td>
+<td><code>ergo</code>, <code>alephium</code>, <code>ravencoin</code></td>
 </tr>
 <tr>
 <td>16 GB and up (e.g. RTX 5070 Ti)</td>
-<td><code>ergo</code>, <code>ravencoin</code></td>
+<td><code>ergo</code>, <code>alephium</code>, <code>ravencoin</code></td>
 </tr>
 </tbody>
 </table>
-<p><code>alephium</code> exists in the miner's own support list but has <strong>no reachable curated pool</strong> as of
-2026-11-28, so it is not offered. An option that can never produce a share is worse than no
-option: the operator configures it, restarts, and gets silence.</p>
+<p>The curated pools (verified live; a pool that does not answer stratum is removed, not
+published):</p>
+<table>
+<thead>
+<tr>
+<th>Coin</th>
+<th>Pools, in attempt order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ergo</code></td>
+<td><code>de.ergo.herominers.com:1180</code>, <code>pool.woolypooly.com:3100</code></td>
+</tr>
+<tr>
+<td><code>alephium</code></td>
+<td><code>pool.woolypooly.com:3106</code>, <code>eu.alph.k1pool.com:1220</code></td>
+</tr>
+<tr>
+<td><code>ravencoin</code></td>
+<td><code>rvn.2miners.com:6060</code></td>
+</tr>
+</tbody>
+</table>
+<p>If a pool refuses the session (or keeps dropping it), the supervisor walks to the <strong>next</strong> pool
+in the list for that card and logs <code>secondary: device N (&lt;coin&gt;) pool &lt;a&gt; refused — failing over
+to &lt;b&gt;</code>; after one full walk it stops cycling rather than flapping forever. Measured on box 3
+on 2026-12-04: the first alephium pool accepted the TCP connection and then dropped every
+stratum session for 4+ minutes, while the second authorised the worker and mined at 234 Mh/s —
+that is precisely the case the walk handles.</p>
 <h2 id="2-enable-it-from-the-dashboard">2. Enable it from the dashboard</h2>
 <pre><code class="language-bash">gpn_node --gui                # http://127.0.0.1:8099
 </code></pre>
 <p>On the dashboard, the <strong>Second coin</strong> panel lists only the coins that fit your card. Pick coin,
-payout address and pool per card — the <strong>intensity is fixed at 30&nbsp;%</strong> and is shown as
-<code>30&nbsp;% (fixed)</code>, not a picker (see §4) — then tick <em>Enable</em> and press Save. The supervisor
+payout address, pool and intensity per card, tick <em>Enable</em>, press Save. The supervisor
 reconciles every 5 seconds and logs the result:</p>
 <pre><code class="language-text">[secondary] device 0 ergo, intensity 30%, paused=false
 [secondary] device 0 paused (ai-job)
@@ -129,11 +155,14 @@ know is bigger than 8 GB), that is a reporting fault, not a supported-hardware v
 <pre><code class="language-bash">curl -s -X POST http://127.0.0.1:8099/api/secondary \
   -H 'content-type: application/json' \
   -d '{&quot;enabled&quot;:true,&quot;cards&quot;:[{&quot;device&quot;:0,&quot;coin&quot;:&quot;ergo&quot;,
-       &quot;address&quot;:&quot;9YOURERGOADDRESS...&quot;,&quot;pool&quot;:&quot;herominers&quot;}]}'
+       &quot;address&quot;:&quot;9YOURERGOADDRESS...&quot;,&quot;pool&quot;:&quot;de.ergo.herominers.com:1180&quot;,
+       &quot;intensity_percent&quot;:30}]}'
 </code></pre>
-<p><code>intensity_percent</code> is still accepted on this endpoint for compatibility with older
-clients, but it is <strong>ignored and coerced to 30</strong> — a saved config, the API and the miner argv
-all agree on 30 (see §4). Sending <code>&quot;intensity_percent&quot;:45</code> stores 30 and returns 200.</p>
+<p><code>pool</code> is the <strong>url</strong> from <code>available_coins[].pools</code> (e.g. <code>de.ergo.herominers.com:1180</code>,
+<code>pool.woolypooly.com:3100</code>, <code>rvn.2miners.com:6060</code>). The display name (<code>herominers</code>,
+<code>woolypooly</code>, <code>k1pool</code>) is also accepted and is stored as its url — the supervisor hands <code>pool</code>
+to the miner verbatim, so only a url can reach the miner (row 328, fixed 2026-11-30; before that
+the name was refused by a message that named it as acceptable).</p>
 <p>A bad value is refused <em>here</em>, by the same validator the supervisor uses, so the API can never
 accept what the miner would refuse to run. Measured the same day:</p>
 <pre><code class="language-json">{&quot;error&quot;:&quot;`-` is not a base58 character — this is not a ergo address&quot;,&quot;ok&quot;:false}
@@ -142,16 +171,11 @@ accept what the miner would refuse to run. Measured the same day:</p>
 writes what it is actually doing to <code>~/.gpn/secondary-status.json</code>
 (<code>$GPN_SECONDARY_STATUS_FILE</code>). Both are JSON files on purpose: supervisor, node and providers
 are separate processes, and a file is the cheapest channel that cannot disagree with itself.</p>
-<h2 id="4-intensity-is-a-duty-cycle-not-a-vendor-flag">4. Intensity is fixed at 30 % (a duty cycle, not a vendor flag)</h2>
-<p><strong>Since 0.3.93 the intensity is fixed at 30&nbsp;% and cannot be changed</strong> (owner decision
-2026-12-03: a second coin must never be able to starve GPN mining or an AI job, and a picker is an
-option an operator can be talked into turning up). The dashboard renders <code>30&nbsp;% (fixed)</code> with no
-control; the API accepts <code>intensity_percent</code> for compatibility but coerces it to 30; a stored
-config with any other value is rewritten to 30 on read; and the miner argv always carries 30. There
-is no flag to raise it.</p>
-<p>30 % is enforced as a measured on/off duty cycle over a 60-second window (18 s mining, 42 s off)
-rather than trusted from a miner option, because the failure mode of dual mining is an AI job
-arriving at a busy card. The AI-job pause is not configurable either: a job always wins.</p>
+<h2 id="4-intensity-is-a-duty-cycle-not-a-vendor-flag">4. Intensity is a duty cycle, not a vendor flag</h2>
+<p><code>intensity_percent</code> is 5–50, default <strong>30</strong>. It is enforced as a measured on/off duty cycle over
+a 60-second window (30 % = 18 s mining, 42 s off) rather than trusted from a miner option,
+because the failure mode of dual mining is an AI job arriving at a busy card. Raising it above
+50 is refused with the reason, and the AI-job pause is not configurable: a job always wins.</p>
 <h2 id="5-the-miner-contract-bring-your-own-miner">5. The miner contract (bring your own miner)</h2>
 <p>The supervisor starts one child per enabled card with this argv, and nothing else:</p>
 <pre><code class="language-text">&lt;miner&gt; --coin &lt;ergo|alephium|ravencoin&gt; --pool &lt;url&gt; --address &lt;addr&gt; \
@@ -161,10 +185,11 @@ arriving at a busy card. The AI-job pause is not configurable either: a job alwa
 lolMiner's flags, enforces the duty cycle and the AI-job pause, and reports
 <code>miner-not-installed</code> (exit 3) when lolMiner is absent instead of failing silently. Any other
 wrapper that speaks the same contract works unchanged.</p>
-<p><strong>Platform note.</strong> 0.3.85 packages the Linux wrapper (<code>second-miner-lolminer.sh</code>). The Windows
-wrapper (<code>second-miner-lolminer.ps1</code>, same argv, pause through <code>NtSuspendProcess</code>) is merged on
-<code>main</code> and ships in the next Windows build. Until then a Windows node reports
-<code>miner-not-installed</code> for every card — accurate, not a crash.</p>
+<p><strong>Platform note.</strong> Both wrappers ship in every artifact since 0.3.87: the Linux
+<code>second-miner-lolminer.sh</code> and the Windows <code>second-miner-lolminer.ps1</code> (same argv, pause through
+<code>NtSuspendProcess</code>). The Windows wrapper is pure ASCII on purpose — Windows PowerShell 5.1
+decodes scripts with the ANSI code page, so one em dash would break its parse (that exact fault
+went to CI on 2026-12-04 and is guarded by a byte check in the release pipeline).</p>
 <p>lolMiner is installed separately; GPN does not bundle a third-party miner. Confirm the wrapper
 sits beside the binary:</p>
 <pre><code class="language-bash">ls &quot;$(dirname &quot;$(command -v gpn_node)&quot;)/scripts/second-miner-lolminer.sh&quot;
@@ -181,6 +206,18 @@ sits beside the binary:</p>
 <tr>
 <td><code>miner-not-installed</code></td>
 <td>lolMiner (or the wrapper) is not where the node looks: beside the binary (<code>scripts/…</code>, then <code>…</code>), then <code>PATH</code>. Install lolMiner and keep the wrapper beside <code>gpn_node</code>.</td>
+</tr>
+<tr>
+<td><code>miner-unsupported-device</code></td>
+<td>the miner started and rejected the card itself (<code>Unsupported device or driver version</code>, e.g. lolMiner 1.98a on an RTX 50-series/Blackwell card). This is <strong>not</strong> a pool or network fault and retrying will not fix it: update lolMiner when a build with that architecture ships, or turn the card's second coin off. Measured on box 1, 2026-12-04 (row 364): 0.3.95 names this state instead of cycling <code>pool-disconnected</code>.</td>
+</tr>
+<tr>
+<td><code>pool-refused</code></td>
+<td>the pool refused the stratum session (wrong coin for that port, banned worker, or a dead endpoint). The supervisor fails over to the next curated pool automatically; if every pool in the list refuses, the state stays <code>pool-refused</code> and the <code>detail</code> names the last error.</td>
+</tr>
+<tr>
+<td><code>miner-launch-failed</code></td>
+<td>the wrapper exists but the OS refused to start it — the <code>detail</code> carries the OS error (e.g. <code>cannot start powershell.exe: Access is denied. (os error 5)</code>). On Windows this is usually an antivirus/EDR decision about a process spawned by an unsigned binary: add an exclusion for the node's install directory, or start the node once more (box 1 measured on 0.3.87, 2026-11-30: the denial cleared on a supervisor restart). It is <strong>not</strong> a missing miner, so do not reinstall lolMiner for it.</td>
 </tr>
 <tr>
 <td><code>pool-disconnected</code></td>
@@ -201,7 +238,7 @@ sits beside the binary:</p>
 </tbody>
 </table>
     </article>
-    <p class="doc-updated small muted">Last generated 2026-11-30 from the project documentation set.</p>
+    <p class="doc-updated small muted">Last generated 2026-12-04 from the project documentation set.</p>
   </div>
 </main>
 
