@@ -1,3 +1,13 @@
+## 15:45 PT 0.3.95 §8 + §9 — stranger check green, and the docs-stamp box was actually red (fixed at the source)
+
+- **A0:** `origin/main` at `b8bdab3e` (docs-only) ⇒ **0 runs** for that sha (paths-ignore, expected). No failure conclusion.
+- **§8 ticked 4/4:** `scripts/release-cut.sh --verify-published --version 0.3.95` ⇒ **EXIT 0** — anonymous stranger check serves 0.3.95; linux 354,016,260 B `a60b798e…fbcf`, windows 264,404,026 B `3a441c9c…d675`, both matching the signed manifest; canary.json proves 0.3.95.
+- **The docs-stamp box was genuinely broken, and the cause was in the pipeline, not the page:** live `/docs/downloads` read `release 0.3.89` and `/docs/run-a-node` `0.3.87`. `a1a5b342` had restamped the *generated HTML* only, then `cbebf605` regenerated `website/docs/*.html` from `docs/*.md` — which still carried the old stamps — so the generator put them back. Fixed at the source (`docs/downloads.md`, `docs/run-a-node.md`) and regenerated with `build-site-docs.py --date 2026-12-04`: 4 files, no other page moved, commit `4bc62245`. Polled live after the Cloudflare deploy: `/docs/downloads` and `/docs/run-a-node` ⇒ `release 0.3.95`, `/download` `current-release` ⇒ `0.3.95` (23:33Z).
+- **§9 ticked 4/4:** box 1 (non-canary) updated itself unattended — `C:\gpn\update.log` `14:53:30 update available: 0.3.95` → `15:01:50 installed 0.3.95 … previous: 0.3.94` / `copied 68 binaries` → `15:01:52 start (after apply)` → `15:02:14 CONFIRMED: 0.3.95 is running … after 22 s` → `update cycle complete`; hourly checks now read `up to date (0.3.95)`. Over SSH: `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, `--version` ⇒ `0.3.95`; `versions\` holds `0.3.94` + `0.3.95` so rollback is available.
+- **§0e ticked `n/a — no clean Windows guest`** (its reason had been written only in the box below it, so the gate could never complete) and **row 370** opened so the missing venue is work, not a recurring note.
+- **Remaining in 0.3.95:** §10 proof (rows 362–367 observed on a real machine), §10b timing, §0b filing, rows 362–367 COMPLETE.
+- No [TRIAGE], no owner decision pending.
+
 ## 15:12 PT 0.3.95 §7c-4 — box 1 actually updated itself to 0.3.95; canary gate clears for the fleet
 
 - **A0:** `origin/main` at `ee03bd70` (docs-only) ⇒ **0 runs** for that sha (paths-ignore, expected). No failure conclusion.
