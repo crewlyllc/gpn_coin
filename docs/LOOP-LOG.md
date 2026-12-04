@@ -1,3 +1,14 @@
+## 06:20 PT (14:20Z) 0.3.95 BATCH OPENED — rows 362/363/364/365/367 bundled; 256/295 corrected to BLOCKED; checklist generated
+
+- **A0:** main HEAD `beedc42d` is docs-only ⇒ `GET /actions/runs?head_sha=beedc42d…` returns `total 0`, no CI expected by design (`paths-ignore`). 0.3.94's release SHA stays green.
+- **State check before acting:** `grep -E '^\| [0-9]+ \| IN-PROGRESS'` ⇒ exactly 2 rows, both labelled `(0.3.93 batch)` and both long since out of 0.3.94: row 256 (stranger lifecycle) with its box ticked `blocked — owner-run venue` and row 295 (Solana staking) with its box ticked `blocked — funded wallet`. 0.3.94 is published and filed (`releases.json` 0.3.94 @ 13:08:05Z, `system_version` on :9944 ⇒ `0.3.94`, `archive/0.3.94.md` has 0 unticked boxes), so neither row was in flight — their state cell was stale, not their work.
+- **Correction (A4):** 256 and 295 set to `BLOCKED` with the owner action written in the row — 256: only approved venue is box 2 under `C:\gpn-test` and `OPS-ACCESS.md:115-124` forbids this loop running there (`docs/runbook-stranger-test-box2.md` is the handover); 295: needs 2 devnet SOL sent to `GfG95s61g5RbzAEqAg2b4uuWVF2hUEvHgfaRqScs3a1D` (faucet needs a browser OAuth click). Both were already filed in `docs/NEEDS-TRIAGE.md` — nothing new escalated.
+- **Batch rule (C):** 5 rows were `NEW` (362 PQ wallet/CLI ML-DSA keys · 363 `pq-accounts` feature gate · 364 second miner on RTX 50-series · 365 pool failover + ignored pool change · 367 two updater state dirs on Windows) ⇒ five ready fixes, so 0.3.95 opened. No critical item: AI serving, peering and registration are untouched.
+- **Done:** 5 rows `NEW` → `IN-PROGRESS (0.3.95 batch)`; `scripts/bump-version.py patch` ⇒ 16 manifests + 15 lockfile entries + `network.json` at 0.3.95; CHANGELOG 0.3.95 section written; `scripts/make-release-checklist.py 0.3.95` ⇒ `docs/releases/0.3.95.md` (5 in-progress boxes, 62 open boxes total). Commit `74abdc9e` pushed to `main` (also carries the 6-hourly `docs/pools.json` refresh from the 14:19Z timer).
+- **Not done, on purpose:** no build dispatched (version bump landed after the cutoff for this run; next run starts at box 1 of the 0.3.95 checklist), no CI wait (docs+bump only), no restarts.
+- **Next run:** A0, then the first unticked box of `docs/releases/0.3.95.md` — expect §3b/362.
+- No [TRIAGE], no owner decision pending.
+
 ## 06:05 PT (14:05Z) AUDIT — clean (box 1 mid-update at start, verified 0.3.94 by end); disk 112 G free / 25.5 %
 
 Checks and evidence, all commands this run:
