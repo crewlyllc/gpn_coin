@@ -1,3 +1,13 @@
+## 13:1x PT 0.3.95 §7b box 1 ticked — site version surfaces fixed to 0.3.95
+
+- **A0:** `origin/main` HEAD `a7e44149` (docs); CI run `47423894780` on `f12138a8` is `in_progress` — noted, not waited on.
+- **§7b box 1 (gpncoin.ai serves the new version) ticked:** `releases.json` ⇒ `0.3.95` on two polls 10 s apart; crate `0.3.95`; `network.json latest_version` `0.3.95`.
+- **Fixed stale surfaces (were `0.3.94`):** `website/download.html` static fallback, `docs/run-a-node` stamp, `docs/downloads` stamp (incl. old 0.3.94 sizes/digests). Push **`a1a5b342`** (docs-only, no CI). `seeds.json` has no version field by design — noted.
+- **Anonymous asset proof:** both manifest URLs downloaded from outside the repo, HTTP 200, sizes+sha256 equal the signed manifest (linux 354,016,260 B `a60b798e…`, windows 264,404,026 B `3a441c9c…`).
+- **§7c pending (not blocked):** `canary.json` still `0.3.94` because the canary node here still runs 0.3.94; `gpn-update.timer` next fire 13:56 PT, then `gpn-canary-auto.timer` publishes the proof. `release-cut.sh --verify-published` correctly refuses until then ("fleet is HELD").
+- Note: another session's commit `40b0e85f` (prebuild gate script + template docs) landed in the shared tree mid-run; my commit sits on top; no conflict.
+- No [TRIAGE].
+
 ## 13:0x PT 0.3.95 CUT — CI green on 34a3d273, release published (`f12138a8`), §7 done
 
 - **A0:** `origin/main` HEAD at run start `719f361d` (docs-only audit commit) ⇒ `GET /actions/runs?head_sha=719f361d…` ⇒ `total 0`, expected (paths-ignore). The code SHA is `34a3d273`.
