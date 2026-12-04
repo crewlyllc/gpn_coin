@@ -1,3 +1,16 @@
+## 22:5x PT (06:5xZ) 0.3.93 §2 box 6 + §3 boxes 2-4 — every shipped file is in the tree, changelog/lockstep/seed parity green
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `2c3ce797`.
+- **A0:** `GET /actions/runs?head_sha=2c3ce797…` ⇒ no runs returned (docs-only SHA under `paths-ignore`; expected, nothing to act on).
+- **Queue:** §0b filing waits for publication; §2 box 6 was the first open working box, and §3's three verification boxes were the next in order — all four are read-only checks, so they went in one run.
+- **§2 box 6 (change is in the tree):** one `git log --oneline -3 -- <file>` per shipped file, all nine §3b rows present on this HEAD — 354 `secondary.rs` (`aabe65ee`, `DEFAULT_INTENSITY=30` at `:58`/`:363`), 295 `solana_stake.rs` (`55487574`), 356 `scripts/pq-audit.py` (`b4d38633`), 357/358 `runtime/src/pq.rs` + `pallets/gpn-pq-accounts` (`3eb79214`, `a4038c43`), 359 scheme registry (`0bb4e3e3`), 360 `scripts/pq-exposure-metric.py` (`75db3005`), 355 design docs on disk, 256 `stranger-lifecycle.ps1` (`5fa19254`).
+- **§3 box 2 (CHANGELOG):** `CHANGELOG.md:11` `## [0.3.93] - 2026-12-03`, Added/Changed/Fixed in user terms; no `_TODO_` in the section.
+- **§3 box 3 (lockstep):** `/usr/bin/python3 scripts/bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree` / `gpn version: 0.3.93` (16th manifest = the PQ pallet added by row 357; comment in the template says 15).
+- **§3 box 4 (seed parity):** `/usr/bin/python3 scripts/tests/test-seed-parity.py` ⇒ `seed parity: PASSED (7/7 files match)`, exit 0, incl. live `gpncoin.ai/seeds.json`.
+- **Sections closed:** §2 → `DONE 2026-12-04 (6/6)`, §3 → `DONE 2026-12-04 (4/4)`.
+- **Ticked:** `docs/releases/0.3.93.md` §2 box 6, §3 boxes 2-4 (docs-only push, no CI expected).
+- **Next box:** §4 Push (once) — the docs-only / CI-observed-once boxes, then §5 build + dispatch and END THE RUN.
+- **Jeremy:** nothing new; ROW-295-mainnet remains the only standing decision.
 ## 22:2x PT (06:2xZ) 0.3.93 §2 box 5 — the only off-by-default flag now has an owner, a condition and an instrument
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `01b22e10`.
