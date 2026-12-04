@@ -288,7 +288,7 @@ if (-not $Bin -or -not (Test-Path $Bin)) {
 }
 
 $pauseFile = if ($Status) { "${Status}.pause" } else { '' }
-Say ("starting {0} via {1} (algo {2}, device {3}, intensity {4}%)" -f $Coin, $Bin, $Algo, $Device, $Intensity)
+Say ("starting {0} via {1} (algo {2}, pool {3}, device {4}, intensity {5}%)" -f $Coin, $Bin, $Algo, $Pool, $Device, $Intensity)
 
 $minerArgs = @('--algo', $Algo, '--pool', $Pool, '--user', $Address, '--devices', [string]$Device)
 if ($env:GPN_SECOND_MINER_EXTRA_ARGS) { $minerArgs += $env:GPN_SECOND_MINER_EXTRA_ARGS.Split(' ') }

@@ -1188,6 +1188,12 @@ struct Run {
     child: std::process::Child,
     coin: String,
     intensity_percent: u32,
+    /// The pool and payout address the running child was actually given.
+    /// Row 365(b): a dashboard edit that changed only these was dropped
+    /// because `reconcile` compared coin and intensity alone — the API said
+    /// `ok:true`, the file changed, and the card kept hashing the old pool.
+    pool: String,
+    address: String,
     stopped: bool,
     state: String,
     since: u64,
@@ -1247,6 +1253,22 @@ pub struct Supervisor {
     /// changes (which is a new question, and the fix for a user who switched
     /// coin/pool/address to escape it) or the node restarts.
     pub unsupported: std::collections::BTreeMap<u32, (CardConfig, String, u64)>,
+    /// Row 365(a): which curated pool a card is currently on, by index into
+    /// [`Coin::pools`]. A pool that refuses or keeps dropping the session is
+    /// abandoned for the next one instead of being retried forever while the
+    /// dashboard says `mining`.
+    pool_cursor: std::collections::BTreeMap<u32, usize>,
+    /// The operator-supplied pool last seen per device, so a failover walk is
+    /// not mistaken for an operator change (the two need opposite handling).
+    operator_pool: std::collections::BTreeMap<u32, String>,
+    /// Consecutive quick failures on the **current** pool (pool, count, last
+    /// unix time), so a pool that connects and then drops the session advances
+    /// the walk after the second attempt rather than after the first hiccup.
+    pool_failures: std::collections::BTreeMap<u32, (String, u32, u64)>,
+    /// How many pools this card has already moved away from since the last
+    /// successful run, so a two-pool coin cannot bounce between them forever:
+    /// once every pool has refused, back off instead of cycling.
+    pool_walk: std::collections::BTreeMap<u32, u32>,
 }
 
 /// Seconds to wait before the next spawn after `attempts` consecutive
@@ -1274,7 +1296,74 @@ impl Supervisor {
             retry_note: Default::default(),
             retry_count: Default::default(),
             unsupported: Default::default(),
+            pool_cursor: Default::default(),
+            operator_pool: Default::default(),
+            pool_failures: Default::default(),
+            pool_walk: Default::default(),
         }
+    }
+
+    /// The card as it should actually run: the operator's fields with the pool
+    /// resolved through the failover cursor.
+    ///
+    /// An operator edit to `pool` resets the walk to the pool they chose (the
+    /// edit is the instruction); anything else keeps the cursor, otherwise a
+    /// failover would be undone on the very next tick.
+    fn effective_card(&mut self, card: &CardConfig) -> CardConfig {
+        let mut c = card.clone();
+        let Some(coin) = Coin::parse(&card.coin) else {
+            return c;
+        };
+        let pools = coin.pools();
+        if pools.is_empty() {
+            return c;
+        }
+        let op = coin
+            .normalize_pool(&card.pool)
+            .unwrap_or(card.pool.as_str())
+            .to_string();
+        let idx = if self.operator_pool.get(&card.device) != Some(&op) {
+            let i = pools.iter().position(|(_, u)| *u == op).unwrap_or(0);
+            self.operator_pool.insert(card.device, op);
+            self.pool_cursor.insert(card.device, i);
+            self.pool_failures.remove(&card.device);
+            self.pool_walk.remove(&card.device);
+            i
+        } else {
+            let i = self.pool_cursor.get(&card.device).copied().unwrap_or(0) % pools.len();
+            self.pool_cursor.insert(card.device, i);
+            i
+        };
+        c.pool = pools[idx].1.to_string();
+        c
+    }
+
+    /// Advance a card to the next curated pool. Returns the log line, or
+    /// `None` when this coin has only one pool (nothing to fail over to).
+    fn fail_over(&mut self, card: &CardConfig, why: &str) -> Option<String> {
+        let coin = Coin::parse(&card.coin)?;
+        let pools = coin.pools();
+        if pools.len() < 2 {
+            return None;
+        }
+        let walked = self.pool_walk.get(&card.device).copied().unwrap_or(0);
+        if walked as usize >= pools.len() - 1 {
+            // Every pool in the list has been tried since the last good run.
+            return None;
+        }
+        let cur = self.pool_cursor.get(&card.device).copied().unwrap_or(0) % pools.len();
+        let next = (cur + 1) % pools.len();
+        self.pool_cursor.insert(card.device, next);
+        self.pool_walk.insert(card.device, walked + 1);
+        self.pool_failures.remove(&card.device);
+        Some(format!(
+            "secondary: device {} ({}) pool {} {} — failing over to {}",
+            card.device,
+            coin.as_str(),
+            pools[cur].1,
+            why,
+            pools[next].1
+        ))
     }
 
     /// Point this supervisor's per-card status files at `dir`.
@@ -1329,6 +1418,10 @@ impl Supervisor {
             self.retry_note.remove(&d);
             self.retry_count.remove(&d);
             self.unsupported.remove(&d);
+            self.pool_cursor.remove(&d);
+            self.operator_pool.remove(&d);
+            self.pool_failures.remove(&d);
+            self.pool_walk.remove(&d);
         }
 
         for card in wanted {
@@ -1355,15 +1448,38 @@ impl Supervisor {
                 }
             }
 
-            // A running child whose coin/intensity changed is restarted.
+            // The card as it should run now, pool resolved through the
+            // failover cursor (row 365).
+            let effective = self.effective_card(card);
+
+            // A running child whose coin/intensity/pool/address changed is
+            // restarted. Row 365(b): pool and address were not compared, so a
+            // dashboard edit to either returned `ok:true`, rewrote the file and
+            // left the old pool hashing until someone toggled the card.
             if let Some(r) = self.runs.get(&card.device) {
-                if r.coin != card.coin || r.intensity_percent != card.intensity_percent {
+                if r.coin != effective.coin
+                    || r.intensity_percent != effective.intensity_percent
+                    || r.pool != effective.pool
+                    || r.address != effective.address
+                {
                     let d = card.device;
                     let old = self.runs.remove(&d).unwrap();
-                    out.push(format!(
-                        "secondary: device {d} restarting — {} {}% -> {} {}%",
-                        old.coin, old.intensity_percent, card.coin, card.intensity_percent
-                    ));
+                    let what = if old.coin != effective.coin
+                        || old.intensity_percent != effective.intensity_percent
+                    {
+                        format!(
+                            "{} {}% -> {} {}%",
+                            old.coin,
+                            old.intensity_percent,
+                            effective.coin,
+                            effective.intensity_percent
+                        )
+                    } else if old.pool != effective.pool {
+                        format!("pool {} -> {}", old.pool, effective.pool)
+                    } else {
+                        format!("address {} -> {}", old.address, effective.address)
+                    };
+                    out.push(format!("secondary: device {d} restarting — {what}"));
                     let mut old = old;
                     stop_child(&mut old.child);
                 }
@@ -1392,7 +1508,7 @@ impl Supervisor {
                     self.retry_at.remove(&card.device);
                     self.retry_note.remove(&card.device);
                 }
-                match self.spawn(card, now) {
+                match self.spawn(&effective, now) {
                     Ok(r) => {
                         self.failed.remove(&card.device);
                         self.retry_at.remove(&card.device);
@@ -1401,8 +1517,8 @@ impl Supervisor {
                         out.push(format!(
                             "secondary: device {} {}, intensity {}%, paused={}",
                             card.device,
-                            card.coin,
-                            card.intensity_percent,
+                            effective.coin,
+                            effective.intensity_percent,
                             pause.is_some()
                         ));
                     }
@@ -1464,10 +1580,51 @@ impl Supervisor {
                     ));
                     continue;
                 }
+                // Row 365(a): a pool that refuses us (exit 5) is abandoned for
+                // the next curated pool instead of being retried forever while
+                // the dashboard reports `mining`. With nowhere to fail over to,
+                // the backoff below is unchanged.
+                let mut respawn_now = false;
+                if code == 5 {
+                    if let Some(line) = self.fail_over(&effective, "refused") {
+                        out.push(line);
+                        respawn_now = true;
+                    }
+                }
+                // A pool that accepts the session and then drops it repeatedly
+                // (the measured woolypooly case: TCP ok, every stratum session
+                // lost, 0.00 Mh/s) is the same fault without exit 5. Two quick
+                // failures on one pool advance the walk; a card that stayed up
+                // long enough to work does not count.
+                if !respawn_now && code != 3 {
+                    let tail = last_status_line(&self.card_status(card.device));
+                    let kind = classified_state(&tail, "");
+                    if kind == "pool-disconnected" || kind == "pool-refused" {
+                        let e = self.pool_failures.entry(card.device).or_insert((
+                            effective.pool.clone(),
+                            0,
+                            now,
+                        ));
+                        if e.0 == effective.pool && now.saturating_sub(e.2) <= BACKOFF_RESET_SECS {
+                            e.1 += 1;
+                            e.2 = now;
+                        } else {
+                            *e = (effective.pool.clone(), 1, now);
+                        }
+                        if e.1 >= 2 {
+                            if let Some(line) =
+                                self.fail_over(&effective, "keeps dropping the session")
+                            {
+                                out.push(line);
+                                respawn_now = true;
+                            }
+                        }
+                    }
+                }
                 // Back off on the two exits that are not transient: 3 = the
                 // miner binary is missing, 5 = the pool refused our address.
                 // Respawning those every 5 s is a loop, not a recovery.
-                if code == 3 || code == 5 {
+                if !respawn_now && (code == 3 || code == 5) {
                     let attempts = {
                         let c = self.retry_count.entry(card.device).or_insert(0);
                         *c += 1;
@@ -1500,7 +1657,7 @@ impl Supervisor {
                 }
                 // Otherwise restart in the same tick: a miner that died must not
                 // leave the dashboard empty for one interval before it comes back.
-                match self.spawn(card, now) {
+                match self.spawn(&effective, now) {
                     Ok(r) => {
                         self.failed.remove(&card.device);
                         self.retry_count.remove(&card.device);
@@ -1532,6 +1689,8 @@ impl Supervisor {
                 // were rate-limit-shaped, not permanent).
                 if now.saturating_sub(r.since) >= BACKOFF_RESET_SECS {
                     self.retry_count.remove(&card.device);
+                    self.pool_failures.remove(&card.device);
+                    self.pool_walk.remove(&card.device);
                 }
                 let want_stopped = pause.is_some();
                 if want_stopped && !r.stopped {
@@ -1645,6 +1804,8 @@ impl Supervisor {
             child,
             coin: card.coin.clone(),
             intensity_percent: DEFAULT_INTENSITY,
+            pool: card.pool.clone(),
+            address: card.address.trim().to_string(),
             stopped: false,
             state: "mining".into(),
             since: now,
@@ -2769,6 +2930,144 @@ exit 7
         );
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_pool_or_address_change_restarts_the_card_with_the_new_argv() {
+        // Row 365(b), measured on box 3 2026-12-04: `POST /api/secondary` that
+        // changed only `pool` returned `ok:true`, rewrote `secondary.json`, and
+        // the card kept hashing the old pool until someone toggled it.
+        let dir = tmpdir("sup-poolchange");
+        let argv_log = dir.join("argv.log");
+        let miner = dir.join("capture-miner.sh");
+        std::fs::write(
+            &miner,
+            format!(
+                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> {}\nsleep 300\n",
+                argv_log.display()
+            ),
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
+        let mut st = SecondaryState {
+            enabled: true,
+            cards: vec![ergo_card()],
+        };
+        sup.reconcile(&st, None, 100);
+
+        // Change ONLY the pool, as the dashboard does.
+        st.cards[0].pool = "pool.woolypooly.com:3100".into();
+        let lines = sup.reconcile(&st, None, 110);
+        assert!(
+            lines.iter().any(|l| l.contains(
+                "restarting — pool de.ergo.herominers.com:1180 -> pool.woolypooly.com:3100"
+            )),
+            "a pool change must be named and must restart the card: {lines:?}"
+        );
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while std::fs::read_to_string(&argv_log)
+            .map(|s| s.lines().count())
+            .unwrap_or(0)
+            < 2
+            && std::time::Instant::now() < deadline
+        {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let seen = std::fs::read_to_string(&argv_log).unwrap();
+        let last = seen.lines().last().unwrap_or("");
+        assert!(
+            last.contains("--pool pool.woolypooly.com:3100"),
+            "the restarted child must carry the new pool: {seen:?}"
+        );
+
+        // And an address-only change does the same.
+        st.cards[0].address = "9gmrKSEn7J1wcdUeFfjnshKK2vpwTNUAjbaYkMBSrxvpxfaiNLf".into();
+        let lines = sup.reconcile(&st, None, 120);
+        assert!(
+            lines.iter().any(|l| l.contains("restarting — address ")),
+            "an address change must restart the card: {lines:?}"
+        );
+        let _ = sup.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_refusing_pool_fails_over_to_the_next_curated_pool() {
+        // Row 365(a): box 3 measured `pool.woolypooly.com:3106` accepting TCP
+        // and then dropping every stratum session (0.00 Mh/s for 4+ min) while
+        // `eu.alph.k1pool.com:1220` authorised and mined at 234 Mh/s. The card
+        // must walk to the next curated pool on its own, naming both.
+        let dir = tmpdir("sup-failover");
+        let argv_log = dir.join("argv.log");
+        let miner = dir.join("refusing-miner.sh");
+        std::fs::write(
+            &miner,
+            format!(
+                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> {}\nexit 5\n",
+                argv_log.display()
+            ),
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
+        let st = SecondaryState {
+            enabled: true,
+            cards: vec![CardConfig {
+                device: 0,
+                coin: "alephium".into(),
+                address: "1BoatSLRHtKNngkdXEeobR76b53LETtpyT".into(),
+                pool: "pool.woolypooly.com:3106".into(),
+                intensity_percent: 30,
+            }],
+        };
+        let mut lines = Vec::new();
+        for t in 100..110 {
+            lines.extend(sup.reconcile(&st, None, t));
+            wait_until_children_exit(&mut sup, std::time::Duration::from_secs(10));
+        }
+        assert!(
+            lines.iter().any(|l| l.contains(
+                "pool pool.woolypooly.com:3106 refused — failing over to eu.alph.k1pool.com:1220"
+            )),
+            "the refusal must name the old and the new pool: {lines:?}"
+        );
+        let seen = std::fs::read_to_string(&argv_log).unwrap_or_default();
+        assert!(
+            seen.lines()
+                .any(|l| l.contains("--pool eu.alph.k1pool.com:1220")),
+            "the next child must actually be given the next pool: {seen:?}"
+        );
+        // Both pools have now refused: it parks instead of bouncing forever.
+        assert!(
+            lines.iter().any(|l| l.contains("retry in")),
+            "an exhausted pool list must back off, not cycle: {lines:?}"
+        );
+        let _ = sup.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_pool_change_is_visible_in_the_wrapper_status_log() {
+        // The row's done-when asks for the new argv in `secondary-0.log`. The
+        // wrapper is what writes that file, so it must name the pool it uses.
+        let sh = std::fs::read_to_string("../scripts/second-miner-lolminer.sh").unwrap();
+        assert!(
+            sh.contains("pool $POOL"),
+            "the unix wrapper must log the pool it was given"
+        );
+        let ps1 = std::fs::read_to_string("../scripts/second-miner-lolminer.ps1").unwrap();
+        assert!(
+            ps1.contains("pool {3}"),
+            "the Windows wrapper must log the pool it was given"
+        );
     }
 
     #[cfg(unix)]

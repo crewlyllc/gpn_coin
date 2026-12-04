@@ -1,3 +1,17 @@
+## 07:5x PT (15:5xZ) 0.3.95 §3b — row 365 implemented for real (pool failover + restart on pool/address change)
+
+- **A0:** main HEAD at start `a8a1316e` is docs-only ⇒ `total 0` for that SHA, expected. The code run on `d69356ab` (**47367032448**) was `pending` (created 15:38:21Z) ⇒ noted, not waited on; this run's code push supersedes it.
+- **What I found first, stated plainly:** `CHANGELOG.md` and the batch commit `74abdc9e` already claimed rows 365 and 367 were Fixed, but no code for either was in the tree — `reconcile` still compared only `coin`/`intensity_percent`, and `secondary.rs` had no pool-walk at all. The claim was written when the batch opened; this run made 365 true instead of ticking a box over prose.
+- **Box worked — §3b row 365**, both halves:
+  - (b) `Run` now records the `pool` and `address` the child was actually given, and `reconcile` restarts the card when either differs. That was the measured defect: `POST /api/secondary` changing only `pool` returned `ok:true`, rewrote `secondary.json`, and the old pool kept hashing.
+  - (a) `Supervisor::effective_card` resolves the running pool through a per-device cursor; `fail_over` advances to the next curated pool on exit 5 (`refused`) or after two quick `pool-disconnected` exits on the same pool (`keeps dropping the session`) — the box-3 woolypooly case, which accepts TCP and never exits 5. Exhausting the list backs off instead of bouncing between two pools; a 5-minute good run or an operator pool edit resets the walk.
+  - Both wrappers now log `pool <url>` on their `starting` line, so the new argv is visible in `secondary-0.log` as the row's done-when asks.
+- **Evidence:** `cargo test --lib secondary::` ⇒ **51 passed, 0 failed** (three new tests: pool/address restart with the new `--pool` in the captured argv; failover log `pool pool.woolypooly.com:3106 refused — failing over to eu.alph.k1pool.com:1220` then a real child on that pool, then a backoff; wrapper log-line contract for both `.sh` and `.ps1`). `bash scripts/tests/test-second-miner-unsupported.sh` ⇒ 8 passed, 0 failed. `cargo fmt -- --check` clean. `cargo clippy --release --all-targets` with CI's allow-list ⇒ exit 0.
+- **Not yet proven live:** the state machine is proven by tests; the card-level behaviour on box 3 (a real pool actually walking and a dashboard edit restarting the miner) is the remaining verification, and the box note says so.
+- **Not done:** row 367 (Windows updater state dirs) still unticked; §4's "code SHA must be `success`" box waits on this run's CI; §5 builds not dispatched.
+- **Handle for the next run:** this push's SHA and its `CI` run id are in the §4 note; read that run once — `success` ticks §4, `failure` means reading its failing job.
+- No [TRIAGE], no owner decision pending.
+
 ## 07:45 PT (15:45Z) 0.3.95 §3 DONE (4/4) — §3b/364 implemented: an unsupported device is now `miner-unsupported-device`, not a pool outage
 
 - **A0:** main HEAD `46c833cc` is docs-only (records run 47363031812). The code run that matters, **47363031812 on `1acaea97`** (row 362's code push), was `pending` when asked (created 15:16:41Z) ⇒ noted, not waited on, per the rule. Nothing red to read.

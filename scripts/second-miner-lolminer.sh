@@ -136,7 +136,7 @@ if [ -z "$BIN" ] || [ ! -x "$BIN" ]; then
   die "miner-not-installed: lolMiner not found (set LOLMINER=/path/to/lolMiner)" 3
 fi
 
-say "starting $COIN via $BIN (algo $ALGO, device $DEVICE, intensity ${INTENSITY}%)"
+say "starting $COIN via $BIN (algo $ALGO, pool $POOL, device $DEVICE, intensity ${INTENSITY}%)"
 # Coin-B rewards go to the operator's own address: --user is that address and
 # nothing in this path ever touches GPN's account or the airdrop export.
 "$BIN" --algo "$ALGO" --pool "$POOL" --user "$ADDRESS" --devices "$DEVICE" \
