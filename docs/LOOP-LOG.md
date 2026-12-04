@@ -1,3 +1,14 @@
+## 14:25 PT 0.3.95 §7b — capability-discoverability box ticked (wallet PQ page was never generated)
+
+- **A0:** `origin/main` HEAD `a3c2f747` (docs-only) ⇒ no runs for that sha (paths-ignore, expected). No failure conclusion.
+- **§7b box 4 ticked (every capability in the batch is discoverable from gpncoin.ai):**
+  - **(1) PQ keys (row 362):** `docs/wallet.md` had the ML-DSA-65 section since `1acaea97`, but `website/docs/wallet.html` was never regenerated — live `/docs/wallet` was 8,460 B with **0** mentions of ML-DSA-65. Regenerated (commit `cbebf605`); live now 10,528 B, 7 × `ML-DSA-65`, docs index card names post-quantum keys. Example RUN, not read: `gpn_wallet pq-keygen/pq-address/pq-sign/pq-remark` all work on the shipped binary (address `5Dv6zbb…MdR`, scheme ML-DSA-65 id 1, keystore 0600, extrinsic `0x8451e924…` variant 0x03).
+  - **(2) Second-coin mining (rows 364/365):** `/docs/second-coin-mining` existed but was stale — said 8 GB cards get no coin and alephium has no reachable pool, while `secondary.rs` offers 8 GB `alephium` with two live pools. Corrected: card/coin table, curated-pool table with attempt order, the failover walk, `miner-unsupported-device` / `pool-refused` states, and the shipped Windows wrapper. Live page 16,795 B contains all three markers.
+  - Row 363 is an internal metadata gate (default builds must not advertise `PqAccounts`) — no user capability, n/a with that reason.
+- Site suite: `docs-clean-urls` + the other 8 tests PASS; regeneration diff outside the two pages is only the `Last generated` stamp.
+- **Next run:** §7c canary proof (`canary.json` must name 0.3.95), §8 `--verify-published`, §9 deploy/confirm, §10 proof, §0b filing, rows 362–367 COMPLETE.
+- No [TRIAGE], no owner decision pending.
+
 ## 13:50 PT 0.3.95 §7b — 'both surfaces agree with the binaries' box ticked
 
 - **A0:** `origin/main` HEAD `79d13f45` (docs-only) ⇒ no check-runs for that sha (paths-ignore, expected). No failure conclusion.
