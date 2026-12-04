@@ -1,3 +1,10 @@
+## 13:50 PT 0.3.95 §7b — 'both surfaces agree with the binaries' box ticked
+
+- **A0:** `origin/main` HEAD `79d13f45` (docs-only) ⇒ no check-runs for that sha (paths-ignore, expected). No failure conclusion.
+- **§7b box 3 ticked (surfaces agree with the binaries):** all three read `0.3.95` — site `releases.json` `version 0.3.95 published_at 2026-12-04T20:58:04Z`; GitHub `linux-latest`/`windows-latest` assets 354,016,260 B `a60b798e…` / 264,404,026 B `3a441c9c…` (== signed manifest); built artifact `~/.ci-cache/gpn-node-target/release/gpn-node --version` ⇒ `gpn-node 0.3.95`. `network.json` is a 2,590-byte soft-404 on the live site, noted.
+- **Next run:** §7b box 4 (capability discoverability for the 0.3.95 batch), then §7c canary proof, §8 `--verify-published`, §9 deploy/confirm, §10 proof, §0b filing.
+- No [TRIAGE], no owner decision pending.
+
 ## 13:30 PT 0.3.95 §7b — GitHub/mirror version box ticked; §4 marker corrected
 
 - **A0:** `origin/main` HEAD `54b6147e` (docs-only) ⇒ `GET /actions/runs?head_sha=54b6147e…` ⇒ `total_count 0`, expected (paths-ignore). No failure conclusion anywhere: run `47399677923` on `34a3d273` is `completed success` (linux 47399689585 + windows 47399697545 success too); `47423894780` on `f12138a8` was `in_progress` at start — noted, not waited on.
