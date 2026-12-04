@@ -289,10 +289,12 @@
     <div class="secgrid">
       <label class="row"><input type="checkbox" id="stakeEnable"> Enable Solana delegation</label>
       <label>Amount (SOL)<input type="text" id="stakeAmount" inputmode="decimal" placeholder="0.05" spellcheck="false"></label>
-      <label>Validator vote account<input type="text" id="stakeValidator" placeholder="base58 vote account" spellcheck="false"></label>
+      <label>Validator<select id="stakeValidator"></select></label>
+      <label id="stakeCustomWrap" hidden>Custom vote account<input type="text" id="stakeValidatorCustom" placeholder="base58 vote account" spellcheck="false"></label>
       <label>RPC endpoint<input type="text" id="stakeRpc" spellcheck="false"></label>
       <div><button id="stakeSave" type="button">Save</button></div>
     </div>
+    <p class="explain" id="stakeWarn" hidden></p>
     <p class="secstate" id="stakeStatus">&nbsp;</p>
   </section>
 
@@ -795,12 +797,78 @@
      stale browser value can never claim a stake is withdrawable. */
   var stakeData = null;
 
+  var CUSTOM = "__custom__";
+
+  // The curated list is the default; a pasted vote account is still allowed and
+  // shows the server's warning verbatim (owner policy 2026-12-03).
+  function renderValidatorChoice(st) {
+    var v = st.validators || {};
+    var list = v.list || [];
+    var sel = $("stakeValidator");
+    sel.innerHTML = "";
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      var o = document.createElement("option");
+      o.value = e.vote_account;
+      o.textContent = e.name + " — commission " + e.commission_pct + " % · uptime " +
+        e.uptime_pct + " % · " + e.stake_sol + " SOL staked";
+      sel.appendChild(o);
+    }
+    if (!list.length) {
+      var none = document.createElement("option");
+      none.value = "";
+      none.textContent = v.stale ? "no validator list yet — enter a vote account" : "loading…";
+      sel.appendChild(none);
+    }
+    var other = document.createElement("option");
+    other.value = CUSTOM;
+    other.textContent = "Other validator — I choose it myself";
+    sel.appendChild(other);
+
+    var want = st.validator || "";
+    var known = false;
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].vote_account === want) { known = true; break; }
+    }
+    if (want && !known) {
+      sel.value = CUSTOM;
+      $("stakeValidatorCustom").value = want;
+      $("stakeCustomWrap").hidden = false;
+      $("stakeWarn").hidden = false;
+      $("stakeWarn").textContent = st.custom_warning || "";
+    } else {
+      if (!want && list.length) sel.value = list[0].vote_account;
+      else sel.value = want;
+      $("stakeCustomWrap").hidden = true;
+      $("stakeWarn").hidden = true;
+      $("stakeWarn").textContent = "";
+    }
+    if (v.stale && list.length) {
+      $("stakeWarn").hidden = false;
+      $("stakeWarn").textContent = "This list was last refreshed " +
+        Math.round((v.age_secs || 0) / 60) + " min ago — commission and uptime may have moved.";
+    }
+  }
+
+  function chosenValidator() {
+    var sel = $("stakeValidator");
+    if (sel.value === CUSTOM) return $("stakeValidatorCustom").value.trim();
+    return (sel.value || "").trim();
+  }
+
+  $("stakeValidator").addEventListener("change", function () {
+    var custom = $("stakeValidator").value === CUSTOM;
+    $("stakeCustomWrap").hidden = !custom;
+    $("stakeWarn").hidden = !custom;
+    $("stakeWarn").textContent = custom ? ((stakeData && stakeData.custom_warning) || "") : "";
+  });
+
   function renderStaking(st) {
     if (!st) return;
     stakeData = st;
     $("stakeEnable").checked = !!st.enabled;
     $("stakeAmount").value = st.amount_lamports ? st.amount_sol : "";
-    $("stakeValidator").value = st.validator || "";
+    renderValidatorChoice(st);
     $("stakeRpc").value = st.rpc_url || "";
     $("stakePill").className = st.enabled ? "pill" : "pill idle";
     text($("stakePillText"), st.enabled ? (st.network + " · " + st.amount_sol + " SOL") : "off");
@@ -832,7 +900,7 @@
     post("/api/staking", {
       enabled: $("stakeEnable").checked,
       amount_sol: $("stakeAmount").value.trim(),
-      validator: $("stakeValidator").value.trim(),
+      validator: chosenValidator(),
       rpc_url: $("stakeRpc").value.trim()
     }).then(function (r) {
       if (r.ok) { msg("Staking saved.", "ok"); renderStaking(r.body.staking); }

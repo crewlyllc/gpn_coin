@@ -173,6 +173,101 @@ pub struct Validator {
     pub commission_pct: f64,
     /// Percent of epochs with credits produced, from the epoch-credit history.
     pub uptime_pct: f64,
+    /// Activated stake in lamports — the ranking input for the curated list.
+    #[serde(default)]
+    pub stake_lamports: u64,
+    /// Delinquent validators are not earning, so the curated list never offers
+    /// one: recommending it would cost the operator an epoch.
+    #[serde(default)]
+    pub delinquent: bool,
+}
+
+/// The curated list is a *selection rule*, not a frozen address list: the
+/// chain's own vote-account set filtered to non-delinquent validators that
+/// charge at most [`CURATED_MAX_COMMISSION_PCT`], ranked by activated stake.
+/// Stale hardcoded addresses are how a dashboard recommends a validator that
+/// no longer exists; a rule cannot go stale, and commission/uptime are shown
+/// next to every entry so the operator sees what they are choosing.
+pub const CURATED_MAX_COMMISSION_PCT: f64 = 5.0;
+pub const CURATED_LIMIT: usize = 5;
+
+pub fn curated_rule() -> String {
+    format!(
+        "top {CURATED_LIMIT} validators by activated stake, not delinquent, commission <= \
+         {CURATED_MAX_COMMISSION_PCT} %"
+    )
+}
+
+/// Pick the recommended validators out of a `getVoteAccounts` reading.
+/// Deterministic ordering (stake desc, then vote account) so the dashboard and
+/// its tests agree.
+pub fn curated_validators(
+    all: &[Validator],
+    max_commission_pct: f64,
+    limit: usize,
+) -> Vec<Validator> {
+    let mut v: Vec<Validator> = all
+        .iter()
+        .filter(|x| !x.delinquent && x.commission_pct <= max_commission_pct)
+        .cloned()
+        .collect();
+    v.sort_by(|a, b| {
+        b.stake_lamports
+            .cmp(&a.stake_lamports)
+            .then_with(|| a.vote_account.cmp(&b.vote_account))
+    });
+    v.truncate(limit);
+    v
+}
+
+/// What the dashboard reads to offer a choice before anything is staked.
+/// Written by the supervisor's poll on a timer, so the panel never needs a
+/// network round trip from the browser.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ValidatorList {
+    pub updated: u64,
+    pub network: String,
+    pub rule: String,
+    pub validators: Vec<Validator>,
+}
+
+pub fn validators_path() -> PathBuf {
+    if let Ok(p) = std::env::var("GPN_STAKING_VALIDATORS_FILE") {
+        if !p.trim().is_empty() {
+            return PathBuf::from(p);
+        }
+    }
+    home().join(".gpn/staking-validators.json")
+}
+
+/// One poll of the chain → the curated list on disk. Returns the list it wrote.
+pub fn refresh_validators(
+    rpc: &dyn SolanaRpc,
+    network: &str,
+    file: &Path,
+    now: u64,
+) -> Result<ValidatorList, String> {
+    let all = rpc.vote_accounts()?;
+    let list = ValidatorList {
+        updated: now,
+        network: network.to_string(),
+        rule: curated_rule(),
+        validators: curated_validators(&all, CURATED_MAX_COMMISSION_PCT, CURATED_LIMIT),
+    };
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let text = serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?;
+    let tmp = file.with_extension("json.tmp");
+    std::fs::write(&tmp, text).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, file).map_err(|e| format!("cannot replace {}: {e}", file.display()))?;
+    Ok(list)
+}
+
+pub fn read_validators_at(path: &Path) -> Option<ValidatorList> {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
 }
 
 /// Uptime from an epoch-credit history.
@@ -533,6 +628,11 @@ impl SolanaRpc for HttpSolanaRpc {
                     name,
                     commission_pct: commission,
                     uptime_pct: uptime_pct(credits, epochs),
+                    stake_lamports: a
+                        .get("activatedStake")
+                        .and_then(|x| x.as_u64())
+                        .unwrap_or(0),
+                    delinquent: list == "delinquent",
                 });
             }
         }
@@ -1436,6 +1536,8 @@ mod tests {
                 name: "ACME".into(),
                 commission_pct: 7.0,
                 uptime_pct: 99.9,
+                stake_lamports: 0,
+                delinquent: false,
             }],
         };
         let v = rpc.vote_accounts().unwrap();
@@ -1468,6 +1570,8 @@ mod tests {
                 name: "ACME".into(),
                 commission_pct: 7.0,
                 uptime_pct: 99.9,
+                stake_lamports: 0,
+                delinquent: false,
             }],
         };
         let cfg = StakeConfig {
@@ -1545,6 +1649,8 @@ mod tests {
                 name: "ACME".into(),
                 commission_pct: 5.0,
                 uptime_pct: 100.0,
+                stake_lamports: 0,
+                delinquent: false,
             }],
         };
         // Off → nothing observed, nothing written.
@@ -1570,6 +1676,107 @@ mod tests {
         assert_eq!(st.lock.phase, Phase::Activating);
         assert!(st.lock.describe().contains("epoch"));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    // ── curated validator list (owner policy 2026-12-03) ────────────────────
+
+    fn v(vote: &str, commission: f64, stake: u64, delinquent: bool) -> Validator {
+        Validator {
+            vote_account: vote.into(),
+            name: vote.chars().take(4).collect(),
+            commission_pct: commission,
+            uptime_pct: 99.5,
+            stake_lamports: stake,
+            delinquent,
+        }
+    }
+
+    #[test]
+    fn curated_list_is_stake_ranked_and_drops_the_ones_we_would_not_recommend() {
+        let all = vec![
+            v(VALIDATOR, 3.0, 500, false),
+            v(SYSTEM_PROGRAM, 1.0, 9_000, false),
+            v(STAKE_PROGRAM, 5.0, 700, false),
+            v(SYSVAR_RENT, 6.0, 99_999, false),    // too expensive
+            v(SYSVAR_CLOCK, 0.0, 1_000_000, true), // delinquent: not earning
+        ];
+        let picked = curated_validators(&all, CURATED_MAX_COMMISSION_PCT, CURATED_LIMIT);
+        let order: Vec<&str> = picked.iter().map(|x| x.vote_account.as_str()).collect();
+        assert_eq!(order, vec![SYSTEM_PROGRAM, STAKE_PROGRAM, VALIDATOR]);
+        assert!(picked.iter().all(|x| !x.delinquent));
+        assert!(picked
+            .iter()
+            .all(|x| x.commission_pct <= CURATED_MAX_COMMISSION_PCT));
+        // The limit is a limit, not a target.
+        let capped = curated_validators(&all, 100.0, 2);
+        assert_eq!(capped.len(), 2);
+        // Nothing to recommend is an empty list, never an invented entry.
+        assert!(curated_validators(&[], 5.0, 5).is_empty());
+        assert!(curated_rule().contains("not delinquent"));
+    }
+
+    #[test]
+    fn validator_list_is_written_by_one_poll_and_read_back() {
+        let file = tmp("validators")
+            .parent()
+            .unwrap()
+            .join("staking-validators.json");
+        assert!(
+            read_validators_at(&file).is_none(),
+            "a missing cache is not a list"
+        );
+        let rpc = FakeRpc {
+            epoch: 1,
+            balance: 0,
+            activation: (Phase::Inactive, None, None),
+            validators: vec![
+                v(VALIDATOR, 2.0, 1_000, false),
+                v(SYSTEM_PROGRAM, 0.0, 5_000, false),
+                v(STAKE_PROGRAM, 0.0, 9_999, true),
+            ],
+        };
+        let list = refresh_validators(&rpc, "devnet", &file, 1_700_000_000).unwrap();
+        assert_eq!(list.network, "devnet");
+        assert_eq!(list.updated, 1_700_000_000);
+        assert_eq!(list.validators.len(), 2, "the delinquent one was offered");
+        assert_eq!(list.validators[0].vote_account, SYSTEM_PROGRAM);
+        assert_eq!(
+            read_validators_at(&file).unwrap(),
+            list,
+            "file does not round-trip"
+        );
+        let _ = std::fs::remove_dir_all(file.parent().unwrap());
+    }
+
+    /// Read-only live check: the curated rule against a real cluster. Ignored by
+    /// default so the suite stays offline; run with
+    /// `cargo test --lib live_curated_list -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn live_curated_list_from_a_real_cluster() {
+        let rpc = HttpSolanaRpc {
+            url: DEFAULT_RPC_URL.to_string(),
+        };
+        let all = rpc.vote_accounts().expect("devnet getVoteAccounts");
+        let picked = curated_validators(&all, CURATED_MAX_COMMISSION_PCT, CURATED_LIMIT);
+        println!(
+            "{} vote accounts, {} recommended — {}",
+            all.len(),
+            picked.len(),
+            curated_rule()
+        );
+        for x in &picked {
+            println!(
+                "  {} {} commission {} % uptime {:.2} % stake {}",
+                x.name,
+                x.vote_account,
+                x.commission_pct,
+                x.uptime_pct,
+                format_sol(x.stake_lamports)
+            );
+        }
+        assert!(!picked.is_empty(), "a live cluster offered nothing");
+        assert!(picked.iter().all(|x| !x.delinquent));
     }
 
     // ── slice 2: the transaction the node actually signs ────────────────────

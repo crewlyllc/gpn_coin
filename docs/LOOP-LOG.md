@@ -1,3 +1,19 @@
+## 16:4x PT (00:4xZ) 0.3.93 §3b row 295 — curated validator list implemented (owner policy 2026-12-03); box ticked blocked on a funded wallet
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `c79dea29`; tree clean, no soak doc touched.
+- **A0:** no CI run for this SHA (`total_count 0` — docs-only push, paths-ignore). Not waited on; no red.
+- **Queue:** 0.3.93 open, 9 IN-PROGRESS. First unticked box: §3b row 295 (Solana staking).
+- **Work — the last open half of the owner's 2026-12-03 policy ("both a curated validator list, commission + uptime shown, and an operator-supplied vote account"):**
+  - `solana_stake::curated_validators` — selection *rule*, not a frozen address list: non-delinquent, commission ≤ 5 %, top 5 by activated stake, deterministic order; `curated_rule()` prints the rule beside the list.
+  - `solana_stake::refresh_validators` + `read_validators_at` — one poll → `~/.gpn/staking-validators.json`; spawned by `spawn_staking_poller` every 10 min **regardless of `enabled`**, so the picker works before anything is staked (a staking-off node previously had no list at all).
+  - `GET/POST /api/staking` — new `validators{list, rule, updated, age_secs, stale}` and `custom_warning`; `GuiOptions.staking_validators_path` threaded for tests/temp dirs.
+  - Dashboard — `<select>` defaulting to the first curated entry (name · commission · uptime · stake), an "Other validator — I choose it myself" option that reveals the vote-account field and shows the warning verbatim, and a "list last refreshed N min ago" line when the cache is >1 h old.
+- **Evidence:** `cargo test --lib solana_stake` ⇒ **26 passed / 0 failed** (2 new); `cargo test --lib gui::tests::dashboard_offers_the_curated_list_and_warns_on_a_custom_validator` ⇒ **1 passed**; `cargo test --lib` ⇒ **948 passed / 0 failed / 16 ignored**; `cargo fmt` clean; `cargo clippy --all-targets -D warnings` ⇒ **no finding in any changed file** (the 35 hits are pre-existing lints in `update.rs`/`ethash_miner.rs`/`llm/store.rs` under local clippy 1.98.1); `cargo build --bin gpn_node` OK. Live read-only: `cargo test --lib live_curated_list -- --ignored --nocapture` ⇒ `33 vote accounts, 2 recommended` — `3WZUTcTg…` commission 1 % uptime 100 %; `APsEUZJj…` commission 0 % uptime 100 %.
+- **Box ticked `blocked — funded wallet`:** the done-when's live clause needs a funded key. Re-measured: devnet `requestAirdrop` ⇒ `410 The RPC faucet is closed on this cluster`; faucet.solana.com needs a browser; mainnet is real SOL. Filed as ROW-295-mainnet in `docs/NEEDS-TRIAGE.md` since 2026-11-28, still unanswered. One click (devnet, `GfG95s61g5RbzAEqAg2b4uuWVF2hUEvHgfaRqScs3a1D`, 2 SOL) closes the devnet half.
+- **Next run:** §3b row 355 (post-quantum posture) — first unticked after 295; note row 361 is BLOCKED on a genesis-key decision.
+- **Jeremy:** nothing new; ROW-295-mainnet remains the only gate to the live staking half.
+- **Pushed:** code + checklist + list + this log in one commit (this push DOES start CI — a code change).
+
 ## 16:2x PT (00:2xZ) 0.3.93 §3b: row 256 ticked blocked (owner-run venue), row 354 verified and ticked (47 + 1 tests)
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `4c4a647d` (0.3.93 §0e closed); tree clean.

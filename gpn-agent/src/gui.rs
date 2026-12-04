@@ -109,6 +109,9 @@ pub struct GuiOptions {
     /// Solana staking status file (written by the supervisor). `None` →
     /// [`solana_stake::status_path`].
     pub staking_status_path: Option<PathBuf>,
+    /// Curated validator list (written by the supervisor's poll). `None` →
+    /// [`solana_stake::validators_path`].
+    pub staking_validators_path: Option<PathBuf>,
 }
 
 impl Default for GuiOptions {
@@ -121,6 +124,7 @@ impl Default for GuiOptions {
             secondary_path: None,
             staking_path: None,
             staking_status_path: None,
+            staking_validators_path: None,
         }
     }
 }
@@ -298,9 +302,49 @@ fn secondary_json(vram_gb: f64, now: u64, state_path: Option<&std::path::Path>) 
 /// The Solana staking block for the dashboard (row 295): the saved config, and
 /// the supervisor's last observation when one exists. Off by default; nothing
 /// is delegated until the operator sets an amount and a validator.
+/// The curated validator list the dashboard offers. Read from the file the
+/// supervisor's poll writes, so a browser page load never makes a network call;
+/// `stale` says when the last successful poll is old enough to distrust.
+fn validators_json(path: Option<&std::path::Path>, network: &str, now: u64) -> Value {
+    use crate::solana_stake as ss;
+    let cached = path
+        .map(ss::read_validators_at)
+        .unwrap_or_else(|| ss::read_validators_at(&ss::validators_path()));
+    match cached {
+        Some(v) => json!({
+            "updated": v.updated,
+            "age_secs": now.saturating_sub(v.updated),
+            "stale": now.saturating_sub(v.updated) > VALIDATORS_STALE_SECS,
+            "network": v.network,
+            "rule": v.rule,
+            "list": v.validators.iter().map(|x| json!({
+                "vote_account": x.vote_account,
+                "name": x.name,
+                "commission_pct": x.commission_pct,
+                "uptime_pct": x.uptime_pct,
+                "stake_sol": ss::format_sol(x.stake_lamports),
+            })).collect::<Vec<_>>(),
+        }),
+        None => json!({
+            "updated": 0,
+            "age_secs": 0,
+            "stale": true,
+            "network": network,
+            "rule": ss::curated_rule(),
+            "list": [],
+        }),
+    }
+}
+
+/// A cached validator list older than this is shown as stale: the operator is
+/// about to point real money at it, so commission and uptime must be current.
+const VALIDATORS_STALE_SECS: u64 = 3_600;
+
 fn staking_json(
     cfg_path: Option<&std::path::Path>,
     status_path: Option<&std::path::Path>,
+    validators_file: Option<&std::path::Path>,
+    now: u64,
 ) -> Value {
     use crate::solana_stake as ss;
     let (cfg, config_error) = match cfg_path
@@ -343,6 +387,12 @@ fn staking_json(
         "keypair_path": cfg.keypair_path().display().to_string(),
         "config_error": config_error,
         "status": status_json,
+        // The curated list is the DEFAULT choice; naming another vote account
+        // is allowed and carries this warning verbatim (owner policy 2026-12-03).
+        "custom_warning": "You are choosing the validator yourself. We show its commission and \
+                            uptime but make no other check, and a validator can raise its \
+                            commission later.",
+        "validators": validators_json(validators_file, cfg.network(), now),
     })
 }
 
@@ -415,6 +465,8 @@ pub fn handle(
                 let staking = staking_json(
                     opts.staking_path.as_deref(),
                     opts.staking_status_path.as_deref(),
+                    opts.staking_validators_path.as_deref(),
+                    now,
                 );
                 let other = other_earnings_json(&secondary, &staking);
                 obj.insert("secondary".into(), secondary);
@@ -618,6 +670,8 @@ pub fn handle(
             json!({"ok": true, "staking": staking_json(
                 opts.staking_path.as_deref(),
                 opts.staking_status_path.as_deref(),
+                opts.staking_validators_path.as_deref(),
+                now,
             )}),
         ),
         ("POST", "/api/staking") => {
@@ -687,6 +741,8 @@ pub fn handle(
                 json!({"ok": true, "staking": staking_json(
                     Some(&cfg_path),
                     opts.staking_status_path.as_deref(),
+                    opts.staking_validators_path.as_deref(),
+                    now,
                 )}),
             )
         }
@@ -806,6 +862,7 @@ mod tests {
             secondary_path: Some(dir.join("secondary.json")),
             staking_path: Some(dir.join("staking.json")),
             staking_status_path: Some(dir.join("staking-status.json")),
+            staking_validators_path: Some(dir.join("staking-validators.json")),
         }
     }
 
@@ -1386,6 +1443,8 @@ mod tests {
                 name: "ACME".into(),
                 commission_pct: 4.0,
                 uptime_pct: 99.0,
+                stake_lamports: 0,
+                delinquent: false,
             }])
         }
         fn epoch_info(&self) -> Result<u64, String> {
@@ -1506,6 +1565,57 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("earning"));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dashboard_offers_the_curated_list_and_warns_on_a_custom_validator() {
+        let dir = std::env::temp_dir().join(format!("gpn-gui-stake-list-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let vfile = dir.join("staking-validators.json");
+        let o = GuiOptions {
+            staking_path: Some(dir.join("staking.json")),
+            staking_status_path: Some(dir.join("staking-status.json")),
+            staking_validators_path: Some(vfile.clone()),
+            ..Default::default()
+        };
+        let src = || json!({"peers": 3});
+
+        // Nothing polled yet: an empty list and `stale`, never an invented entry.
+        let r = handle("GET", "/api/staking", "", &src, &o, 100);
+        let body: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(
+            body["staking"]["validators"]["list"]
+                .as_array()
+                .unwrap()
+                .len(),
+            0
+        );
+        assert_eq!(body["staking"]["validators"]["stale"], true);
+        assert!(body["staking"]["validators"]["rule"]
+            .as_str()
+            .unwrap()
+            .contains("activated stake"));
+
+        // After one supervisor poll the list is served with commission/uptime.
+        crate::solana_stake::refresh_validators(&FakeStakeRpc, "devnet", &vfile, 90).unwrap();
+        let r = handle("GET", "/api/staking", "", &src, &o, 100);
+        let body: Value = serde_json::from_str(&r.body).unwrap();
+        let list = body["staking"]["validators"]["list"].as_array().unwrap();
+        // The shipped page carries the picker and the custom path, not just
+        // the API: a list nothing renders would be invisible to the operator.
+        assert!(INDEX_HTML.contains("id=\"stakeValidator\""));
+        assert!(INDEX_HTML.contains("chosenValidator"));
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0]["commission_pct"], 4.0);
+        assert_eq!(list[0]["uptime_pct"], 99.0);
+        assert_eq!(body["staking"]["validators"]["stale"], false);
+        assert!(body["staking"]["custom_warning"]
+            .as_str()
+            .unwrap()
+            .contains("choosing the validator yourself"));
 
         let _ = std::fs::remove_dir_all(&dir);
     }

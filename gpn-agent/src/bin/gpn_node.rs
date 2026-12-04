@@ -4123,10 +4123,34 @@ fn spawn_auto_updater(
 /// chain's own numbers rather than "waiting for the first reading" forever.
 fn spawn_staking_poller(shutdown: Arc<AtomicBool>) -> std::thread::JoinHandle<()> {
     const POLL_SECS: u64 = 120;
+    // The dashboard has to offer a choice before anything is staked, so the
+    // curated validator list is refreshed on its own, slower cadence and does
+    // not depend on `enabled` (owner policy 2026-12-03: curated by default).
+    const VALIDATORS_REFRESH_SECS: u64 = 600;
     std::thread::spawn(move || {
         let mut last_phase: Option<String> = None;
         loop {
-            match gpn_agent::solana_stake::read_config_at(&gpn_agent::solana_stake::config_path()) {
+            let cfg_path = gpn_agent::solana_stake::config_path();
+            let cfg_now = gpn_agent::solana_stake::read_config_at(&cfg_path)
+                .unwrap_or_else(|_| gpn_agent::solana_stake::StakeConfig::default());
+            let vfile = gpn_agent::solana_stake::validators_path();
+            let stale = gpn_agent::solana_stake::read_validators_at(&vfile)
+                .map(|v| update::now_unix().saturating_sub(v.updated) > VALIDATORS_REFRESH_SECS)
+                .unwrap_or(true);
+            if stale {
+                let rpc = gpn_agent::solana_stake::HttpSolanaRpc {
+                    url: cfg_now.rpc_url.clone(),
+                };
+                if let Err(e) = gpn_agent::solana_stake::refresh_validators(
+                    &rpc,
+                    cfg_now.network(),
+                    &vfile,
+                    update::now_unix(),
+                ) {
+                    log_event("staking", &format!("validator list refresh failed: {e}"));
+                }
+            }
+            match gpn_agent::solana_stake::read_config_at(&cfg_path) {
                 Ok(cfg) if cfg.enabled => {
                     let rpc = gpn_agent::solana_stake::HttpSolanaRpc {
                         url: cfg.rpc_url.clone(),
@@ -6943,6 +6967,7 @@ async fn main() {
             secondary_path: None,
             staking_path: None,
             staking_status_path: None,
+            staking_validators_path: None,
         };
         let src_cfg = cfg.clone();
         let src_shared = shared.clone();
