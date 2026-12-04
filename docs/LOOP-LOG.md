@@ -7,6 +7,7 @@
 - **Changed:** `gpn-node/runtime/src/pq.rs` — `PqScheme` + `PQ_SCHEMES` registry + `lookup_scheme()`; `Verify` now fails closed via the registry (no hardcoded single-id compare). `gpn-node/pallets/gpn-pq-accounts/src/lib.rs` — `PQ_SCHEMES`/`scheme_pk_len()`; `authorise_pq_key` returns `Error::UnknownScheme` for an unknown id and `Error::BadKeyLength` against the scheme's own key length.
 - **Tests:** `a_second_scheme_costs_a_registry_row_not_a_format_change` (pq.rs) pushes dummy id `0x7E` onto a copy of the registry and shows the same `MlDsa65{sch,slt,pk,sig}` SCALE round-trips it unchanged + a distinct derived address; pallet test round-trips `PqPublicKey{sch:0x7E,slt,..}`; spike test now asserts the error *value* is `UnknownScheme`.
 - **Evidence:** `cargo test --release -p gpn-runtime --features pq-accounts --lib pq::` ⇒ 3 passed; `--test pq_accounts_spike` ⇒ 8 passed; `cargo test --release -p pallet-gpn-pq-accounts` ⇒ 3 passed; `cargo clippy --release -p gpn-runtime -p pallet-gpn-pq-accounts --features pq-accounts --all-targets` with CI's `CLIPPY_ALLOWS` `-D warnings` ⇒ clean; `cargo check --release -p gpn-runtime` (default features) OK. Feature `pq-accounts` stays OFF; canonical WASM/spec untouched.
+- **Pushed once:** `0bb4e3e3` (code + checks + docs in one commit; code SHA ⇒ CI will run — not waited on, local clippy/tests already green).
 - **Next box:** row 360 (revealed-key exposure as a scheduled metric + threshold alarm).
 - **Jeremy:** nothing new; ROW-295-mainnet remains the only standing decision.
 
