@@ -1,3 +1,11 @@
+## 13:30 PT 0.3.95 §7b — GitHub/mirror version box ticked; §4 marker corrected
+
+- **A0:** `origin/main` HEAD `54b6147e` (docs-only) ⇒ `GET /actions/runs?head_sha=54b6147e…` ⇒ `total_count 0`, expected (paths-ignore). No failure conclusion anywhere: run `47399677923` on `34a3d273` is `completed success` (linux 47399689585 + windows 47399697545 success too); `47423894780` on `f12138a8` was `in_progress` at start — noted, not waited on.
+- **§4 box ticked for real:** the note already said the run concluded `success` at 12:50 but the marker was left `[ ]`. Re-read once: `GET /actions/runs/47399677923` ⇒ `completed success`, `34a3d27390e7…`, created 18:37:20Z / updated 20:43:58Z. §4 now 4/4 ticked.
+- **§7b box 2 ticked (GitHub carries the same version):** both `linux-latest` and `windows-latest` on `jeremyzguo/gpn_coin` were re-uploaded today (`updated 18:48:56Z` / `19:17:14Z`); the mirror `crewlyllc/gpn_coin` `updated 20:56:32Z` / `20:56:38Z`. Digests identical on both repos and equal the signed manifest — linux 354,016,260 B `a60b798e…`, windows 264,404,026 B `3a441c9c…`; `network.json latest_version` ⇒ `0.3.95`; live `releases.json` serves `0.3.95` (published_at 20:58:04Z) and its asset URLs are the mirror's `<tag>/<name>` paths.
+- **Next run:** §7b boxes 3–4 (surfaces agree with the binaries — `gpn-node --version` of the built artifact; capability discoverability for the 0.3.95 batch), then §7c canary proof, §8 `--verify-published`, §9 deploy/confirm, §10 proof, §0b filing, rows 362–367 COMPLETE.
+- No [TRIAGE], no owner decision pending.
+
 ## 13:1x PT 0.3.95 §7b box 1 ticked — site version surfaces fixed to 0.3.95
 
 - **A0:** `origin/main` HEAD `a7e44149` (docs); CI run `47423894780` on `f12138a8` is `in_progress` — noted, not waited on.
