@@ -1,3 +1,13 @@
+## 20:56 PT (04:56Z) 0.3.93 §2 box 2 — CI's own lint set run locally, and it found a real CI break
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `2bad7cc0`.
+- **A0:** `total_count 0` for `2bad7cc0` (docs-only SHA ⇒ `paths-ignore`, expected; nothing red).
+- **Queue:** §0b filing boxes apply only after §10 + publication, so first actionable unticked box = **§2 "`cargo fmt --check` clean; clippy with CI's `-D warnings` clean"**.
+- **Evidence:** `cargo fmt --all -- --check` rc 0 (both workspaces); `cargo clippy --release --workspace --all-targets -- <ci.yml allow-list> -D warnings` rc 0 for `gpn-node`; the same on `gpn-agent --all-targets` initially **rc 101** — `error[E0063]: missing field staking_validators_path in initializer of GuiOptions` at `tests/idle_mode.rs:39` and `:321`. Row 295 added the field (`gui.rs:114`) without updating the test fixtures, so CI's lint job would have gone red on this SHA.
+- **Fixed, not parked:** added `staking_validators_path: None` to both literals; agent clippy `--all-targets` rc 0; `cargo test --release --test idle_mode` ⇒ `6 passed; 0 failed`.
+- **Next box:** §2 "Full affected suites run, not just the new test" — the 20:40 run already has that output; it needs ticking with that evidence plus this run's idle_mode result.
+- **Jeremy:** nothing new.
+
 ## 20:40 PT (04:40Z) 0.3.93 §2 box 1 — every affected suite re-run green on `1568edb4`
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `1568edb4`.
