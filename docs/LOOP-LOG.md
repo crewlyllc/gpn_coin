@@ -1,3 +1,11 @@
+## 11:38 PT (19:38Z) 0.3.95 §7 attestation gate ticked by hand (cosign `Verified OK`); cut deliberately not started while the release SHA's unit tests still run
+
+- **A0:** `origin/main` HEAD `42d0db43` (list row 369) is docs-only ⇒ `GET /actions/runs?head_sha=42d0db43…` ⇒ `total 0`, expected. The code SHA stays `34a3d273`; CI run **47399677923** is `in_progress` (created 18:37:20Z, 60 min). Per-job: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success** 18:51Z→19:21Z with all 34 steps green (step 13 ASCII guard passes ⇒ the 10:37 red is fixed and verified), `Build + unit tests (windows)` step 7 in progress since 19:17Z. Linux release 47399689585 and windows release 47399697545 both `success` on the same SHA (unchanged).
+- **Box worked — §7 box 1 TICKED:** re-downloaded the exact asset `release-cut.sh` step 2 consumes (asset `833595439`, API `Accept: application/octet-stream`, not the 2.6 KB site HTML): `sha256sum` ⇒ `3a441c9c…09d675`, 264,404,026 B == the release digest; `cosign verify-blob --bundle gpn-windows.zip.bundle …` ⇒ **`Verified OK`**, exit 0. So the cut gate is satisfied on evidence, not on "the job said it signed".
+- **§7 box 2 (release-cut) NOT started** — deliberate: publishing a build whose unit-test job has not concluded `success` is what §4 forbids. Next run reads 47399677923 once; on `success` it dispatches `release-cut.sh --timeout 300`, writes the handle, ends the run.
+- Docs-only commit (checklist + this log) ⇒ `paths-ignore`, starts no CI run. No code commit, no new version, no unrelated push — release in flight.
+- No [TRIAGE], no owner decision pending.
+
 ## 11:3x PT (19:3xZ) 0.3.95 §5/§6 — the Windows release build went green on the correct SHA; artifact verified with cosign, scanned, and its `--version` read back off box 1
 
 - **A0:** `origin/main` HEAD `0a02ea3c` is docs-only ⇒ `GET /actions/runs?head_sha=0a02ea3c…` ⇒ `total 0`, expected. The code SHA `34a3d273`'s CI run **47399677923** is `in_progress` (fmt+clippy and secret-scan already `success`; `Build + unit tests (linux)` since 18:51Z, `(windows)` since 19:17Z) — under the 90-min rule, nothing red to read, no cancel.
