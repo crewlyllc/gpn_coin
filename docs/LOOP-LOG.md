@@ -1,3 +1,19 @@
+## 17:1x PT (01:1xZ) 0.3.93 §3b row 356 — PQ exposure audit: census method + report generator, product gate met on WESTEND (a chain we do not run)
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `6e667480`; tree clean.
+- **A0:** `GET /actions/runs?head_sha=6e66748` ⇒ **total_count 0** (docs-only push ⇒ `paths-ignore`, expected). Nothing to act on; no red.
+- **Queue:** 0.3.93 open, 10 IN-PROGRESS. First unticked box in §3b: row 356.
+- **Work — the row's two remaining halves, both closed:**
+  - **Report generator:** new `scripts/pq-audit.py`. It replaces the *sampled block window* with a **census**: `state_getKeysPaged` over `System.Account` (`twox128("System")++twox128("Account")`), values read 200 keys at a time via `state_queryStorageAt`, decoding `AccountInfo{nonce,free,reserved}`. `nonce > 0` is the durable on-chain trace of "has signed", so the exposure figure is the whole state at that block — not a lower bound. It also samples blocks for signature bytes and renders the design's five sections, with §6 stating verification cost is **not measured** instead of inventing a number.
+  - **Method validation (independent method, our own chain):** live node ⇒ **42 accounts / 35 funded / 25 revealed / 17 never signed / 99.92 % of issuance behind revealed keys**; the 14:3x full-history extrinsic scan said 42 / 35 / 25 / 99.91 %. Agreement, not assertion.
+  - **Product gate — Westend** (`docs/pq-audit-westend-2026-12-03.md` + `.json`), `https://westend.api.onfinality.io/public`, head #34,022,749: 3,069 accounts ⇒ **814 revealed (26.52 %)**, 2,255 secret; revealed hold **14,341,344.30 of 16,525,249.45 WND = 86.78 %** of issuance; top-10 revealed holders = 99.70 % of revealed value, largest 69.55 %. Byte cost over 100 blocks: 2.10 extrinsics/block, 0.10 signature-bearing, 8,958 B/block ⇒ **+324 B/block** for ML-DSA-65 (+3.62 %).
+- **Format finding the gate forced (would have silently produced a fake result):** current polkadot-sdk chains emit extrinsic format **v5** (RFC-0124: `0x05` bare, `0x45` general) next to v4 (`0x04`/`0x84`). A v4-only decoder reports `0 signed of 24` on Polkadot, Asset Hub and Westend alike — the first probe did exactly that. The counter now classifies both versions; extraction of a signer from v5 *general* extrinsics is deliberately not guessed (extension ordering decides where the address sits), and the census makes it unnecessary.
+- **Limits kept honest in the report:** `nonce>0` is conservative; verification cost not measured; Westend is a periodically-reset testnet, so its population is small by construction.
+- **Evidence:** checklist box 356 ticked with the numbers inline; GPN-LIST row 356 carries the same, state stays IN-PROGRESS until 0.3.93 publishes.
+- **Next run:** §3b row 357 (PQ accounts: ML-DSA variant + rekey map) — the row that builds on this census.
+- **Jeremy:** nothing new. ROW-295-mainnet (funded Solana key) remains the only standing decision.
+- **Pushed:** `scripts/pq-audit.py`, `docs/pq-audit-westend-2026-12-03.{md,json}`, checklist, list, this log — one commit (docs + script; `scripts/**` is not in `paths-ignore`, so a CI run may start; not waited on per A0).
+
 ## 16:5x PT (00:5xZ) 0.3.93 §3b row 355 — PQ posture plan complete; hybrid key agreement MEASURED live (X25519MLKEM768), node transport traced to libp2p-noise 0.45.0
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `39583312`; tree clean, no soak doc modified.

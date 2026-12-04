@@ -1,0 +1,31 @@
+{
+ "chain": "Westend (Polkadot testnet)",
+ "rpc": "https://westend.api.onfinality.io/public",
+ "census": {
+  "accounts_total": 3069,
+  "accounts_funded": 2947,
+  "accounts_revealed": 814,
+  "accounts_never_signed": 2255,
+  "revealed_held": 14341344299943542475,
+  "all_held": 16523663599531312203,
+  "total_issuance": 16525249450217150944,
+  "revealed_share_of_issuance": 0.8678443458991228,
+  "revealed_share_of_held": 0.867927636843825,
+  "revealed_top1_share": 0.6954856795983989,
+  "revealed_top10_share": 0.9969671399900815,
+  "head_ref": 34022749
+ },
+ "cost": {
+  "head": 34022749,
+  "blocks_sampled": 100,
+  "extrinsics": 210,
+  "extrinsics_per_block": 2.1,
+  "signed_per_block": 0.1,
+  "bytes_per_block": 8958.47,
+  "extrinsic_versions": {
+   "0x05": 200,
+   "0x84": 10
+  },
+  "mldsa65_delta_per_block": 324.5
+ }
+}
