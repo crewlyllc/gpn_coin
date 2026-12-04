@@ -89,7 +89,11 @@ fn canonical_pallet_indices_are_unchanged() {
     }
 }
 
+// Row 363: `PqAccounts` only exists in `construct_runtime!` when the `pq-accounts` feature is
+// on, so this half of the ABI pin is gated with it. The 16 published pallets above are pinned in
+// both configurations.
 #[test]
+#[cfg(feature = "pq-accounts")]
 fn pq_accounts_is_appended_last_and_never_in_the_middle() {
     use gpn_runtime as rt;
     let idx = <rt::PqAccounts as PalletInfoAccess>::index();

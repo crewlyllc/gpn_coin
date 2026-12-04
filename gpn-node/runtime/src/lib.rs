@@ -439,6 +439,12 @@ impl pallet_gpn_bridge::Config for Runtime {
 /// Row 357: the rekey map for post-quantum accounts
 /// (`docs/design-pq-accounts.md` §3.2). This pallet only owns the map; the accepted-signature
 /// half lives in `pq::GpnSignature::verify` under the `pq-accounts` feature.
+///
+/// Row 363: the pallet's presence follows the **same** feature flag as `Signature`. A default
+/// build must not advertise `PqAccounts` in its metadata while the verification half is not
+/// compiled in — otherwise a client that trusts metadata submits a rekey call the chain (which
+/// has no such pallet) rejects as unknown.
+#[cfg(feature = "pq-accounts")]
 impl pallet_gpn_pq_accounts::Config for Runtime {}
 
 // ###########################################################################
@@ -856,6 +862,11 @@ construct_runtime!(
         // metadata, and every submission fails with `Invalid length prefix`
         // (regression shipped in 0.3.93, 2026-12-04 — `create_job` with
         // `payment: onchain` broke; `tests/pallet_indices_abi.rs` pins the order).
+        //
+        // Row 363: gated on `pq-accounts`, the same feature that swaps in `Signature =
+        // pq::GpnSignature`. Without it the pallet is absent from both metadata and the call
+        // enum, so native metadata and the compiled runtime agree.
+        #[cfg(feature = "pq-accounts")]
         PqAccounts: pallet_gpn_pq_accounts,
     }
 );
