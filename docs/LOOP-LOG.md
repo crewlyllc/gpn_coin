@@ -1,3 +1,11 @@
+## 14:52 PT 0.3.95 §7c-4 — non-canary update dispatched on box 1
+
+- **A0:** `origin/main` at `a84255a6` (docs-only) ⇒ **0 runs** for that sha (paths-ignore, expected). No failure conclusion.
+- **§7c box 4 worked (not yet ticked):** the local Linux node did update itself 0.3.94→0.3.95 at 13:56:47→13:58:39 (`journalctl --user -u gpn-update`: `confirm: … version=0.3.95` / `confirmed 0.3.95 is running`) — but that node is the **canary** (provider `5ENqSp5Q65bx…` in `~/.gpn/assignments.json` is loopback here), so it does not satisfy "non-canary".
+- Box 1 is explicitly non-canary: its 14:19:57 `C:\gpn\update.log` said `0.3.95 … HELD here: … the published canary proof is for 0.3.94 not 0.3.95`. Live `canary.json` is now 0.3.95, so I started scheduled task `GPN-Update` on box 1 at **14:50:50 PT** (LastTaskResult 267009 = running). Handle written into the checklist box; next run reads the log and `gpn-node.exe --version` and ticks it.
+- **Remaining in 0.3.95:** §7c box 4 (confirm), §8 `--verify-published`, §9 deploy/confirm, §10 proof, §10b timing, §0b filing, rows 362–367 COMPLETE.
+- No [TRIAGE], no owner decision pending.
+
 ## 14:35 PT 0.3.95 §7c — canary proof published; the fleet is unblocked
 
 - **A0:** `origin/main` at `d41191b8` (docs-only) ⇒ **0 runs** for that sha (paths-ignore, expected). No failure conclusion.
