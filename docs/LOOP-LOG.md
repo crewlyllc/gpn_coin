@@ -1,3 +1,10 @@
+## 02:17 PT (10:17Z) 0.3.94 §5 — windows release job queued behind a live CI build; same-SHA pairing ticked
+
+- **A0:** main HEAD `caa0aaa8` (seed-parity fix) — CI run **47311403288** `pending`, **no jobs allocated** at 10:16Z; not blocking (§5 work is a build box, but the release job already holds the queue).
+- **§5 windows box (47305571984):** still `queued`, 56 min, `head_sha 570c2fcb…`. Box 1's single-slot runner is `busy` on CI **47302743638** job `Build + unit tests (windows, self-hosted)` — started 09:02Z, gpn-node built 09:42Z, `Build + test gpn-agent (release)` in progress since 09:42Z with `completed_at: null`. A real build (34 min into the agent step), not a hang — **not cancelled** (74 min < 90-min stale threshold).
+- **Ticked:** §5 "Same SHA on both runs" — verified `head_sha` from the API for both runs (linux 47305568249 success, windows 47305571984 queued), both `570c2fcb162d5851958fa00022069e800b95cecd`.
+- **No code committed:** the release is in flight, so nothing outside this checklist was touched (§0 sequencing). Next run: read 47305571984 once; if the runner is still held by 47302743638 and that run is >90 min old, cancel it (superseded SHA `7104e6f3`, its one failure already fixed) so the release job starts.
+
 ## 02:05 PT (10:05Z) A0 red fixed — seed-parity live check called a provider's IPv6 address "drift"
 
 - **A0:** main HEAD `e3302a76` is docs-only ⇒ 0 CI (by design). But the last code run, CI **47302743638** on `7104e6f3`, had `fmt + clippy` **failure** at 09:03:20Z:
