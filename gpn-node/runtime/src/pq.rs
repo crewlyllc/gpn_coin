@@ -78,6 +78,35 @@ pub fn find_offcurve_salt(scheme: u8, pk: &[u8]) -> Option<(u8, AccountId)> {
     None
 }
 
+/// One entry in the post-quantum scheme registry.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PqScheme {
+    /// Wire scheme id, carried in the signature envelope.
+    pub id: u8,
+    /// Human name, for logs and error text.
+    pub name: &'static str,
+    /// Public-key length this scheme signs with.
+    pub pk_len: usize,
+}
+
+/// Schemes this runtime implements, in one table.
+///
+/// Onboarding a scheme — or retiring a weakened one — is an edit to this table: the envelope
+/// (`{sch, slt, pk, sig}`), the address rule and the `UncheckedExtrinsic` format all stay as
+/// they are. That agility is the reason `sch` is in the envelope from day one. A scheme is only
+/// listed once its verification exists, so an id present here always verifies.
+pub const PQ_SCHEMES: &[PqScheme] = &[PqScheme {
+    id: PQ_SCHEME_ML_DSA_65,
+    name: "ML-DSA-65",
+    pk_len: ML_DSA_65_PK_LEN,
+}];
+
+/// Look a scheme id up in `table`. `None` means "not a scheme this runtime accepts" — the named
+/// rejection the pallet surfaces as `Error::UnknownScheme`.
+pub fn lookup_scheme(table: &[PqScheme], sch: u8) -> Option<&PqScheme> {
+    table.iter().find(|s| s.id == sch)
+}
+
 /// Verify an ML-DSA-65 signature over `msg` with `pk`. Stateless; no host RNG needed.
 pub fn verify_ml_dsa_65(msg: &[u8], pk: &[u8], sig: &[u8]) -> bool {
     use ml_dsa::signature::Verifier as _;
@@ -155,7 +184,9 @@ impl Verify for GpnSignature {
                 )
             }
             Self::MlDsa65 { sch, slt, pk, sig } => {
-                if *sch != PQ_SCHEME_ML_DSA_65 {
+                // Only schemes in the registry are acceptable; an unregistered id fails closed
+                // (the pallet names it `UnknownScheme`, this trait can only answer yes/no).
+                if lookup_scheme(PQ_SCHEMES, *sch).is_none() {
                     return false;
                 }
                 // The address is derived from the envelope itself, so a signature under a
@@ -189,6 +220,50 @@ mod tests {
         let mut pk = [0u8; ML_DSA_65_PK_LEN];
         pk.copy_from_slice(pk_enc.as_slice());
         (sk, pk)
+    }
+
+    #[test]
+    fn a_second_scheme_costs_a_registry_row_not_a_format_change() {
+        // A dummy id, exactly as a future SLH-DSA/Falcon entry would appear. The envelope struct
+        // does not change: the same `MlDsa65{sch,slt,pk,sig}` encodes and decodes a new scheme,
+        // and the scheme id moves the derived address. Nothing but the registry row is new.
+        const DUMMY: u8 = 0x7E;
+        let mut table = PQ_SCHEMES.to_vec();
+        table.push(PqScheme {
+            id: DUMMY,
+            name: "dummy-test-scheme",
+            pk_len: ML_DSA_65_PK_LEN,
+        });
+        assert!(
+            lookup_scheme(&table, DUMMY).is_some(),
+            "a registered scheme is found"
+        );
+        assert!(
+            lookup_scheme(PQ_SCHEMES, DUMMY).is_none(),
+            "an unregistered id is refused until its row exists"
+        );
+
+        let pk = [3u8; ML_DSA_65_PK_LEN];
+        let mut sig = [0u8; ML_DSA_65_SIG_LEN];
+        sig[0] = 9;
+        let env = GpnSignature::MlDsa65 {
+            sch: DUMMY,
+            slt: 5,
+            pk,
+            sig,
+        };
+        let bytes = env.encode();
+        let decoded = GpnSignature::decode(&mut &bytes[..])
+            .expect("the existing envelope decodes a scheme it did not know");
+        assert_eq!(
+            decoded, env,
+            "wire format carries the scheme id through unchanged"
+        );
+        assert_ne!(
+            pq_account_id(PQ_SCHEME_ML_DSA_65, 5, &pk),
+            pq_account_id(DUMMY, 5, &pk),
+            "one key under two schemes is two distinct accounts"
+        );
     }
 
     #[test]

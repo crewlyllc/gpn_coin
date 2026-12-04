@@ -34,6 +34,19 @@ pub const PQ_ADDRESS_DOMAIN: &[u8; 3] = b"PQA";
 /// future scheme without a storage-format change.
 pub const MAX_PQ_PK_LEN: u32 = 4096;
 
+/// Scheme registry: `(id, name, public-key length)`. The stored key already carries `sch` and
+/// `slt`, so adding or retiring a scheme is a row here — never a storage-format change.
+pub const PQ_SCHEMES: &[(u8, &str, usize)] =
+    &[(PQ_SCHEME_ML_DSA_65, "ML-DSA-65", ML_DSA_65_PK_LEN)];
+
+/// The public-key length a scheme id expects, or `None` for an id this runtime does not accept.
+pub fn scheme_pk_len(sch: u8) -> Option<usize> {
+    PQ_SCHEMES
+        .iter()
+        .find(|(id, _, _)| *id == sch)
+        .map(|(_, _, len)| *len)
+}
+
 /// The account id a PQ key controls: `blake2_256("PQA" || scheme || salt || pk)`.
 pub fn pq_account_id(scheme: u8, salt: u8, pk: &[u8]) -> [u8; 32] {
     let mut buf: sp_std::vec::Vec<u8> = sp_std::vec::Vec::with_capacity(3 + 2 + pk.len());
@@ -119,10 +132,10 @@ pub mod pallet {
         ) -> DispatchResult {
             let who = ensure_signed(origin)?;
 
-            if sch != PQ_SCHEME_ML_DSA_65 {
-                return Err(Error::<T>::UnknownScheme.into());
-            }
-            if pk.len() != ML_DSA_65_PK_LEN {
+            // Unknown scheme ids are rejected **by name** (UnknownScheme), so a client can tell
+            // "this runtime does not know that scheme" from "that key is malformed".
+            let expected_len = scheme_pk_len(sch).ok_or(Error::<T>::UnknownScheme)?;
+            if pk.len() != expected_len {
                 return Err(Error::<T>::BadKeyLength.into());
             }
             if is_curve_point(&pq_account_id(sch, slt, &pk)) {
@@ -161,6 +174,32 @@ pub mod pallet {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scheme_registry_names_a_known_scheme_and_refuses_an_unknown_one() {
+        assert_eq!(scheme_pk_len(PQ_SCHEME_ML_DSA_65), Some(ML_DSA_65_PK_LEN));
+        assert_eq!(scheme_pk_len(0xEE), None);
+    }
+
+    #[test]
+    fn stored_key_carries_scheme_and_salt_so_a_second_scheme_needs_no_format_change() {
+        // A dummy second scheme id, as a future SLH-DSA/Falcon row would be: the stored struct
+        // already holds `sch`+`slt`, so it round-trips with the same encoding.
+        const DUMMY: u8 = 0x7E;
+        let stored = PqPublicKey {
+            sch: DUMMY,
+            slt: 7,
+            pk: sp_runtime::BoundedVec::try_from(vec![1u8, 2, 3]).expect("bounded"),
+        };
+        let bytes = stored.encode();
+        let back = PqPublicKey::decode(&mut &bytes[..]).expect("decodes unchanged");
+        assert_eq!(back, stored);
+        assert_ne!(
+            pq_account_id(PQ_SCHEME_ML_DSA_65, 7, &[1u8, 2, 3]),
+            pq_account_id(DUMMY, 7, &[1u8, 2, 3]),
+            "the scheme id participates in the address"
+        );
+    }
 
     #[test]
     fn address_derivation_is_deterministic_and_salt_sensitive() {

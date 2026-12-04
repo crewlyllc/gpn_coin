@@ -348,6 +348,11 @@ fn authorise_rejects_unknown_scheme_and_wrong_key_length() {
             authorise(&account, 0xEE, salt, &pk).is_err(),
             "unknown scheme id must be rejected by name"
         );
+        assert_eq!(
+            authorise(&account, 0xEE, salt, &pk).unwrap_err(),
+            pallet_gpn_pq_accounts::Error::<Runtime>::UnknownScheme.into(),
+            "the rejection is the named UnknownScheme error, not a generic failure"
+        );
         assert!(
             authorise(&account, pq::PQ_SCHEME_ML_DSA_65, salt, &pk[..32]).is_err(),
             "a truncated key must not be stored"

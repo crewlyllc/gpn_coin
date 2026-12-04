@@ -1,3 +1,15 @@
+## 18:45 PT (02:45Z) 0.3.93 §3b row 359 — PQ envelope scheme-id agility: registry + NAMED UnknownScheme + dummy-scheme proof (3+8+3 tests green)
+
+- **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `c0f2b716`.
+- **A0:** runs for `c0f2b716` ⇒ **total_count 0** (docs-only push ⇒ `paths-ignore`, expected). Nothing red.
+- **Queue:** first unticked box in `docs/releases/0.3.93.md` = **row 359** (357/358 ticked earlier today).
+- **What the box needed beyond existing code:** the envelope already carried `sch`+`slt`; what was missing was a *named* rejection for an unknown scheme and a test that adds a second scheme id to prove the wire format needs no change.
+- **Changed:** `gpn-node/runtime/src/pq.rs` — `PqScheme` + `PQ_SCHEMES` registry + `lookup_scheme()`; `Verify` now fails closed via the registry (no hardcoded single-id compare). `gpn-node/pallets/gpn-pq-accounts/src/lib.rs` — `PQ_SCHEMES`/`scheme_pk_len()`; `authorise_pq_key` returns `Error::UnknownScheme` for an unknown id and `Error::BadKeyLength` against the scheme's own key length.
+- **Tests:** `a_second_scheme_costs_a_registry_row_not_a_format_change` (pq.rs) pushes dummy id `0x7E` onto a copy of the registry and shows the same `MlDsa65{sch,slt,pk,sig}` SCALE round-trips it unchanged + a distinct derived address; pallet test round-trips `PqPublicKey{sch:0x7E,slt,..}`; spike test now asserts the error *value* is `UnknownScheme`.
+- **Evidence:** `cargo test --release -p gpn-runtime --features pq-accounts --lib pq::` ⇒ 3 passed; `--test pq_accounts_spike` ⇒ 8 passed; `cargo test --release -p pallet-gpn-pq-accounts` ⇒ 3 passed; `cargo clippy --release -p gpn-runtime -p pallet-gpn-pq-accounts --features pq-accounts --all-targets` with CI's `CLIPPY_ALLOWS` `-D warnings` ⇒ clean; `cargo check --release -p gpn-runtime` (default features) OK. Feature `pq-accounts` stays OFF; canonical WASM/spec untouched.
+- **Next box:** row 360 (revealed-key exposure as a scheduled metric + threshold alarm).
+- **Jeremy:** nothing new; ROW-295-mainnet remains the only standing decision.
+
 ## 18:12 PT (02:12Z) 0.3.93 §3b row 358 — PQ hashed/off-curve address box TICKED on re-run evidence (8 + 2 tests green)
 
 - **Sync:** `fetch && reset --hard origin/main` ⇒ HEAD `76be2a4c`.
