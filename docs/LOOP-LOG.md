@@ -1,3 +1,9 @@
+## 05:17 PT (13:17Z) 0.3.94 §5 first attestation box ticked with live re-check
+
+- **A0:** main HEAD `bfa4a4d4` is docs-only ⇒ no CI run expected by design (`paths-ignore`). Release SHA `caa0aaa8` already green (run 47311403288 success, windows release 47321285308 success).
+- **§5 box ticked (first unticked):** `releases.json` 0.3.94 windows sha256 `1170df47793c568a…194f`, 264,370,465 B; build-repo `windows-latest` carries `gpn-windows.zip` asset 832169121 with `digest: sha256:1170df…194f` (exact match) plus `gpn-windows.zip.bundle` asset 832171683 (9,033 B). Private-repo path ⇒ `attestations/sha256:` 404 by design, bundle is the evidence.
+- **Next run:** §5 cosign-verify box (bundle already `Verified OK` 13:00Z — re-run against the downloaded zip if a fresh proof is wanted), then §7b capability box, §7c canary proof, §8 `--verify-published`. §9/§10 await the fleet updating to 0.3.94 (`system_version` on :9944 still 0.3.93), then file to archive + INDEX and mark rows 354-360/366 COMPLETE.
+
 ## 05:15 PT (13:15Z) 0.3.94 PUBLISHED — windows artifact verified, release-cut signed/mirrored/published 0.3.94, site surfaces bumped
 
 - **A0:** main HEAD `62846f80` docs ⇒ `total_count: 0` by design. CI at the release SHA `caa0aaa8` = run **47311403288** `completed success` 12:28Z. Windows release run **47321285308** finished `success` 12:56:42Z (steps 19 package → 20 visibility check → 21 attestation skipped (private) → 22 cosign sign → 23 provenance gate → 24 publish).
