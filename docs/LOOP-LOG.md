@@ -1,3 +1,10 @@
+## 02:36 PT (10:36Z) 0.3.94 §5 — windows release build STARTED on box 1 (10:30:59Z); run ended without waiting
+
+- **A0:** main HEAD `19b0c682` (docs) ⇒ no CI by design. Code run **47311403288** (`caa0aaa8`, seed-parity fix) `queued` behind the Windows build — not blocking, not waited on.
+- **§5 windows box (47305571984):** the blocker cleared itself — CI **47302743638** (superseded SHA `7104e6f3`) ended `failure` at 10:30Z and the runner picked this job up. Job `windows` **in_progress** since 10:30:59Z: steps 1–9 success (`build agent`), step 10 `pre-checkout polkadot-sdk` running. A real build, ~30–50 min.
+- **No box ticked** (nothing to prove yet) and **no code committed** (release in flight). Notes updated in `docs/releases/0.3.94.md` §5 with the handle and the exact next-run procedure.
+- Next run: read 47305571984 once; on `success` download the zip via the asset API, hash it, `cosign verify-blob` the bundle, scan the strings, tick §5 + §6.
+
 ## 02:17 PT (10:17Z) 0.3.94 §5 — windows release job queued behind a live CI build; same-SHA pairing ticked
 
 - **A0:** main HEAD `caa0aaa8` (seed-parity fix) — CI run **47311403288** `pending`, **no jobs allocated** at 10:16Z; not blocking (§5 work is a build box, but the release job already holds the queue).
