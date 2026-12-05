@@ -1,3 +1,13 @@
+## 10:35 PT (18:35Z) §5 — CI on the current sha 37e21c22 is alive at step 7 (target files written 1 s before the poll); nothing cancelled, nothing dispatched
+
+- **A0:** `origin/main` HEAD is this run's own docs commit `e44c1025` ⇒ no CI for that sha (paths-ignore). Code run **47552620216** on `37e21c22` `in_progress` since `18:15:31Z` — `secret-scan` success, `fmt + clippy` success (incl. both `-D warnings` clippy steps), linux job step 7 `Test gpn-agent (non-GPU)`, windows job `145726904005` step 7 `Build + test gpn-node (release)`. 19 min in ⇒ under the 90-min stale rule and the new 240-min cap; nothing cancelled, nothing dispatched.
+- **Alive, measured (box-1 SSH 10:35:11-13 PT):** exactly one `Runner.Listener` (pid 5664) — the double-listener hazard that produced earlier wedges is absent; `cargo` pid 39952 started `10:16:25 PT`; runner work dir wrote `libcrypto-lib-ts_req_print.d` + `…partitioned_index_reader.o` at `10:35:12-13`, one second after the poll.
+- **§0e de-risked:** the public mirror copy the guest gate fetches (`raw.githubusercontent.com/crewlyllc/gpn_coin/main/scripts/stranger-lifecycle.ps1`) is byte-identical to this tree's copy — `sha256 148e37ff8dbb…660ac35d`, 21,269 B, HTTP 200 — the same digest row 370's last dispatch recorded. §0e needs only the published 0.3.96 binary, no mirror refresh.
+- **No box ticked:** the first unticked box (§0e lifecycle on a clean guest) is gated on the 0.3.96 artifact; §3b 370/371/372/373 live halves all need the published AP/node binaries; §0b filing needs the release. No fabricated ticks.
+- **Next run:** ask GitHub once for `47552620216`; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `37e21c22`, write both ids in §5, tick the prebuild box, end. `failure` ⇒ quote the failing line, classify, fix, push once. `in_progress` with fresh target writes ⇒ note and end; no child CPU and no writes for >20 min ⇒ wedged, cancel + re-dispatch.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 10:12 PT (18:12Z) §5 — attempt 2 was killed by our own 150-min CI cap mid-step-8, not by a failure; cap raised to 240 and re-pushed
 
 - **A0:** `origin/main` HEAD `77a5dd17` is docs-only ⇒ no CI for that sha by design. Code run **47535346335** attempt 2 on `23ea9af9` ended `cancelled` at `18:06:13Z`.
