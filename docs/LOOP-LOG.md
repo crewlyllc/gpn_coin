@@ -1,3 +1,10 @@
+## 03:55 PT (11:55Z) A0/§5 - prebuild096b: gpn-node build+tests PASS (908s), now clippy; no dispatch
+
+- **A0:** `origin/main` HEAD `ada7e4ba` is docs-only ⇒ 0 Actions runs for that sha (by design). Code SHA `8b19a969` run `47481208145` = `completed cancelled` attempt 3 (wedged worker, force-cancelled 10:40:08Z); no `failure` conclusion to act on.
+- **§5 gate:** `prebuild096b.log` on box 1 at 03:54:56 PT — `PASS  test gpn-node (release, workspace)  (908s)` with every `test result: ok …, 0 failed`; now at `=== clippy gpn-node -D warnings (CI flags) ===` emitting `Checking …` lines. Log mtime equals poll time ⇒ moving, not wedged. No `RESULT:` line yet.
+- **No box ticked**, nothing dispatched — gate not green yet; run ends per the dispatch rule.
+- **Next run:** read the log tail. `RESULT: GREEN` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, one each, write both ids into §5, tick the gate box. `RESULT: FAILED` ⇒ quote the failing step, fix, re-run prebuild, do not dispatch.
+
 ## 03:34 PT (11:34Z) A0/§5 - prebuild096b alive in gpn-node link stage (fresh rustc/link); no dispatch
 
 - **A0:** `origin/main` HEAD `00c26d77` is docs-only ⇒ 0 Actions runs for that sha (by design). Run `47481208145` on code SHA `8b19a969` is `completed cancelled` attempt 3 (wedged worker, force-cancelled 10:40:08Z); fmt+clippy, linux, secret-scan all `success` on it.
