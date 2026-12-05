@@ -218,7 +218,7 @@ if ($Step -gt 0) { $lifecycleArgs += @('-Step', $Step) }
 if ($ApUrl)      { $lifecycleArgs += @('-ApUrl', $ApUrl) }
 $argLine = ($lifecycleArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '
 $runBlock = @'
-param($Task, $Args, $Log)
+param($Task, $ArgLine, $Log)
 $ErrorActionPreference = 'Continue'
 Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue
 if (Test-Path -LiteralPath $Log) { Remove-Item -LiteralPath $Log -Force }
@@ -226,7 +226,12 @@ if (Test-Path -LiteralPath $Log) { Remove-Item -LiteralPath $Log -Force }
 # as 'run * with the rest redirected', which made the task exit in 1 s with
 # "The term '*' is not recognized" and the lifecycle never ran (measured
 # 2026-12-04 18:34 on GPN-209: task Ready, run log 100% that error, C:\gpn absent).
-$cmd = 'powershell.exe ' + $Args + ' > ' + $Log + ' 2>&1'
+# NOT $Args: that is PowerShell's automatic unbound-argument variable, so a
+# param($Args) is overwritten with @() and the whole lifecycle argument list
+# vanishes - measured 2026-12-04 18:35 on GPN-209: task action became
+# '/c powershell.exe  > C:\guest-gate-run.log 2>&1', powershell started
+# interactive, printed its banner, and sat Running with no script at all.
+$cmd = 'powershell.exe ' + $ArgLine + ' > ' + $Log + ' 2>&1'
 $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c ' + $cmd)
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
 Register-ScheduledTask -TaskName $Task -Action $action -Principal $principal -Force | Out-Null
@@ -235,9 +240,13 @@ Start-ScheduledTask -TaskName $Task
 # not waiting for the job - it is proof the job started rather than exploded.
 Start-Sleep -Seconds 15
 if (Test-Path -LiteralPath $Log) {
-  $head = Get-Content -LiteralPath $Log -TotalCount 5
+  $head = Get-Content -LiteralPath $Log -TotalCount 20
   if (($head -join "`n") -match 'is not recognized as the name of a cmdlet|CommandNotFoundException|parser error') {
     throw ('the lifecycle task started and died immediately: ' + (($head | Select-Object -First 1) -join ' '))
+  }
+  if (($head -join "`n") -notmatch 'stranger lifecycle') {
+    # a bare powershell banner means powershell was started with no -File at all
+    throw ('the lifecycle task started powershell but the script never ran (log head: ' + (($head -join ' | ') -replace '\s+',' ') + ')')
   }
 } else {
   throw ('the lifecycle task was started but wrote no log at {0}' -f $Log)

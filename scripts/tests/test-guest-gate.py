@@ -104,6 +104,14 @@ def main():
     src = SCRIPT.read_text(encoding="utf-8")
     check("task-redirect-is-cmd-syntax", "*>' + $Log" not in src and "' > ' + $Log + ' 2>&1'" in src)
     check("task-start-is-verified", "Start-Sleep -Seconds 15" in src and "wrote no log" in src)
+    # 3a3. the run block must not name its argument parameter $Args: PowerShell's
+    # automatic unbound-argument variable overwrites it with @(), which dropped
+    # the entire -File argument list and left an interactive powershell sitting
+    # Running with only its banner in the log (2026-12-04 18:35, GPN-209).
+    check("task-args-are-not-the-automatic-variable",
+          "param($Task, $Args, $Log)" not in src and "'powershell.exe ' + $ArgLine" in src)
+    check("task-start-proves-the-script-ran",
+          "notmatch 'stranger lifecycle'" in src)
 
     # 3b. a missing VM must be a named wrapper failure, not a stack trace
     r = subprocess.run(
