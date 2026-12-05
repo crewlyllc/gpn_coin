@@ -1,3 +1,13 @@
+## 22:20 PT (06:20Z) A0 in progress → worked §3/§4 boxes; windows CI job 145568296050 still building
+
+- **A0:** `origin/main` HEAD `a21eaabd` is docs-only ⇒ `total_count 0` (full 40-char sha queried), by design. Release code sha `8b19a969`: run **47481208145** is `in_progress` — attempt 2 windows job **145568296050** started 05:54:41Z, at 06:14Z still on step `Build + test gpn-node (release)`. Noted, not waited on (§4 box reworded exactly for this).
+- **Boxes ticked with evidence (7), all verified this run on `a21eaabd`:**
+  - §3 bump/CHANGELOG/check/seed-parity — `bump-version.py --check` rc 0 `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree` / `gpn version: 0.3.96`; `test-seed-parity.py` rc 0 `PASSED (7/7 files match)`; CHANGELOG `## [0.3.96] - 2026-12-04` in `fdba1024`.
+  - §4 docs-only-no-build (0 runs for `a21eaabd`), one-commit-per-docs-run, CI-observed-not-waited, full-sha-query.
+- **Still artifact-gated:** 370 (venue run needs a 0.3.96 binary; CPU-only onboarding fix is in this batch — step 3 becomes provable at §0e after publish), 371 (live-card failover proof on box 3 with released 0.3.96), 372/373 (live 10-min line count / channel-8 refund owed at §10). §5 build boxes hold the run handle.
+- **Next run:** poll job `145568296050` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5 and end. `failure` ⇒ read the failing step, quote the line, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 21:58 PT (05:58Z) A0 — Windows job re-run dispatched on attempt 2, runner picked it up in 20 s
 
 - **A0:** `origin/main` HEAD `020d7719` is docs-only ⇒ no CI by design. The code SHA `8b19a969` run **47481208145** is now `completed failure` (attempt 1) **because the Windows job was killed**, and its linux leg finished `success` at `05:52:36Z` — the 403 blocker from the previous run is gone.
