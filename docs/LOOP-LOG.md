@@ -1,3 +1,15 @@
+## 13:56 PT (21:56Z) §5 — windows build now ACTUALLY COMPILING (step 11, openssl-sys, objects every second); alive, not wedged, not cancelled
+
+- **A0:** `origin/main` HEAD `fddea96d` is docs-only ⇒ 0 CI runs for that sha (paths-ignore, by design). The release code sha `37e21c22` is `success` (CI run **47552620216**). No `failure` conclusion ⇒ nothing to fix.
+- **Release 0.3.96 (code sha `37e21c22`):** linux run **47562361825** `success` (already verified 12:58); Windows run **47562366494** finally left the queue — the job started at **21:32:42Z** (after 97 min queued behind CI run 47558997608) and is at **step 11 `build node`** (steps 1–10 green: rust, build agent all success).
+- **Liveness MEASURED, not assumed (this turn, over SSH on box 1):** openssl C objects are being written continuously — newest `libssl-lib-statem_clnt.obj` / `libssl-lib-statem.obj` at **13:56:11 PT** while `now=13:56:10`, i.e. a fresh object every second (`libssl-lib-quic_types.obj`, `libssl-lib-extensions_srvr.obj`, … over the last 4 min); `cl.exe` pid 81436 active, `cargo` pid 53860 resident. This is the unmistakable opposite of the 07:14 hang (rustc 0.015 CPU over 25 min, **no** writes). Build is ~24 min into real build time, well inside the raised **240-min** cap (workflow deadline ≈23:55Z).
+- **Decision: NOT cancelled, NOT re-dispatched.** One dispatch per version is intact; per the dispatch rule and the §5 windows box's own note ("in_progress with fresh compiler children ⇒ note and end"), this run notes and ends. Cancelling a healthy 24-min build behind a moving compile would only restart the clock.
+- **Checklist 0.3.96: 27/64** — unchanged; every remaining unticked box is gated on the Windows artifact, the attestation, or the §7 cut. Items 370–373 need the published 0.3.96 to prove end-to-end (their code literals are already confirmed in the linux artifact — §6), so they cannot be ticked before this build publishes.
+- **Commit:** docs-only (this log) — the release's own docs commit; `docs/**` is paths-ignored so no CI run starts.
+- **Next run:** poll **47562366494** once. `success` ⇒ download `gpn-windows.zip`, assert sha256 == asset digest, `--version 0.3.96`, the six row literals, tick §5 windows + §6 windows + attestation, then `scripts/release-cut.sh` + §7. `failure` ⇒ quote the failing line, classify, fix, push once. `in_progress` with fresh compiler children ⇒ note and end.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 13:55 PT (21:55Z) §5 — second miner proven LIVE on box 3 (state mining + pool accepted a share, then restored); windows release job finally started after 97 min queued behind CI
 
 - **A0:** `origin/main` HEAD `5f377e5c` is docs-only ⇒ 0 CI runs for that sha (paths-ignore, by design). The code sha for this release, `37e21c22`, is `success` (CI run **47552620216**, completed 19:54:29Z). Nothing red to fix.
