@@ -1,3 +1,11 @@
+## 21:58 PT (05:58Z) A0 — Windows job re-run dispatched on attempt 2, runner picked it up in 20 s
+
+- **A0:** `origin/main` HEAD `020d7719` is docs-only ⇒ no CI by design. The code SHA `8b19a969` run **47481208145** is now `completed failure` (attempt 1) **because the Windows job was killed**, and its linux leg finished `success` at `05:52:36Z` — the 403 blocker from the previous run is gone.
+- **Action:** `POST /actions/runs/47481208145/rerun-failed-jobs` ⇒ **201**. Attempt 2: windows job **145568296050** `in_progress` within 20 s on `DESKTOP-USBUADL` (runners API before dispatch: `online busy=False`, so the `runner-task.cmd` fix from 05:45Z holds); fmt+clippy, secret-scan and linux jobs re-ran green.
+- **Dispatched and ended** per the dispatch rule — no polling inside the run. Handle written into `docs/releases/0.3.96.md` §5 box 1.
+- **Next run:** poll job `145568296050` once. On `success` dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969` (one each) and end with the ids. On `failure` read its log, quote the failing line.
+- **Release:** 0.3.96 open, §3b 369 ticked; 370/371/372/373 unticked and artifact-gated. No bundling, no version bump. No [TRIAGE], nothing needs Jeremy.
+
 ## 21:55 PT (05:55Z) A0 failure root-caused on box 1 — the runner task was never dead, the log was locked; re-run owed
 
 - **A0:** `origin/main` HEAD `b311c190` is docs-only ⇒ `total_count: 0`, no CI by design. The code SHA `8b19a969` run **47481208145** had a **`failure` conclusion** on job **145558955606** (`Build + unit tests (windows, self-hosted)`): steps 1 success, step 2 `checkout` `in_progress`, `completed_at 05:33:24Z` — a job **killed**, not a step that failed. That was this run's box. Its own worker log agrees: `_diag\Worker_20261205-052324-utc.log` stops dead at `05:23:31Z` (3,048 lines, last write 21:23:31 PT, last entry `JobServerQueue … success rate: 1/1`) with no exit, error or cancellation line — killed with its parent, ten minutes before the server marked it failed.
