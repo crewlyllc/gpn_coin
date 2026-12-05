@@ -1,3 +1,11 @@
+## 00:15 PT (08:15Z) A0 — windows step 8 still building and demonstrably alive (files written 00:1x PT); row 374 closure evidence captured
+
+- **A0:** `origin/main` HEAD `3679e022` is docs-only ⇒ `total_count 0` for that sha (by design). Release code SHA `8b19a969`: run **47481208145** `in_progress`; windows job **145568296050** started `05:54:41Z` (140 min), step 8 `Build + test gpn-agent (release)` 83 min since `06:52:41Z`. **Not wedged — measured:** box-1 read-only probe shows `cargo` pid 47020 (started 23:27:32 PT) + `rustc` pid 51348 (started 00:07:44 PT, compiling the gpn_node link line), and the newest files under `gpn-agent\target\release` were written at **00:1x PT this minute** (`gpn_create_job` test-bin exe/pdb/lib/exp + `.fingerprint` json). Nothing cancelled (the 90-min stale rule targets a wedged run; a live cold Windows build cancelled now discards ~2.3 h), nothing dispatched — the §5 gate is not green yet.
+- **Row 374 closure evidence collected** (list edit deferred — no unrelated commit while 0.3.96 is open): `Get-CimInstance` ⇒ `Runner.Listener.exe` pid **79340** started `12/04 21:37:41`, parent `cmd.exe` **22896**; task `gpn-actions-runner` **State=Running**, LastRunTime `21:37:37`, LastTaskResult `267009`. Job 145568296050 (started `05:54:41Z`) is running under that task-started listener ⇒ the `Stop-Process`→`Start-ScheduledTask` path has now carried a real queued CI job, which is exactly the closure row 374 owed.
+- **No box ticked this run.** First unticked box remains the §5 prebuild/dispatch gate awaiting job 145568296050; §3b 370-373 stay artifact/live-proof-gated behind the published 0.3.96 binary.
+- **Next run:** poll job `145568296050` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end immediately. `failure` ⇒ quote the failing step line, classify, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 00:04 PT (08:04Z) AUDIT — clean; disk cleanup freed 7 G (88 G→95 G)
 
 - **Disk FIRST:** `/` 439 G, **88 G → 95 G free (20.0% → 21.6%)**, 78% used. Free was <25% ⇒ cleaned immediately per brief.
