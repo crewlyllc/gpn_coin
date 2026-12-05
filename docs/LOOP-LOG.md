@@ -1,3 +1,11 @@
+## 23:14 PT (07:14Z) A0 — windows prebuild step 8 (gpn-agent) still building at 80 min; nothing dispatched
+
+- **A0:** `origin/main` HEAD `ae7d3ef6` is docs-only ⇒ 0 runs for that sha by design (full 40-char sha queried). Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** started `05:54:41Z`, 80 min in — step 7 `Build + test gpn-node (release)` `success`, step 8 `Build + test gpn-agent (release)` `in_progress`. Under the 90-min stale threshold ⇒ not cancelled, not waited on. Poll recorded in `docs/releases/0.3.96.md` §5.
+- **No box ticked this run.** The first unticked box is the §5 prebuild/dispatch gate, still awaiting the same job; §3b items 370-373 remain artifact/live-proof-gated behind the published 0.3.96 binary, and §0 forbids ticking later boxes out of order.
+- **Still artifact-gated:** §5 prebuild (job 145568296050) · 370 (clean guest + 0.3.96 binary) · 371 (box 3 live-card failover) · 372/373 (live proofs at §10) · §0e box 1 · §10 publish boxes.
+- **Next run:** poll job `145568296050` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end the run immediately. `failure` ⇒ read the failing step's log, quote the exact line, classify, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 22:54 PT (06:54Z) A0 — windows prebuild step 7 green, step 8 (gpn-agent) building; nothing dispatched
 
 - **A0:** `origin/main` HEAD `5e075221` is docs-only ⇒ 0 runs by design (full 40-char sha queried). Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** started `05:54:41Z`, now 60 min in — **step 7 `Build + test gpn-node (release)` completed `success`**, step 8 `Build + test gpn-agent (release)` `in_progress`, post-step pending. Runners API seen last run: `DESKTOP-USBUADL online busy=True`. Not cancelled, not waited on; poll recorded in `docs/releases/0.3.96.md` §5.
