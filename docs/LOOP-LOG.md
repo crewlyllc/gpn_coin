@@ -1,3 +1,10 @@
+## 23:34 PT (07:34Z) A0 — windows step 8 (gpn-agent) 42 min in and moving; nothing dispatched
+
+- **A0:** `origin/main` HEAD `d73380a2` is docs-only ⇒ 0 runs for that sha by design. Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** `in_progress` 100 min from job start `05:54:41Z`, but step 8 `Build + test gpn-agent (release)` began `06:52:41Z` (42 min), step 7 gpn-node green in 51 min. Verified not wedged by a read-only SSH probe on box 1: `cargo` 47020 + `rustc` 18456/24000 (40.9 s CPU) + `link` 55548 all started 23:27-23:34 PT. Nothing cancelled (cancelling would discard ~100 min), nothing dispatched — the §5 gate is not green yet.
+- **No box ticked this run.** First unticked box is still the §5 prebuild/dispatch gate awaiting this job; §3b 370-373 remain artifact/live-proof-gated behind the published 0.3.96 binary; §0e box 1 and §10 publish boxes follow.
+- **Next run:** poll job `145568296050` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end immediately. `failure` ⇒ quote the failing step line, classify, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 23:14 PT (07:14Z) A0 — windows prebuild step 8 (gpn-agent) still building at 80 min; nothing dispatched
 
 - **A0:** `origin/main` HEAD `ae7d3ef6` is docs-only ⇒ 0 runs for that sha by design (full 40-char sha queried). Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** started `05:54:41Z`, 80 min in — step 7 `Build + test gpn-node (release)` `success`, step 8 `Build + test gpn-agent (release)` `in_progress`. Under the 90-min stale threshold ⇒ not cancelled, not waited on. Poll recorded in `docs/releases/0.3.96.md` §5.
