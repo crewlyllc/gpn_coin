@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-  prebuild-windows.ps1 — the local gate that must pass BEFORE any release dispatch.
+  prebuild-windows.ps1 - the local gate that must pass BEFORE any release dispatch.
 
 WHY THIS EXISTS
-  The owner rule (docs/UPDATE-CHECKLIST.md §5, 2026-11-19) is:
+  The owner rule (docs/UPDATE-CHECKLIST.md section 5, 2026-11-19) is:
 
       "the final build of every version for Windows is done through the runner (so it carries an
        attestation); everything else Windows is done over SSH on box 1. No per-attempt dispatches,
        no install tests through CI, no queue in the loop."
 
   On 2026-12-04 that rule was broken: 0.3.95 was dispatched four times (one cancelled), and a
-  long-path failure plus a failing test were both found by the runner — hours of queue for things a
+  long-path failure plus a failing test were both found by the runner - hours of queue for things a
   warm local build finds in minutes. This script is that warm local build.
 
   It does NOT produce a publishable artifact. It answers one question: "would the runner fail?"
@@ -20,9 +20,9 @@ USAGE (from this host)
   or copy this file to box 1 and run it there.
 
 EXIT CODES
-  0  green — safe to dispatch
-  1  build/test/clippy failure — do NOT dispatch
-  2  environment problem (toolchain, path, repo state) — fix that first
+  0  green - safe to dispatch
+  1  build/test/clippy failure - do NOT dispatch
+  2  environment problem (toolchain, path, repo state) - fix that first
 #>
 [CmdletBinding()]
 param(
@@ -86,8 +86,8 @@ if (-not $SkipClippy) {
 Pop-Location
 
 if ($fail -ne 0) {
-  Write-Host "`nRESULT: FAILED — do not dispatch. Fix locally, then run this again." -ForegroundColor Red
+  Write-Host "`nRESULT: FAILED - do not dispatch. Fix locally, then run this again." -ForegroundColor Red
   exit 1
 }
-Write-Host "`nRESULT: GREEN — the runner should succeed; one dispatch is justified." -ForegroundColor Green
+Write-Host "`nRESULT: GREEN - the runner should succeed; one dispatch is justified." -ForegroundColor Green
 exit 0
