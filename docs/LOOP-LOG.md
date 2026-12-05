@@ -1,3 +1,12 @@
+## 06:58 PT (14:58Z) A0/§5 — windows job 145683461468 still at step 7 (108 min), still compiling deps (fresh rustc + deps files 06:52); 90-min rule considered, not stale, nothing cancelled
+
+- **A0:** `origin/main` HEAD `2c893a15` (docs-only loop commit) ⇒ runs query for that full sha `total_count 0` (paths-ignore, by design). Release code sha remains `1be3f872`.
+- **§5 gate:** run `47519142090` attempt 3 `in_progress`. Windows job `145683461468` `in_progress` at step 7 `Build + test gpn-node (release)` (started `13:10:25Z` ⇒ **108 min**); steps 1-6 `success`, step 8 pending. Linux job `145683673385` `success` (13:33:33Z). Runners API: `DESKTOP-USBUADL online busy=True`.
+- **Alive, and in the dependency-compile phase (not a test hang):** box-1 probe `06:54:48 PT` ⇒ `cargo` pid 11220 (05:12:40) with fresh `rustc` pids 67840 (06:52:20), 23232 (06:52:23); `gpn-node\target\release\deps` newest files `libctr-…rlib`/`libaes-…rlib` at 06:52:18-23. Step 7 is `cargo build --release --workspace` then `cargo test --release --workspace`.
+- **90-min stale rule considered, not applied:** the run is moving (fresh compiler children), and a redispatch restarts a 108-min dependency build from zero on a single-slot runner. No cancel, no dispatch to `release-*.yml`.
+- Next run: poll `145683461468` once; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `1be3f872`, write ids, tick §5; `failure` ⇒ read the failing step, fix, re-push.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 06:35 PT (14:35Z) A0/§5 — windows job 145683461468 still at step 7 (85 min), proven alive (fresh rustc 06:34:18); nothing dispatched
 
 - **A0:** `origin/main` HEAD `5cc66b63` (docs-only loop commit) ⇒ full-sha runs query `total_count 0` (paths-ignore, by design). Release code sha remains `1be3f872`.
