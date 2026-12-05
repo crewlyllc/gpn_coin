@@ -1,3 +1,11 @@
+## 03:16 PT (11:16Z) A0/§5 — box-1 prebuild alive at 24 min (gpn-node cold build, gpn-shield compiling); nothing dispatched
+
+- **A0:** `origin/main` HEAD `42c4e02c` is docs-only ⇒ `total_count 0` for that sha (by design). Release code SHA `8b19a969`; ci.yml run 47481208145 attempt 3 was force-cancelled 10:40:08Z (wedged), no new dispatch — three wedges in a row on this box.
+- **§5 gate:** `prebuild096b.log` on box 1 at 03:16 PT — still `=== build gpn-node (release, workspace) ===`, currently `gpn-shield v0.3.96`; `cargo` pid 12336 (02:52:20) alive, fresh `rustc` pid 16172 + `link` pid 6716 both started 03:14:55, log mtime 03:14:55. Moving, not wedged. No `RESULT:` line yet.
+- **No box ticked**, nothing dispatched to `release-*.yml` — gate not green; run ends here per the dispatch rule.
+- **Next run:** read tail of `prebuild096b.log`. `RESULT: GREEN` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, one each, write both ids into §5, tick the gate box. `RESULT: FAILED` ⇒ quote the failing step, fix, re-run prebuild, do not dispatch.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 02:57 PT (10:57Z) A0/§5 — local prebuild on box 1 alive in the cold-build phase (librocksdb-sys compiling); nothing dispatched, run ended per the dispatch rule
 
 - **A0:** `origin/main` HEAD `56726282` is docs-only ⇒ 0 Actions runs for that sha (by design). No red conclusion to act on. Release code SHA remains `8b19a969` (attempt-3 run cancelled at 10:40:08Z).
