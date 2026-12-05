@@ -41,6 +41,7 @@
 //! reported as `miner-not-installed` on the dashboard — never silently ignored.
 
 use serde::{Deserialize, Serialize};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -1269,6 +1270,15 @@ pub struct Supervisor {
     /// successful run, so a two-pool coin cannot bounce between them forever:
     /// once every pool has refused, back off instead of cycling.
     pool_walk: std::collections::BTreeMap<u32, u32>,
+    /// Row 371: how much of the miner's own output (the wrapper's
+    /// `<status-file>.miner`) has already been read, per device. A pool that
+    /// accepts the session and then drops it leaves lolMiner alive and
+    /// retrying every 5 s, so there is no exit to reap.
+    miner_read: std::collections::BTreeMap<u32, u64>,
+    /// Row 371: whether a card has produced a non-zero hash rate since it was
+    /// spawned. Uptime alone must not reset the walk: the measured failure was
+    /// a process alive for minutes at `0.00 Mh/s`.
+    miner_hashed: std::collections::BTreeMap<u32, bool>,
 }
 
 /// Seconds to wait before the next spawn after `attempts` consecutive
@@ -1300,6 +1310,8 @@ impl Supervisor {
             operator_pool: Default::default(),
             pool_failures: Default::default(),
             pool_walk: Default::default(),
+            miner_read: Default::default(),
+            miner_hashed: Default::default(),
         }
     }
 
@@ -1381,6 +1393,58 @@ impl Supervisor {
         status_file_in(&self.status_dir, device)
     }
 
+    /// Row 371: the miner's own output beside the wrapper's status file. The
+    /// Windows wrapper redirects lolMiner's stdout/stderr into
+    /// `<status-file>.miner`; this is what says `Lost connection` when the pool
+    /// drops every session and the wrapper (which only sees an exit) says
+    /// nothing at all.
+    fn miner_output_path(&self, device: u32) -> PathBuf {
+        let mut s = self.card_status(device).into_os_string();
+        s.push(".miner");
+        PathBuf::from(s)
+    }
+
+    /// Start watching a freshly spawned child's own output from its current end
+    /// (row 371). The old text belongs to a previous attempt: reading it would
+    /// count one pool's failure against the next pool.
+    fn watch_miner_output(&mut self, device: u32) {
+        let len = std::fs::metadata(self.miner_output_path(device))
+            .map(|m| m.len())
+            .unwrap_or(0);
+        self.miner_read.insert(device, len);
+        self.miner_hashed.insert(device, false);
+    }
+
+    /// Read only the bytes the miner appended since the last poll and classify
+    /// them. Returns `Some(true)` for a lost stratum session, `Some(false)` for
+    /// a non-zero hash rate, `None` when nothing conclusive was written.
+    fn poll_miner_verdict(&mut self, device: u32) -> Option<bool> {
+        let path = self.miner_output_path(device);
+        let len = std::fs::metadata(&path).ok()?.len();
+        let seen = *self.miner_read.entry(device).or_insert(len);
+        if len < seen {
+            // The wrapper truncated the file for a new child.
+            self.miner_read.insert(device, len);
+            return None;
+        }
+        if len == seen {
+            return None;
+        }
+        let mut f = std::fs::File::open(&path).ok()?;
+        f.seek(SeekFrom::Start(seen)).ok()?;
+        // A burst of retry lines must not turn into a megabyte read.
+        let want = (len - seen).min(65536) as usize;
+        let mut buf = vec![0u8; want];
+        let n = f.read(&mut buf).ok()?;
+        self.miner_read.insert(device, seen + n as u64);
+        let text = String::from_utf8_lossy(&buf[..n]).into_owned();
+        let verdict = miner_output_verdict(&text);
+        if verdict == Some(false) {
+            self.miner_hashed.insert(device, true);
+        }
+        verdict
+    }
+
     /// Bring the running children in line with `state`, pausing them when
     /// `pause` is `Some`. Returns the lines to log (empty when nothing changed,
     /// which is most ticks).
@@ -1422,6 +1486,8 @@ impl Supervisor {
             self.operator_pool.remove(&d);
             self.pool_failures.remove(&d);
             self.pool_walk.remove(&d);
+            self.miner_read.remove(&d);
+            self.miner_hashed.remove(&d);
         }
 
         for card in wanted {
@@ -1514,6 +1580,7 @@ impl Supervisor {
                         self.retry_at.remove(&card.device);
                         self.retry_note.remove(&card.device);
                         self.runs.insert(card.device, r);
+                        self.watch_miner_output(card.device);
                         out.push(format!(
                             "secondary: device {} {}, intensity {}%, paused={}",
                             card.device,
@@ -1662,6 +1729,7 @@ impl Supervisor {
                         self.failed.remove(&card.device);
                         self.retry_count.remove(&card.device);
                         self.runs.insert(card.device, r);
+                        self.watch_miner_output(card.device);
                         out.push(format!(
                             "secondary: device {} ({coin}) restarted",
                             card.device
@@ -1679,6 +1747,49 @@ impl Supervisor {
                 continue;
             }
 
+            // Row 371: a pool that accepts the session and then drops every
+            // stratum connection leaves the miner alive and retrying — no exit
+            // code, so the exit-driven failover above never fired. Measured on
+            // box 3 2026-12-04 with the first curated pool blocked: minutes of
+            // `Lost connection to stratum server … or server not reachable`
+            // while the dashboard said `mining`.
+            if pause.is_none() && self.runs.contains_key(&card.device) {
+                match self.poll_miner_verdict(card.device) {
+                    Some(false) => {
+                        // Hashing again: this pool is fine.
+                        self.pool_failures.remove(&card.device);
+                    }
+                    Some(true) => {
+                        let e = self.pool_failures.entry(card.device).or_insert((
+                            effective.pool.clone(),
+                            0,
+                            now,
+                        ));
+                        if e.0 == effective.pool && now.saturating_sub(e.2) <= BACKOFF_RESET_SECS {
+                            e.1 += 1;
+                            e.2 = now;
+                        } else {
+                            *e = (effective.pool.clone(), 1, now);
+                        }
+                        let count = e.1;
+                        if count >= 2 {
+                            if let Some(line) = self.fail_over(
+                                &effective,
+                                "keeps dropping the session (0 Mh/s, process alive)",
+                            ) {
+                                out.push(line);
+                                if let Some(mut r) = self.runs.remove(&card.device) {
+                                    stop_child(&mut r.child);
+                                }
+                                self.miner_read.remove(&card.device);
+                                self.miner_hashed.remove(&card.device);
+                            }
+                        }
+                    }
+                    None => {}
+                }
+            }
+
             // Pause / resume / read the miner's own verdict.
             let status_file = self.card_status(card.device);
             if let Some(r) = self.runs.get_mut(&card.device) {
@@ -1689,8 +1800,15 @@ impl Supervisor {
                 // were rate-limit-shaped, not permanent).
                 if now.saturating_sub(r.since) >= BACKOFF_RESET_SECS {
                     self.retry_count.remove(&card.device);
-                    self.pool_failures.remove(&card.device);
-                    self.pool_walk.remove(&card.device);
+                    // Row 371: a process that has been alive for five minutes
+                    // while the pool drops every session is NOT a working card
+                    // (measured on box 3 2026-12-04: lolMiner alive, 0.00 Mh/s,
+                    // `Lost connection` every 5 s). Only a non-zero hash rate
+                    // may reset the failover walk.
+                    if *self.miner_hashed.get(&card.device).unwrap_or(&false) {
+                        self.pool_failures.remove(&card.device);
+                        self.pool_walk.remove(&card.device);
+                    }
                 }
                 let want_stopped = pause.is_some();
                 if want_stopped && !r.stopped {
@@ -1887,6 +2005,42 @@ impl Supervisor {
             out.push(format!("secondary: device {d} stopped (shutdown)"));
         }
         out
+    }
+}
+
+/// Row 371: the miner's own words in the bytes appended since the last poll.
+/// `Some(true)` = it lost the stratum session, `Some(false)` = it is hashing,
+/// `None` = inconclusive. A buffer that contains both is a reconnection that
+/// worked, which is why a non-zero hash rate wins.
+///
+/// `Average speed (15s): 0.00 Mh/s` alone is NOT a verdict: lolMiner prints it
+/// once while warming up on a healthy pool, and treating that as a failure would
+/// fail over a working card. Only the pool's explicit disconnect sentence counts.
+fn miner_output_verdict(appended: &str) -> Option<bool> {
+    let mut lost = false;
+    let mut hashing = false;
+    for line in appended.lines() {
+        let low = line.to_ascii_lowercase();
+        if low.contains("lost connection") || low.contains("server not reachable") {
+            lost = true;
+        }
+        if let Some(pos) = low.rfind("mh/s") {
+            let num = low[..pos]
+                .trim_end()
+                .rsplit(|c: char| !(c.is_ascii_digit() || c == '.'))
+                .next()
+                .and_then(|t| t.parse::<f64>().ok());
+            if num.map(|n| n > 0.0).unwrap_or(false) {
+                hashing = true;
+            }
+        }
+    }
+    if hashing {
+        Some(false)
+    } else if lost {
+        Some(true)
+    } else {
+        None
     }
 }
 
@@ -3048,6 +3202,87 @@ exit 7
         assert!(
             lines.iter().any(|l| l.contains("retry in")),
             "an exhausted pool list must back off, not cycle: {lines:?}"
+        );
+        let _ = sup.shutdown();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_lost_stratum_session_is_a_pool_fault_not_silence() {
+        // Row 371: box 3 2026-12-04, first curated pool blocked — the miner's
+        // own words, which the wrapper never repeats in its status file.
+        assert_eq!(
+            miner_output_verdict(
+                "\u{1b}[38;2;255;165;000mLost connection to stratum server pool.woolypooly.com:3106 or server not reachable. \n"
+            ),
+            Some(true)
+        );
+        // Hashing wins over a single dropped line: the session came back.
+        assert_eq!(
+            miner_output_verdict(
+                "Lost connection to stratum server pool.woolypooly.com:3106 or server not reachable.\nAverage speed (15s): 205.73 Mh/s\n"
+            ),
+            Some(false)
+        );
+        // A zero rate on its own is a warm-up line, not a verdict.
+        assert_eq!(
+            miner_output_verdict("Average speed (15s): 0.00 Mh/s\n"),
+            None
+        );
+        assert_eq!(
+            miner_output_verdict("Connected to: eu.alph.k1pool.com:1220\n"),
+            None
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_miner_alive_at_zero_hash_rate_fails_over() {
+        // Row 371's live half, reproduced: the pool drops every session and
+        // lolMiner stays alive retrying, so nothing exits and the exit-driven
+        // failover above can never fire. The card must still walk to the next
+        // curated pool.
+        let dir = tmpdir("sup-stalled");
+        let argv_log = dir.join("argv.log");
+        let miner = dir.join("stalled-miner.sh");
+        std::fs::write(
+            &miner,
+            format!(
+                "#!/bin/sh\nall=\"$*\"\nst=\"\"\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --status-file) st=\"$2\"; shift 2 ;;\n    *) shift ;;\n  esac\ndone\nprintf '%s\\n' \"$all\" >> {}\ni=0\nwhile [ $i -lt 20 ]; do\n  printf 'Lost connection to stratum server or server not reachable.\\nAverage speed (15s): 0.00 Mh/s\\n' >> \"$st.miner\"\n  sleep 0.2\n  i=$((i+1))\ndone\nexec sleep 60\n",
+                argv_log.display()
+            ),
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&miner, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut sup = Supervisor::new(miner).with_status_dir(&dir);
+        let st = SecondaryState {
+            enabled: true,
+            cards: vec![CardConfig {
+                device: 0,
+                coin: "alephium".into(),
+                address: "1B4nx1QZe4jfVmyhc1GVVgYufm6MSD1FA6HqEE9tbAMPP".into(),
+                pool: "pool.woolypooly.com:3106".into(),
+                intensity_percent: 30,
+            }],
+        };
+        let mut lines = Vec::new();
+        for t in 100..108 {
+            lines.extend(sup.reconcile(&st, None, t));
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        assert!(
+            lines.iter().any(|l| l.contains(
+                "pool pool.woolypooly.com:3106 keeps dropping the session (0 Mh/s, process alive) — failing over to eu.alph.k1pool.com:1220"
+            )),
+            "a live miner at 0.00 Mh/s must walk to the next pool: {lines:?}"
+        );
+        let seen = std::fs::read_to_string(&argv_log).unwrap_or_default();
+        assert!(
+            seen.lines()
+                .any(|l| l.contains("--pool eu.alph.k1pool.com:1220")),
+            "the next child must actually be given the next pool: {seen:?}"
         );
         let _ = sup.shutdown();
         let _ = std::fs::remove_dir_all(&dir);
