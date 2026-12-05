@@ -712,6 +712,11 @@ pub struct RejectedPush {
     pub reason: String,
     pub first_seen: u64,
     pub last_seen: u64,
+    /// When this identity was last *printed* on the journal. Not part of the
+    /// `/api/rejected` payload: it exists so the throttle measures from the
+    /// last notice rather than from first sight (row 372).
+    #[serde(skip)]
+    pub last_logged: u64,
     pub count: u64,
 }
 
@@ -751,7 +756,15 @@ impl RejectStore {
                 e.git_sha = git_sha.map(str::to_string);
             }
             e.reason = reason.to_string();
-            return now.saturating_sub(e.first_seen) >= REJECT_MINUTE_SECS;
+            // Row 372: measure from the LAST NOTICE, not from first sight.
+            // `first_seen` never moves, so gating on it logged every push for
+            // ever once the first minute had passed (measured: 276 lines / 2 h
+            // from one identity, ~26 s apart, while the line claimed 60 s).
+            let due = now.saturating_sub(e.last_logged) >= REJECT_MINUTE_SECS;
+            if due {
+                e.last_logged = now;
+            }
+            return due;
         }
         if self.entries.len() >= REJECT_STORE_MAX {
             // Evict the least recently seen; a fresh offender is never hidden
@@ -776,6 +789,7 @@ impl RejectStore {
                 reason: reason.to_string(),
                 first_seen: now,
                 last_seen: now,
+                last_logged: now,
                 count: 1,
             },
         );
@@ -1273,6 +1287,40 @@ mod tests {
             1_060
         ));
         assert_eq!(s.snapshot()[0].count, 61);
+        // Row 372: and then QUIET AGAIN for the next minute. The old code
+        // compared against `first_seen`, so every push from 1_060 onward
+        // produced a line: the throttle stopped working after the first minute.
+        for t in 1..60 {
+            assert!(!s.record(
+                "5Hgbpi",
+                "12D3KooPeer",
+                Some("0.3.69"),
+                None,
+                "203.0.113.9",
+                "not a registered provider",
+                1_060 + t
+            ));
+        }
+        // A minute after the last notice, one more line, and only one.
+        assert!(s.record(
+            "5Hgbpi",
+            "12D3KooPeer",
+            Some("0.3.69"),
+            None,
+            "203.0.113.9",
+            "not a registered provider",
+            1_120
+        ));
+        assert!(!s.record(
+            "5Hgbpi",
+            "12D3KooPeer",
+            Some("0.3.69"),
+            None,
+            "203.0.113.9",
+            "not a registered provider",
+            1_150
+        ));
+        assert_eq!(s.snapshot()[0].count, 122);
     }
 
     /// #254 — the store is bounded; a scanner cannot grow it without limit and a
