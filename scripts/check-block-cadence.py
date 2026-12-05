@@ -705,7 +705,9 @@ def main():
         payload["blocks"] = rows
         payload["gaps"] = [{k: v for k, v in g.items() if k != "causes"} for g in rep["gaps"]]
         with open(args.json, "w") as f:
-            json.dump(payload, f, indent=1)
+            # datetimes (e.g. a restart event's parsed time) are not JSON-native; the
+            # file is a diagnostic sample, so ISO-8601 via default=str is the right shape.
+            json.dump(payload, f, indent=1, default=str)
         print(f"\nsample written  : {args.json}")
 
     return 0 if rep["pass"] else 1
