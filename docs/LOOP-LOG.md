@@ -1,3 +1,14 @@
+## 13:55 PT (21:55Z) §5 — second miner proven LIVE on box 3 (state mining + pool accepted a share, then restored); windows release job finally started after 97 min queued behind CI
+
+- **A0:** `origin/main` HEAD `5f377e5c` is docs-only ⇒ 0 CI runs for that sha (paths-ignore, by design). The code sha for this release, `37e21c22`, is `success` (CI run **47552620216**, completed 19:54:29Z). Nothing red to fix.
+- **Release 0.3.96 (code sha `37e21c22`):** linux run **47562361825** `success` (20:37:03Z, asset verified 12:58) ⇒ §5 linux box ticked. Windows run **47562366494** was `queued` 97 min behind CI run 47558997608 on the single-slot runner; it started at **21:32:42Z** and at 13:35 PT is at step 9 `build agent` (steps 1-8 green). Not cancelled, not re-dispatched — one dispatch per version is intact.
+- **§5 row-321 door now has live proof (over SSH, no runner dispatch):** box 3 (RTX 4060, released supervisor 0.3.95) — `POST :8099/api/secondary` enabled one alephium card on `pool.woolypooly.com:3106` ⇒ 75 s later `secondary-status.json` `"state":"mining"` pid 14408, `Get-Process lolMiner` count 1, and the miner's own log `GPU 0: Found a share of difficulty 61.00G` / `GPU 0: Share accepted (38 ms)` — the pool credited the worker. Restored: `enabled:false, cards:[]`, `lolminer=0`. Per-item Windows evidence box ticked with the same SSH session (port map, `--version 0.3.95`, secondary API state).
+- **Checklist 0.3.96: 22 → 27/64.** §5: 4/10 now — prebuild gate, one-dispatch-per-version, per-item-SSH, second-miner-starts, linux artifact. Remaining §5 gated on the Windows artifact + attestation.
+- **Commit:** docs-only (checklist + this log) — the release's own commit, no code, no CI.
+- **Next run:** poll **47562366494** once. `success` ⇒ download `gpn-windows.zip`, check sha256 == `releases.json`/asset digest, `--version 0.3.96`, the six row literals, tick §5 windows + §6 windows, verify attestation (§5), then `scripts/release-cut.sh` + §7. `failure` ⇒ quote the failing line, classify, fix, push once. `in_progress` with fresh compiler children ⇒ note step and end.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 13:1x PT (21:1xZ) §0e/§1/§2 — venue re-measured (box 3 live, box 4 off-net), tests re-run green, checklist 11→22/64; windows run still queued behind a moving CI job
 
 - **A0:** `origin/main` HEAD `f509aa1e` is docs-only ⇒ no CI run for that sha (paths-ignore, by design). No `failure` conclusion ⇒ nothing to fix.
