@@ -1,3 +1,17 @@
+## 08:20 PT (16:20Z) §5 — CI attempt 2 windows job alive at 45 min (wasmparser dep, 7 % of a core), linux+fmt+clippy green; batch verified complete in the tree (147 lib tests green); nothing dispatched
+
+- **A0:** `origin/main` HEAD `409c9ced` (docs-only loop commit) ⇒ no code run for that sha (paths-ignore, by design); the only check on it is `Workers Builds: gpn-coin completed success`. Release code sha remains `23ea9af9`.
+- **§5 gate:** run `47535346335` attempt 2 `in_progress`, started 15:35:47Z. `secret-scan` success, `fmt + clippy` success (both crates `-D warnings`), `Build + unit tests (linux)` **success** (all 34 steps incl. worker unit tests). `Build + unit tests (windows, self-hosted)` `in_progress` at step 7 `Build + test gpn-node (release)` since 15:35:50Z = **45 min** (under the 90-min stale rule, not cancelled).
+- **Alive, measured, not wedged:** box-1 SSH probe 08:15-08:16 PT ⇒ `cargo` pid 21544 alive; `rustc` 81560 CPU `118.73 -> 121.94` over 45 s (≈7 % of one core — slow), then pid 75916 compiling `wasmparser-0.236.1` (a polkadot-sdk dep) ⇒ real forward progress, just a slow runner (same signature the 07:36 entry recorded). C: 343 GB free.
+- **Batch completeness check (cheap guard before a 90-min build):** all five bundled items' code is present in this tree — `retire_duplicate_peer_ids` (369), `cpu_only_entry_params` (370), the `<status>.miner` tail + `Lost connection` failover (371), `last_logged`/`REJECT_MINUTE_SECS` (372), `is_untouched`/`refund_expired_channel` (373).
+- **Tests re-run locally on Linux (this tree, this run)** — no red:
+  - `cargo test --release --lib -- provider_identity hub_channel onboard` ⇒ `61 passed; 0 failed` (inc. `a_different_signer_is_refused_naming_both_accounts`, `cpu_only_params_do_not_pretend_the_pow_path_works`).
+  - `cargo test --release --lib -- provider_heartbeat secondary` ⇒ `86 passed; 0 failed` (inc. `a_miner_alive_at_zero_hash_rate_fails_over`, `a_lost_stratum_session_is_a_pool_fault_not_silence`).
+- **No box ticked:** every remaining box is gated on the artifact — §0e lifecycle and §3b 370 need the 0.3.96 Windows build (CPU-only registration is only in this tree), §3b 373's live half needs the new AP binary, §0b filing needs the release. No fabricated ticks.
+- **Nothing cancelled, nothing dispatched.** Run ended here per the dispatch rule.
+- **Next run:** ask GitHub once for `47535346335`; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `23ea9af9`, write both ids in §5, tick that box; `failure` ⇒ read the failing step log, quote it, fix, re-push; still `in_progress` past 90 min (i.e. after 17:05Z) ⇒ cancel and re-dispatch.
+- No [TRIAGE]; nothing needs Jeremy.
+
 ## 07:56 PT (15:56Z) §5 — CI attempt 2 in flight (20 min, alive): linux at test step 7/34, windows at build step 7; nothing dispatched, run ended per the dispatch rule
 
 - **A0:** `origin/main` HEAD `14a81fbe` (docs-only loop commit) ⇒ no code run for that sha (paths-ignore, by design). Release code sha remains `23ea9af9`.
