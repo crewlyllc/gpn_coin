@@ -1,3 +1,13 @@
+## 11:55 PT (19:55Z) §5 — CI on 37e21c22 GREEN; dispatched both release workflows, §5 prebuild box ticked, run ends on the handles
+
+- **A0:** `origin/main` HEAD `173d95d4` is docs-only ⇒ no CI for that sha (paths-ignore). The release code sha **`37e21c22`** run **47552620216** completed **`success`** at `19:54:29Z` (secret-scan + fmt/clippy + linux job success; windows step 7 `gpn-node (release)` and step 8 `gpn-agent (release)` both green). The 240-min cap change held.
+- **Dispatched 19:55Z** on `37e21c2218a2607d0bb7fc641bd5ac26c7c30aed` (tag `build/37e21c2218a2`) via `scripts/dispatch-release.sh`: `release-linux-selfhosted.yml` ⇒ run **47562361825** (queued); `release-windows.yml` ⇒ run **47562366494** (queued); `release-unix.yml` (macOS, not in manifest) ⇒ 47562364264 skipped.
+- **Box ticked:** §5 “Local prebuild is GREEN” ⇒ `[x]` with the CI success + both run ids inline.
+- **Ends on the handles** per the dispatch rule — next run polls 47562361825 + 47562366494; both `success` ⇒ `scripts/release-cut.sh`, then §6 verify / §7 publish / §7b surfaces.
+- Note: `61cd5eee` (alarm tuning) landed after `37e21c22` and rides the next version — not in this artifact.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 11:34 PT (19:34Z) §5 — CI 47552620216 on 37e21c22 in_progress at step 8 (~79 min), cargo/rustc fresh 1–6 s before the poll; nothing cancelled, nothing dispatched
 
 - **A0:** `origin/main` HEAD is `61cd5eee` (alarm tuning, `scripts/incident-alarm.py`) — a code commit that landed **while the release was in flight** and queued its own CI run `47558997608` (pending, behind `47552620216`). It is not in the `37e21c22` artifact; 0.3.96 still cuts from `37e21c22` and `61cd5eee` rides the next version.
