@@ -1,3 +1,11 @@
+## 03:34 PT (11:34Z) A0/§5 - prebuild096b alive in gpn-node link stage (fresh rustc/link); no dispatch
+
+- **A0:** `origin/main` HEAD `00c26d77` is docs-only ⇒ 0 Actions runs for that sha (by design). Run `47481208145` on code SHA `8b19a969` is `completed cancelled` attempt 3 (wedged worker, force-cancelled 10:40:08Z); fmt+clippy, linux, secret-scan all `success` on it.
+- **§5 gate:** `prebuild096b.log` (C:\Users\Jeremy Guo) at 03:34 PT — log mtime 03:27:05 and currently silent (linker), `cargo` pid 12336 (02:52:20) alive waiting on fresh `rustc` 71236 (03:25:26, 5.3 CPU-min) and fresh `link` 62472 (03:31:32). Moving, not wedged. No `RESULT:` line yet.
+- **No box ticked**, nothing dispatched — gate not green; run ends per the dispatch rule.
+- **Next run:** read the log tail. `RESULT: GREEN` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, one each, write both ids into §5, tick the gate box. `RESULT: FAILED` ⇒ quote the failing step, fix, re-run prebuild, do not dispatch.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 03:16 PT (11:16Z) A0/§5 — box-1 prebuild alive at 24 min (gpn-node cold build, gpn-shield compiling); nothing dispatched
 
 - **A0:** `origin/main` HEAD `42c4e02c` is docs-only ⇒ `total_count 0` for that sha (by design). Release code SHA `8b19a969`; ci.yml run 47481208145 attempt 3 was force-cancelled 10:40:08Z (wedged), no new dispatch — three wedges in a row on this box.
