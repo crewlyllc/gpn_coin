@@ -6300,31 +6300,61 @@ async fn onboard_flow(cfg: &Config, _explicit: bool) -> Result<EntryOutcome, Str
     // `cfg.gflops` is an operator override; 0 means "measure it".
     let gflops_override = (cfg.gflops > 0).then_some(cfg.gflops);
     say("probing this machine's GPU identity and FP32 throughput…");
-    let gpu = gpn_agent::onboard::probe_local_gpu_for_genesis(gflops_override, None, &genesis)?;
-    say(&format!(
-        "GPU: {} — {} GFLOPS, fingerprint {}",
-        gpu.gpu_name,
-        gpu.compute_gflops,
-        if gpu.weak_fingerprint {
-            "WEAK (no hardware UUID; the free entry needs a real fingerprint)"
-        } else {
-            "strong (hardware UUID)"
+    // Row 370: a machine with no usable GPU must still be able to join. The
+    // free proof-of-work entry needs a real fingerprint, so when the probe fails
+    // we register through the fee-free `register_provider` call instead (open on
+    // any signed account since spec 53; the same remedy the failure text has
+    // always told the operator to run by hand). Such a box carries no
+    // attestation, so the AP only routes it ungated (min_gflops = 0) work.
+    let gpu = match gpn_agent::onboard::probe_local_gpu_for_genesis(gflops_override, None, &genesis)
+    {
+        Ok(g) => Some(g),
+        Err(e) => {
+            say(&format!("GPU probe failed: {e}"));
+            say(
+                "joining anyway through the fee-free register_provider path: this machine \
+                 registers as a CPU-only provider (no GPU attestation) and receives only \
+                 ungated jobs",
+            );
+            None
         }
-    ));
-
-    let params = EntryParams {
-        challenge_response: state.challenge,
-        gpu_info_hash: gpu.gpu_info_hash,
-        gpu_count: gpu.gpu_count.max(1),
-        compute_gflops: gpu.compute_gflops,
-        requirements: ProviderRequirements::default(),
+    };
+    let (params, want_entry) = match gpu {
+        Some(gpu) => {
+            say(&format!(
+                "GPU: {} — {} GFLOPS, fingerprint {}",
+                gpu.gpu_name,
+                gpu.compute_gflops,
+                if gpu.weak_fingerprint {
+                    "WEAK (no hardware UUID; the free entry needs a real fingerprint)"
+                } else {
+                    "strong (hardware UUID)"
+                }
+            ));
+            (
+                EntryParams {
+                    challenge_response: state.challenge,
+                    gpu_info_hash: gpu.gpu_info_hash,
+                    gpu_count: gpu.gpu_count.max(1),
+                    compute_gflops: gpu.compute_gflops,
+                    requirements: ProviderRequirements::default(),
+                },
+                true,
+            )
+        }
+        None => (
+            gpn_agent::onboard::cpu_only_entry_params(state.challenge),
+            false,
+        ),
     };
     let miner = SharedSealer::default();
     let mut log = |line: &str| asciiprintln!("[onboard] {line}");
     // The explicit/auto decision is already made by the caller; both use the
-    // free entry path here.
+    // same path here (proof-of-work entry when a GPU is measurable, the
+    // fee-free direct registration when it is not).
     let outcome =
-        gpn_agent::onboard::run_entry(&chain, &miner, &account, &params, true, &mut log).await;
+        gpn_agent::onboard::run_entry(&chain, &miner, &account, &params, want_entry, &mut log)
+            .await;
 
     // Write the once-only marker **only on success**. A failed attempt must
     // retry on the next start (and an explicit `--onboard` always attempts).

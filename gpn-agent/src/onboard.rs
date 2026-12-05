@@ -280,6 +280,34 @@ pub struct EntryParams {
     pub requirements: ProviderRequirements,
 }
 
+/// Entry params for a machine with **no usable GPU** (row 370, 2026-12-04).
+///
+/// A stranger's host without an OpenCL platform used to fail onboarding outright:
+/// `GFLOPS benchmark: open GPU matmul: no OpenCL platforms`, so the node never
+/// registered and the AP answered every pull with `401 unregistered`. The chain
+/// already has an open, fee-free path for exactly this — `register_provider`
+/// (call index 0, `Pays::No` since spec 53) takes only `requirements` and asks
+/// for no GPU evidence — and our own failure text told the operator to run it by
+/// hand. This is that remedy, automated.
+///
+/// Sybil resistance is unchanged: the proof-of-work entry calls (19/20) remain
+/// the gated path, one free entry per account and per GPU fingerprint. A box that
+/// registers this way carries no attestation, so the access point may only route
+/// it ungated (`min_gflops == 0`) work — which is already how `gflops_evidence`
+/// treats an unattested provider.
+///
+/// Use with `want_entry = false`: with `want_entry = true` the flow would try the
+/// proof-of-work path and correctly refuse an all-zero fingerprint.
+pub fn cpu_only_entry_params(challenge_response: [u8; 32]) -> EntryParams {
+    EntryParams {
+        challenge_response,
+        gpu_info_hash: [0u8; 32],
+        gpu_count: 0,
+        compute_gflops: 0,
+        requirements: ProviderRequirements::default(),
+    }
+}
+
 /// Mirrors `pallet_compute_marketplace::GPURequirements` (u32/u16/u8/u32/u64).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProviderRequirements {
@@ -1292,6 +1320,55 @@ mod tests {
         assert_eq!(outcome, EntryOutcome::RegisteredDirect);
         assert_eq!(miner.calls.get(), 0, "the direct path must not mine");
         assert_eq!(*chain.submitted_plain.borrow(), 1);
+        assert!(chain.submitted_entry.borrow().is_empty());
+    }
+
+    /// Row 370: a GPU-less machine still joins, through the fee-free
+    /// `register_provider` path, and never mines a proof it cannot produce.
+    #[test]
+    fn a_gpu_less_machine_registers_through_the_fee_free_path() {
+        let chain = FakeChain::new(fresh_status(), easy_target());
+        let miner = InjectedMiner {
+            start: 0,
+            calls: Default::default(),
+        };
+        let mut log = |_: &str| {};
+        let p = cpu_only_entry_params([7u8; 32]);
+        assert_eq!(p.gpu_info_hash, [0u8; 32], "no fingerprint is claimed");
+        assert_eq!(p.compute_gflops, 0);
+        let outcome = block_on(run_entry(&chain, &miner, "acct", &p, false, &mut log));
+        assert_eq!(outcome, EntryOutcome::RegisteredDirect);
+        assert_eq!(miner.calls.get(), 0, "there is no GPU to benchmark");
+        assert_eq!(*chain.submitted_plain.borrow(), 1);
+        assert!(chain.submitted_entry.borrow().is_empty());
+    }
+
+    /// The same params on the proof-of-work path are refused for the missing
+    /// fingerprint — which is why the supervisor must pass `want_entry = false`.
+    #[test]
+    fn cpu_only_params_do_not_pretend_the_pow_path_works() {
+        let chain = FakeChain::new(fresh_status(), easy_target());
+        let miner = InjectedMiner {
+            start: 0,
+            calls: Default::default(),
+        };
+        let mut log = |_: &str| {};
+        let outcome = block_on(run_entry(
+            &chain,
+            &miner,
+            "acct",
+            &cpu_only_entry_params([7u8; 32]),
+            true,
+            &mut log,
+        ));
+        assert!(
+            matches!(
+                outcome,
+                EntryOutcome::Failed(FailureReason::GpuIdentityMissing, _)
+            ),
+            "got {outcome:?}"
+        );
+        assert_eq!(miner.calls.get(), 0);
         assert!(chain.submitted_entry.borrow().is_empty());
     }
 
