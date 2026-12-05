@@ -1653,6 +1653,24 @@ impl ChainClient {
         .await
     }
 
+    /// `ComputeMarketplace::refund_expired_channel(channel_id)` — the funding
+    /// requestor reclaims an **untouched** channel (nonce 0, provider owed
+    /// nothing) once its TTL and the dispute delay have passed. This is the
+    /// only way out of a channel that never carried a job: a cooperative
+    /// `close_channel` needs the provider's signature, which such a channel
+    /// never produced.
+    pub async fn refund_expired_channel(
+        &self,
+        channel_id: u64,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        self.submit_signed_call(
+            "ComputeMarketplace",
+            "refund_expired_channel",
+            vec![Value::u128(channel_id as u128)],
+        )
+        .await
+    }
+
     /// `ComputeMarketplace::force_close_channel(...)` — after the channel TTL, a
     /// party settles with the **counterparty's** latest signed state (its own
     /// authorization is implicit). Nonce monotonicity blocks replaying a stale

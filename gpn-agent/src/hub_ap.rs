@@ -1100,6 +1100,13 @@ pub fn spawn_settler(hub: Arc<HubCtx>, rt: Arc<tokio::runtime::Runtime>, client:
     if !hub.enabled {
         return;
     }
+    // Row 373: a channel that never carried a job has no provider signature, so
+    // `close_material` always errors and the old `.ok()` threw the error away
+    // while the "due for scheduled settlement" line was printed every 60 s
+    // forever (channel 8: 12,170 lines since 2026-10-22, 50 GPN still locked).
+    // Untouched channels now go down the `refund_expired_channel` path; any
+    // other channel that cannot be closed says why, once an hour.
+    let mut quiet: HashMap<u64, Instant> = HashMap::new();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_secs(60));
         // Row 288: a pending job whose deadline passed can never settle (the
@@ -1124,18 +1131,27 @@ pub fn spawn_settler(hub: Arc<HubCtx>, rt: Arc<tokio::runtime::Runtime>, client:
                 let _ = reg.save(&hub.path);
             }
         }
-        let due: Vec<(String, crate::hub_channel::CloseMaterial)> = {
+        enum Due {
+            Settle(String, crate::hub_channel::CloseMaterial),
+            Refund(String, u64),
+        }
+        let mut due: Vec<Due> = Vec::new();
+        {
             let reg = hub.registry.lock().unwrap();
-            reg.channels
-                .iter()
-                .filter(|(_, ch)| {
-                    // Scheduled settlement is TIME-driven (default 24 h).
-                    // `should_close` is only a safety valve: fire early if the
-                    // provider has accumulated a large balance or a huge number
-                    // of off-chain updates.
-                    let timed = ch.due_for_periodic_settle(hub.settle_secs);
-                    let valve = ch.should_close(hub.close_at, hub.close_nonce);
-                    if ch.pending_len() == 0 && (timed || valve) {
+            for (provider, ch) in reg.channels.iter() {
+                if ch.pending_len() != 0 {
+                    continue;
+                }
+                // Scheduled settlement is TIME-driven (default 24 h).
+                // `should_close` is only a safety valve: fire if the provider
+                // has accumulated a large balance or a huge number of updates.
+                let timed = ch.due_for_periodic_settle(hub.settle_secs);
+                let valve = ch.should_close(hub.close_at, hub.close_nonce);
+                if !(timed || valve) {
+                    continue;
+                }
+                match ch.close_material(&hub.signer) {
+                    Ok(m) => {
                         if timed {
                             println!(
                                 "[hub] channel {} due for scheduled settlement ({}s interval)",
@@ -1147,15 +1163,89 @@ pub fn spawn_settler(hub: Arc<HubCtx>, rt: Arc<tokio::runtime::Runtime>, client:
                                 ch.channel_id, ch.state.balance_provider, ch.state.nonce
                             );
                         }
-                        true
-                    } else {
-                        false
+                        due.push(Due::Settle(provider.clone(), m));
                     }
-                })
-                .filter_map(|(k, ch)| ch.close_material(&hub.signer).ok().map(|m| (k.clone(), m)))
-                .collect()
-        };
-        for (provider, m) in due {
+                    Err(_) if ch.is_untouched() => {
+                        due.push(Due::Refund(provider.clone(), ch.channel_id));
+                    }
+                    Err(e) => {
+                        let now = Instant::now();
+                        let waited = quiet
+                            .get(&ch.channel_id)
+                            .map(|t| now.duration_since(*t))
+                            .unwrap_or(Duration::from_secs(3600));
+                        if waited >= Duration::from_secs(3600) {
+                            quiet.insert(ch.channel_id, now);
+                            eprintln!(
+                                "[hub] channel {} is due for settlement but cannot close cooperatively ({}): nonce={}, provider balance={}",
+                                ch.channel_id, e, ch.state.nonce, ch.state.balance_provider
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        for item in due {
+            let (provider, m) = match item {
+                Due::Settle(provider, m) => (provider, m),
+                Due::Refund(provider, channel_id) => {
+                    // Runtime constant `ChannelRefundDelay` (runtime/src/lib.rs):
+                    // the provider's race-free window after the deadline.
+                    const CHANNEL_REFUND_DELAY: u64 = 300;
+                    let head = rt.block_on(client.head_block_number());
+                    let onchain = rt.block_on(client.get_channel(channel_id));
+                    let mut not_yet = |at: u64| {
+                        let now = Instant::now();
+                        let waited = quiet
+                            .get(&channel_id)
+                            .map(|t| now.duration_since(*t))
+                            .unwrap_or(Duration::from_secs(3600));
+                        if waited >= Duration::from_secs(3600) {
+                            quiet.insert(channel_id, now);
+                            println!(
+                                "[hub] channel {channel_id} is untouched and never settled; refund is available at block {at}"
+                            );
+                        }
+                    };
+                    match (head, onchain) {
+                        (Some(head), Some(ch)) if ch.is_open => {
+                            let refund_at =
+                                (ch.deadline as u64).saturating_add(CHANNEL_REFUND_DELAY);
+                            if head < refund_at {
+                                not_yet(refund_at);
+                            } else if rt
+                                .block_on(client.refund_expired_channel(channel_id))
+                                .is_ok()
+                            {
+                                let mut reg = hub.registry.lock().unwrap();
+                                reg.channels.remove(&provider);
+                                let _ = reg.save(&hub.path);
+                                quiet.remove(&channel_id);
+                                println!(
+                                    "[hub] channel {channel_id}: refunded an untouched channel past its deadline (escrow {} returned)",
+                                    ch.deposit
+                                );
+                            } else {
+                                eprintln!(
+                                    "[hub] refund_expired_channel {channel_id} failed (will retry)"
+                                );
+                            }
+                        }
+                        (_, Some(ch)) if !ch.is_open => {
+                            let mut reg = hub.registry.lock().unwrap();
+                            reg.channels.remove(&provider);
+                            let _ = reg.save(&hub.path);
+                            quiet.remove(&channel_id);
+                            println!(
+                                "[hub] channel {channel_id} is already closed on chain; dropping the local record"
+                            );
+                        }
+                        // Chain unreachable: keep the record, retry next minute.
+                        _ => {}
+                    }
+                    continue;
+                }
+            };
             println!(
                 "[hub] settling channel {} (nonce {}, provider {})",
                 m.channel_id, m.state.nonce, m.state.balance_provider

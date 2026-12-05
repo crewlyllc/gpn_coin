@@ -8,6 +8,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.96] - 2026-12-04
+
+Bumped from 0.3.95 (`scripts/bump-version.py patch`). A five-item batch under the batch policy
+(owner, 2026-11-25). No item is in the critical class: serving, peering and registration keep
+working unchanged; these five were ready together, so the fleet restarts once.
+
+### Added
+- **A GPU-less machine can join as a CPU-only provider** (row 370) — `onboard_flow` used to abort
+  auto-onboarding when the OpenCL/MATMUL probe failed, so a VM or a headless box could never
+  register. It now logs the probe error and registers through the already-open, fee-free
+  `register_provider` call; the AP routes unattested providers to ungated (`min_gflops=0`) work
+  only, and the PoW entry calls 19/20 remain the sybil gate.
+
+### Changed
+- **One machine publishes exactly one provider account** (row 369) — two different
+  `PROVIDER_SEED` values on one host registered one peer as two provider accounts (one with no
+  channel, ejected after a job was leased and cancelled). Providers now refuse to start when the
+  signer differs from the node's own account (exit 78, naming both), and the AP keeps one active
+  record per libp2p peer id, retiring the older one with a log line.
+- **Second-coin mining detects a stalled stratum session instead of trusting the exit code**
+  (row 371) — a card that stayed connected to a pool which accepted TCP then dropped every
+  stratum session reported `state: mining` with `0.00 Mh/s` forever, because failover was driven
+  only by the child exiting. The supervisor now reads the miner's own output and fails over on
+  sustained zero-hashrate / lost-connection lines.
+
+### Fixed
+- **The refused-heartbeat throttle now throttles** (row 372) — `RejectStore::record` compared
+  against `first_seen`, which never moved, so after the first minute every refusal was logged
+  (276 identical lines in 2 h from one unregistered machine). It now measures from the last line:
+  one per minute per identity.
+- **An untouched payment channel is refunded instead of announced forever** (row 373) — a channel
+  that never carried a job can never produce a provider signature, so the cooperative close always
+  failed and the settler's `.ok()` swallowed the error while printing "due for scheduled
+  settlement" every 60 s (12,170 journal lines; channel 8's 50 GPN still locked). Untouched
+  channels past their deadline are now reclaimed with `refund_expired_channel` and dropped from
+  the registry; any other unsettleable channel says why at most once an hour.
+
 ## [0.3.95] - 2026-12-04
 
 Bumped from 0.3.94 (`scripts/bump-version.py patch`). A five-item batch under the batch policy

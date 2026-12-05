@@ -940,6 +940,18 @@ impl HubChannel {
             && now_ms().saturating_sub(self.opened_at_ms) >= settle_secs.saturating_mul(1000)
     }
 
+    /// A channel that never carried a single job: no off-chain update exists,
+    /// so the provider is owed nothing and there is no provider signature to
+    /// co-sign a cooperative close with. Such a channel can only be reclaimed
+    /// with `refund_expired_channel` once its on-chain deadline (+ the
+    /// dispute delay) has passed.
+    pub fn is_untouched(&self) -> bool {
+        self.state.nonce == 0
+            && self.state.balance_provider == 0
+            && self.latest_provider_sig.is_none()
+            && self.settled_jobs.is_empty()
+    }
+
     /// Build the cooperative-close material for the *latest signed* state.
     pub fn close_material(&self, signer: &Sr25519Signer) -> Result<CloseMaterial, HubError> {
         let sig_provider = self.latest_provider_sig.ok_or(HubError::UnknownJob)?;
@@ -1339,6 +1351,62 @@ mod tests {
         let ch = HubChannel::new(7, deposit);
         let pch = ProviderChannel::new(7, deposit, PubKey(ap.public_key()));
         (ap, prov, ch, pch)
+    }
+
+    #[test]
+    fn a_channel_that_never_carried_a_job_is_untouched_and_cannot_close_cooperatively() {
+        let (ap, _prov, ch, _pch) = setup(1_000);
+        assert!(
+            ch.is_untouched(),
+            "a fresh channel has no off-chain history"
+        );
+        assert!(
+            matches!(ch.close_material(&ap), Err(HubError::UnknownJob)),
+            "no provider signature exists, so a cooperative close is impossible"
+        );
+    }
+
+    #[test]
+    fn any_signed_update_makes_a_channel_touched() {
+        let (ap, prov, mut ch, mut pch) = setup(1_000);
+        let a = ch
+            .begin_job_for(
+                &ap,
+                PubKey(prov.public_key()),
+                1,
+                "m",
+                "hi",
+                32,
+                700,
+                100,
+                0,
+            )
+            .unwrap();
+        pch.accept(&a).unwrap();
+        let r = pch.sign_result(&prov, 1, "ok", 1, 1).unwrap();
+        ch.complete_job(&r).unwrap();
+        assert!(!ch.is_untouched(), "a settled job is off-chain history");
+        assert!(
+            ch.close_material(&ap).is_ok(),
+            "a provider signature now exists"
+        );
+    }
+
+    #[test]
+    fn a_resumed_on_chain_state_is_not_untouched() {
+        let ch = HubChannel::with_state(
+            8,
+            1_000,
+            ChannelState {
+                balance_requestor: 900,
+                balance_provider: 100,
+                nonce: 3,
+            },
+        );
+        assert!(
+            !ch.is_untouched(),
+            "money already moved: never refundable as untouched"
+        );
     }
 
     #[test]
