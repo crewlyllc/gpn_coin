@@ -1,3 +1,13 @@
+## 04:22 PT (12:22Z) A0/§5 — attempt-2 CI failure was a REAL flaky test, fixed (1be3f872); CI run 47519142090 queued
+
+- **A0:** `origin/main` HEAD `b7b06253` is docs-only ⇒ 0 Actions runs for that sha (by design).
+- **§5 gate — cause found:** re-read Windows job `145568296050` (run 47481208145 attempt 2) to its end: step 8 `Build + test gpn-agent (release)` **`failure`**, completed `09:23:19Z`. `tests/idle_mode.rs:251` `dashboard_endpoints_over_http` panicked `left: 0, right: 200` on `GET /api/status` at `08:54:04Z`; code 0 = the test's fresh loopback connection was reset before any byte arrived (the previous request on its own socket got 200, so the dashboard was up). Windows loopback transient. The 01:40 "could not reproduce" retest passed only because it is intermittent — that conclusion was wrong.
+- **Fix `1be3f872`:** `http()` in `tests/idle_mode.rs` retries an empty response (5×100 ms) instead of parsing code 0; a real non-200 still fails. Local `cargo test --test idle_mode dashboard_endpoints_over_http` PASS (0.59 s), `cargo fmt --check` clean. Pushed to main. New code sha `1be3f8722a6eb407788caab5386601bee2fb578d` (supersedes `8b19a969`).
+- **Dispatched/triggered:** ci.yml **run 47519142090 queued** on `1be3f872`. Nothing dispatched to `release-*.yml`.
+- **No box ticked** (gate not green on new sha). Run ends per the dispatch rule.
+- **Next run:** poll run `47519142090`; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `1be3f872`, write both ids into §5, tick the gate box; `failure` ⇒ read the failing step, fix, re-push.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 03:55 PT (11:55Z) A0/§5 - prebuild096b: gpn-node build+tests PASS (908s), now clippy; no dispatch
 
 - **A0:** `origin/main` HEAD `ada7e4ba` is docs-only ⇒ 0 Actions runs for that sha (by design). Code SHA `8b19a969` run `47481208145` = `completed cancelled` attempt 3 (wedged worker, force-cancelled 10:40:08Z); no `failure` conclusion to act on.
