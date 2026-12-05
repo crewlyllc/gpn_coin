@@ -1,3 +1,12 @@
+## 10:12 PT (18:12Z) §5 — attempt 2 was killed by our own 150-min CI cap mid-step-8, not by a failure; cap raised to 240 and re-pushed
+
+- **A0:** `origin/main` HEAD `77a5dd17` is docs-only ⇒ no CI for that sha by design. Code run **47535346335** attempt 2 on `23ea9af9` ended `cancelled` at `18:06:13Z`.
+- **Diagnosis (log, not theory):** windows job `145726904005` started `15:35:52Z`, cancelled `18:06:13Z` = **150.35 min**; final line `##[error]The operation was canceled.` Step 7 `Build + test gpn-node (release)` green in 67 min; step 8 `Build + test gpn-agent (release)` still emitting binaries at `18:04:43Z` (72 s before the cancel). Cause = the `timeout-minutes: 150` added in `23ea9af9` this morning (it was introduced to stop a real 1be3f872 step-7 hang). Classification: our CI config, 25-30 min too tight for a two-step cold build on today's slow box.
+- **Fix:** cap `150` → `240` in `.github/workflows/ci.yml`, comment records the arithmetic; checklist §5 carries the quoted log line. A re-run of the old run would reuse the 150 cap, so a fresh SHA is required — pushed as one commit (workflow + checklist + this log).
+- **Next run:** ask GitHub once for the CI run on the new sha; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on that sha, write ids in §5; `in_progress` with fresh writes ⇒ note and end; no child CPU + no writes >20 min ⇒ wedged, cancel + re-dispatch.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 09:54 PT (17:54Z) §5 — CI attempt 2 windows job moved to step 8 (gpn-agent release), proven alive (link + gpn_llm_provider.exe written 11 min before poll); nothing cancelled, nothing dispatched
 
 - **A0:** `origin/main` HEAD `4b2d6f93` docs-only ⇒ no CI for that sha by design. Code run **47535346335** attempt 2 on `23ea9af9` `in_progress`: linux job `145727536363` success, fmt+clippy + secret-scan green, windows job `145726904005` at **step 8 `Build + test gpn-agent (release)`** (step 7 gpn-node done).

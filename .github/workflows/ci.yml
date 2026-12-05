@@ -492,7 +492,11 @@ jobs:
     # wedged rustc can sit at 0 CPU forever if the job has no cap (2026-12-05: run
     # 47519142090 sat 124 min at step 7 with cargo holding 2.4 CPU-seconds and no
     # child doing work). Cap it so a hang fails fast instead of starving the loop.
-    timeout-minutes: 150
+    # 150 was too tight: run 47535346335 attempt 2 was progressing (step 7 done at
+    # 67 min, step 8 still linking at 149 min) and its own cap killed it at 150.05
+    # min. The cap must exceed a two-step cold build on a slow box (~175 min), so
+    # 240 keeps the wedged-rustc guard while letting a healthy build finish.
+    timeout-minutes: 240
     # NOT continue-on-error: a red Windows build is a real signal about `main`.
     strategy:
       fail-fast: false
