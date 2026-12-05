@@ -1,3 +1,13 @@
+## 12:20 PT (20:20Z) §5 — both release runs still QUEUED (19 min, single-slot runner); handles re-read, nothing dispatched, nothing waited on
+
+- **A0:** `origin/main` HEAD `3a210cbd` is docs-only ⇒ no CI for that sha (paths-ignore, by design). Code run on main: **47558997608** (`61cd5eee`, incident-alarm tuning) `in_progress` since `19:20:15Z` (54 min) — under the 90-min stale threshold, not cancelled. No `failure` conclusion ⇒ nothing to fix.
+- **Release in flight (0.3.96, code sha `37e21c22`):** `release-linux-selfhosted.yml` run **47562361825** and `release-windows.yml` run **47562366494** both `queued` since `19:55:2xZ` (19 min) — box 1's single-slot runner is occupied by CI's own windows job, so both sit behind it. Queued ≠ stale (threshold 90 min); nothing cancelled, nothing re-dispatched.
+- **Checklist:** `scripts/checklist-status.py docs/releases/0.3.96.md` ⇒ **11/64**; every remaining unticked box is gated on the 0.3.96 artifact (§0e lifecycle + §3b 370 need the Windows build; §3b 371/372/373 live halves need the published binaries; §0b filing needs the release). No tick without evidence, so none was made.
+- **Batch closed at 5/5** (369 ticked; 370/371/372/373 all implemented, unreleased) — no new bundling while the release is in flight (§0).
+- Next run: read **47562361825** + **47562366494** once. Both `success` ⇒ §6 verify (hash + `cosign verify-blob` + decode-arm scan) then `scripts/release-cut.sh`. Either `failure` ⇒ quote the failing line, classify, fix, push once.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 12:15 PT (20:15Z) AUDIT — fixed 1 (deleted 373M stale verification copies); everything else healthy, 0.3.96 build in flight so no restarts/cache-gc done
 
 - **Disk (measured first):** `/` 439G, **315G used, 102G free (24%)** → after cleanup **103G free**. Above the 10% fault line; below the 25% comfort line, and the deep-clean targets (`~/.ci-cache` 94G, `~/.cache/huggingface` 53G, `gpn-loop/*/target` 21G) are either owner-protected or locked by the live 0.3.96 build (§ below). First act was `df -h /`. (`/tmp` is only 508M — an earlier `257G` figure was `du -sh` summing cwd, not `/tmp`.)
