@@ -1,3 +1,12 @@
+## 07:56 PT (15:56Z) §5 — CI attempt 2 in flight (20 min, alive): linux at test step 7/34, windows at build step 7; nothing dispatched, run ended per the dispatch rule
+
+- **A0:** `origin/main` HEAD `14a81fbe` (docs-only loop commit) ⇒ no code run for that sha (paths-ignore, by design). Release code sha remains `23ea9af9`.
+- **§5 gate:** run `47535346335` attempt 2 `in_progress`. Green so far: `secret-scan` success, `fmt + clippy` success (14/14 steps incl. both clippy `-D warnings` and version lockstep). `Build + unit tests (linux)` in_progress at step 7/34 `Test gpn-agent (non-GPU)` (steps 4-6 success); `Build + unit tests (windows, self-hosted)` in_progress at step 7 `Build + test gpn-node (release)` since 15:35:50Z (~20 min), steps 1-6 success.
+- **Alive, not wedged:** box-1 SSH probe 07:55 PT ⇒ `cargo` pid 21544 (started 07:53:36) with fresh `rustc` pids 27008 / 60100 (07:54:55-56) — dependency crates compiling. 20 min is far under the 90-min stale-build rule.
+- **Nothing cancelled, nothing dispatched.** Run ended here per the dispatch rule (never wait inside a build).
+- **Next run:** ask GitHub once for run `47535346335`; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `23ea9af9`, write both ids in §5, tick the box; `failure` ⇒ read the failing step's log, quote the failing line, fix, re-push; `in_progress` ⇒ note and end.
+- No [TRIAGE]; nothing needs Jeremy.
+
 ## 07:36 PT (15:36Z) §5 UNBLOCKED — box-1 runner was slow, not hung; CI attempt 2 re-dispatched on 23ea9af9
 
 - **A0:** `origin/main` HEAD `0a889b5f` (docs-only) ⇒ full-sha runs query `total_count 0` (paths-ignore, by design).
