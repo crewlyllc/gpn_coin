@@ -1,0 +1,283 @@
+<#
+.SYNOPSIS
+  Run scripts/stranger-lifecycle.ps1 on a THROWAWAY Hyper-V guest, from a
+  Hyper-V host, with the guest reset to clean-machine state first.
+
+  Row 370. Every release's section 0e gate was ticked "n/a - no clean Windows
+  guest", so the stranger lifecycle had no venue and the gate was decoration.
+  This script IS the venue: it makes any host-owned guest disposable.
+
+  What it does, in order:
+    1. reset  - restore a named checkpoint (if -Checkpoint) OR wipe the guest
+                back to a clean-machine state: stop gpn processes, unregister
+                GPN-* scheduled tasks, remove the install dirs and the user's
+                .gpn state. Prints exactly what it removed.
+    2. fetch  - the GUEST downloads stranger-lifecycle.ps1 from the public
+                mirror (anonymous, exactly what a stranger can reach) and
+                verifies its sha256 against -ExpectedSha256, so the venue can
+                never run a different script from the one in the repo.
+    3. run    - the guest runs it in a SYSTEM scheduled task (a PowerShell
+                Direct session dies with the ssh connection; a task does not),
+                with -Report into the guest, then the report is copied to the
+                host.
+
+  Exit code is the lifecycle's own exit code (0 = all steps passed, N = first
+  failed step). 90-99 are this wrapper's own failures: 90 guest unreachable /
+  bad credential, 91 script download or sha256 mismatch, 92 report missing,
+  93 reset failed.
+
+.PARAMETER VMName
+  Hyper-V guest to use. It MUST be disposable: without -Checkpoint everything
+  under the install dir and %USERPROFILE%\.gpn in the guest is deleted.
+
+.PARAMETER GuestUser / GuestPassword
+  A local administrator in the guest (PowerShell Direct never uses the host's
+  identity). Prefer -GuestPasswordFile so the password is not in the process
+  list.
+
+.PARAMETER Checkpoint
+  Name of a Hyper-V checkpoint to restore instead of wiping. The recommended
+  setup: wipe a guest once by hand, checkpoint it as "clean-gate", then every
+  release uses -Checkpoint clean-gate - a true snapshot reset.
+
+.PARAMETER Step
+  Forwarded to stranger-lifecycle.ps1 (0 = all six steps).
+
+.PARAMETER Dispatch
+  Start the run in the guest and return immediately, printing the handle
+  (task name, report path, host log). Use this from the release loop: the
+  loop must never wait inside a run for a multi-hour lifecycle.
+
+.EXAMPLE
+  powershell -File scripts/guest-gate.ps1 -VMName GPN-209 -GuestUser Administrator -GuestPasswordFile C:\gpn-vm\guest.pw -Step 1 -Dispatch
+
+.NOTES
+  ASCII only: Windows PowerShell 5.1 decodes scripts with the ANSI codepage.
+#>
+#Requires -Version 5.1
+[CmdletBinding()]
+param(
+  [Parameter(Mandatory)] [string] $VMName,
+  [string] $GuestUser         = 'Administrator',
+  [string] $GuestPassword     = '',
+  [string] $GuestPasswordFile = '',
+  [string] $Checkpoint        = '',
+  [string] $InstallDir        = 'C:\gpn',
+  [string] $ScriptUrl         = 'https://raw.githubusercontent.com/crewlyllc/gpn_coin/main/scripts/stranger-lifecycle.ps1',
+  [string] $ExpectedSha256    = '',
+  [int]    $Step              = 0,
+  [int]    $UpdateWaitMinutes = 75,
+  [string] $ApUrl             = '',
+  [string] $HostLogDir        = 'C:\gpn-vm',
+  [int]    $WaitMinutes       = 180,
+  [switch] $SkipReset,
+  [switch] $Dispatch,
+  [switch] $DryRun
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference    = 'SilentlyContinue'
+
+$stamp     = Get-Date -Format 'yyyyMMdd-HHmmss'
+$hostLog   = $HostLogDir.TrimEnd('\','/') + '\' + ("guest-gate-{0}-{1}.log" -f $VMName, $stamp)
+$guestLog  = 'C:\guest-gate-run.log'
+$guestRep  = 'C:\lifecycle-report.txt'
+$guestPs   = 'C:\stranger-lifecycle.ps1'
+$taskName  = 'GPN-StrangerGate'
+
+function Say([string] $msg) {
+  $line = '[{0:HH:mm:ss}] {1}' -f (Get-Date), $msg
+  Write-Host $line
+  try {
+    if (-not (Test-Path -LiteralPath $HostLogDir)) { New-Item -ItemType Directory -Force -Path $HostLogDir | Out-Null }
+    Add-Content -LiteralPath $hostLog -Value $line -Encoding UTF8
+  } catch { }
+}
+
+function Die([int] $code, [string] $msg) {
+  Say ("FAIL (wrapper {0}): {1}" -f $code, $msg)
+  exit $code
+}
+
+if (-not $GuestPassword -and $GuestPasswordFile) {
+  if (-not (Test-Path -LiteralPath $GuestPasswordFile)) { Die 90 ("password file not found: {0}" -f $GuestPasswordFile) }
+  $GuestPassword = (Get-Content -LiteralPath $GuestPasswordFile -Raw).Trim()
+}
+if (-not $GuestPassword) { Die 90 'no guest password: pass -GuestPasswordFile (preferred) or -GuestPassword' }
+
+$sec = ConvertTo-SecureString $GuestPassword -AsPlainText -Force
+$cred = New-Object System.Management.Automation.PSCredential($GuestUser, $sec)
+
+# The reset runs inside the guest. It is a string so -DryRun can print exactly
+# what will be deleted without touching anything.
+$resetBlock = @'
+param($InstallDir)
+$env:InstallDir = $InstallDir
+$ErrorActionPreference = 'Continue'
+$removed = @()
+foreach ($n in @('gpn-node','gpn_node','gpn_llm_provider','gpn_finetune_provider','gpn_ml_provider','gpn_diffusion_provider','gpn_provider_status','gpn_scheduler','gpn_update')) {
+  $p = Get-Process -Name $n -ErrorAction SilentlyContinue
+  if ($p) { $p | Stop-Process -Force -ErrorAction SilentlyContinue; $removed += ('process:' + $n + '(' + @($p).Count + ')') }
+}
+foreach ($t in @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'GPN-*' -or $_.TaskName -like 'TNGPN-*' })) {
+  Unregister-ScheduledTask -TaskName $t.TaskName -Confirm:$false -ErrorAction SilentlyContinue
+  $removed += ('task:' + $t.TaskName)
+}
+foreach ($d in @($env:InstallDir, 'C:\gpn-test', (Join-Path $env:USERPROFILE '.gpn'))) {
+  if ($d -and (Test-Path -LiteralPath $d)) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue; $removed += ('dir:' + $d) }
+}
+'RESET removed: ' + (($removed -join ', ') -replace '^$', 'nothing (already clean)')
+'RESET check: install-dir-exists=' + (Test-Path -LiteralPath $env:InstallDir)
+'RESET check: tasks-left=' + (@(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'GPN-*' }).Count)
+'@
+
+if ($DryRun) {
+  Say ("DRY RUN: VM={0} user={1} checkpoint='{2}' step={3} install={4}" -f $VMName, $GuestUser, $Checkpoint, $Step, $InstallDir)
+  Say ("DRY RUN: would restore checkpoint '{0}'" -f $(if ($Checkpoint) { $Checkpoint } else { '(none - guest wiped by reset block)' }))
+  Say ('DRY RUN: reset block:'); Write-Host $resetBlock
+  Say ("DRY RUN: guest would fetch {0} and verify sha256 {1}" -f $ScriptUrl, $(if ($ExpectedSha256) { $ExpectedSha256 } else { '(not pinned)' }))
+  Say ("DRY RUN: guest task {0} => powershell -File {1} -Step {2} -Report {3}" -f $taskName, $guestPs, $Step, $guestRep)
+  exit 0
+}
+
+# ---------------------------------------------------------------- reachability
+if ($Checkpoint -and -not (Get-Command Restore-VMSnapshot -ErrorAction SilentlyContinue)) {
+  Die 90 'this host has no Hyper-V cmdlets: run guest-gate.ps1 on the Hyper-V host (box 1), not on the guest or a Linux box'
+}
+if (-not (Get-Command Get-VM -ErrorAction SilentlyContinue)) {
+  Die 90 'this host has no Hyper-V cmdlets: run guest-gate.ps1 on the Hyper-V host (box 1), not on the guest or a Linux box'
+}
+$vm = Get-VM -Name $VMName -ErrorAction SilentlyContinue
+if (-not $vm) { Die 90 ("no such VM on this host: {0}" -f $VMName) }
+Say ("guest {0} state={1} heartbeat={2}" -f $VMName, $vm.State, $vm.Heartbeat)
+$probe = {
+  param($dir)
+  $env:InstallDir = $dir
+  $env:COMPUTERNAME
+}
+try {
+  $name = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock $probe -ArgumentList $InstallDir -ErrorAction Stop
+  Say ("PowerShell Direct OK: guest reports {0}" -f $name)
+} catch {
+  Die 90 ("PowerShell Direct failed: {0} -- check the local-admin credential and that the guest is at a logon screen (an OOBE-incomplete guest refuses every credential)" -f $_.Exception.Message)
+}
+
+# ---------------------------------------------------------------------- reset
+if ($Checkpoint) {
+  $snap = Get-VMSnapshot -VMName $VMName -Name $Checkpoint -ErrorAction SilentlyContinue
+  if (-not $snap) { Die 93 ("checkpoint '{0}' not found on {1}; create it once with Checkpoint-VM -Name {1} -SnapshotName {0} after wiping the guest by hand" -f $Checkpoint, $VMName) }
+  Say ("restoring checkpoint '{0}' ({1})" -f $Checkpoint, $snap.CreationTime)
+  Restore-VMSnapshot -VMName $VMName -Name $Checkpoint -Confirm:$false | Out-Null
+  for ($i = 0; $i -lt 60; $i++) {
+    Start-Sleep -Seconds 5
+    try {
+      $null = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock { $env:COMPUTERNAME } -ErrorAction Stop
+      Say 'guest answering after checkpoint restore'
+      break
+    } catch { }
+  }
+} elseif (-not $SkipReset) {
+  Say 'resetting guest to clean-machine state (processes, GPN-* tasks, install dirs)'
+  try {
+    $out = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock ([scriptblock]::Create($resetBlock)) -ArgumentList $InstallDir -ErrorAction Stop
+    foreach ($l in @($out)) { Say ('  ' + $l) }
+  } catch {
+    Die 93 ("guest reset failed: {0}" -f $_.Exception.Message)
+  }
+} else {
+  Say 'reset skipped (-SkipReset): the guest state is taken as-is'
+}
+
+# ------------------------------------------------------- fetch + verify (guest)
+$fetchBlock = @'
+param($Url, $Expect, $Out)
+$ErrorActionPreference = 'Stop'
+$old = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+& curl.exe -fsSL --retry 3 -o $Out $Url 2>&1 | ForEach-Object { '  curl: ' + $_ }
+$rc = $LASTEXITCODE
+$ErrorActionPreference = $old
+if ($rc -ne 0 -or -not (Test-Path -LiteralPath $Out)) { 'FETCH FAIL: curl exit ' + $rc + ' for ' + $Url; exit 91 }
+$h = (Get-FileHash -LiteralPath $Out -Algorithm SHA256).Hash.ToLower()
+'FETCH sha256=' + $h
+if ($Expect -and $h -ne $Expect.ToLower()) { 'FETCH FAIL: sha256 ' + $h + ' != expected ' + $Expect; exit 91 }
+exit 0
+'@
+Say ("guest fetching {0}" -f $ScriptUrl)
+try {
+  $out = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock ([scriptblock]::Create($fetchBlock)) -ArgumentList $ScriptUrl, $ExpectedSha256, $guestPs -ErrorAction Stop
+  foreach ($l in @($out)) { Say ('  ' + $l) }
+} catch {
+  Die 91 ("guest could not fetch the lifecycle script: {0}" -f $_.Exception.Message)
+}
+
+# ------------------------------------------------------------------ run (task)
+$lifecycleArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$guestPs,'-Report',$guestRep,'-InstallDir',$InstallDir,'-UpdateWaitMinutes',$UpdateWaitMinutes)
+if ($Step -gt 0) { $lifecycleArgs += @('-Step', $Step) }
+if ($ApUrl)      { $lifecycleArgs += @('-ApUrl', $ApUrl) }
+$argLine = ($lifecycleArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '
+$runBlock = @'
+param($Task, $Args, $Log)
+$ErrorActionPreference = 'Continue'
+Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue
+if (Test-Path -LiteralPath $Log) { Remove-Item -LiteralPath $Log -Force }
+$cmd = 'powershell.exe ' + $Args + ' *> ' + $Log
+$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c ' + $cmd)
+$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+Register-ScheduledTask -TaskName $Task -Action $action -Principal $principal -Force | Out-Null
+Start-ScheduledTask -TaskName $Task
+'registered and started ' + $Task
+'@
+Say ("guest task {0}: powershell.exe {1}" -f $taskName, $argLine)
+try {
+  $out = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock ([scriptblock]::Create($runBlock)) -ArgumentList $taskName, $argLine, $guestLog -ErrorAction Stop
+  foreach ($l in @($out)) { Say ('  ' + $l) }
+} catch {
+  Die 92 ("could not start the lifecycle in the guest: {0}" -f $_.Exception.Message)
+}
+
+Say ("HANDLE vm={0} task={1} guest-report={2} guest-log={3} host-log={4}" -f $VMName, $taskName, $guestRep, $guestLog, $hostLog)
+if ($Dispatch) { Say 'dispatched - not waiting (-Dispatch)'; exit 0 }
+
+# ----------------------------------------------------------------------- wait
+$deadline = (Get-Date).AddMinutes($WaitMinutes)
+$lastLine = ''
+while ((Get-Date) -lt $deadline) {
+  Start-Sleep -Seconds 30
+  try {
+    $tail = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock {
+      param($log)
+      if (Test-Path -LiteralPath $log) { @(Get-Content -LiteralPath $log -Tail 3) } else { @('(no log yet)') }
+    } -ArgumentList $guestLog -ErrorAction Stop
+    foreach ($l in @($tail)) {
+      if ($l -and $l -ne $lastLine) { Say ('  guest: ' + $l); $lastLine = $l }
+    }
+    $done = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock {
+      param($log)
+      if (-not (Test-Path -LiteralPath $log)) { return $false }
+      [bool](Select-String -LiteralPath $log -Pattern 'RESULT:' -Quiet -ErrorAction SilentlyContinue)
+    } -ArgumentList $guestLog -ErrorAction Stop
+    if ($done) { break }
+  } catch { }
+}
+
+# copy the report back to the host
+$localRep = $HostLogDir.TrimEnd('\','/') + '\' + ("lifecycle-report-{0}-{1}.txt" -f $VMName, $stamp)
+try {
+  $content = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock {
+    param($p) if (Test-Path -LiteralPath $p) { Get-Content -LiteralPath $p -Raw } else { '' }
+  } -ArgumentList $guestRep -ErrorAction Stop
+  Set-Content -LiteralPath $localRep -Value $content -Encoding UTF8
+  Say ("report copied to {0}" -f $localRep)
+} catch { Say ("could not copy the report: {0}" -f $_.Exception.Message) }
+
+$summary = Select-String -LiteralPath $localRep -Pattern 'RESULT:|STEP \d+ .*: (PASS|FAIL)' -ErrorAction SilentlyContinue |
+  ForEach-Object { $_.Line }
+foreach ($l in @($summary)) { Say ('  ' + $l) }
+$failedStep = 0
+$m = ($summary | Select-String -Pattern 'FAILED at step (\d+)' | Select-Object -First 1)
+if ($m -and $m.Line -match 'FAILED at step (\d+)') { $failedStep = [int]$Matches[1] }
+if ($failedStep -gt 0) { Say ("lifecycle FAILED at step {0}" -f $failedStep); exit $failedStep }
+if (-not ($summary | Select-String -Pattern 'RESULT: PASS')) { Die 92 'lifecycle did not reach a RESULT line; read the host log above' }
+Say 'lifecycle PASSED on this guest'
+exit 0

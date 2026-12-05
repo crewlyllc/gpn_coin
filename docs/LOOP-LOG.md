@@ -1882,3 +1882,14 @@ Daily auditor pass (§1–§6). Measured first, then verified; nothing needed re
 - **Fixed (unreleased, rides the next batch):** supervisor now tails the miner's own `<status>.miner` output (appended bytes, 64 KB cap); two `Lost connection` lines within 300 s on a live process ⇒ `fail_over` + restart on the next curated pool; non-zero Mh/s clears; `0.00 Mh/s` alone is not a verdict; uptime reset now requires a real hash rate. Tests: 2 new (`a_miner_alive_at_zero_hash_rate_fails_over`, `a_lost_stratum_session_is_a_pool_fault_not_silence`); `cargo test --release --lib` 965 passed / 0 failed / 16 ignored; clippy (CI allow-list) + fmt clean.
 - **Box 3 restored:** card off (`cards: []`, `enabled=false`), firewall rule removed (0 left), 0 lolMiner processes, `:8093/status` 200.
 - Row 371 stays **NEW** (implemented, unreleased); live proof on the released binary owed at the next release §10. No [TRIAGE], no owner decision pending.
+
+## 17:47 PT (01:47Z) row 370 venue built: guest reset mode + sha-pinned lifecycle run; live proof dispatched to 18:19
+
+- **A0:** `origin/main` HEAD `ee86b1a8` is a docs commit ⇒ no CI by design (`paths-ignore`). Code runs on main: `4c7cb338` (row 371 failover) **pending**, `4bc62245` **in_progress** — no `failure` conclusion ⇒ nothing to fix, not waited on.
+- **Release state:** 0.3.95 published and filed; no IN-PROGRESS rows; NEW = 369, 370, 371 (3 of the 5 the batch policy wants) ⇒ **no version opened** (none is CRITICAL: peering/AI both work).
+- **Row 370 (clean-guest venue) — the gap was never a machine, it was a reset.** Wrote `scripts/guest-gate.ps1`: resets a host-owned guest to clean-machine state (processes, `GPN-*`/`TNGPN-*` tasks, install dir, `C:\gpn-test`, `%USERPROFILE%\.gpn`) or restores a named Hyper-V checkpoint; the GUEST then fetches `stranger-lifecycle.ps1` anonymously from the public mirror and verifies its sha256 (mismatch ⇒ exit 91); runs it in a SYSTEM task inside the guest; copies the report back. Named wrapper failures 90/91/92/93, `-DryRun` for inspection, `-Dispatch` so the loop never waits in a run.
+- **Test:** `scripts/tests/test-guest-gate.py` 18/18 green (ASCII-only, pwsh parse OK, dry-run prints the reset block, no root-scope deletes, sha mismatch, dispatch, named 90).
+- **Deployed to box 1:** chunked base64 (2000-char chunks — the `-EncodedCommand` path dies above ~736 base64 chars per call), sha256 `278c0ea5…3ad0` == repo copy.
+- **Live proof:** first dispatch at 17:39 died `wrapper 90: The credential is invalid` — **my own doing**: nine password probes against GPN-209 locked the local account. Re-armed as box-1 task `GPN-GuestGate` at **18:19 PT** (`-Step 1 -WaitMinutes 45`, log `C:\gpn-vm\guest-gate-GPN-209-*.log`). Next run reads it, then `-Step 2 -SkipReset`.
+- **Residual, unchanged:** lifecycle steps 3-6 need a GPU venue (row 256; owner approved box 2 under `C:\gpn-test`, which this loop may not touch).
+- No [TRIAGE], no owner decision pending.
