@@ -488,6 +488,11 @@ jobs:
   build-windows:
     name: Build + unit tests (windows, self-hosted)
     runs-on: [self-hosted, Windows]
+    # A full cold polkadot-sdk release build legitimately takes 60-110 min, but a
+    # wedged rustc can sit at 0 CPU forever if the job has no cap (2026-12-05: run
+    # 47519142090 sat 124 min at step 7 with cargo holding 2.4 CPU-seconds and no
+    # child doing work). Cap it so a hang fails fast instead of starving the loop.
+    timeout-minutes: 150
     # NOT continue-on-error: a red Windows build is a real signal about `main`.
     strategy:
       fail-fast: false
