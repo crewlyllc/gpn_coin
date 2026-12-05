@@ -1,3 +1,13 @@
+## 12:58 PT (20:58Z) §5/§6 — linux artifact BUILT + VERIFIED (hash, --version, all four row literals); windows still queued behind a live, progressing CI job; nothing cancelled
+
+- **A0:** `origin/main` HEAD `a8f374e1` is docs-only ⇒ no CI run for that sha (paths-ignore, by design; 0 runs). No `failure` conclusion anywhere ⇒ nothing to fix.
+- **Release 0.3.96 (code sha `37e21c22`):** linux run **47562361825** completed **`success`** at `20:37:03Z` (step 12 published the rolling `linux-latest` release). Windows run **47562366494** still `queued` (63 min) — the box-1 runner is `busy=True` with CI run **47558997608** on `61cd5eee`, windows job `145806029543` **step 8 `Build + test gpn-agent (release)` in progress since `20:43:18Z` (11 min)** after step 7 finished ⇒ it is moving, not wedged. Under the 90-min/step-window intent ⇒ nothing cancelled, nothing re-dispatched.
+- **§6 verify, linux half DONE (evidence in the checklist notes):** downloaded the `linux-latest` asset `gpn-linux.tar.gz` (created `20:34:43Z`), sha256 **`d25c0696…c0ad` == the GitHub asset digest**; `gpn-node --version` ⇒ **`0.3.96`**, `gpn_update --version` ⇒ **`0.3.96`**; the four bundled changes' *code* literals are all present in the built binaries — 369 `one machine must publish ONE provider account` (`gpn_llm_provider`), 371 ` failing over to ` + `refused`/`pool-refused`/`pool-disconnected`/`keeps dropping the session` (`gpn_node`), 372 `[push] rejected heartbeat` (`gpn_scheduler`), 373 `due for scheduled settlement (` / `cannot close cooperatively (` / `refund_expired_channel` (`gpn_scheduler`). Checklist boxes left **unticked** because both are stated per-artifact and the Windows artifact does not exist yet. Tarball + extraction kept at `/tmp/rel396` for the next run to reuse.
+- **Checklist:** 11/64 ticked — unchanged; every unticked box is gated on the Windows artifact or the cut.
+- **Next run:** read **47562366494** once. `success` ⇒ scan the Windows zip the same way (hash == asset digest, `--version`, same six literals), tick both §6 boxes, then `scripts/release-cut.sh` + §7. `failure` ⇒ quote the failing line, classify, fix, push once. Still `queued` with the runner busy on CI ⇒ note and end.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 12:34 PT (20:34Z) §5 — linux build near-done (provenance gate), windows still queued; polled once, ended
 
 - **A0:** `origin/main` HEAD `1d4ed5b4` is 2 docs commits ahead of the build sha — docs-only ⇒ no CI run for that sha (paths-ignore, by design, checked: 0 runs for `1d4ed5b4`). No `failure` anywhere ⇒ nothing to fix.
