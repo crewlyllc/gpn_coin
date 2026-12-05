@@ -1,3 +1,12 @@
+## 22:45 PT (06:45Z) A0 in flight — windows prebuild job still building (step 7, 50 min); §0e message-audit box ticked
+
+- **A0:** `origin/main` HEAD `8f6a2900` is docs-only ⇒ 0 runs by design. Code SHA `8b19a969`: run **47481208145** `in_progress`, attempt-2 windows job **145568296050** started `05:54:41Z` on `DESKTOP-USBUADL`, at `06:35Z` on step 7 `Build + test gpn-node (release)` (steps 1-6 green, step 8 pending); runners API `DESKTOP-USBUADL online busy=True`. Not cancelled, not waited on — a first cold Windows release build of this size is 40-75 min. Poll recorded in `docs/releases/0.3.96.md` §5.
+- **Box ticked with evidence: §0e box 2** (`Every step failure names a cause a stranger can act on`) — re-audited because this batch changes onboarding itself (row 370). New GPU-less branch `gpn_node.rs:6309-6318` prints `GPU probe failed: <e>` + `joining anyway through the fee-free register_provider path … only ungated jobs`; `<e>` carries `gpu::gpu_error_advice`'s `what to do:` line (`gpu/mod.rs:229,251`; test `onboarding_benchmark_failure_names_an_action` `:2448`). Also checked that the CPU-only registration's default `ProviderRequirements` cannot misroute: the AP gates `min_gflops` on the provider's attested idle measurement (`gpn_scheduler.rs:2760-2765`, `note_unverified_gflops:3047`), not on registration-time requirements.
+- **Still artifact-gated:** 370 (step 3 needs the 0.3.96 binary) · 371 (live-card failover on box 3) · 372/373 (live proofs at §10) · §5 build boxes (await prebuild) · §0e box 1 (needs the published artifact).
+- **Box 1 read-only probe:** `C:\gpn\data\secondary-status.json` absent (no second-coin card enabled in this cycle), so nothing to read for the §5 second-miner sign-off; that box stays open until the post-publish live check.
+- **Next run:** poll job `145568296050` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end. `failure` ⇒ read the failing step, quote the line, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 22:20 PT (06:20Z) A0 in progress → worked §3/§4 boxes; windows CI job 145568296050 still building
 
 - **A0:** `origin/main` HEAD `a21eaabd` is docs-only ⇒ `total_count 0` (full 40-char sha queried), by design. Release code sha `8b19a969`: run **47481208145** is `in_progress` — attempt 2 windows job **145568296050** started 05:54:41Z, at 06:14Z still on step `Build + test gpn-node (release)`. Noted, not waited on (§4 box reworded exactly for this).
