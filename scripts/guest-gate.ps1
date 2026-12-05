@@ -266,20 +266,28 @@ Register-ScheduledTask -TaskName $Task -Action $action -Principal $principal -Fo
 $pr2 = (Get-ScheduledTask -TaskName $Task).Principal
 'principal: ' + $pr2.UserId + ' / ' + $pr2.LogonType
 Start-ScheduledTask -TaskName $Task
-# A task that dies in its first second must not read as 'dispatched'. 15 s is
+# A task that dies in its first second must not read as 'dispatched'. This is
 # not waiting for the job - it is proof the job started rather than exploded.
-Start-Sleep -Seconds 15
-if (Test-Path -LiteralPath $Log) {
-  $head = Get-Content -LiteralPath $Log -TotalCount 20
-  if (($head -join "`n") -match 'is not recognized as the name of a cmdlet|CommandNotFoundException|parser error') {
-    throw ('the lifecycle task started and died immediately: ' + (($head | Select-Object -First 1) -join ' '))
+# Up to 60 s, polled: on this guest powershell + the script's first line took
+# longer than a single 15 s window once (measured 2026-12-04 19:10: the log was
+# still empty at 15 s and the guard rejected a run that had in fact started).
+$head = @()
+for ($i = 0; $i -lt 12; $i++) {
+  Start-Sleep -Seconds 5
+  if (Test-Path -LiteralPath $Log) {
+    $head = @(Get-Content -LiteralPath $Log -TotalCount 20)
+    if (($head -join "`n") -match 'is not recognized as the name of a cmdlet|CommandNotFoundException|parser error|stranger lifecycle') { break }
   }
-  if (($head -join "`n") -notmatch 'stranger lifecycle') {
-    # a bare powershell banner means powershell was started with no -File at all
-    throw ('the lifecycle task started powershell but the script never ran (log head: ' + (($head -join ' | ') -replace '\s+',' ') + ')')
-  }
-} else {
+}
+if (-not (Test-Path -LiteralPath $Log)) {
   throw ('the lifecycle task was started but wrote no log at {0}' -f $Log)
+}
+if (($head -join "`n") -match 'is not recognized as the name of a cmdlet|CommandNotFoundException|parser error') {
+  throw ('the lifecycle task started and died immediately: ' + (($head | Select-Object -First 1) -join ' '))
+}
+if (($head -join "`n") -notmatch 'stranger lifecycle') {
+  # a bare powershell banner means powershell was started with no -File at all
+  throw ('the lifecycle task started powershell but the script never ran (log head: ' + (($head -join ' | ') -replace '\s+',' ') + ')')
 }
 'registered and started ' + $Task
 '@

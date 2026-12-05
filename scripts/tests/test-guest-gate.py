@@ -103,7 +103,7 @@ def main():
     # never started (2026-12-04 18:34, GPN-209).
     src = SCRIPT.read_text(encoding="utf-8")
     check("task-redirect-is-cmd-syntax", "*>' + $Log" not in src and "' > ' + $Log + ' 2>&1'" in src)
-    check("task-start-is-verified", "Start-Sleep -Seconds 15" in src and "wrote no log" in src)
+    check("task-start-is-verified", "-lt 12" in src and "wrote no log" in src)
     # 3a3. the run block must not name its argument parameter $Args: PowerShell's
     # automatic unbound-argument variable overwrites it with @(), which dropped
     # the entire -File argument list and left an interactive powershell sitting
