@@ -1,3 +1,12 @@
+## 07:22 PT (15:22Z) §5 — windows build was WEDGED (not slow): cancelled stale run, killed hung rustc, pushed 150-min timeout cap, re-dispatched as 47535346335
+
+- **A0:** `origin/main` HEAD at run start `26ec30ca` (docs-only) ⇒ full-sha runs query `total_count 0` (paths-ignore, by design). Not a problem.
+- **Diagnosis (this run, the finding of the day):** CI run `47519142090` (sha `1be3f872`) `build-windows` job `145683461468` step 7 `Build + test gpn-node (release)` had been `in_progress` **124 min**. It was **not compiling**: box-1 probes ⇒ `cargo` 11220 **2.45 CPU-seconds total** over 124 min (66 MB read / 8 MB write), `rustc` 23232/67840 at **0.015 / 0.14 CPU-secs** for 25 min with 4 blocked threads each, no child processes, box load **4 %**, newest `target` write `07:01:06 PT` (16 min idle). Attempts: #1 died at `checkout` (transient), #2 cancelled, #3 this hang. A previous attempt (`47481208145`) did step 7 in ~60 min, so this is a transient wedge, not a reproducibly-bad crate.
+- **Action:** cancelled `47519142090` (HTTP 202, >90-min stale-build rule applies). The wedged rustcs ignored cancel; force-killed cargo/rustc `11220/23232/67840` over SSH (`Stop-Process -Force`), runner then finalised the job `Failed`.
+- **Class fix pushed:** `build-windows` had **no `timeout-minutes`** — a hang ran forever and the loop could only poll. Added `timeout-minutes: 150`; commit `23ea9af9`, pushed to main. This is a `ci.yml` change (a code change) so it starts a real CI run.
+- **Re-dispatch:** push-triggered CI run **`47535346335`** on **`23ea9af9`** (pending behind the old run's `ci-refs/heads/main` concurrency slot while it finalised; resumes the warm 685-rlib `target`, not a cold rebuild).
+- **Next run:** poll `47535346335` once; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `23ea9af9`, write ids, tick §5; `failure` ⇒ read the failing step. No [TRIAGE], nothing needs Jeremy.
+
 ## 06:58 PT (14:58Z) A0/§5 — windows job 145683461468 still at step 7 (108 min), still compiling deps (fresh rustc + deps files 06:52); 90-min rule considered, not stale, nothing cancelled
 
 - **A0:** `origin/main` HEAD `2c893a15` (docs-only loop commit) ⇒ runs query for that full sha `total_count 0` (paths-ignore, by design). Release code sha remains `1be3f872`.
