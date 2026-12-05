@@ -1,3 +1,10 @@
+## 05:12 PT (13:12Z) A0/§5 — runner back ONLINE, attempt-3 windows job 145683461468 now RUNNING on the clean work dir
+
+- **Follow-up to the 05:05 entry:** the task-managed Listener (pid 50748) stalled ~2 min at `Well known config file 'Credentials'`. `handle64` on `.credentials`/`.runner`/`_work` ⇒ **no matching handles** (so not a file lock — a GitHub re-connect handshake/backoff). It then connected: runners API **`DESKTOP-USBUADL online busy=True`** at `13:10Z`, and attempt-3 windows job **145683461468** picked up and is **running** (diag `Runner_20261205-130835` ⇒ `ProcessInvoker … Process started with process id 3380`).
+- **State:** §5 gate still open on a green job; nothing dispatched to `release-*.yml`. Run ended per the dispatch rule (a 40–75 min cold Windows build is normal, not to be waited on).
+- **Next run:** poll job `145683461468` once; `success` (and linux `success`) ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `1be3f872`, write both ids into §5, tick the gate box; `failure` ⇒ read the failing step, fix, re-push.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 05:05 PT (13:05Z) A0/§5 — the checkout EBUSY was FOUR orphaned git.exe holding the work dir, not transient; killed them, restarted the hand-started runner under the task, re-dispatched CI attempt 3 on 1be3f872
 
 - **A0:** `origin/main` HEAD `af9c99e5` is docs-only ⇒ 0 Actions runs for that sha (by design). Code sha for this release: `1be3f872`.
