@@ -1,3 +1,12 @@
+## 10:54 PT (18:54Z) §5 — CI run 47552620216 on 37e21c22 still in_progress and MEASURABLY COMPILING (rustc 122 CPU-s started 10:53:04); nothing cancelled, nothing dispatched
+
+- **A0:** `origin/main` HEAD is this run's docs commit `2de7305c` ⇒ `head_sha` query returns `total_count: 0` (paths-ignore, by design). Release code sha remains `37e21c22`; run **47552620216** `in_progress` (39 min), linux/fmt+clippy/secret-scan all success, windows job `145726904005` at step 7 `Build + test gpn-node (release)`.
+- **Alive, measured (box-1 SSH 10:54:46 PT):** `cargo` pid 39952 (10:16:25, 3.1 CPU-s — parent waiting) with `rustc` pid 38132 started 10:53:04 already at **122.6 CPU-s**, i.e. a busy multi-core compile minute ending one second before the poll. Not a wedge; 39 min is well under both the 90-min stale rule and the 240-min cap. Nothing cancelled, nothing dispatched.
+- **No box ticked:** every remaining unticked box is gated on the 0.3.96 artifact (§0e lifecycle + §3b 370 need the Windows build; §3b 371/372/373 live halves need the published AP/node binaries; §0b filing needs the release). No fabricated ticks.
+- **Next run:** ask GitHub once for `47552620216`; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `37e21c22`, write both ids in §5, tick the prebuild/dispatch box, end. `failure` ⇒ quote the failing line, classify, fix, push once. Still `in_progress` with fresh rustc writes ⇒ note and end; no child CPU and no target writes for >20 min ⇒ wedged, cancel + re-dispatch.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 10:35 PT (18:35Z) §5 — CI on the current sha 37e21c22 is alive at step 7 (target files written 1 s before the poll); nothing cancelled, nothing dispatched
 
 - **A0:** `origin/main` HEAD is this run's own docs commit `e44c1025` ⇒ no CI for that sha (paths-ignore). Code run **47552620216** on `37e21c22` `in_progress` since `18:15:31Z` — `secret-scan` success, `fmt + clippy` success (incl. both `-D warnings` clippy steps), linux job step 7 `Test gpn-agent (non-GPU)`, windows job `145726904005` step 7 `Build + test gpn-node (release)`. 19 min in ⇒ under the 90-min stale rule and the new 240-min cap; nothing cancelled, nothing dispatched.
