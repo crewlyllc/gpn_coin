@@ -1,3 +1,10 @@
+## 05:34 PT (13:34Z) A0/§5 — attempt-3 windows job still building (step 7, ~24 min in); nothing dispatched, nothing cancelled
+
+- **A0:** `origin/main` HEAD `0747aa48` is docs-only ⇒ no Actions run for that sha (paths-ignore, by design). Release code sha is `1be3f872`; run `47519142090` `in_progress` attempt 3 (~78 min), under the 90-min stale threshold.
+- **§5 gate:** polled Windows job `145683461468` once — `in_progress` at step 7 `Build + test gpn-node (release)` (job started `13:10:25Z`, ~24 min in), steps 1–6 `success`, step 8 `pending`. Gate not green ⇒ no dispatch.
+- **Next run:** poll job `145683461468` once; `success` (and linux `success`) ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `1be3f872`, write both ids into §5, tick the gate box; `failure` ⇒ read the failing step, fix, re-push.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 05:14 PT (13:14Z) A0/§5 — attempt-3 windows job still building (step 7, ~4 min in); nothing dispatched, nothing cancelled
 
 - **A0:** `origin/main` HEAD `ba3a57bf` is docs-only ⇒ no Actions run for that sha (paths-ignore, by design). Release code sha is `1be3f872`; run `47519142090` `in_progress` (54 min), under the 90-min stale threshold.
