@@ -1,3 +1,16 @@
+## 00:04 PT (08:04Z) AUDIT — clean; disk cleanup freed 7 G (88 G→95 G)
+
+- **Disk FIRST:** `/` 439 G, **88 G → 95 G free (20.0% → 21.6%)**, 78% used. Free was <25% ⇒ cleaned immediately per brief.
+- **Deleted (all `/tmp` verification scratch older than 12 h, no `lsof +D` holder, plus re-downloadable cache):** `r94` 1.4 G, `x394` 999 M, `rel095w` 783 M, `win094` 782 M, `win394` 530 M, `att95` 253 M, `pqbench` 174 M, `gpn-linux-0.3.94.tar.gz` 339 M, `gpn-linux-0395.tar.gz` 338 M, `gpn-windows.zip` 253 M, `~/.cache/gpn-release-cut` 590 M ⇒ **~7 G**.
+- **Left deliberately:** `/tmp/rel394` 253 M and `/tmp/rel95` 120 M (<12 h, may still be read), `~/.ci-cache` 101 G, `~/.cache/huggingface` 53 G, `~/ollama` 8.1 G, `~/gpn-loop` release targets 21 G — all owner-protected or release artefacts. No `cargo`/`rustc` running throughout.
+- **Top 5 tenants (hidden paths included):** `~/.ci-cache` 101 G · `~/.cache` 53 G (huggingface 53 G) · `~/gpn-loop` 22 G · `~/.openclaw` 17 G (`workspace/shared` 15 G, `plugin-runtime-deps` 1.5 G, `agents` 454 M, `cron/runs` 35 M) · `~/ollama` 8.1 G. `/tmp` now 493 M.
+- **Services:** all enabled gpn units active; none enabled-but-dead. Ports 9944/8092/8093/8099/11434 all open. Chain `system_chain` = GPN Public Testnet, `system_version` **0.3.95**, `system_peers` **3**, best #416850 (advancing ~1 block/30 s).
+- **Logs:** `journalctl --user -u gpn-fleet -n 300 | grep -icE 'panic|reason:|banned|incompatible pruning|taskkill|update failed'` = **0 matches**. Update ledger: last attempt 0.3.95 `confirmed`, 1 attempt, empty reason. Release-loop cron `feff1358…` runs `status: ok`.
+- **Box 1:** `gpn-node` path `C:\gpn\data\update\current\gpn-node.exe`, `system_version` **0.3.95**.
+- **Release consistency:** site `releases.json` 0.3.95 == running node 0.3.95 == `docs/releases/INDEX.md`/`archive/0.3.95.md`/5 `COMPLETE 0.3.95` rows in `GPN-LIST.md`. 0.3.96 is the open in-flight bundle (tree 0.3.96, checklist exists, unpublished) — expected, not a fault.
+- **Resources:** `free -h` available 23 Gi, load 2.27, GPU 100% util / 1.6 GiB used. Nothing restarted (release build in flight — Windows job still running).
+- **Remaining:** none actionable. Free >20%; no [TRIAGE].
+
 ## 23:54 PT (07:54Z) A0 — windows step 8 (gpn-agent) 62 min in, build alive; nothing dispatched
 
 - **A0:** `origin/main` HEAD `271e25a0` is docs-only ⇒ 0 runs for that sha by design. Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** `in_progress` 120 min from job start `05:54:41Z`, step 8 `Build + test gpn-agent (release)` began `06:52:41Z` (62 min), step 7 gpn-node green (51 min), fmt+clippy/secret-scan/linux all green. Read-only SSH probe on box 1: `cargo` 47020 (23:27:32 PT) + `rustc` 15872 (23:54:33) / 52524 (23:54:15) — fresh compilers, build moving. Nothing cancelled (a cold Windows gpn-agent release build is 40-75 min), nothing dispatched — the §5 gate is not green yet.
