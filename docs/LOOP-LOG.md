@@ -1,3 +1,10 @@
+## 05:14 PT (13:14Z) A0/§5 — attempt-3 windows job still building (step 7, ~4 min in); nothing dispatched, nothing cancelled
+
+- **A0:** `origin/main` HEAD `ba3a57bf` is docs-only ⇒ no Actions run for that sha (paths-ignore, by design). Release code sha is `1be3f872`; run `47519142090` `in_progress` (54 min), under the 90-min stale threshold.
+- **§5 gate:** polled Windows job `145683461468` once — `in_progress` at step 7 `Build + test gpn-node (release)` (started `13:10:25Z`, ~4 min), steps 1–6 `success`, step 8 pending. `fmt + clippy` `145683461168` and `secret-scan` `145683461445` both `success`; linux job `145683673385` `in_progress` at step 6 (`Build gpn-agent (release)`). Gate not green ⇒ no dispatch.
+- **Next run:** poll job `145683461468` once; `success` (and linux `success`) ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `1be3f872`, write both ids into §5, tick the gate box; `failure` ⇒ read the failing step, fix, re-push.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 05:12 PT (13:12Z) A0/§5 — runner back ONLINE, attempt-3 windows job 145683461468 now RUNNING on the clean work dir
 
 - **Follow-up to the 05:05 entry:** the task-managed Listener (pid 50748) stalled ~2 min at `Well known config file 'Credentials'`. `handle64` on `.credentials`/`.runner`/`_work` ⇒ **no matching handles** (so not a file lock — a GitHub re-connect handshake/backoff). It then connected: runners API **`DESKTOP-USBUADL online busy=True`** at `13:10Z`, and attempt-3 windows job **145683461468** picked up and is **running** (diag `Runner_20261205-130835` ⇒ `ProcessInvoker … Process started with process id 3380`).
