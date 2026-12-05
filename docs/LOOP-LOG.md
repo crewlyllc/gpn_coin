@@ -1,3 +1,13 @@
+## 11:15 PT (19:15Z) §5 — CI 47552620216 on 37e21c22 in_progress at step 8 (59 min), step 7 GREEN and binaries written 4 s before the poll; nothing cancelled, nothing dispatched
+
+- **A0:** `origin/main` HEAD is this run's parent docs commit `7d6b0c79` ⇒ no CI for that sha (paths-ignore). Release code sha remains `37e21c22`; run **47552620216** `in_progress` (59 min from `18:15:31Z`).
+- **Job state (GitHub API):** `secret-scan` success, `fmt + clippy` success (14 steps, both clippy `-D warnings` green), linux `145776116748` **success** (all 34 steps), windows `145775518073` `in_progress` — **step 7 `Build + test gpn-node (release)` completed success**, step 8 `Build + test gpn-agent (release)` running since `19:00:35Z`.
+- **Alive, measured (box-1 SSH 11:14:49 PT):** `cargo` 69792 (11:00:35) with fresh `rustc` 20392/47056 (11:14:33 / 11:14:45); `gpn_set_verifier.exe` + `.pdb` written 11:14:45 — four seconds before the poll. 59 min is under the 90-min stale rule and far under the new 240-min cap ⇒ nothing cancelled, nothing dispatched to `release-*.yml`.
+- **No box ticked:** every remaining unticked box is gated on the 0.3.96 artifact (§0e lifecycle + §3b 370 need the Windows build; §3b 371/372/373 live halves need the published binaries; §0b filing needs the release). No fabricated ticks.
+- **Next run:** ask GitHub once for `47552620216`; `success` (linux already success) ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `37e21c22`, write both ids in §5, tick the prebuild/dispatch box, end. `failure` ⇒ quote the failing line, classify, fix, push once. `in_progress` ⇒ note the step and end.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 10:54 PT (18:54Z) §5 — CI run 47552620216 on 37e21c22 still in_progress and MEASURABLY COMPILING (rustc 122 CPU-s started 10:53:04); nothing cancelled, nothing dispatched
 
 - **A0:** `origin/main` HEAD is this run's docs commit `2de7305c` ⇒ `head_sha` query returns `total_count: 0` (paths-ignore, by design). Release code sha remains `37e21c22`; run **47552620216** `in_progress` (39 min), linux/fmt+clippy/secret-scan all success, windows job `145726904005` at step 7 `Build + test gpn-node (release)`.
