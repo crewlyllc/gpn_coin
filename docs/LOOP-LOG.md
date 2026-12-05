@@ -1,3 +1,11 @@
+## 01:54 PT (09:54Z) A0 — ci.yml attempt 3 windows job 145627471307 alive at step 7 (18 min in); nothing dispatched
+
+- **A0:** `origin/main` HEAD `ec5c8bc6` is docs-only ⇒ `total_count 0` for that sha (by design; queried with the full 40-char sha). Release code SHA `8b19a969`: run **47481208145** attempt 3 `in_progress`.
+- **Attempt-3 windows job 145627471307** `in_progress`, started `09:36:17Z` on `DESKTOP-USBUADL` (18 min by `09:54Z`): steps 1-6 `success`, step 7 `Build + test gpn-node (release)` `in_progress`, step 8 `Build + test gpn-agent (release)` `pending`. Step 7 took 51 min on attempt 2, so this is the normal window — not stale, nothing cancelled, nothing dispatched.
+- **No box ticked this run.** First unticked box remains the §5 prebuild/dispatch gate, awaiting `145627471307`; §3b 370-373 stay artifact/live-proof-gated behind the published 0.3.96 binary.
+- **Next run:** poll `145627471307` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end immediately. `failure` ⇒ quote the failing step's exact line, classify, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 01:40 PT (09:40Z) A0 — attempt-2 step-8 exit 1 NOT reproducible (local BUILD_EXIT=0 / TEST_EXIT=0); ci.yml attempt 3 dispatched (windows job 145627471307)
 
 - **A0:** run 47481208145 on code sha `8b19a969` was `completed cancelled` (attempt 2 force-cancelled after the worker hang). Its step 8 exit 1 at `09:03:50Z` had no obtainable log.
