@@ -1,3 +1,11 @@
+## 00:54 PT (08:54Z) A0 — windows step 8 (gpn-agent) 122 min in, late-stage binaries landing (gpn_update 00:44); nothing dispatched
+
+- **A0:** `origin/main` HEAD `8d75ab63` is docs-only ⇒ `total_count 0` for that sha (by design). Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** `in_progress` 180 min from job start `05:54:41Z`, step 8 `Build + test gpn-agent (release)` began `06:52:41Z` (122 min). Step 7 gpn-node green (51 min); fmt+clippy, secret-scan, linux all green.
+- **Not wedged — measured:** read-only box-1 SSH probe at `00:54:45 PT` ⇒ `cargo` 47020 (23:27:32) alive; newest `gpn-agent\target\release` files written late in this build — `gpn_update.exe`/`.pdb` `00:44:28`, `deps` `00:44:30`, `gpn_seed_feed.exe` `12:08:34` — link stage finishing binaries, not stuck. Nothing cancelled (live ~3 h cold build), nothing dispatched — §5 gate not green.
+- **No box ticked this run.** First unticked box remains the §5 prebuild/dispatch gate awaiting job 145568296050.
+- **Next run:** poll job `145568296050` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end immediately. `failure` ⇒ quote the failing step line, classify, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 00:34 PT (08:34Z) A0 — windows step 8 (gpn-agent) 102 min in and still linking; nothing dispatched
 
 - **A0:** `origin/main` HEAD `1509a011` is docs-only ⇒ `total_count 0` for that sha (by design). Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** `in_progress` 159 min from job start `05:54:41Z`, step 8 `Build + test gpn-agent (release)` began `06:52:41Z` (102 min). Step 7 gpn-node green (51 min); fmt+clippy, secret-scan, linux all green.
