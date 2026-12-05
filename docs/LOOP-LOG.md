@@ -1,3 +1,19 @@
+## 06:10 PT (14:10Z) AUDIT — fixed 1 (disk), otherwise clean
+
+**Checked (commands):** `df -h /`, `free -h`, `uptime`; `systemctl --user list-units 'gpn*' --all` + `list-unit-files`; `ss -ltnp` for 9944/8092/8093/8099/11434; RPC `system_chain|system_health|system_version|system_peers`; `curl :8092/v1/models`, `:8093/status`, `:8099/`, `:11434/api/tags`; `journalctl --user -u gpn-fleet -n 300` (grep panic/ban/restart/Incompatible/error/fail/taskkill → **0 matches**, last 12 lines all normal block import at #418232); `~/.gpn/update/update-attempts.json` (last entry `0.3.95 outcome=confirmed release_id=a60b798e… attempts=1`); `openclaw cron runs --id feff1358…` (release loop: latest `status ok`, 05:54 PT A0/§5 poll, windows job still building); `journalctl --user -u gpn-incident-alarm -n 8` (`peers=3 height=418232 jobs_seen=256`, `ok: no incident conditions`); box-1 `scripts/box1.sh` read-only probe.
+
+**State — all healthy:** 26 gpn units loaded; every enabled non-oneshot unit running (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`). `gpn-node.service` disabled+dead is by design (gpn-fleet supervises the chain node itself). Ports 9944/8092/8093/8099/11434 all LISTEN. Chain: `GPN Public Testnet`, version **0.3.95**, peers **3**, best #418232 advancing (418230→418232 during the audit), isSyncing false. AP lists 5 models; heartbeat advertises 6 capabilities, disk_free_pct 18. GPU: RTX 4060 1645/8188 MiB, util 100 % (providers working). Mem: 23 Gi available (healthy), load 1.86. Box 1: `gpn-node` pid 32880 `C:\gpn\data\update\current\gpn-node.exe` (started 12/4 15:01), :9944 listening, `system_health` → peers 3 (first probe timed out at 5 s while box 1's runner is busy compiling the 0.3.96 Windows build; 30 s timeout answered, so the node is loaded, not down).
+
+**Fixed (disk, §3b/§3c):** free was **80 G / 81 % used (18 % free)** < 25 % ⇒ cleaned immediately. `pgrep -x cargo`/`rustc` both empty, `lsof +D` on the dir empty ⇒ removed `~/gpn-loop/gpn-agent/target/debug` **22 G**. Free now **102 G / 76 % used (23 % free)**.
+
+**Deliberately left:** `~/.ci-cache` **94 G** (gpn-agent-target 80 G, gpn-node-target 14 G; owner decision 2026-11-20: keep; prune timer last ran 04:20 today, 26 files >7 d) · `~/.cache/huggingface` **53 G** (models, owner: keep) · `~/ollama/models` **8.1 G** · `~/.openclaw/workspace/shared` **15 G** (data) · `~/gpn-loop/gpn-node/target` 8.1 G (release artefacts) · `/tmp` only 501 M (no >3 d dirs worth removing).
+
+**Top five consumers (with sizes):** `~/.ci-cache` 94 G · `~/.cache` 53 G (huggingface 53 G) · `~/.openclaw` 17 G (shared 15 G, plugin-runtime-deps 1.5 G, sessions 453 M, cron/runs 35 M) · `~/gpn-loop` 21 G (gpn-agent/target 13 G after cleanup, gpn-node/target 8.1 G) · `~/ollama` 8.1 G. `~/.openclaw/workspace/state/bin-snapshots` and `projectmanager07` no longer exist on this host.
+
+**Release record:** `docs/releases/archive/` has 0.3.92→0.3.95 files; `INDEX.md` has rows for those; GPN-LIST has 9 `0.3.95` rows. `site releases.json version=0.3.95 == running node 0.3.95`; tree is `0.3.96` (unpublished, in flight — expected). No missing artefact.
+
+**Remains:** nothing needs a decision. Disk is the standing pressure: `~/.ci-cache` grew 94 G and is the one tenant the owner has ruled off-limits; at the current cadence it will cross 90 % again. No [TRIAGE].
+
 ## 05:54 PT (13:54Z) A0/§5 — linux job GREEN on attempt 3; windows job still at step 7 (44 min, proven building); nothing dispatched
 
 - **A0:** `origin/main` HEAD `2c2fafe0` is docs-only ⇒ `GET /actions/runs?head_sha=2c2fafe0…` ⇒ `total_count 0` (paths-ignore, by design). Release code sha is `1be3f872`.
