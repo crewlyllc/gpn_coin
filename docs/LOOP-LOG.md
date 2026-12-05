@@ -1,3 +1,14 @@
+## 13:1x PT (21:1xZ) §0e/§1/§2 — venue re-measured (box 3 live, box 4 off-net), tests re-run green, checklist 11→22/64; windows run still queued behind a moving CI job
+
+- **A0:** `origin/main` HEAD `f509aa1e` is docs-only ⇒ no CI run for that sha (paths-ignore, by design). No `failure` conclusion ⇒ nothing to fix.
+- **Release 0.3.96 (code sha `37e21c22`):** linux run **47562361825** `success` (already verified 12:58). Windows run **47562366494** still `queued` (created 19:55:30Z, **82 min**) — the box-1 runner is `busy=True` on CI run **47558997608**, windows job step 8 `Build + test gpn-agent (release)` in progress since **20:43:18Z (34 min)** after steps 1–7 green ⇒ moving, not wedged. Not cancelled: a re-dispatch would only re-queue behind the same job and reset the clock. Under the 90-min in-progress threshold ⇒ nothing cancelled.
+- **Venue re-measured, not assumed (this turn):** `~/.openclaw/workspace/scripts/box3.sh "Test-Path 'C:\gpn'; (Get-Process gpn-node).Count"` ⇒ `C:\gpn exists` / `1` (live node, not clean); `box4.sh hostname` ⇒ `unreachable over the tailnet (ssh rc=255) … SOCKSv5 … General SOCKS server failure`. So §0e's stranger gate still has no runnable venue; box 2 is approved but owner-run only (OPS-ACCESS §115-124, row 256 BLOCKED on handover with runbook).
+- **Checklist 0.3.96: 11 → 22/64.** §0e ticked 3/3 (two n/a ticks with the measurements above, mirroring archive/0.3.95.md); §1 ticked 3/3; §2 ticked 6/6 — evidence is fresh output from this turn: `provider_identity` 3 passed, `a_persistent_rejection_is_restated_once_a_minute` 1 passed, `a_channel_that_never_carried_a_job_is_untouched_and_cannot_close_cooperatively` 1 passed, `one_machine_publishes_one_provider_account` 1 passed, `secondary::` **53 passed / 10.16 s**, plus `cargo fmt -- --check` rc=0 in both workspaces.
+- **Commit:** `9920024a` (checklist only — the release's own docs; no code change, no CI needed).
+- **Next run:** read **47562366494** once. `success` ⇒ scan the Windows zip (hash == asset digest, `--version`, the six code literals), tick §5/§6 artifact boxes, then `scripts/release-cut.sh` + §7. `failure` ⇒ quote the failing line, classify, fix, push once. Still `queued` ⇒ if the run itself has passed 90 min *in progress*, cancel + re-dispatch once; queued-behind-a-moving-CI-job ⇒ note and end.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 12:58 PT (20:58Z) §5/§6 — linux artifact BUILT + VERIFIED (hash, --version, all four row literals); windows still queued behind a live, progressing CI job; nothing cancelled
 
 - **A0:** `origin/main` HEAD `a8f374e1` is docs-only ⇒ no CI run for that sha (paths-ignore, by design; 0 runs). No `failure` conclusion anywhere ⇒ nothing to fix.
