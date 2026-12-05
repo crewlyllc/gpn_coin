@@ -1,3 +1,12 @@
+## 05:54 PT (13:54Z) A0/§5 — linux job GREEN on attempt 3; windows job still at step 7 (44 min, proven building); nothing dispatched
+
+- **A0:** `origin/main` HEAD `2c2fafe0` is docs-only ⇒ `GET /actions/runs?head_sha=2c2fafe0…` ⇒ `total_count 0` (paths-ignore, by design). Release code sha is `1be3f872`.
+- **§5 gate:** run `47519142090` attempt 3 `in_progress`. **Linux job `145683673385` completed `success` at `13:33:33Z`** (34 steps: build+test gpn-node/gpn-agent, gpn_update CLI, launcher identity, wallet, fast-sync, referral, installers, lane checks, provenance x2, snapshot, disk guard, release-status, artifact-carries-code, lifecycle messages, join/chat/nodes/AP pages, docs generator, abuse policy, artifact-mark, worker units). `fmt + clippy` `145683461168` and `secret-scan` `145683461445` `success`. Windows job `145683461468` still `in_progress` at step 7 `Build + test gpn-node (release)`, started `13:10:25Z` ⇒ 44 min; step 8 `Build + test gpn-agent (release)` pending.
+- **Alive, not wedged:** read-only box-1 SSH probe ⇒ `cargo` pid 11220 (05:12:40 PT), `rustc` 36344 (05:52:49, 49.3 s CPU), `rustc` 56332 (05:52:20, 70.8 s CPU) — fresh compiler children ~2 min before the poll.
+- Attempt 3 is ~49 min old (jobs began `13:05Z`), under the 90-min stale threshold ⇒ nothing cancelled, nothing dispatched. No box ticked.
+- **Next run:** poll `145683461468` once; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `1be3f872`, write both ids into §5, tick the gate box; `failure` ⇒ read the failing step, fix, re-push. (Rows 371/372 fixes, `4c7cb338` and `e1fd82d4`, are ancestors of `1be3f872`, so their live halves are owed at §10 after publish.)
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 05:34 PT (13:34Z) A0/§5 — attempt-3 windows job still building (step 7, ~24 min in); nothing dispatched, nothing cancelled
 
 - **A0:** `origin/main` HEAD `0747aa48` is docs-only ⇒ no Actions run for that sha (paths-ignore, by design). Release code sha is `1be3f872`; run `47519142090` `in_progress` attempt 3 (~78 min), under the 90-min stale threshold.
