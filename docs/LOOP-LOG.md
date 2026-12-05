@@ -1,3 +1,12 @@
+## 12:34 PT (20:34Z) §5 — linux build near-done (provenance gate), windows still queued; polled once, ended
+
+- **A0:** `origin/main` HEAD `1d4ed5b4` is 2 docs commits ahead of the build sha — docs-only ⇒ no CI run for that sha (paths-ignore, by design, checked: 0 runs for `1d4ed5b4`). No `failure` anywhere ⇒ nothing to fix.
+- **Release 0.3.96 (code sha `37e21c22`):** run **47562361825** (linux) advanced from `queued` to `in_progress`; job steps 1–9 green (build, package, sign keyless all success), now at step 10 **Provenance gate**. Run **47562366494** (windows) still `queued` — box 1 single-slot runner busy. Both well under the 90-min stale threshold (39 min); nothing cancelled, nothing re-dispatched. Polled once per the dispatch rule, did not wait.
+- **Checklist:** unchanged at 11/64; every remaining box is gated on the finished artifact (windows lifecycle, published binaries, filing). No evidence, no tick.
+- Next run: read both ids once. Linux `success` + windows `success` ⇒ §6 verify then `release-cut.sh`. Any `failure` ⇒ quote line, classify, fix, push once.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 12:20 PT (20:20Z) §5 — both release runs still QUEUED (19 min, single-slot runner); handles re-read, nothing dispatched, nothing waited on
 
 - **A0:** `origin/main` HEAD `3a210cbd` is docs-only ⇒ no CI for that sha (paths-ignore, by design). Code run on main: **47558997608** (`61cd5eee`, incident-alarm tuning) `in_progress` since `19:20:15Z` (54 min) — under the 90-min stale threshold, not cancelled. No `failure` conclusion ⇒ nothing to fix.
