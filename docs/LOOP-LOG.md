@@ -1,3 +1,14 @@
+## 18:33 PT A0 clean; row 370 credential root-caused and FIXED — clean-guest venue is now LIVE (step 1 dispatched)
+
+- **A0:** `origin/main` HEAD `d0dfec81` is a docs commit (`docs(loop): 18:10 PT`); `GET /actions/runs?head_sha=d0dfec81` ⇒ **0 runs**, which is correct under `paths-ignore` for `**/*.md`. No CI conclusion to act on ⇒ continued to A.
+- **Release state:** no `IN-PROGRESS` rows (369/370/371 are `NEW` = 3 of the 5 the batch policy wants) ⇒ no version opened, per the 2026-11-25 batch rule. Worked the queued row instead.
+- **Row 370 — the 18:19 scheduled attempt FAILED again, and the cause was our own file, not the guest.** Log `C:\gpn-vm\guest-gate-GPN-209-20261204-181951.log` (287 B) ⇒ `[18:19:51] FAIL (wrapper 90): PowerShell Direct failed: The credential is invalid.`, task `LastTaskResult 90`.
+- **Diagnosis (evidence, not theory):** `C:\gpn-vm\guest.pw` bytes were `hex=47706e3231305465737421` = **`Gpn210Test!`**, and `C:\gpn-vm\unattend210.xml` sets exactly that for guest **GPN-210** (`ComputerName GPN-210`), while `C:\gpn-vm\unattend.xml` sets **`Gpn209Test!`** for guest **GPN-209** (`ComputerName GPN-209`). Both VMs exist and run (`Get-VM` ⇒ GPN-209 7.16 d, GPN-210 6.18 d). So the password file held the *other* guest's password; no lockout, no OOBE problem.
+- **Fix + proof:** rewrote `guest.pw` to the 11 bytes `Gpn209Test!` (no BOM/CRLF; old file preserved as `guest.pw.gpn210.bak`); one PowerShell Direct attempt then answered `GPN-209 / Microsoft Windows Server 2022 Datacenter Evaluation / gpn-209\administrator / C:\gpn exists=True`. Also hardened `scripts/guest-gate.ps1`: exit 90 now names **which** credential it used (`user 'X' from file Y`) so a wrong-VM password can never again read as "guest unreachable". `scripts/tests/test-guest-gate.py` ⇒ all checks passed; pwsh parse OK; ASCII-clean; uploaded to box 1 by sftp (14284 B, was 14051).
+- **Dispatched, not waited on:** `-Step 1 -Dispatch` on GPN-209 ⇒ 31 s preflight `PowerShell Direct OK`, reset really ran (`RESET removed: task:GPN-Node, task:GPN-Ollama, task:GPN-Update, dir:C:\gpn, dir:C:\Users\Administrator\.gpn`, `tasks-left=0`), guest fetched `stranger-lifecycle.ps1` anonymously (`sha256=148e37ff…ac35d`), task `GPN-StrangerGate` registered and started. Handle: host log `C:\gpn-vm\guest-gate-GPN-209-20261204-183237.log`, guest report `C:\lifecycle-report.txt`. Next run reads it and continues `-Step 2 -SkipReset`.
+- **Row 371:** venue still clean (no action this run); live failover proof is owed to the next release's §10. **Row 369:** code half unchanged, rides the batch.
+- **Blocker:** none. No [TRIAGE], no owner decision pending.
+
 ## 18:10 PT A0 success; 0.3.95 fully closed; batch 3/5 → no version; row 370 venue state captured
 
 - **A0:** `origin/main` HEAD `c7e333b0` (docs-only 18:08 audit). `GET /commits/c7e333b0/check-runs` ⇒ `Workers Builds: gpn-coin` **completed / success** (id 145501483982). Conclusion = success ⇒ continued to A.

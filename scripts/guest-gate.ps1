@@ -159,7 +159,8 @@ try {
   $name = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock $probe -ArgumentList $InstallDir -ErrorAction Stop
   Say ("PowerShell Direct OK: guest reports {0}" -f $name)
 } catch {
-  Die 90 ("PowerShell Direct failed: {0} -- check the local-admin credential and that the guest is at a logon screen (an OOBE-incomplete guest refuses every credential)" -f $_.Exception.Message)
+  $src = if ($GuestPasswordFile) { "file {0}" -f $GuestPasswordFile } else { 'inline -GuestPassword' }
+  Die 90 ("PowerShell Direct failed: {0} -- credential used: user '{1}' from {2}; check that the password belongs to THIS VM (each guest was unattended with its own Administrator password) and that the guest is at a logon screen (an OOBE-incomplete guest refuses every credential)" -f $_.Exception.Message, $GuestUser, $src)
 }
 
 # ---------------------------------------------------------------------- reset
