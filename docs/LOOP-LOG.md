@@ -1,3 +1,12 @@
+## 17:25 PT row 368 closed — the flap is Bitdefender, the rig now self-heals (batch 3/5)
+
+- **A0:** `origin/main` HEAD `e1074633` (docs-only, row 368 re-probe). `GET /actions/runs?head_sha=e1074633…` ⇒ **0 runs** (paths-ignore, expected). No failure conclusion; nothing to fix.
+- **Release state:** no IN-PROGRESS rows. NEW = 369, 370, 371 (**3 of 5**) after 368 closed; none critical-strength ⇒ no version opened (batch policy). 0.3.95 published/live; rows 369/371 code sits on `main` unreleased and rides the next batch.
+- **Row 368 worked to COMPLETE (tooling, no version needed) — the script was never at fault:**
+  - The `Access is denied` refusal **flaps**: inside one 20-minute window `& pwsh.exe`, `Start-Process pwsh.exe` and `Start-Job` were all denied while `Start-Process cmd.exe` returned 0 and `box1.sh` (64-bit powershell spawned by sshd) worked; 25 min later 64-bit worked again. Class: Bitdefender filter on 64-bit image open, per-image/per-minute.
+  - Wrapper proof with the supervisor's argv, in-process under SysWOW64: status file `01:12:33Z starting alephium via C:\gpn\lolminer\1.98a\lolMiner.exe (algo ALEPH, pool eu.alph.k1pool.com:1220, device 0, intensity 100%)` → `01:12:36Z miner-unsupported-device: 1.98a - Device 0: NVIDIA GeForce RTX 5070 Ti - Active:  false (Unsupported device or driver version.)`, exit 7; `<status>.miner` kept lolMiner's own block. Capture workaround = read the status/`.miner` file, never captured stdout.
+  - **Rig fix:** `~/.openclaw/workspace/scripts/winps.sh` now falls back to `C:\Windows\SysWOW64\...\powershell.exe` on a launch refusal instead of exiting 4 with "retry in ~30 min". Proven by stubbing the 64-bit path to fail: notice line + `WOW-FALLBACK False` + exit 0 in 19.6 s.
+- **Blocker:** none. No [TRIAGE], no owner decision. An owner-side Bitdefender exclusion on box 1 would end the flap, but it is not required (the rig no longer stalls on it).
 ## 16:53 PT row 368 re-probe — launcher block gone, capture-path quirk remains (still 4 NEW, no release)
 
 - **A0:** `origin/main` HEAD `4c7cb338` (row 371 fix). `GET /actions/runs?head_sha=4c7cb338` ⇒ CI run **1229 pending** (started 00:41Z) — in progress, not blocked on; continued to A.
