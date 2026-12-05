@@ -147,9 +147,28 @@ if (-not $profiles) { $dirs += (Join-Path $env:USERPROFILE '.gpn') }
 foreach ($d in $dirs) {
   if ($d -and (Test-Path -LiteralPath $d)) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue; $removed += ('dir:' + $d) }
 }
+# Removing is not the same as removed: on 2026-12-05 two consecutive runs printed
+# 'dir:C:\gpn' in RESET removed and then 'install-dir-exists=True', because a
+# still-exiting process held files and Remove-Item failed silently under
+# -ErrorAction SilentlyContinue. Re-check, retry with rd, and FAIL the reset if
+# anything survived - a gate that runs on a dirty guest proves nothing.
+$stuck = @()
+for ($try = 1; $try -le 3; $try++) {
+  $stuck = @()
+  foreach ($d in $dirs) {
+    if ($d -and (Test-Path -LiteralPath $d)) {
+      if ($try -eq 2) { $null = cmd.exe /c ('rd /s /q "' + $d + '" 2>&1') }
+      if ($try -eq 3) { Start-Sleep -Seconds 5 }
+      if (Test-Path -LiteralPath $d) { $stuck += $d }
+    }
+  }
+  if ($stuck.Count -eq 0) { break }
+  Start-Sleep -Seconds 2
+}
 'RESET removed: ' + (($removed -join ', ') -replace '^$', 'nothing (already clean)')
 'RESET check: install-dir-exists=' + (Test-Path -LiteralPath $env:InstallDir)
 'RESET check: tasks-left=' + (@(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'GPN-*' }).Count)
+if ($stuck.Count -gt 0) { 'RESET RESULT=FAIL stuck: ' + ($stuck -join ', ') } else { 'RESET RESULT=OK' }
 '@
 
 if ($DryRun) {
@@ -222,6 +241,9 @@ if ($Checkpoint) {
   try {
     $out = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock ([scriptblock]::Create($resetBlock)) -ArgumentList $InstallDir, $GuestUser -ErrorAction Stop
     foreach ($l in @($out)) { Say ('  ' + $l) }
+    if ((@($out) -join "`n") -match 'RESET RESULT=FAIL') {
+      Die 93 ("the guest is still not clean after the reset: {0}" -f ((@($out) | Where-Object { $_ -match 'RESET RESULT=FAIL' }) -join ' '))
+    }
   } catch {
     Die 93 ("guest reset failed: {0}" -f $_.Exception.Message)
   }

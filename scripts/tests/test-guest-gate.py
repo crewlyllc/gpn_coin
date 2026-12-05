@@ -58,6 +58,12 @@ def main():
     check("reset-removes-install-dir", "$env:InstallDir" in text and "$env:InstallDir, 'C:\\gpn-test'" in text)
     check("reset-reports-what-it-removed", "RESET removed:" in text)
     check("reset-reports-clean-check", "RESET check: install-dir-exists=" in text)
+    # Removing is not the same as removed: a silent Remove-Item failure left
+    # C:\gpn behind while the log said 'dir:C:\gpn' (measured 2026-12-05 twice).
+    # The reset must verify, retry, and FAIL rather than run a gate on a dirty guest.
+    check("reset-verifies-removal", "RESET RESULT=FAIL" in text and "rd /s /q" in text)
+    check("reset-fails-when-dirty", re.search(r"RESET RESULT=FAIL.*\n", text) is not None
+          and "still not clean after the reset" in text)
     risky = re.findall(r"Remove-Item[^\n]*", text)
     check("no-root-deletes", not any(
         re.search(r"Remove-Item[^\n]*\$env:(SystemRoot|windir|ProgramFiles)\b", r) or
