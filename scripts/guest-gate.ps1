@@ -222,11 +222,26 @@ param($Task, $Args, $Log)
 $ErrorActionPreference = 'Continue'
 Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue
 if (Test-Path -LiteralPath $Log) { Remove-Item -LiteralPath $Log -Force }
-$cmd = 'powershell.exe ' + $Args + ' *> ' + $Log
+# cmd.exe, so the redirection must be CMD syntax: PowerShell's '*>' is parsed by cmd
+# as 'run * with the rest redirected', which made the task exit in 1 s with
+# "The term '*' is not recognized" and the lifecycle never ran (measured
+# 2026-12-04 18:34 on GPN-209: task Ready, run log 100% that error, C:\gpn absent).
+$cmd = 'powershell.exe ' + $Args + ' > ' + $Log + ' 2>&1'
 $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c ' + $cmd)
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
 Register-ScheduledTask -TaskName $Task -Action $action -Principal $principal -Force | Out-Null
 Start-ScheduledTask -TaskName $Task
+# A task that dies in its first second must not read as 'dispatched'. 15 s is
+# not waiting for the job - it is proof the job started rather than exploded.
+Start-Sleep -Seconds 15
+if (Test-Path -LiteralPath $Log) {
+  $head = Get-Content -LiteralPath $Log -TotalCount 5
+  if (($head -join "`n") -match 'is not recognized as the name of a cmdlet|CommandNotFoundException|parser error') {
+    throw ('the lifecycle task started and died immediately: ' + (($head | Select-Object -First 1) -join ' '))
+  }
+} else {
+  throw ('the lifecycle task was started but wrote no log at {0}' -f $Log)
+}
 'registered and started ' + $Task
 '@
 Say ("guest task {0}: powershell.exe {1}" -f $taskName, $argLine)

@@ -98,6 +98,13 @@ def main():
     check("dry-run-prints-reset", "Stop-Process" in out and "Unregister-ScheduledTask" in out)
     check("dry-run-prints-task-line", "powershell -File C:\\stranger-lifecycle.ps1" in out)
 
+    # 3a2. the guest task runs through cmd.exe, so its redirection must be CMD
+    # syntax. PowerShell's '*>' silently turned into "run *" and the lifecycle
+    # never started (2026-12-04 18:34, GPN-209).
+    src = SCRIPT.read_text(encoding="utf-8")
+    check("task-redirect-is-cmd-syntax", "*>' + $Log" not in src and "' > ' + $Log + ' 2>&1'" in src)
+    check("task-start-is-verified", "Start-Sleep -Seconds 15" in src and "wrote no log" in src)
+
     # 3b. a missing VM must be a named wrapper failure, not a stack trace
     r = subprocess.run(
         [str(pwsh), "-NoProfile", "-File", str(SCRIPT),
