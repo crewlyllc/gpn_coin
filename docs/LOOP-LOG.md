@@ -1,3 +1,11 @@
+## 22:54 PT (06:54Z) A0 — windows prebuild step 7 green, step 8 (gpn-agent) building; nothing dispatched
+
+- **A0:** `origin/main` HEAD `5e075221` is docs-only ⇒ 0 runs by design (full 40-char sha queried). Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** started `05:54:41Z`, now 60 min in — **step 7 `Build + test gpn-node (release)` completed `success`**, step 8 `Build + test gpn-agent (release)` `in_progress`, post-step pending. Runners API seen last run: `DESKTOP-USBUADL online busy=True`. Not cancelled, not waited on; poll recorded in `docs/releases/0.3.96.md` §5.
+- **No box ticked this run.** Checklist ordering binds: the first unticked box is the §5 local-prebuild/dispatch gate, and items 370-373 are the only IN-PROGRESS §3b rows left, all artifact- or live-proof-gated behind the published 0.3.96 binary. Ticking anything later would break §0's "work the checklist in order" rule.
+- **Still artifact-gated:** §5 prebuild box (awaiting job 145568296050) · 370 (needs 0.3.96 binary + clean Windows guest) · 371 (live-card failover on box 3 with 0.3.96) · 372/373 (live proofs at §10) · §0e box 1, §10 publish boxes.
+- **Next run:** poll job `145568296050` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end the run immediately. `failure` ⇒ read the failing step's log, quote the exact line, classify, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 22:45 PT (06:45Z) A0 in flight — windows prebuild job still building (step 7, 50 min); §0e message-audit box ticked
 
 - **A0:** `origin/main` HEAD `8f6a2900` is docs-only ⇒ 0 runs by design. Code SHA `8b19a969`: run **47481208145** `in_progress`, attempt-2 windows job **145568296050** started `05:54:41Z` on `DESKTOP-USBUADL`, at `06:35Z` on step 7 `Build + test gpn-node (release)` (steps 1-6 green, step 8 pending); runners API `DESKTOP-USBUADL online busy=True`. Not cancelled, not waited on — a first cold Windows release build of this size is 40-75 min. Poll recorded in `docs/releases/0.3.96.md` §5.
