@@ -1,3 +1,12 @@
+## 08:55 PT (16:55Z) §5 — CI attempt 2 windows job alive at 80 min and MEASURABLY COMPILING (rustc 84 CPU-s in 60 s, fresh gpn-node bins at 08:53:39); nothing cancelled, nothing dispatched
+
+- **A0:** `origin/main` HEAD `b2a1d286` is the 08:35 docs-only loop commit ⇒ `head_sha=b2a1d286…` query returns `total_count: 0` (paths-ignore, by design, not a red flag); the release code sha remains `23ea9af9`.
+- **§5 gate:** run `47535346335` attempt 2 `in_progress` (created 15:17Z). `secret-scan` **success**, `fmt + clippy` **success** (14/14 steps, both crates `-D warnings`), `Build + unit tests (linux)` job `145727536363` **success** (34/34 steps). Windows job `145726904005` `in_progress` at step 7 `Build + test gpn-node (release)` since 15:35:50Z = **80 min** — under the 90-min stale-build rule.
+- **Alive, measured (box-1 SSH 08:54-08:55 PT):** `cargo` 21544 (07:53:36, 2.19 CPU-s — the parent waiting) with `rustc` **74432 started 08:53:37 at 83.97 CPU-s** (a busy core-minute in 60 s, not a wedge), free physical 8.3 GB, and `target\release\deps` newest writes **08:53:39** (`gpn_node.d`, `gpn_mine_seal.exe`/`.pdb` 08:53:38) — it is linking the node bins right now. The 07:20 hang signature (2.45 CPU-s total, no children, 16 min with no writes) is absent.
+- **No box ticked:** every remaining unticked box (§0e lifecycle, §3b 370/371/372/373 live halves, §0b filing) is gated on the 0.3.96 artifact. Ticking any of them now would be a fabricated tick; §0e's own text forbids the 'n/a' shortcut when a venue exists (row 370's GPN-209 guest-gate is working: steps 1+2 PASS on 0.3.95).
+- **Next run:** poll `145726904005` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `23ea9af9`, write both ids in §5, end. `failure` ⇒ read the failing step, quote the line, classify, fix, re-push. Still `in_progress` **and** no fresh rustc/deps writes ⇒ wedged, cancel and re-dispatch; still `in_progress` with fresh writes ⇒ keep waiting (a progressing build is not stale, whatever the clock says).
+- No [TRIAGE]; nothing needs Jeremy.
+
 ## 08:35 PT (16:35Z) §5 — CI attempt 2 alive at 59 min compiling librocksdb/openssl build scripts (cl.exe 1 s old at poll), linux+fmt+clippy green; nothing dispatched
 
 - **A0:** `origin/main` HEAD `8c9ad8a1` is the 08:20 docs-only loop commit ⇒ `head_sha` query returns `total_count: 0` (paths-ignore, by design); release code sha remains `23ea9af9`.
