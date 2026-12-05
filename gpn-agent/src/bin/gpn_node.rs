@@ -6300,21 +6300,24 @@ async fn onboard_flow(cfg: &Config, _explicit: bool) -> Result<EntryOutcome, Str
     // `cfg.gflops` is an operator override; 0 means "measure it".
     let gflops_override = (cfg.gflops > 0).then_some(cfg.gflops);
     say("probing this machine's GPU identity and FP32 throughput…");
-    // Row 370: a machine with no usable GPU must still be able to join. The
-    // free proof-of-work entry needs a real fingerprint, so when the probe fails
-    // we register through the fee-free `register_provider` call instead (open on
-    // any signed account since spec 53; the same remedy the failure text has
-    // always told the operator to run by hand). Such a box carries no
-    // attestation, so the AP only routes it ungated (min_gflops = 0) work.
+    // Row 370 (re-measured 2026-12-05): a machine with no usable GPU cannot
+    // join. The free proof-of-work entry needs a real fingerprint, and the
+    // signed `register_provider` is refused by `frame_system::CheckNonce` for an
+    // account that does not exist yet (`InvalidTransaction::Payment`) — so
+    // trying it on a fresh machine only produced a fee-shaped error that had
+    // nothing to do with fees (GPN-209, 0.3.96). The honest answer is a named
+    // refusal with the next step in it; `run_entry` also maps any such refusal
+    // that still reaches the pool to `entry-no-provider-account`.
     let gpu = match gpn_agent::onboard::probe_local_gpu_for_genesis(gflops_override, None, &genesis)
     {
         Ok(g) => Some(g),
         Err(e) => {
             say(&format!("GPU probe failed: {e}"));
             say(
-                "joining anyway through the fee-free register_provider path: this machine \
-                 registers as a CPU-only provider (no GPU attestation) and receives only \
-                 ungated jobs",
+                "this machine has no usable GPU, so it cannot become a provider: the free entry \
+                 needs a real GPU fingerprint, and a brand-new account cannot submit the signed \
+                 registration (the chain rejects it before dispatch). The node will still sync \
+                 and mine; attach a GPU that clears the compute floor to serve AI jobs.",
             );
             None
         }

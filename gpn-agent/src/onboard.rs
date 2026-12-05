@@ -197,6 +197,12 @@ pub enum FailureReason {
     FreeEntryLimitReached,
     GpuAlreadyOwned,
     SubmitRejected,
+    /// The machine reported no usable GPU *and* its account does not exist yet,
+    /// so neither entry path can work: the proof-of-work entry needs a real
+    /// GPU fingerprint and the signed `register_provider` is refused by
+    /// `frame_system::CheckNonce` for an account with no provider refs
+    /// (`InvalidTransaction::Payment`).
+    NoProviderAccount,
 }
 
 impl FailureReason {
@@ -212,8 +218,17 @@ impl FailureReason {
             Self::FreeEntryLimitReached => "entry-free-per-block-cap",
             Self::GpuAlreadyOwned => "entry-gpu-already-owned",
             Self::SubmitRejected => "entry-submit-rejected",
+            Self::NoProviderAccount => "entry-no-provider-account",
         }
     }
+}
+
+/// True when a submit error is the pool's payment rejection. `CheckNonce`
+/// (account does not exist) and `ChargeTransactionPayment` (cannot afford the
+/// fee) both surface as `InvalidTransaction::Payment`; the RPC renders that as
+/// "Inability to pay some fees".
+fn is_payment_rejection(err: &str) -> bool {
+    err.contains("Inability to pay some fees") || err.contains("InvalidTransaction::Payment")
 }
 
 /// Result of an onboarding attempt.
@@ -491,6 +506,30 @@ pub async fn run_entry<C: EntryChain, M: PowMiner>(
             log("proof-of-work entry not requested — registering directly (no fee, no proof of work)");
             return match chain.submit_register_provider(params).await {
                 Ok(()) => EntryOutcome::RegisteredDirect,
+                Err(e) if is_payment_rejection(&e) && params.gpu_info_hash == [0u8; 32] => {
+                    // Measured on GPN-209 (0.3.96, 2026-12-05): a machine whose
+                    // GPU probe failed has no fingerprint, so the unsigned
+                    // proof-of-work entry is impossible; and the signed
+                    // `register_provider` cannot rescue it, because
+                    // `frame_system::CheckNonce::validate_nonce_for_account`
+                    // refuses any signed extrinsic from an account with no
+                    // provider/sufficient refs — a brand-new machine — with
+                    // `InvalidTransaction::Payment`. Say that, instead of
+                    // relaying the raw pool error as if a fee were the problem.
+                    log(&format!(
+                        "the chain refused the direct registration for a new account: {e}"
+                    ));
+                    EntryOutcome::Failed(
+                        FailureReason::NoProviderAccount,
+                        "this machine reported no usable GPU, so it has no proof-of-work entry to \
+                         create its account with, and the chain rejects a signed call from an \
+                         account that does not exist yet (CheckNonce: \"Inability to pay some fees\"). \
+                         Provider registration needs either a GPU that clears the compute floor \
+                         (the unsigned entry path) or an account that already holds coins. This \
+                         node will keep mining and syncing, but it cannot serve AI jobs."
+                            .to_string(),
+                    )
+                }
                 Err(e) => EntryOutcome::Failed(FailureReason::SubmitRejected, e),
             };
         }
@@ -1341,6 +1380,79 @@ mod tests {
         assert_eq!(miner.calls.get(), 0, "there is no GPU to benchmark");
         assert_eq!(*chain.submitted_plain.borrow(), 1);
         assert!(chain.submitted_entry.borrow().is_empty());
+    }
+
+    /// GPN-209, 0.3.96, 2026-12-05: a machine whose GPU probe failed has no
+    /// fingerprint, so there is no unsigned entry to create its account with;
+    /// the signed `register_provider` is then refused by `CheckNonce` with
+    /// `InvalidTransaction::Payment`. The outcome must say *that* (a new account
+    /// plus no GPU), not relay the pool's "fees" text as if a fee were the fix.
+    #[test]
+    fn a_new_account_with_no_gpu_is_told_the_real_reason() {
+        let mut chain = FakeChain::new(fresh_status(), easy_target());
+        chain.register_plain = Err(
+            "Rpc error: ErrorObject { code: ServerError(1010), message: \
+             \"Invalid Transaction\", data: Some(RawValue(\"Inability to pay some fees (e.g. \
+             account balance too low)\")) }"
+                .to_string(),
+        );
+        let miner = InjectedMiner {
+            start: 0,
+            calls: Default::default(),
+        };
+        let mut log = |_: &str| {};
+        let p = cpu_only_entry_params([7u8; 32]);
+        let outcome = block_on(run_entry(&chain, &miner, "acct", &p, false, &mut log));
+        match outcome {
+            EntryOutcome::Failed(reason, msg) => {
+                assert_eq!(reason, FailureReason::NoProviderAccount);
+                assert!(
+                    msg.contains("no usable GPU"),
+                    "names the machine state: {msg}"
+                );
+                assert!(
+                    msg.contains("does not exist yet"),
+                    "names the chain rule: {msg}"
+                );
+                assert!(
+                    msg.contains("keep mining and syncing"),
+                    "says what still works: {msg}"
+                );
+            }
+            other => panic!("expected a named failure, got {other:?}"),
+        }
+    }
+
+    /// A machine *with* a fingerprint is unaffected: the same refusal keeps the
+    /// raw pool error (its GPU can be fixed; a fee is then the real question).
+    #[test]
+    fn a_gpu_machine_keeps_the_raw_submit_error() {
+        let mut chain = FakeChain::new(fresh_status(), easy_target());
+        chain.register_plain =
+            Err("Inability to pay some fees (e.g. account balance too low)".into());
+        let miner = InjectedMiner {
+            start: 0,
+            calls: Default::default(),
+        };
+        let mut log = |_: &str| {};
+        let outcome = block_on(run_entry(
+            &chain,
+            &miner,
+            "acct",
+            &params(),
+            false,
+            &mut log,
+        ));
+        match outcome {
+            EntryOutcome::Failed(reason, msg) => {
+                assert_eq!(reason, FailureReason::SubmitRejected);
+                assert_eq!(
+                    msg,
+                    "Inability to pay some fees (e.g. account balance too low)"
+                );
+            }
+            other => panic!("expected SubmitRejected, got {other:?}"),
+        }
     }
 
     /// The same params on the proof-of-work path are refused for the missing
