@@ -1,3 +1,19 @@
+## 18:08 PT AUDIT — clean
+
+- **Disk first:** `df -h /` ⇒ `/dev/sdb3 439G, 307G used, **110G avail (25% free, 74% use)`**; inodes 10%. `free -h` ⇒ 31Gi total / **22Gi available**; swap 2.0Gi of 2.0Gi used (full but no pressure — available is high). Load 3.81. GPU `nvidia-smi` ⇒ RTX 4060, 1556/8188 MiB, util 100%.
+- **Units:** `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn` — all 11 enabled units ACTIVE running (accesspoint, diffusion, explorer, faucet, finetune, fleet, fleet-directive, oracle, provider, provider-heartbeat). `gpn-node.service` disabled/dead is expected (production runs under `gpn-fleet`). No enabled-but-dead unit.
+- **Ports:** 9944, 8092, 8093, 8099, 11434 all LISTEN. `POST :8092/v1/chat…`-class check: `/v1/models` ⇒ 5 models (deepseek-r1:14b/7b, llama3.2:1b, qwen2.5:0.5b/7b); `/status` :8093 ⇒ disk_free_pct 24, capabilities 6, can_pull true; dashboard :8099 ⇒ 200.
+- **Chain:** `chain_getHeader` number `0x65710` → `0x65711` in 15 s (advancing); `state_getRuntimeVersion` specVersion **55**; `system_health` ⇒ peers **2**, isSyncing false.
+- **Logs read:** `journalctl --user -u gpn-fleet -n 300` ⇒ **300 lines, 0** matches for panic/error/ban/restart-loop/incompatible/failed/taskkill. Wider `journalctl --user -u 'gpn-*' --since 17:30` ⇒ **1593 lines, 0** error-class matches. (Earlier 13:58:14 boot-cycle lines — oracle `Connection refused` exit 1, diffusion `attestation UNKNOWN` — are from the 13:58 fleet restart; all units re-entered `active running` and no recurrence since.)
+- **Updater:** `~/.gpn/update/update-attempts.json` ⇒ **46 attempts, last 5 (0.3.90…0.3.95) all `outcome: confirmed`**, 0 retries.
+- **Release loop:** `openclaw cron runs --id feff1358…` ⇒ last entries `status: ok` (66.9 s; prior run 619 s). No timeouts/errors.
+- **Release record consistency:** site `releases.json` version **0.3.95** == tree `gpn-agent/Cargo.toml` **0.3.95** == running `gpn-node --version` **0.3.95** == `docs/releases/INDEX.md` 0.3.95 row == `docs/releases/archive/0.3.95.md` (1081 lines). GPN-LIST: 8 rows carrying 0.3.95, all COMPLETE 0.3.95; NEW rows 369/370/371 are the known unreleased batch.
+- **Box 1 (SSH):** `Get-Process gpn-node` ⇒ pid 32880, `C:\gpn\data\update\current\gpn-node.exe`; its `:9944` `state_getRuntimeVersion` ⇒ specVersion **55**. Healthy.
+- **Hidden space (measured, nothing deleted — free already ≥20%):** `.ci-cache` **79G** (gpn-agent-target 64G, gpn-node-target 15G), `.cache` **54G** (huggingface 53G — models, owner-protected), `workspace/shared` **15G** (data, protected), `~/ollama` **8.1G** (protected), `/tmp` **6.2G**, `plugin-runtime-deps` 1.5G, `agents/main/sessions` 452M, `cron/runs` 35M, `state/bin-snapshots` 0. `projectmanager07/*/target` no longer exists (previously 40G).
+- **Reported, not deleted:** `agents/*/sessions/*.jsonl` >30 d = **211 files / 182.9 MB**; `cron/runs` >30 d = **18 files / 9.2 MB** (both owner-decision-only).
+- **/tmp left alone deliberately:** no dir older than 3 d; oldest are 15–16 h release-verification copies (`r94` 1.4G, `x394` 999M, `win094` 782M) and `rel095w` 783M / `gpn-linux-0395.tar.gz` 338M at 7 h — a `cargo build --release` and both CI runners are **busy** right now, so nothing was removed (free was 25%, above the 20% stop line).
+- **Fixes this run:** none needed. No [TRIAGE], no owner decision. Verdict: **clean**.
+
 ## 17:50 PT A0 pending; row 369 live state re-verified (one seed, phantom gone); row 370 proof waits on the 18:19 task
 
 - **A0:** `origin/main` HEAD `17729fd8` (row 370 `guest-gate.ps1`). `GET /actions/runs?head_sha=17729fd8…` ⇒ run `47462822823` **pending** (created 01:40Z). Not a failure conclusion ⇒ continued, not waited on.
