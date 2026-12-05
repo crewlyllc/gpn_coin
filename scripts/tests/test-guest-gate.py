@@ -122,6 +122,16 @@ def main():
     # SYSTEM task cannot see through $env:USERPROFILE.
     check("reset-covers-the-user-profile",
           "CurrentVersion\\ProfileList" in src and "GPN Node.lnk" in src)
+    # 3a6. the report must be per-run: two dispatches 74 s apart both appended to
+    # C:\lifecycle-report.txt and the file carried two step-3 verdicts
+    # (2026-12-04 19:20/19:21, GPN-209).
+    check("report-path-is-per-run",
+          "C:\\lifecycle-report.txt'" not in src and
+          "'C:\\lifecycle-report-{0}.txt'" in src)
+    # 3a7. a second dispatch while the guest task is Running must be refused
+    # (wrapper 94), not raced: the live instance keeps appending its own verdict.
+    check("refuses-a-second-live-run",
+          "Die 94" in src and "schtasks /query /tn" in src and "Running" in src)
 
     # 3b. a missing VM must be a named wrapper failure, not a stack trace
     r = subprocess.run(

@@ -24,7 +24,11 @@
   Exit code is the lifecycle's own exit code (0 = all steps passed, N = first
   failed step). 90-99 are this wrapper's own failures: 90 guest unreachable /
   bad credential, 91 script download or sha256 mismatch, 92 report missing,
-  93 reset failed.
+  93 reset failed, 94 another gate run is still running in the guest.
+
+  The report is per-run (C:\lifecycle-report-<stamp>.txt on the guest, copied
+  to <HostLogDir>\lifecycle-report-<vm>-<stamp>.txt), so a stale instance can
+  never be mistaken for this run's verdict.
 
 .PARAMETER VMName
   Hyper-V guest to use. It MUST be disposable: without -Checkpoint everything
@@ -81,7 +85,7 @@ $ProgressPreference    = 'SilentlyContinue'
 $stamp     = Get-Date -Format 'yyyyMMdd-HHmmss'
 $hostLog   = $HostLogDir.TrimEnd('\','/') + '\' + ("guest-gate-{0}-{1}.log" -f $VMName, $stamp)
 $guestLog  = ('C:\guest-gate-run-{0}.log' -f $stamp)   # per-run: a previous instance still holds the old file (measured 2026-12-04 19:11: 'The process cannot access the file C:\guest-gate-run.log because it is being used by another process')
-$guestRep  = 'C:\lifecycle-report.txt'
+$guestRep  = ('C:\lifecycle-report-{0}.txt' -f $stamp)  # per-run: two dispatches 74 s apart both wrote C:\lifecycle-report.txt and interleaved two step-3 verdicts into one file (measured 2026-12-04 19:20 on GPN-209)
 $guestPs   = 'C:\stranger-lifecycle.ps1'
 $taskName  = 'GPN-StrangerGate'
 
@@ -178,6 +182,25 @@ try {
 } catch {
   $src = if ($GuestPasswordFile) { "file {0}" -f $GuestPasswordFile } else { 'inline -GuestPassword' }
   Die 90 ("PowerShell Direct failed: {0} -- credential used: user '{1}' from {2}; check that the password belongs to THIS VM (each guest was unattended with its own Administrator password) and that the guest is at a logon screen (an OOBE-incomplete guest refuses every credential)" -f $_.Exception.Message, $GuestUser, $src)
+}
+
+# --------------------------------------------------- single-instance guard
+# A second gate run must not start while one is live: the earlier run's
+# lifecycle keeps polling the AP and appending to its report, so the new run's
+# verdict is interleaved with a stale one (measured 2026-12-04 19:20 on
+# GPN-209: dispatches at 19:09:56, 19:10:50 and 19:11:26 left two -Step 3
+# instances running and the report carried the same FAIL twice, 19:20:33 and
+# 19:21:54). Refuse instead of racing; the operator reads the running report.
+$gateState = ''
+try {
+  $gateState = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock {
+    param($t)
+    $s = (schtasks /query /tn $t /fo list 2>$null | Select-String 'Status:')
+    if ($s -and (($s | Out-String) -match 'Running')) { 'running' } else { 'idle' }
+  } -ArgumentList $taskName -ErrorAction Stop
+} catch { $gateState = '' }
+if ($gateState -eq 'running') {
+  Die 94 ("a previous gate run is still running in {0} (task {1}); its report is C:\lifecycle-report-*.txt on the guest - read it before dispatching another" -f $VMName, $taskName)
 }
 
 # ---------------------------------------------------------------------- reset
