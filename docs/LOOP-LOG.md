@@ -1,3 +1,10 @@
+## 06:35 PT (14:35Z) A0/§5 — windows job 145683461468 still at step 7 (85 min), proven alive (fresh rustc 06:34:18); nothing dispatched
+
+- **A0:** `origin/main` HEAD `5cc66b63` (docs-only loop commit) ⇒ full-sha runs query `total_count 0` (paths-ignore, by design). Release code sha remains `1be3f872`.
+- **§5 gate:** run `47519142090` attempt 3 `in_progress`. Windows job `145683461468` still `in_progress` at step 7 `Build + test gpn-node (release)` (started `13:10:25Z` ⇒ ~85 min); steps 1–6 `success`, step 8 `Build + test gpn-agent (release)` pending. Linux job `145683673385` already `success` (13:33:33Z); fmt+clippy + secret-scan green. Proven alive, not wedged: box-1 SSH probe at 06:34:48 PT ⇒ `cargo` pid 11220 (05:12:40) waiting on **fresh** `rustc` pids 18512 (06:31:17) and 66168 (06:34:18) — compiler children turning over at poll time.
+- **Nothing cancelled, nothing dispatched** to `release-*.yml` — under the 90-min stale threshold and the build is moving. Next run: poll `145683461468` once; `success` (linux already `success`) ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `1be3f872`, write both ids, tick §5.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 06:18 PT (14:18Z) A0/§5 — windows job still at step 7 (68 min), proven building (fresh rustc 06:15 PT); nothing dispatched
 
 - **A0:** `origin/main` HEAD `f8e368b1` (docs-only audit commit) ⇒ full-sha runs query `total_count 0` (paths-ignore, by design). Release code sha remains `1be3f872`.
