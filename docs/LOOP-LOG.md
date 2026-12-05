@@ -1,3 +1,12 @@
+## 01:40 PT (09:40Z) A0 — attempt-2 step-8 exit 1 NOT reproducible (local BUILD_EXIT=0 / TEST_EXIT=0); ci.yml attempt 3 dispatched (windows job 145627471307)
+
+- **A0:** run 47481208145 on code sha `8b19a969` was `completed cancelled` (attempt 2 force-cancelled after the worker hang). Its step 8 exit 1 at `09:03:50Z` had no obtainable log.
+- **Reproduced locally, and it is green:** detached run on box 1 in the runner work dir at `8b19a969` — `C:\Users\Jeremy Guo\retest.log`: `01:26:51 BUILD_EXIT=0`, `01:35:41 TEST_EXIT=0`, 2623 lines, **0** `test result: FAILED`, **0** `error[`. `cargo build --release` + `cargo test --release --no-fail-fast` passed every gpn-agent target. ⇒ attempt-2 failure classified **environment (hung runner/worker), not our code and not a failing test**.
+- **Dispatched:** `POST /actions/runs/47481208145/rerun-failed-jobs` ⇒ **201**; attempt 3 windows job **145627471307** `in_progress` on DESKTOP-USBUADL; attempt-3 fmt+clippy, linux unit tests and secret-scan already `success`.
+- **No box ticked.** §5 gate box not ticked yet — it needs the ci.yml conclusion `success`. Handle written into the box.
+- **Next run:** poll `145627471307` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end immediately. `failure` ⇒ quote the failing step line, classify, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 01:25 PT (09:25Z) A0 — windows step 8 had ALREADY FAILED at 09:03:50Z; the runner hung and never reported it — stale run cancelled, failure being reproduced on box 1
 
 - **A0:** `origin/main` HEAD `bdad9715` is docs-only (Workers Builds: success; no Actions run for that sha, by design). Release code SHA `8b19a969`, run **47481208145**: job **145568296050** step 8 `Build + test gpn-agent (release)` still showed `in_progress` on the API.
