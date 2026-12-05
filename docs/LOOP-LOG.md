@@ -1,3 +1,11 @@
+## 09:54 PT (17:54Z) §5 — CI attempt 2 windows job moved to step 8 (gpn-agent release), proven alive (link + gpn_llm_provider.exe written 11 min before poll); nothing cancelled, nothing dispatched
+
+- **A0:** `origin/main` HEAD `4b2d6f93` docs-only ⇒ no CI for that sha by design. Code run **47535346335** attempt 2 on `23ea9af9` `in_progress`: linux job `145727536363` success, fmt+clippy + secret-scan green, windows job `145726904005` at **step 8 `Build + test gpn-agent (release)`** (step 7 gpn-node done).
+- **Not stale:** the 17:05Z cancel note assumed step 7 was stuck at 139 min; it completed and the job advanced. Box-1 probe 09:54:54 PT: `cargo` 45588 (09:24:50) on fresh `rustc` 47028 (48.4 CPU-s) + `link` 55820 (09:43:01), `deps\gpn_llm_provider.exe/.pdb` written 09:43:03. Nothing cancelled, nothing dispatched.
+- Next run: poll `47535346335` once; success ⇒ dispatch both release workflows on `23ea9af9`, write ids, tick §5 box.
+- No [TRIAGE], nothing needs Jeremy.
+
+
 ## 09:35 PT (17:35Z) §5 — CI attempt 2 windows job ALIVE and linking gpn_scheduler bins (fresh .o + .pdb 6 s before poll); nothing cancelled, nothing dispatched
 
 - **A0:** `origin/main` HEAD is `2c2072c4` (09:15 docs-only loop commit) ⇒ no code run for that sha (paths-ignore, by design). Release code sha remains `23ea9af9`.
