@@ -1,3 +1,13 @@
+## 09:15 PT (17:15Z) §5 — CI windows job PROGRESSED past node build into step 8 (gpn-agent release, 14 min, rustc writing .o at poll); nothing cancelled, nothing dispatched
+
+- **A0:** `origin/main` HEAD `fd2731b9` is the 08:55 docs-only loop commit ⇒ no code run for that sha (paths-ignore, by design). Release code sha remains `23ea9af9`.
+- **§5 gate:** run `47535346335` attempt 2 `in_progress`. `secret-scan` success, `fmt + clippy` success, `Build + unit tests (linux)` **success**. Windows job `145726904005`: step 7 `Build + test gpn-node (release)` **completed** since the 08:55 entry and step 8 `Build + test gpn-agent (release)` has been `in_progress` since 17:00:59Z (~14 min) — real forward motion, not the 07:20 wedge.
+- **Alive, measured (box-1 SSH 09:14:51 PT):** `cargo` 39284 (09:00:59) + `rustc` 28716 (09:14:25, 20.5 CPU-s) and `rustc` 53028 (09:14:41, 7.6 CPU-s); newest `gpn-agent\target\release\deps` writes `gpn_fail_job…cgu.12.rcgu.o` at **09:14:51** (same second as the poll). Compiling gpn-agent bins now.
+- **No box ticked:** every remaining unticked box is gated on the 0.3.96 artifact — §0e lifecycle + §3b 370 need the Windows build (CPU-only registration is only in this tree), §3b 371 and 372's live halves need the published 0.3.96 binaries (AP/burner on a real box), §3b 373's live half needs the new AP binary, §0b filing needs the release. No fabricated ticks.
+- **Nothing cancelled, nothing dispatched** — a build that writes `.o` files one second before the poll is not stale, whatever its clock. Run ended here per the dispatch rule.
+- **Next run:** ask GitHub once for `47535346335`; `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `23ea9af9`, write both ids in §5, tick that box, end; `failure` ⇒ read the failing step log, quote the line, classify, fix, re-push. Still `in_progress` with fresh rustc/.o writes ⇒ note and end; `in_progress` with no child CPU and no writes for >20 min ⇒ wedged, cancel and re-dispatch.
+- No [TRIAGE]; nothing needs Jeremy.
+
 ## 08:55 PT (16:55Z) §5 — CI attempt 2 windows job alive at 80 min and MEASURABLY COMPILING (rustc 84 CPU-s in 60 s, fresh gpn-node bins at 08:53:39); nothing cancelled, nothing dispatched
 
 - **A0:** `origin/main` HEAD `b2a1d286` is the 08:35 docs-only loop commit ⇒ `head_sha=b2a1d286…` query returns `total_count: 0` (paths-ignore, by design, not a red flag); the release code sha remains `23ea9af9`.
