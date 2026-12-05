@@ -112,6 +112,16 @@ def main():
           "param($Task, $Args, $Log)" not in src and "'powershell.exe ' + $ArgLine" in src)
     check("task-start-proves-the-script-ran",
           "notmatch 'stranger lifecycle'" in src)
+    # 3a4. the lifecycle must run as the real guest USER, not SYSTEM: install.ps1
+    # registers autostart for the current identity, and under SYSTEM schtasks
+    # answered 'No mapping between account names and security IDs was done'
+    # (2026-12-04 19:00, GPN-209), aborting the install at step 1b.
+    check("task-runs-as-the-guest-user",
+          "-UserId $RunUser -LogonType S4U" in src and "UserId 'SYSTEM'" not in src)
+    # 3a5. reset must also wipe the real user's .gpn + Startup shortcut, which a
+    # SYSTEM task cannot see through $env:USERPROFILE.
+    check("reset-covers-the-user-profile",
+          "CurrentVersion\\ProfileList" in src and "GPN Node.lnk" in src)
 
     # 3b. a missing VM must be a named wrapper failure, not a stack trace
     r = subprocess.run(

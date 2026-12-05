@@ -111,8 +111,18 @@ $cred = New-Object System.Management.Automation.PSCredential($GuestUser, $sec)
 # The reset runs inside the guest. It is a string so -DryRun can print exactly
 # what will be deleted without touching anything.
 $resetBlock = @'
-param($InstallDir)
+param($InstallDir, $User)
 $env:InstallDir = $InstallDir
+# A SYSTEM task's $env:USERPROFILE is C:\Windows\system32\config\systemprofile,
+# so the real user's .gpn and Startup shortcut survived every reset (measured
+# 2026-12-04 18:54 on GPN-209: 'RESET removed: nothing (already clean)' while
+# C:\Users\Administrator\.gpn still existed). Resolve the profile by name.
+$profiles = @()
+if ($User) {
+  $profiles = @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\*' -ErrorAction SilentlyContinue |
+    Where-Object { $_.ProfileImagePath -and ($_.ProfileImagePath -split '\\')[-1] -eq $User } |
+    ForEach-Object { $_.ProfileImagePath })
+}
 $ErrorActionPreference = 'Continue'
 $removed = @()
 foreach ($n in @('gpn-node','gpn_node','gpn_llm_provider','gpn_finetune_provider','gpn_ml_provider','gpn_diffusion_provider','gpn_provider_status','gpn_scheduler','gpn_update')) {
@@ -123,7 +133,14 @@ foreach ($t in @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object 
   Unregister-ScheduledTask -TaskName $t.TaskName -Confirm:$false -ErrorAction SilentlyContinue
   $removed += ('task:' + $t.TaskName)
 }
-foreach ($d in @($env:InstallDir, 'C:\gpn-test', (Join-Path $env:USERPROFILE '.gpn'))) {
+$dirs = @($env:InstallDir, 'C:\gpn-test')
+foreach ($p in $profiles) {
+  $dirs += (Join-Path $p '.gpn')
+  $lnk = Join-Path $p 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\GPN Node.lnk'
+  if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force -ErrorAction SilentlyContinue; $removed += ('shortcut:' + $lnk) }
+}
+if (-not $profiles) { $dirs += (Join-Path $env:USERPROFILE '.gpn') }
+foreach ($d in $dirs) {
   if ($d -and (Test-Path -LiteralPath $d)) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue; $removed += ('dir:' + $d) }
 }
 'RESET removed: ' + (($removed -join ', ') -replace '^$', 'nothing (already clean)')
@@ -180,7 +197,7 @@ if ($Checkpoint) {
 } elseif (-not $SkipReset) {
   Say 'resetting guest to clean-machine state (processes, GPN-* tasks, install dirs)'
   try {
-    $out = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock ([scriptblock]::Create($resetBlock)) -ArgumentList $InstallDir -ErrorAction Stop
+    $out = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock ([scriptblock]::Create($resetBlock)) -ArgumentList $InstallDir, $GuestUser -ErrorAction Stop
     foreach ($l in @($out)) { Say ('  ' + $l) }
   } catch {
     Die 93 ("guest reset failed: {0}" -f $_.Exception.Message)
@@ -218,7 +235,7 @@ if ($Step -gt 0) { $lifecycleArgs += @('-Step', $Step) }
 if ($ApUrl)      { $lifecycleArgs += @('-ApUrl', $ApUrl) }
 $argLine = ($lifecycleArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '
 $runBlock = @'
-param($Task, $ArgLine, $Log)
+param($Task, $ArgLine, $Log, $RunUser)
 $ErrorActionPreference = 'Continue'
 Unregister-ScheduledTask -TaskName $Task -Confirm:$false -ErrorAction SilentlyContinue
 if (Test-Path -LiteralPath $Log) { Remove-Item -LiteralPath $Log -Force }
@@ -233,8 +250,21 @@ if (Test-Path -LiteralPath $Log) { Remove-Item -LiteralPath $Log -Force }
 # interactive, printed its banner, and sat Running with no script at all.
 $cmd = 'powershell.exe ' + $ArgLine + ' > ' + $Log + ' 2>&1'
 $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c ' + $cmd)
-$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+# NOT SYSTEM: install.ps1 registers autostart for the CURRENT user
+# (schtasks /SC ONLOGON + the Startup folder), and under SYSTEM that identity
+# is the machine account - schtasks answered 'No mapping between account names
+# and security IDs was done' and the Startup fallback had no profile folder,
+# so the install aborted at step 1b (measured 2026-12-04 19:00 on GPN-209).
+# Run as the real guest user. LogonType S4U, not a stored password: the same
+# password validated fine for PS Direct but Register-ScheduledTask -Password
+# failed intermittently with 0x8007052e 'The user name or password is
+# incorrect' (measured 19:0x on GPN-209), while S4U registers every time and
+# still loads the user's profile (USER=Administrator, PROFILE=C:\Users\
+# Administrator, STARTUP=...\Startup, measured 19:1x).
+$principal = New-ScheduledTaskPrincipal -UserId $RunUser -LogonType S4U -RunLevel Highest
 Register-ScheduledTask -TaskName $Task -Action $action -Principal $principal -Force | Out-Null
+$pr2 = (Get-ScheduledTask -TaskName $Task).Principal
+'principal: ' + $pr2.UserId + ' / ' + $pr2.LogonType
 Start-ScheduledTask -TaskName $Task
 # A task that dies in its first second must not read as 'dispatched'. 15 s is
 # not waiting for the job - it is proof the job started rather than exploded.
@@ -255,7 +285,7 @@ if (Test-Path -LiteralPath $Log) {
 '@
 Say ("guest task {0}: powershell.exe {1}" -f $taskName, $argLine)
 try {
-  $out = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock ([scriptblock]::Create($runBlock)) -ArgumentList $taskName, $argLine, $guestLog -ErrorAction Stop
+  $out = Invoke-Command -VMName $VMName -Credential $cred -ScriptBlock ([scriptblock]::Create($runBlock)) -ArgumentList $taskName, $argLine, $guestLog, $GuestUser -ErrorAction Stop
   foreach ($l in @($out)) { Say ('  ' + $l) }
 } catch {
   Die 92 ("could not start the lifecycle in the guest: {0}" -f $_.Exception.Message)
