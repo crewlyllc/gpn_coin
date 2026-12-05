@@ -53,7 +53,12 @@ TERMINAL = ("Completed", "Failed", "Cancelled")
 
 DEFAULT_THRESHOLDS = {
     "peers": {"min": 2, "for_s": 600},
-    "blocks": {"stall_s": 120},
+        # Stall threshold is 5 min, not 2 (owner-facing tuning, 2026-12-05). Measured: the chain
+    # averages ~15 s/block but with 3 miners the tail is fat — 40 gaps over 45 s in three hours,
+    # one 95 s, and a 2.3 min gap tripped a 120 s alarm on a chain that was sealing normally.
+    # 5 min is ~20× the mean: a real stall, not a coin toss landing badly. The rate alarm below
+    # is what catches "slow", which a gap threshold never can.
+    "blocks": {"stall_s": 300, "min_per_hour": 120},
     # min_sample: a rate over three jobs is not a rate. 10 keeps a two-job hour from
     # paging anyone while still catching a real 20 % failure rate within an hour.
     "jobs": {"min_success": 0.90, "window_s": 3600, "min_sample": 10},
@@ -205,6 +210,31 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
             {"height": known, "since": _num_iso(hsince), "stall_s": stall})
     else:
         clear("blocks", f"chain sealing again at height {st.get('height')}")
+
+    # ---- chain rate: blocks per hour (the alarm a gap threshold cannot be) --
+    # A 2-minute gap can be a coin toss on a 15 s chain; a chain sealing at 40 s/block is genuinely
+    # sick. This measures the mean, not the tail.
+    if isinstance(height, int):
+        samples = st.setdefault("rate_samples", [])
+        samples.append([ts, height])
+        st["rate_samples"] = [x for x in samples if float(x[0]) >= ts - 3600]
+        span = st["rate_samples"]
+        if len(span) >= 2:
+            t0, h0 = float(span[0][0]), int(span[0][1])
+            t1, h1 = float(span[-1][0]), int(span[-1][1])
+            elapsed = t1 - t0
+            if elapsed >= 1200:                      # 20 min of evidence before judging
+                per_hour = (h1 - h0) * 3600.0 / elapsed
+                floor = b.get("min_per_hour", 120)
+                if per_hour < floor:
+                    raise_alarm(
+                        "blocks", "slow_chain",
+                        f"chain is slow: {per_hour:.0f} blocks/hour over "
+                        f"{elapsed/60:.0f} min (floor {floor}/hour, ~15 s target)",
+                        {"per_hour": round(per_hour, 1), "elapsed_s": elapsed,
+                         "floor": floor, "height": h1})
+                else:
+                    clear("blocks_slow", f"chain rate back to {per_hour:.0f} blocks/hour")
 
     # ---- job success < 90 % over an hour ----------------------------------
     j = th["jobs"]
@@ -419,7 +449,9 @@ def self_test():
     """Format sanity that does not need a node: what a reader would see."""
     now = datetime(2026, 11, 26, 0, 41, 0, tzinfo=timezone.utc)
     st = {"peers_since": now.timestamp() - 600, "height": 364500,
-          "height_since": now.timestamp() - 180,
+          # 6 min frozen height: the stall threshold is 300 s since 2026-12-05, so a
+          # 3-minute fixture would (correctly) no longer page.
+          "height_since": now.timestamp() - 360,
           "job_events": {str(i): {"state": "Completed", "at": now.timestamp()}
                          for i in range(4)}}
     st["job_events"].update({f"x{i}": {"state": "Failed", "at": now.timestamp()}

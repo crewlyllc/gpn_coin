@@ -43,9 +43,15 @@ def ok(cond, label):
 T0 = datetime(2026, 11, 26, 0, 0, 0, tzinfo=timezone.utc)
 
 
-def sample(peers=3, height=364500, jobs=None, mins=0, mb=None):
-    """A sample at minute `mins`; the height advances unless a test freezes it."""
-    return {"peers": peers, "height": None if height is None else height + mins,
+def sample(peers=3, height=364500, jobs=None, mins=0, mb=None, step=4):
+    """A sample at minute `mins`.
+
+    The height advances at `step` blocks per minute — 4 ≈ the chain's 15 s target.
+    A `step=1` fixture (1 block/min = 60/hour) would trip the chain-rate alarm, which
+    is the right behaviour for a real chain and the wrong behaviour for a fixture.
+    Pass `step=0` to freeze the height when testing the stall alarm.
+    """
+    return {"peers": peers, "height": None if height is None else height + mins * step,
             "jobs": jobs or [], "miner_backend": mb}
 
 
@@ -80,9 +86,13 @@ res = run([(0, sample(peers=1)), (10, sample(peers=1, mins=10)), (11, sample(pee
 eq([r["key"] for r in res[2][1]], ["peers"], "peers back: a recovery line is emitted")
 eq(res[4][0], [], "peer timer restarted after recovery: 3 min at 1 peer is not yet 10")
 
-# ---- 4. no block for 2 min --------------------------------------------------
-res = run([(0, sample()), (2, sample())])
-eq([a["key"] for a in res[1][0]], ["blocks"], "height frozen 2 min: the block alarm")
+# ---- 4. no block for 5 min (threshold raised 2026-12-05) --------------------
+# A 2-minute gap is a coin toss on a ~15 s chain (40 gaps >45 s in three hours, one 95 s),
+# so the stall alarm is now 300 s and this fixture uses 6 minutes.
+res = run([(0, sample(step=0)), (6, sample(step=0))])
+eq([a["key"] for a in res[1][0]], ["blocks"], "height frozen 6 min: the block alarm")
+res2 = run([(0, sample(step=0)), (2, sample(step=0))])
+eq(res2[1][0], [], "height frozen 2 min: no alarm any more (that was the false positive)")
 eq(res[1][0][0]["key"], "blocks", "block alarm names its condition")
 ok("364500" in res[1][0][0]["text"], f"block alarm quotes the frozen height: {res[1][0][0]['text']!r}")
 res = run([(0, sample()), (1, sample())])
@@ -95,10 +105,10 @@ st = {}
 alarms, st, _ = ia.evaluate(T0, {"peers": None, "height": None, "jobs": [],
                                  "rpc_error": "system_health: refused"}, st)
 eq(alarms, [], "RPC dead at T0: nothing is old enough yet, and nothing is invented")
-alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=2), {"peers": None, "height": None,
+alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=6), {"peers": None, "height": None,
                                                         "jobs": [], "rpc_error": "refused"}, st)
 eq([a["key"] for a in alarms], ["blocks"],
-   "RPC dead 2 min: the block alarm fires (2 min is its threshold)")
+   "RPC dead 6 min: the block alarm fires (5 min is its threshold since 2026-12-05)")
 ok("did not answer" in alarms[0]["text"],
    f"dead-RPC block alarm says the RPC did not answer: {alarms[0]['text']!r}")
 alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=10), {"peers": None, "height": None,
