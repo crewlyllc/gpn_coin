@@ -1,3 +1,14 @@
+## 04:34 PT (12:34Z) A0/§5 — attempt-1 windows job failed at CHECKOUT: my detached prebuild collided with the runner work dir (environment, not code); rerun owed once linux job finishes
+
+- **A0:** `origin/main` HEAD `19173909` is docs-only ⇒ 0 Actions runs for that sha (by design).
+- **§5 gate — attempt 1 of run `47519142090` on `1be3f872`:** windows job `145671325954` **`failure`** at step 2 `checkout` in 82 s (fmt+clippy, secret-scan `success`; linux job `145671603022` still `in_progress`).
+  - Log: `git clean -ffdx` ⇒ `warning: failed to remove gpn-agent/target/release/deps/*.dll: Invalid argument` (30+ files), then `##[warning]Unable to clean or reset the repository. The repository will be recreated instead.` then `##[error]File was unable to be removed Error: EBUSY: resource busy or locked, rmdir 'C:\actions-runner\_work\gpn_coin\gpn_coin\gpn-agent'` at `12:22:23Z`.
+  - **Classified: environment (self-inflicted).** The detached `prebuild096b.cmd` (started 02:48 PT on the superseded sha `8b19a969`) was compiling in that same runner work dir; checkout's clean/recreate hit `EBUSY` on the DLLs it held, and the prebuild lost `docs/pools.json` mid-build (`os error 3`) and ended `RESULT: FAILED`. `docs/pools.json` **is** in the repo at `1be3f872`, so **no code fault**.
+  - **Fix:** prebuild is dead (box-1 `Get-Process cargo,rustc,link` ⇒ none; runner `DESKTOP-USBUADL` `online busy=False`); collision source gone. Re-run of the failed windows job is the fix — no code change, no push. `POST /rerun-failed-jobs` ⇒ **403 This workflow is already running** (linux job still building).
+- **No box ticked**, nothing dispatched to `release-*.yml`.
+- **Next run:** poll run `47519142090`; when not `in_progress`, `POST /rerun-failed-jobs` ⇒ 201, windows job re-runs alone on the clean work dir; on `success` (both jobs) dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `1be3f872`, write both ids into §5, tick the gate box. **Do not start another detached prebuild** — that collision is the cause.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 04:22 PT (12:22Z) A0/§5 — attempt-2 CI failure was a REAL flaky test, fixed (1be3f872); CI run 47519142090 queued
 
 - **A0:** `origin/main` HEAD `b7b06253` is docs-only ⇒ 0 Actions runs for that sha (by design).
