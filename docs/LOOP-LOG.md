@@ -1,3 +1,14 @@
+## 17:50 PT A0 pending; row 369 live state re-verified (one seed, phantom gone); row 370 proof waits on the 18:19 task
+
+- **A0:** `origin/main` HEAD `17729fd8` (row 370 `guest-gate.ps1`). `GET /actions/runs?head_sha=17729fd8…` ⇒ run `47462822823` **pending** (created 01:40Z). Not a failure conclusion ⇒ continued, not waited on.
+- **Release state:** 0.3.95 published (`releases.json` 2026-12-04T20:58Z), live node answers 0.3.95. No IN-PROGRESS rows; NEW = 369, 370, 371 (**3 of the 5** the batch policy wants) ⇒ no version opened; none is critical (peering and AI both work).
+- **Row 369 (one provider account per machine) — live state re-verified, code half unreleased:**
+  - `~/.gpn/provider.env` and `~/.gpn/finetune.env` both carry `PROVIDER_SEED=0xf0fb9d…` — the 2026-12-04 hand fix holds, no second seed on this host.
+  - `GET :8092/providers` ⇒ **3 providers on 3 distinct peer ids** (`12D3KooWAFtUNxc`, `…P1JAFqvE`, `…W9w2nzqHV`), 0 ejected, all `healthy:true`, all with a published channel URL. The phantom account `5Fh75o8Nn…` is gone from the directory.
+  - Code half (`provider_identity.rs` + AP `retire_duplicate_peer_ids`) is on `main` unreleased ⇒ rides the next batch; nothing to rebuild here.
+- **Row 370 (clean-guest venue) — dispatch is already in place, not re-run from here:** VM `GPN-209` is `Running`, heartbeat `OkApplicationsUnknown`; task `GPN-GuestGate` is `Ready` with `NextRunTime 12/4 18:19:19`; no run yet (the only log is the 17:39 `wrapper 90: The credential is invalid` from the earlier lockout). Deliberately **not** probed again this run — one more bad credential before 18:19 would re-lock the account and kill the scheduled attempt.
+- **Blocker:** none. No [TRIAGE], no owner decision pending.
+
 ## 17:25 PT row 368 closed — the flap is Bitdefender, the rig now self-heals (batch 3/5)
 
 - **A0:** `origin/main` HEAD `e1074633` (docs-only, row 368 re-probe). `GET /actions/runs?head_sha=e1074633…` ⇒ **0 runs** (paths-ignore, expected). No failure conclusion; nothing to fix.
