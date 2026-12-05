@@ -1,3 +1,11 @@
+## 08:35 PT (16:35Z) §5 — CI attempt 2 alive at 59 min compiling librocksdb/openssl build scripts (cl.exe 1 s old at poll), linux+fmt+clippy green; nothing dispatched
+
+- **A0:** `origin/main` HEAD `8c9ad8a1` is the 08:20 docs-only loop commit ⇒ `head_sha` query returns `total_count: 0` (paths-ignore, by design); release code sha remains `23ea9af9`.
+- **§5 gate:** run `47535346335` attempt 2 `in_progress` since 15:17Z. `secret-scan` success, `fmt + clippy` success, linux job `145727536363` **success**; windows job `145726904005` `in_progress` at step 7 `Build + test gpn-node (release)` since 15:35:50Z = **59 min** (under the 90-min stale rule; nothing cancelled, nothing dispatched).
+- **Alive, measured, not wedged:** box-1 SSH probe 08:34-08:35 PT ⇒ `cargo` 21544 (07:53:36) with children `librocksdb-sys` build-script-build 67756 (08:27:26) and `openssl-sys` build-script-main 10260 (08:28:01) → `nmake.exe` 35348 (08:28:30) → **`cl.exe` 80612 started 08:35:15, 1 s before the poll**; newest `gpn-node\target\release\deps` writes `libzstd-…rlib/.rmeta` 08:28:01. Distinguishing evidence: this has live child processes and fresh writes, unlike the 07:20 hang (no children, 16 min no writes, 2.45 CPU-s total); cargo's low own CPU here is waiting on the build scripts.
+- **No box ticked:** every remaining box is gated on the artifact (§0e lifecycle, §3b 370, §3b 373's live half, §0b filing). No fabricated ticks.
+- **Next run:** poll `145726904005` once; `success` (linux already `success`) ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `23ea9af9`, write both ids in §5, tick that box, end. `failure` ⇒ read the failing step, quote the line, fix, re-push. Still `in_progress` past 17:05Z ⇒ cancel and re-dispatch (150-min cap is now on the job).
+
 ## 08:20 PT (16:20Z) §5 — CI attempt 2 windows job alive at 45 min (wasmparser dep, 7 % of a core), linux+fmt+clippy green; batch verified complete in the tree (147 lib tests green); nothing dispatched
 
 - **A0:** `origin/main` HEAD `409c9ced` (docs-only loop commit) ⇒ no code run for that sha (paths-ignore, by design); the only check on it is `Workers Builds: gpn-coin completed success`. Release code sha remains `23ea9af9`.
