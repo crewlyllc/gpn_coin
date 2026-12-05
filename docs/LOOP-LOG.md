@@ -1,3 +1,11 @@
+## 07:30 PT (15:30Z) [TRIAGE] §5 BLOCKED on box 1 — the Windows runner cannot start ANY child process (1 thread / 0 CPU / Wait-Executive); needs a box-1 reboot (owner decision)
+
+- **What changed since the 07:22 entry:** the re-dispatch (`47535346335`) could not run — **box 1 is not starting processes.** Every process the Actions runner spawns now begins at **1 thread, CPU 0, stuck in `Wait-Executive`**: the wedged `rustc` pair, a stale `Runner.Worker` 32292 (with a hung `chcp.com` child) that `Stop-Process -Force`, `taskkill /F /T` and a tree-kill all "succeeded" on yet **stayed unkillable**, and two fresh `Runner.Listener` instances (24704 @07:26:24, 5664 @07:28:14) that are alive but **never initialise** — no new `_diag\Runner_*.log`, no `Connected to GitHub`. GitHub: `DESKTOP-USBUADL offline busy=True`.
+- **Not the box, not the node:** my **SSH PowerShell on box 1 works** (every probe answered) and the production `gpn-node` (pid 32880) is healthy. It is the runner's launch/session path that is hung.
+- **Runs:** cancelled the wedged `47519142090` (genuine hang — cargo 2.45 CPU-secs / 124 min) at 15:22Z ✅; pushed the class fix `timeout-minutes: 150` on `build-windows` (commit `23ea9af9`) so a future hang fails fast; the replacement run `47535346335` (on `23ea9af9`) **cannot progress on box 1**, so I **cancelled it** at 15:30Z rather than sit 2.5 h on a dead runner.
+- **[TRIAGE] raised:** `docs/NEEDS-TRIAGE.md` → `BOX1-runner-hang`. **Recommend A: reboot box 1** (≈2 min; one fleet node blips, the AP on this host is unaffected). No Windows build of 0.3.96 can be cut until box 1 is healthy.
+- **Next run:** check `DESKTOP-USBUADL` is `online` and idle (and that a trivial `Runner.Listener` init writes a `_diag` log) BEFORE dispatching anything; if still hung, do not dispatch — the item waits on the reboot.
+
 ## 07:22 PT (15:22Z) §5 — windows build was WEDGED (not slow): cancelled stale run, killed hung rustc, pushed 150-min timeout cap, re-dispatched as 47535346335
 
 - **A0:** `origin/main` HEAD at run start `26ec30ca` (docs-only) ⇒ full-sha runs query `total_count 0` (paths-ignore, by design). Not a problem.
