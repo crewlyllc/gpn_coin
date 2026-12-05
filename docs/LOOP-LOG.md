@@ -1,3 +1,14 @@
+## 20:56 PT CI fix — prebuild-windows.ps1 was non-ASCII, breaking CI step 13 (0.3.96 not yet built)
+
+- **A0:** HEAD `bb75e7ce` is docs-only => no run (expected). The code SHA `fdba1024` run `47477973649` is still **pending**; the older SHA `709cb553` (run `47474380109`) had **linux FAIL** and a Windows job still in_progress. Read the failure rather than the SHA ordering.
+- **Failure, quoted verbatim:** `FAIL /home/jeremyg/actions-runner/_work/gpn_coin/gpn_coin/scripts/prebuild-windows.ps1 contains non-ASCII bytes (breaks Windows PowerShell 5.1 parsing)` — step 13 `Autostart installers (Windows + Linux, reversible)`, job `145531762066`, linux run `47474380109`, conclusion `failure` at `04:10:36Z`.
+- **Classified: our script.** The §5 gate script added 2026-12-04 carried 7 em-dashes and one `section` sign (23 non-ASCII bytes) in comments and two `Write-Host` result lines. Windows PowerShell 5.1 would decode the UTF-8 as ANSI and split literals — the exact class the guard exists for.
+- **Fix:** replaced em-dashes with `-` and the section sign with `section `; file is now pure ASCII (`grep -P '[^\x00-\x7F]'` => no matches). Local narrow check: `bash scripts/tests/test-autostart-installers.sh` => **345 ok, 0 FAIL, exit 0** (it failed before the change on the same two ASCII rules).
+- **Pushed once:** `8b19a969` (bb75e7ce..8b19a969 main). CI will run for both the linux and windows legs; the pending `fdba1024` run would have hit the same guard.
+- **Not done, deliberately:** no §5 dispatch this run — the box-1 runner was still executing an older Windows job (`8196f873`, renewed to 05:04Z), and the build gate says prebuild GREEN on the fixed tree first. Next run: check `8b19a969`'s CI conclusion, then run `scripts/prebuild-windows.ps1` on box 1 and dispatch the one allowed build.
+- **Release:** 0.3.96 still open; §3b has box 369 ticked and 370/371/372/373 unticked. All four are artifact-gated: their code is on main, live proof owed at §10 of this release. Box 370's venue is proven through step 2 on GPN-209 (0.3.95, 19:09 PT); step 3 needs this build's CPU-only registration fix.
+- **Blocker:** none. No [TRIAGE].
+
 ## 20:41 PT 0.3.96 box 1 — row 369 proven (provider refused with a mismatched signer, rc=78)
 
 - **A0:** `origin/main` HEAD `fdba1024` (0.3.96 batch). `GET /actions/runs?head_sha=fdba1024…` ⇒ run `47477973649` **pending** since `04:18:51Z` ⇒ no conclusion to act on, no block; nothing this run was a build/publish step.
