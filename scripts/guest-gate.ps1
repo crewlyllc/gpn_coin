@@ -80,7 +80,7 @@ $ProgressPreference    = 'SilentlyContinue'
 
 $stamp     = Get-Date -Format 'yyyyMMdd-HHmmss'
 $hostLog   = $HostLogDir.TrimEnd('\','/') + '\' + ("guest-gate-{0}-{1}.log" -f $VMName, $stamp)
-$guestLog  = 'C:\guest-gate-run.log'
+$guestLog  = ('C:\guest-gate-run-{0}.log' -f $stamp)   # per-run: a previous instance still holds the old file (measured 2026-12-04 19:11: 'The process cannot access the file C:\guest-gate-run.log because it is being used by another process')
 $guestRep  = 'C:\lifecycle-report.txt'
 $guestPs   = 'C:\stranger-lifecycle.ps1'
 $taskName  = 'GPN-StrangerGate'
