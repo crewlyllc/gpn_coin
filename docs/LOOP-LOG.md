@@ -1,3 +1,10 @@
+## 23:54 PT (07:54Z) A0 — windows step 8 (gpn-agent) 62 min in, build alive; nothing dispatched
+
+- **A0:** `origin/main` HEAD `271e25a0` is docs-only ⇒ 0 runs for that sha by design. Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** `in_progress` 120 min from job start `05:54:41Z`, step 8 `Build + test gpn-agent (release)` began `06:52:41Z` (62 min), step 7 gpn-node green (51 min), fmt+clippy/secret-scan/linux all green. Read-only SSH probe on box 1: `cargo` 47020 (23:27:32 PT) + `rustc` 15872 (23:54:33) / 52524 (23:54:15) — fresh compilers, build moving. Nothing cancelled (a cold Windows gpn-agent release build is 40-75 min), nothing dispatched — the §5 gate is not green yet.
+- **No box ticked this run.** First unticked box remains the §5 prebuild/dispatch gate; §3b 370-373 stay artifact/live-proof-gated behind the published 0.3.96 binary.
+- **Next run:** poll job `145568296050` once. `success` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, write both ids into §5, end immediately. `failure` ⇒ quote the failing step line, classify, fix, push once.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 23:34 PT (07:34Z) A0 — windows step 8 (gpn-agent) 42 min in and moving; nothing dispatched
 
 - **A0:** `origin/main` HEAD `d73380a2` is docs-only ⇒ 0 runs for that sha by design. Release code SHA `8b19a969`: run **47481208145** `in_progress`; attempt-2 windows job **145568296050** `in_progress` 100 min from job start `05:54:41Z`, but step 8 `Build + test gpn-agent (release)` began `06:52:41Z` (42 min), step 7 gpn-node green in 51 min. Verified not wedged by a read-only SSH probe on box 1: `cargo` 47020 + `rustc` 18456/24000 (40.9 s CPU) + `link` 55548 all started 23:27-23:34 PT. Nothing cancelled (cancelling would discard ~100 min), nothing dispatched — the §5 gate is not green yet.
