@@ -1,3 +1,13 @@
+## 11:34 PT (19:34Z) §5 — CI 47552620216 on 37e21c22 in_progress at step 8 (~79 min), cargo/rustc fresh 1–6 s before the poll; nothing cancelled, nothing dispatched
+
+- **A0:** `origin/main` HEAD is `61cd5eee` (alarm tuning, `scripts/incident-alarm.py`) — a code commit that landed **while the release was in flight** and queued its own CI run `47558997608` (pending, behind `47552620216`). It is not in the `37e21c22` artifact; 0.3.96 still cuts from `37e21c22` and `61cd5eee` rides the next version.
+- **Job state (GitHub API):** run **47552620216** `in_progress`; `secret-scan` success, `fmt + clippy` success (14 steps), linux `145776116748` **success** (34 steps), windows `145775518073` `in_progress` at **step 8 `Build + test gpn-agent (release)`** since `19:00:35Z` (job started `18:15:34Z` ⇒ ~79 min).
+- **Alive, measured (box-1 SSH 11:35:12 PT):** `cargo` 33248 (11:24:26) with fresh `rustc` 33684 (11:34:59) and 46560 (11:35:12); `gpn-agent\target\release\deps` wrote `gpn_set_beneficiary…rcgu.o` 11:35:14–18 and `gpn_two_account_demo.exe` 11:35:12 — one to six seconds before the poll. Under the 90-min stale rule and far under the 240-min cap ⇒ nothing cancelled, nothing dispatched to `release-*.yml`.
+- **No box ticked:** every remaining unticked box is gated on the 0.3.96 artifact (§0e lifecycle + §3b 370 need the Windows build; §3b 371/372/373 live halves need the published binaries; §0b filing needs the release). No fabricated ticks.
+- **Next run:** ask GitHub once for `47552620216`; `success` (linux already success) ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `37e21c22`, write both ids in §5, tick the prebuild/dispatch box, end. `failure` ⇒ quote the failing line, classify, fix, push once. `in_progress` ⇒ note the step and end.
+- No [TRIAGE]; nothing needs Jeremy.
+
+
 ## 11:15 PT (19:15Z) §5 — CI 47552620216 on 37e21c22 in_progress at step 8 (59 min), step 7 GREEN and binaries written 4 s before the poll; nothing cancelled, nothing dispatched
 
 - **A0:** `origin/main` HEAD is this run's parent docs commit `7d6b0c79` ⇒ no CI for that sha (paths-ignore). Release code sha remains `37e21c22`; run **47552620216** `in_progress` (59 min from `18:15:31Z`).
