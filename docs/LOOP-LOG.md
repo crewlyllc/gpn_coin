@@ -1,3 +1,12 @@
+## 20:41 PT 0.3.96 box 1 — row 369 proven (provider refused with a mismatched signer, rc=78)
+
+- **A0:** `origin/main` HEAD `fdba1024` (0.3.96 batch). `GET /actions/runs?head_sha=fdba1024…` ⇒ run `47477973649` **pending** since `04:18:51Z` ⇒ no conclusion to act on, no block; nothing this run was a build/publish step.
+- **Release:** 0.3.96 open, checklist `docs/releases/0.3.96.md` (0/64 on arrival). Worked the first item box, **369**.
+- **369 (a) live:** scratch prefix `/tmp/row369`, `node-account.json` = `5DZLrCpw…pnSm6Yr`, `GPN_PREFIX=/tmp/row369 gpn_ml_provider ws://127.0.0.1:1 //Bob` ⇒ `[ml] ! this provider signs with 5FHneW46…jJM694ty but the node on this machine signs with 5DZLrCpw…pnSm6Yr — one machine must publish ONE provider account (row 369 …)`, **rc=78** — refused before binding/registering.
+- **369 (b)(c) tests:** `cargo test --release --lib provider_identity` ⇒ 3 passed; `cargo test --release --bin gpn_scheduler one_machine_publishes_one_provider_account` ⇒ 1 passed. AP `retire_duplicate_peer_ids` at `gpn_scheduler.rs:2253`, call site `:2183`.
+- **Live fleet:** `GET :8092/providers` ⇒ 2 providers, 2 distinct peer ids, both healthy; phantom `5Fh75o8Nn…` absent.
+- **Box ticked** with the evidence inline. Next run starts at box 370 (row 370, clean-guest lifecycle — §0e gate).
+- **Blocker:** none. No [TRIAGE].
 ## 20:20 PT batch opens 0.3.96 — five fixes ready, including a measured settler defect (channel 8, 50 GPN)
 
 - **A0:** `origin/main` HEAD `e1fd82d4` (row 372's fix). `GET /actions/runs?head_sha=e1fd82d4` ⇒ run `47476015375` **pending** since `03:57:18Z`; the previous SHA `709cb553` is `in_progress` and `8f517292`/`02156220`/`f777cdaa` ended `cancelled` (superseded). No conclusion to act on ⇒ no block, continued to A. Nothing in this run was a build/publish step.
