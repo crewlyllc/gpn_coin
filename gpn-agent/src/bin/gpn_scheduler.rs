@@ -2172,6 +2172,16 @@ fn refresh(
         //     AP log instead of silently poisoning the directory.
         warn_duplicate_peer_ids(&out);
 
+        // 4b-bis. Row 369: one machine publishes ONE provider account. A host
+        //     that runs two provider processes with different seeds (2026-12-04:
+        //     `provider.env` and `finetune.env` carried different
+        //     `PROVIDER_SEED`s) registers two accounts under one libp2p peer id;
+        //     the directory then advertises a provider that cannot serve, and a
+        //     lease sent to the phantom is cancelled before ejection (job 6606).
+        //     The peer id IS the machine, so keep its freshest record and retire
+        //     the rest, naming both accounts in the log.
+        retire_duplicate_peer_ids(&mut out);
+
         // 4c. Referral attribution (data collection for the mainnet airdrop).
         //     First sighting wins, per provider address — see `apply_referrals`.
         apply_referrals(&mut out);
@@ -2229,6 +2239,81 @@ fn warn_duplicate_peer_ids(providers: &[Provider]) {
             hosts.len(),
             hosts.join(", ")
         );
+    }
+}
+
+/// Row 369: keep exactly one registry record per libp2p peer id.
+///
+/// The peer id comes from the node the provider talks to, so two records with
+/// the same id are two provider accounts on one machine (or one provider
+/// republishing another node's identity — the case `warn_duplicate_peer_ids`
+/// reports). Either way only one of them is the account that machine actually
+/// signs with: publish that one, and retire the rest with a line naming both
+/// accounts. Returns the number of records retired.
+fn retire_duplicate_peer_ids(providers: &mut Vec<Provider>) -> usize {
+    use std::collections::HashMap;
+    let mut keep: HashMap<String, usize> = HashMap::new();
+    let mut pairs: Vec<(usize, usize)> = Vec::new(); // (retired, kept)
+    for i in 0..providers.len() {
+        let Some(pid) = providers[i].peer_id.clone() else {
+            continue;
+        };
+        match keep.get(&pid).copied() {
+            None => {
+                keep.insert(pid, i);
+            }
+            Some(j) => {
+                if fresher_record(&providers[i], &providers[j]) {
+                    pairs.push((j, i));
+                    keep.insert(pid, i);
+                } else {
+                    pairs.push((i, j));
+                }
+            }
+        }
+    }
+    if pairs.is_empty() {
+        return 0;
+    }
+    for &(retired, kept) in &pairs {
+        let (r, k) = (&providers[retired], &providers[kept]);
+        let key = format!(
+            "dup-peer|{}|{}|{}",
+            k.peer_id.as_deref().unwrap_or("-"),
+            r.address,
+            k.address
+        );
+        if warn_once(&key) {
+            log::warn!(
+                "providers: retiring provider {} ({}) — peer_id {} already publishes {} ({}); \
+                 one machine has one provider account",
+                r.address,
+                r.status_url,
+                k.peer_id.as_deref().unwrap_or("-"),
+                k.address,
+                k.status_url
+            );
+        }
+    }
+    let mut drop_idx: Vec<usize> = pairs.iter().map(|(r, _)| *r).collect();
+    drop_idx.sort_unstable();
+    drop_idx.dedup();
+    for &i in drop_idx.iter().rev() {
+        providers.remove(i);
+    }
+    drop_idx.len()
+}
+
+/// Is `a` the record to keep between two entries that claim one peer id?
+/// Freshness decides (the poll refreshes `last_seen` every 5 s); a tie goes to
+/// the signed push path, which proves the account holds the key; otherwise the
+/// earlier record stays.
+fn fresher_record(a: &Provider, b: &Provider) -> bool {
+    match (a.last_seen, b.last_seen) {
+        (Some(x), Some(y)) if x != y => x > y,
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        _ => a.source == "push" && b.source != "push",
     }
 }
 
@@ -10666,6 +10751,73 @@ mod tests {
         assert_eq!(p.peer_id.as_deref(), Some(pid));
         assert_eq!(p.p2p_multiaddrs, vec![good]);
         assert_eq!(p.p2p_port, Some(30333));
+    }
+
+    /// Row 369: two provider processes on one host, started with different
+    /// seeds, registered two accounts under ONE libp2p peer id — the directory
+    /// then advertised a provider that could never serve, and a lease sent to
+    /// it was cancelled before ejection (job 6606, 2026-12-04). The peer id is
+    /// the machine, so the AP keeps that id's freshest record and retires the
+    /// other one explicitly.
+    #[test]
+    fn one_machine_publishes_one_provider_account() {
+        let pid = "12D3KooWAFtUNxc6RgC9rq5uSHXd5XUncEcPqp77UU98oN6hSVFo";
+        let caps = json!({
+            "peer_id": pid,
+            "multiaddrs": [format!("/ip4/198.51.100.7/tcp/30333/p2p/{pid}")],
+        });
+        let mk = |addr: &str, seen: Option<Instant>, source: &str| {
+            let mut p = provider_from_caps(
+                addr,
+                &caps,
+                "http://198.51.100.7:8093/status".to_string(),
+                5,
+            );
+            assert_eq!(p.peer_id.as_deref(), Some(pid));
+            p.last_seen = seen;
+            p.source = source.to_string();
+            p
+        };
+        let now = Instant::now();
+        let older = now - std::time::Duration::from_secs(30);
+
+        // The phantom (stale, poll only) is retired; the serving account stays.
+        let mut reg = vec![
+            mk("5PhantomAddress", Some(older), "poll"),
+            mk("5ServingAddress", Some(now), "push"),
+        ];
+        assert_eq!(retire_duplicate_peer_ids(&mut reg), 1);
+        assert_eq!(reg.len(), 1);
+        assert_eq!(reg[0].address, "5ServingAddress");
+
+        // Order must not matter: freshest wins wherever it sits in the list.
+        let mut reg = vec![
+            mk("5ServingAddress", Some(now), "push"),
+            mk("5PhantomAddress", Some(older), "poll"),
+        ];
+        assert_eq!(retire_duplicate_peer_ids(&mut reg), 1);
+        assert_eq!(reg.len(), 1);
+        assert_eq!(reg[0].address, "5ServingAddress");
+
+        // A healthy fleet is untouched: other peer ids, and rows with no peer
+        // id at all (on-chain-discovered placeholders), are never collapsed.
+        let other_pid = "12D3KooW9ye8kXwMYT4vBJoJdCkM9VfRrcM7nGgqVDPq3Fy8i6xw";
+        let other = provider_from_caps(
+            "5OtherBox",
+            &json!({ "peer_id": other_pid }),
+            "http://198.51.100.9:8093/status".to_string(),
+            5,
+        );
+        let mut anonymous = provider_from_caps(
+            "5Unknown",
+            &json!({}),
+            "http://198.51.100.11:8093/status".to_string(),
+            5,
+        );
+        anonymous.last_seen = Some(now);
+        let mut fleet = vec![mk("5A", Some(now), "push"), other, anonymous];
+        assert_eq!(retire_duplicate_peer_ids(&mut fleet), 0);
+        assert_eq!(fleet.len(), 3);
     }
 
     #[test]

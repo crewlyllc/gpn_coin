@@ -147,6 +147,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .or_else(|| std::env::var("POLL_MS").ok().and_then(|s| s.parse().ok()))
         .unwrap_or(4000);
 
+    // Row 369: one machine publishes ONE provider account. Refuse to serve
+    // with a signer that is not the account this machine's node signs with
+    // (two seeds on one host registered a phantom provider, 2026-12-04).
+    if let Err(e) = gpn_agent::provider_identity::assert_provider_matches_node(&signer_uri) {
+        eprintln!("[finetune] ! {e}");
+        std::process::exit(78);
+    }
+
     let client = ChainClient::new(&endpoint).await?.with_signer(&signer_uri);
     let me = {
         use subxt::tx::Signer as _;

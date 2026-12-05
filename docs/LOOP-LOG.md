@@ -1,3 +1,14 @@
+## 16:5x PT row 369 implemented — one machine, one provider account (batch 4/5 → still 4 NEW, unreleased)
+
+- **A0:** `origin/main` HEAD `0206bd37` (docs-only: 0.3.95 close-out) ⇒ `GET /actions/runs?head_sha=0206bd37` ⇒ **0 runs** (paths-ignore, expected). No failure conclusion.
+- **Release state:** 0.3.95 published (`releases.json` 2026-12-04T20:58Z) and the live node answers `system_version` ⇒ `0.3.95`; rows 362–367 already COMPLETE. No IN-PROGRESS rows. NEW = 368, 369, 370, 371 — **4 of the 5 the batch policy asks for**, so no version was opened (correct per the rule: do not invent a release).
+- **Row 369 worked (the phantom provider) — both halves landed, unreleased:**
+  - new `gpn-agent/src/provider_identity.rs`: supervisor writes `<prefix>/node-account.json` before `build_children`; each provider binary refuses a signer that is not the node's account.
+  - `gpn_scheduler.rs`: `retire_duplicate_peer_ids` — one registry record per peer id, freshest kept, the other retired with a log line naming both accounts.
+  - Evidence: mismatch run on the built binary ⇒ exit 78 naming `5FHneW46…` vs `5GrwvaEF…`; matching signer proceeds. Tests 3/3 (provider_identity) + 124/124 (gpn_scheduler, incl. the new one); clippy with CI's allow-list + `-D warnings` clean; fmt clean.
+- Row 369 stays `NEW` with the implementation note (unreleased — it rides the next batch when a 5th item is ready).
+- No [TRIAGE], no owner decision pending.
+
 ## 15:5x PT 0.3.95 CLOSED — §10/§10b green, checklist filed, rows 362–367 COMPLETE
 
 - **A0:** `origin/main` HEAD `09b766f4` (docs-only) ⇒ check-runs for that sha = 1 (`Workers Builds: gpn-coin`) **conclusion success**; no code CI run (paths-ignore, expected). Nothing to fix.

@@ -6775,6 +6775,26 @@ async fn main() {
         );
     }
 
+    // ── Row 369: record the account THIS machine's node signs with. A provider
+    //    child started with a different seed (2026-12-04: `provider.env` and
+    //    `finetune.env` disagreed) then refuses to start instead of registering
+    //    a second account under this machine's peer id — the phantom that the
+    //    directory listed as a provider that could never serve (job 6606).
+    {
+        let node_account = if !cfg.account.trim().is_empty() {
+            cfg.account.clone()
+        } else {
+            gpn_agent::firstrun::ss58_of_uri(&cfg.signer).unwrap_or_default()
+        };
+        if let Err(e) = gpn_agent::provider_identity::publish_node_account(&node_account) {
+            asciieprintln!(
+                "[gpn_node] ! could not record the node account at {} ({e}) — providers will \
+                 not be checked for a duplicate identity this run",
+                gpn_agent::provider_identity::node_account_path().display()
+            );
+        }
+    }
+
     let specs = build_children(&cfg);
     if specs.is_empty() {
         exit_report::fatal(

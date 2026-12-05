@@ -54,6 +54,9 @@ pub mod profitability;
 pub mod provenance;
 pub mod provider_health;
 pub mod provider_heartbeat;
+/// Row 369 — one machine publishes one provider account: the supervisor records
+/// the node's account and each provider refuses a different signer.
+pub mod provider_identity;
 pub mod provider_policy;
 pub mod provider_watchdog;
 pub mod referral;
