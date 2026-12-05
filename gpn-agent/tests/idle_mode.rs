@@ -69,14 +69,11 @@ fn src(peers: Option<u64>) -> Arc<dyn StatusSource> {
 /// short body — the dashboard test needs the bytes that did arrive, not a panic
 /// in the client.
 fn http(addr: SocketAddr, method: &str, path: &str, body: &str) -> (u16, String) {
-    let mut s = TcpStream::connect(addr).expect("connect");
-    s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
     let req = format!(
         "{method} {path} HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n\
          Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
-    s.write_all(req.as_bytes()).unwrap();
 
     // Every reply here is `Connection: close`, so read to EOF. The dashboard's
     // `/` page crossed tiny_http's chunked threshold when the second-coin and
@@ -84,15 +81,33 @@ fn http(addr: SocketAddr, method: &str, path: &str, body: &str) -> (u16, String)
     // HTTP/1.1 chunks: the framing must be decoded, or a literal such as
     // "Idle mode" can be split across a chunk boundary and the assertion fails
     // on a page that is perfectly fine (CI red on e02e6fc8, rows 294/295).
+    //
+    // Windows loopback can reset a *fresh* connection before a single byte
+    // arrives — observed on CI 2026-12-05 (job 145568296050): the previous
+    // request on its own fresh socket returned 200, then GET /api/status read
+    // nothing and parsed to code 0. The dashboard is up, so retry an empty
+    // response a few times; a genuine error still comes back non-200 and fails
+    // the caller's assertion.
     let mut raw: Vec<u8> = Vec::new();
-    let mut chunk = [0u8; 8 * 1024];
-    loop {
-        match s.read(&mut chunk) {
-            Ok(0) => break,
-            Ok(n) => raw.extend_from_slice(&chunk[..n]),
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-            // Payload already in hand, or the peer reset after writing it.
-            Err(_) => break,
+    for attempt in 0..5 {
+        let mut s = TcpStream::connect(addr).expect("connect");
+        s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        s.write_all(req.as_bytes()).unwrap();
+        let mut chunk = [0u8; 8 * 1024];
+        loop {
+            match s.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(n) => raw.extend_from_slice(&chunk[..n]),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                // Payload already in hand, or the peer reset after writing it.
+                Err(_) => break,
+            }
+        }
+        if !raw.is_empty() {
+            break;
+        }
+        if attempt < 4 {
+            std::thread::sleep(Duration::from_millis(100));
         }
     }
 
