@@ -1,3 +1,13 @@
+## 16:53 PT row 368 re-probe — launcher block gone, capture-path quirk remains (still 4 NEW, no release)
+
+- **A0:** `origin/main` HEAD `4c7cb338` (row 371 fix). `GET /actions/runs?head_sha=4c7cb338` ⇒ CI run **1229 pending** (started 00:41Z) — in progress, not blocked on; continued to A.
+- **Release state:** no IN-PROGRESS rows. NEW = 368, 369, 370, 371 — **4 of 5**, none critical-strength ⇒ no version opened (batch policy). 0.3.95 already published and live; rows 369/371 code sits on `main` unreleased (rides the next batch).
+- **Row 368 evidence work (box 1, via `box1w.sh`/`box1.sh`):**
+  - The Bitdefender launcher refusal described 2026-12-04 09:0x PT is **not reproducible now**: `box1.sh "Write-Output OK64"` (64-bit powershell.exe) ⇒ `OK64` exit 0; `& 'C:\Program Files\PowerShell\7\pwsh.exe' -NoProfile -Command "Write-Output PWSH64OK"` ⇒ `PWSH64OK`.
+  - A *different* limitation remains: capturing the child's stdout into a PS variable (`$out = & pwsh.exe … | Out-String`) returns `LEN=0` with `$LASTEXITCODE` unset, even for a trivial `-Command 'Write-Output INNER'`. Direct (uncaptured) console invocation is the working path. So row 368 is not closed — the wrapper should write the miner's output to its status/`.miner` file and read that, not capture stdout.
+  - Row 368 note updated in `GPN-LIST.md`.
+- **Blocker:** none. No owner decision needed.
+
 ## 16:5x PT row 369 implemented — one machine, one provider account (batch 4/5 → still 4 NEW, unreleased)
 
 - **A0:** `origin/main` HEAD `0206bd37` (docs-only: 0.3.95 close-out) ⇒ `GET /actions/runs?head_sha=0206bd37` ⇒ **0 runs** (paths-ignore, expected). No failure conclusion.
