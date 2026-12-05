@@ -1,3 +1,11 @@
+## 02:57 PT (10:57Z) A0/§5 — local prebuild on box 1 alive in the cold-build phase (librocksdb-sys compiling); nothing dispatched, run ended per the dispatch rule
+
+- **A0:** `origin/main` HEAD `56726282` is docs-only ⇒ 0 Actions runs for that sha (by design). No red conclusion to act on. Release code SHA remains `8b19a969` (attempt-3 run cancelled at 10:40:08Z).
+- **§5 gate:** detached `prebuild-windows.ps1` rev `2026-12-05b` on box 1 (dispatched 02:48 PT) — log `C:\Users\Jeremy Guo\prebuild096b.log`. At 02:57 PT: git-state PASS, fetch PASS (33s), now `=== build gpn-node (release, workspace) ===` compiling `bindgen v0.72.1`, `wasm-opt-sys v0.116.0`, `librocksdb-sys v0.17.3+10.4.2`; box-1 `cargo` pid 12336 (02:52:20 PT) alive. Normal cold Windows release build, ~5 min in.
+- **No box ticked**, nothing dispatched to `release-*.yml` — gate not green. Ends here per the dispatch rule (no waiting inside the run).
+- **Next run:** read `prebuild096b.log` tail. `RESULT: GREEN` ⇒ dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on `8b19a969`, one each, write both ids, tick the gate box. `RESULT: FAILED` ⇒ quote the failing step, fix, re-run prebuild, do not dispatch.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 02:45 PT (10:45Z) A0 — attempt-3 windows build was WEDGED (0 CPU, 27 min), cancelled; §5 gate now answered by the local prebuild (dispatched on box 1, handle in the box)
 
 - **A0:** `origin/main` HEAD `1cb1b8e3` is docs-only ⇒ no Actions run for that sha (by design). Release code SHA `8b19a969`: run `47481208145` attempt 3 → **cancelled** (see below).
