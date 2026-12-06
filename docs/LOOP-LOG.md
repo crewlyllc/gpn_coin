@@ -27,6 +27,9 @@ machine is down. Row 378/378b unchanged this run - it needs eyes at the console.
   allow set, and `cargo test --release --lib onboard::` => 22 passed (row 376's tests still green).
 - **Row 256:** unchanged - step 1+2 PASS on box 3, step 3 fails by design (`entry-free-gpu-used`); the venue
   question (A never-registered GPU / B faucet account / C retire step 3) stays in `docs/NEEDS-TRIAGE.md` 256.
+- **Dispatched, not waited on:** push `f36e28db` started CI run **47601473558** (`pending` at 03:05:33Z);
+  `f1b978a7` run `47598086726` was already in flight and `7cb6e2ed` `47598114550` came back `cancelled`.
+  The next run reads 47601473558's conclusion; if it fails, the failing job's log is the box.
 - **Batch now:** NEW = 376, 377, 378, 379 => 4/5. One more ready fix opens the next version.
 
 ## 18:52 PT (02:52Z) AUDIT — needs-attention (chain slow, box 1 offline; nothing repairable by me)
