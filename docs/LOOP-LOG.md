@@ -1,3 +1,11 @@
+## 05:45 PT release 0.3.97 — both build runs still in flight at `4ec6ee5d`; checked once, no action
+
+- **CI (A0):** no run exists for `main` HEAD `02b522b9` (docs-only commit — paths-ignore intact), so nothing to read.
+- **§5 windows box (first unticked):** `GET /actions/runs/47656315785` ⇒ `in_progress` on `DESKTOP-DPJR60M-build` (job `windows`, sign/provenance/publish steps still pending); linux twin `47656318469` ⇒ `in_progress` on `openclawassist`, at the packaging/provenance steps. Both dispatched 13:40Z, ~5 min old — inside the normal 40–75 min build window.
+- **Action:** none. Dispatch rule: the handle is already recorded in §5; no re-dispatch while a run is healthy and young. Neither box can be ticked from a status of `in_progress`.
+- **Next run:** read both run ids once; if windows is green, complete §5's `--version`/scan/attestation boxes and start §6's Windows half against the published zip.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 05:40 PT release 0.3.97 — second Windows failure found and fixed (cold-cache checkout, not the machine); both platforms re-dispatched at `4ec6ee5d`
 
 - **Failure, quoted:** run `47654398657` (`c2364f3b`) built the agent **green in 15m49s**, then died at step 10 `pre-checkout polkadot-sdk via git CLI`:
