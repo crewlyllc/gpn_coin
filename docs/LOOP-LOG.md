@@ -1,3 +1,45 @@
+## 18:52 PT (02:52Z) AUDIT — needs-attention (chain slow, box 1 offline; nothing repairable by me)
+
+**Verdict:** units up, ports up, version consistent, disk fine. Two real conditions, neither fixable
+from this host: the solo chain is sealing far slower than target, and box 1 (the Windows runner) is
+off the tailnet.
+
+- **Disk (first, as required):** `df -h /` → 297G used / 439G, **120G free = 27%**. Above the 25%
+  threshold ⇒ no cleanup performed. Top five consumers: `~/.ci-cache` 74G (owner: keep),
+  `~/.cache/huggingface` 53G (owner: keep), `~/.openclaw/workspace` 15G (of which `shared` 15G,
+  data, keep), `~/ollama` 8.1G (owner: keep), `~/.cache/gpn-release-cut` 590M (re-downloadable, left).
+  `/tmp` 2.3G, **no** dirs older than 3d. `*/target/debug` in the worktrees: none present.
+  `state/bin-snapshots`: 0 files. `agents/main/sessions` 457M, **218 `.jsonl` >30d** — reported, not
+  deleted (owner decision). No cargo/rustc running.
+- **Units (`systemctl --user list-units 'gpn*' --all`):** all enabled units active — gpn-fleet,
+  gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle,
+  gpn-explorer, gpn-faucet, gpn-fleet-directive. No enabled-but-dead unit. Timers armed.
+- **Ports:** 9944, 8092, 8093, 8099, 11434 all LISTEN. `:8093/health` → `{"status":"ok"}`;
+  `:8099` → 200; `:8092/v1/models` lists 4 models.
+- **Chain:** `system_version` = **0.3.96**; `system_chain` = "GPN Public Testnet"; head `#420961`
+  (0x66c61). `system_peers` = `[]`, `system_health` → `{"peers":0,...,"shouldHavePeers":true}`
+  — solo `--force-authoring` node, expected 0 peers but `shouldHavePeers:true` is worth noting.
+  **Block advance is slow:** journal shows #420957→#420958 took **178.2s**, #420961→#420962 took
+  **71.6s**, vs "24.5s this target expects at 7.7 Mhash/s". `sealer: slow solve` repeatedly. The chain
+  IS advancing (5 blocks in ~110s at 18:49–18:51), not stalled. This is the known **row 218**
+  "sealer still searching ... after Ns / silent long gap" signature (already tracked; see
+  NEEDS-TRIAGE 217/218), not a new defect and not a service fault I can repair. No new triage item raised.
+- **Logs, read:** `journalctl --user -u gpn-fleet -n 2000` — **no panics, no `Reason:` bans, no
+  `Incompatible pruning modes`, no taskkill, no update failures.** One restarted once at 14:26:38 for
+  the 0.3.96 rollout. One anomaly: peer `12D3KooW9w2nzqHV14oe2mCWutx5FXjLw8a6EfxDxz6Jrpu6H34R`
+  logs `abandoned a request mid-flight … kept connected (penalty 0)` **41,447 times in 24h** — log
+  spam, functional impact nil (block import unaffected). Not removed (would need a code/bootnode fix).
+- **Updater:** `~/.gpn/update/update-attempts.json` last entries `confirmed`; journal shows
+  `confirmed 0.3.96 is running` at 14:27:06. Matches running version.
+- **Release loop:** `openclaw cron runs --id feff1358…` latest = `status: ok`.
+- **Release record:** `site releases.json version` **0.3.96** == `docs/releases/INDEX.md` last row
+  **0.3.96** == `docs/releases/archive/0.3.96.md` exists == running node **0.3.96**. Consistent.
+- **Box 1:** `scripts/box1.sh` → `ssh rc=255`; tailnet status shows `100.105.22.111 desktop-usbuadl
+  … offline`. Box 3 (`100.110.139.101`) online. Already tracked as [TRIAGE] in the 18:42 entry above
+  (wedged runner pipe + offline after reboot); nothing new I can do remotely.
+
+**Left deliberately:** `~/.ci-cache`, huggingface models, ollama weights, `shared/` (all owner-keep);
+218 old session transcripts (owner decision). No fixes applied — nothing safely fixable this pass.
 ## 18:42 PT (02:42Z) [TRIAGE] row 378 Windows CI: the failure is a wedged runner pipe (not network); box 1 offline 20 min after the reboot that was meant to clear it
 
 - **A0:** `origin/main` HEAD `cfc6ee7b` (docs-only row commit) ⇒ `runs?head_sha=` `total_count 0`, no CI by design. The two code shas are both red: `47583953876` (`d48fe4cf`) attempt 2 `completed failure` 01:22:17Z and `47589276228` (`be71ca4d`) `completed failure` 01:12:14Z, both annotation `The self-hosted runner lost communication with the server`.
