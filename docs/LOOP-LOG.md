@@ -1,3 +1,20 @@
+## 20:5x PT 0.3.97 opened: six items bundled, two of them critical (fleet split + fork-choice refusing a heavier chain)
+
+**A0:** `origin/main` HEAD `160b5617` is the 20:26 list commit ⇒ `runs?head_sha=` `total_count: 0` (docs-only, `paths-ignore`).
+
+- **Release state:** 0.3.96 published and served (`releases.json` 0.3.96, node `system_version` ⇒ `0.3.96`), archive checklist
+  0 unticked. No release was in flight, so the batch opened this run.
+- **Bundled as 0.3.97 (6 NEW → IN-PROGRESS):** 376 (GPU-less refusal names `entry-no-provider-account`, `d48fe4cf`),
+  377 (`install.ps1` detached Defender prompt, tested + live-probed), 378 (Windows runner 30 s job-message pipe limit, box 1
+  offline), 379 (abort-log throttle, `f36e28db`), 380 (fleet split / primary-override keeps the lighter branch), 381 (fork-choice
+  refuses a strictly heavier chain). Critical-class clause applied: 380/381 prevent a box from connecting and split consensus.
+- **Version:** `bump-version.py patch` 0.3.96 → 0.3.97 (16 manifests, network.json, 15 lockfile entries); CHANGELOG section written
+  (376/377/379 describe code already in the tree; 380/381 are the release's own work; 378 records the measured mechanism).
+- **Checklist:** `docs/releases/0.3.97.md` generated — 65 boxes, 6 in-progress items at §3b.
+- [TRIAGE] 378b: box 1 (`DESKTOP-USBUADL`) was rebooted at 18:21 PT to clear a wedged runner listener and had not returned by
+  18:41 PT (tailnet heartbeat 02:20Z); Windows CI + Windows builds are blocked until it is back.
+- Next run: A0, then 0.3.97 §1 (or the first unticked box, in order).
+
 ## 20:35 PT box 256 corrected to BLOCKED; row 380's duplicate-address theory disproved; a live fork peer is not counted as a peer, so the sealing watchdog flaps
 
 **A0:** `origin/main` HEAD `9efded47` is the 20:02 docs commit ⇒ `runs?head_sha=` `total_count: 0` (no CI by `paths-ignore`).

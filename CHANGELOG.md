@@ -8,6 +8,51 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.97] - 2026-12-05
+
+Bumped from 0.3.96 (`scripts/bump-version.py patch`). A six-item batch opened early: rows 380/381
+are in the critical class (the fleet is split across two chains and this node refuses a strictly
+heavier peer chain), so the batch policy's "cut immediately" clause applies rather than waiting for
+five tidy fixes.
+
+### Fixed
+- **Fork choice must follow cumulative work, not refuse it** (row 381) — measured 2026-12-05 20:26
+  PT: box 3 advertised 121,997,446,369 cumulative work at #421,218 while this node held
+  108,361,115,359 at #421,293, and this node kept sealing its own branch. The canonical chain was
+  being decided by which node refused to reorg. This release makes a strictly heavier peer chain
+  the head (bounded by settlement depth, one log line with old→new head and the work delta), stops
+  the abandon-request loop after N consecutive failures with a single explain-once line, and adds a
+  two-node deliberate-fork test that asserts both sides converge on the heavier branch.
+- **The fleet-wide chain split from the primary-override** (row 380) — the two authorities sealed
+  sibling blocks at #420788 and each mined ~250 blocks of its own; the documented
+  `primary-authoritative` override kept this host on the *lighter* branch. Work in this release:
+  make the override yield to a strictly heavier chain, and stop `peer-watch` pausing sealing when a
+  live libp2p connection exists but `sync_num_connected` reads 0 (14 `gpn-isolated` pause events in
+  60 min).
+- **A single misbehaving peer can no longer bury the journal** (row 379) — a peer that abandons
+  requests mid-flight wrote 11,013 lines in 60 min (42,621 in 2 h) at `penalty 0`, because every
+  abort was logged while the reputation budget was already spent. The first three aborts in a
+  window are logged verbatim, then at most one aggregated line per 300 s, and a peer that returns
+  after the SDK's backoff is logged verbatim again.
+- **`install.ps1` no longer blocks forever when launched detached** (row 377) — the
+  Defender-exclusion question ran under `Read-Host` with no console (a Task Scheduler child is
+  still `UserInteractive`), so an unattended install hung 19+ min. Redirected or absent stdin is
+  now treated as "no human": the run answers no, logs `defender exclusions skipped (no consent)`
+  and continues; an interactive console still gets the question.
+- **A GPU-less machine gets a truthful refusal instead of a fee error** (row 376) — the CPU-only
+  fallback promised a registration the chain cannot give (a signed `register_provider` from a
+  non-existent account is refused by `CheckNonce`, and the unsigned entry needs a GPU
+  fingerprint). The refusal is now the named reason `entry-no-provider-account`, saying the real
+  cause (no usable GPU, no account yet, node still syncing) and that nothing was submitted or
+  spent.
+
+### Changed
+- **Windows CI job delivery diagnosed** (row 378) — the "runner lost communication" failures are
+  the runner's own 30 s limit on delivering a ~29 KB job message to its worker over a local pipe
+  (`Job request message sending … been cancelled, kill running worker`, 10× in the listener log),
+  not a network drop. Box 1 was rebooted to clear a wedged listener and had not returned at
+  18:41 PT and Windows job delivery is tracked in `docs/NEEDS-TRIAGE.md` 378b.
+
 ## [0.3.96] - 2026-12-04
 
 Bumped from 0.3.95 (`scripts/bump-version.py patch`). A five-item batch under the batch policy
