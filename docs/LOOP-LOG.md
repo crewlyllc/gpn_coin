@@ -1,3 +1,23 @@
+## 00:12 PT AUDIT — clean (1 known condition: box 1 offline over tailnet)
+
+**Disk (measured first):** `df -h /` → 439G, **119G avail, 27% used** — above the 25% threshold, no cleanup forced. `free -h` → **25Gi available** of 31Gi (swap 1.8G used — watched). Load 2.54/2.70/2.85. GPU `1602 MiB / 8188 MiB` used.
+
+**Units:** `systemctl --user list-units 'gpn*' --all` — every **enabled** service is `active/running`: fleet, accesspoint (:8092), provider, diffusion, finetune, explorer, faucet, oracle, fleet-directive, provider-heartbeat. `gpn-node` and `gpn-update` are `disabled` by design (fleet runs the node; update is timer-driven). No enabled-but-dead unit.
+
+**Ports:** 9944 RPC (POST ok; GET 405 = normal), 8092 `/v1/models` → 4 models, 8093 `/status` → active, `address 5ENqSp5…`, 6 capabilities, `disk_free_pct 27`; 8099 dashboard 200; 11434 ollama 200.
+
+**Chain:** `system_version` → **0.3.96**; header `#422253→422261` in ~30 s (advancing), `system_health` → **peers 1, isSyncing false**. Incident-alarm (row 276) at 00:12 PT: `peers=1 height=422261 jobs_seen=256 … ok: no incident conditions`.
+
+**Logs:** `journalctl --user -u gpn-fleet -n 300` — no panic / no `Reason:` ban / no pruning-mode error / no taskkill; normal `Imported #` + consensus sessions 11 s apart. Update ledger `~/.gpn/update/update-attempts.json` → last attempt **0.3.96 `outcome: confirmed`**. Release-loop cron `feff1358` → latest runs `status: ok` (box 381 pushed `05a57703`, box 380 `f36ff8cd`).
+
+**Release record:** 0.3.96 consistent on all three — `website/releases.json` version `0.3.96`, `docs/releases/INDEX.md` has the 0.3.96 row, `docs/releases/archive/0.3.96.md` exists (103 KB), running node answers `0.3.96`. 0.3.97 is a checklist-only tree (no INDEX/archive/releases.json yet) — correct, not published.
+
+**Disk top consumers (measured this run):** `~/.ci-cache` **74G** (owner: stays), `~/.cache/huggingface` **53G** (models — never delete), `~/gpn-loop` **23G** (`gpn-agent/target/release` 13G + `gpn-node/target/release` 9.0G — release artefacts, not deletable), `~/.openclaw/workspace` **15G** (`shared/` 15G — never delete), `~/ollama` **8.1G** (never delete). `/tmp` scratch dirs >3 d: **none**. No `target/debug` or incremental dirs present; no cargo/rustc running. Deliberately left all model/cache/store dirs per the 2026-11-20 owner decision.
+
+**Known condition — box 1 (`DESKTOP-USBUADL`) unreachable ~340 min:** `scripts/box1.sh` → `ssh rc=255`, SOCKS `General SOCKS server failure`; runner-watch alerting (`RUNNER-OFFLINE.md`, last 00:04 PT). This is the pre-existing row-378 outage (box 1 off the tailnet), leaving box 3 as the only peer (hence `peers 1`). Not fixable from here (machine off/network) and already logged — no new fault, no action taken.
+
+**Fixes this run:** none needed (all healthy). **Remains:** box 1 offline (known, awaiting its return). No [TRIAGE], nothing needs Jeremy.
+
 ## 00:20 PT 0.3.97 §3b box 381 ticked: live two-node partition test — the node followed the strictly heavier peer branch (48-block reorg) and both nodes converged
 
 **A0:** `origin/main` HEAD `f36ff8cd` (checklist 0.3.97 docs commit) ⇒ `GET /actions/runs?head_sha=f36ff8cd` ⇒ total 0 — docs-only SHA, `paths-ignore`, no build expected; continued to A. (Head moved `f36ff8cd` during the run as earlier boxes were pushed.)
