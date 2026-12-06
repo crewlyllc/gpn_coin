@@ -2460,7 +2460,7 @@ mod tests {
             "echo boom >&2; exit 3"
         };
         let err = run_with_watchdog(sh(script), Duration::from_secs(10), "t_fail")
-        .expect_err("expected a failure");
+            .expect_err("expected a failure");
         assert!(err.contains("boom"), "got: {err}");
         assert!(!err.contains("WEDGE"), "false wedge: {err}");
     }
