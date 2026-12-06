@@ -1,3 +1,13 @@
+## 11:46 PT 0.3.97 — CI `8921159` concluded FAILURE at `fmt + clippy` (rustfmt indent); fixed as `0395aaef`, superseded pair cancelled, fresh CI+build pair dispatched — run ended without waiting
+
+- **A0 read the run to a conclusion.** `CI 47689939104` (sha `8921159`) = `failure` at job `fmt + clippy`: `cargo fmt --all -- --check` (working-directory `gpn-agent`) reported `Diff in .../gpn-agent/src/bin/gpn_diffusion_provider.rs:2460:` — the added watchdog test's `.expect_err("expected a failure")` continuation was indented with 8 spaces instead of 12.
+- **Classification: OUR CODE (formatting only).** The three-watchdog-test fix from 11:11 introduced the mis-indent; nothing behavioural. The other jobs on that run: `secret-scan` green, windows build+test in progress, rest skipped by design.
+- **Fix (`0395aaef`):** corrected the indent. Narrowest local check: `cargo fmt --all -- --check` in `gpn-agent` ⇒ `FMT_OK`, and in `gpn-node` ⇒ `NODE_FMT_OK`. One commit, one push.
+- **New stamped sha ⇒ whole pair re-cut.** Cancelled the superseded `CI 47689939104` and `Windows binaries 47689953129` (both sha `89211593`, HTTP 202) to free box 1's single-slot runner. Dispatched fresh on `0395aaef`: `CI 1263` `47693557661`, `Linux binaries (self-hosted) 144` `47693608425`, `Windows binaries 250` `47693610918` (linux in_progress at 19:46Z, others queued).
+- **Handles written into §7 box 2's notes; run ended per the dispatch rule (no polling).**
+- **Next run:** read those three once. If green, re-take §6 scan + `--version` + §7 cosign on the new digests (both assets must self-report 0.3.97 with stamp `sha=0395aaef…`), then dispatch `release-cut.sh --timeout 300 --version 0.3.97`.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 11:3x PT 0.3.97 — CI `8921159` in flight (20 min, all jobs green so far); LINUX HALF of §6/§7 re-taken and verified on the new artifact; windows build still queued ⇒ release-cut still gated
 
 - **A0:** `origin/main` HEAD `7d800c3a` is docs-only (no CI run for it — paths-ignore intact). The run that matters is `CI 47689939104` on release sha `892115933a926453c10e6df79b2b4fe77136845c`: **`in_progress`**, 19:11Z start, 20 min in, nothing red, not stale (`Linux binaries 47689948386` `success`, `Unix binaries` skipped by design, `Windows binaries 47689953129` **`queued`** behind box 1's single-slot runner). No conclusion ⇒ no CI box to work, per A0.
