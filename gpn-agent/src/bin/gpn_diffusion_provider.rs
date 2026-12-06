@@ -2350,9 +2350,18 @@ mod tests {
     use super::*;
 
     fn sh(script: &str) -> std::process::Command {
-        let mut c = std::process::Command::new("sh");
-        c.arg("-c").arg(script);
-        c
+        // Windows CI has no `sh`, so these watchdog tests used to fail with
+        // "spawn: program not found" (0.3.97 windows job, step 8). Use cmd's
+        // /C on Windows; the scripts below have per-platform equivalents.
+        if cfg!(windows) {
+            let mut c = std::process::Command::new("cmd");
+            c.arg("/C").arg(script);
+            c
+        } else {
+            let mut c = std::process::Command::new("sh");
+            c.arg("-c").arg(script);
+            c
+        }
     }
 
     #[test]
@@ -2427,7 +2436,13 @@ mod tests {
     fn watchdog_kills_a_hung_helper_and_flags_wedge() {
         // A helper that never finishes must be killed at the budget, not hang forever.
         let start = std::time::Instant::now();
-        let err = run_with_watchdog(sh("sleep 30"), Duration::from_secs(1), "t_wedge")
+        // `sleep` does not exist in cmd; ping for ~30 s is the Windows stand-in.
+        let script = if cfg!(windows) {
+            "ping -n 31 127.0.0.1 >nul"
+        } else {
+            "sleep 30"
+        };
+        let err = run_with_watchdog(sh(script), Duration::from_secs(1), "t_wedge")
             .expect_err("expected a wedge error");
         assert!(err.contains("WEDGE"), "got: {err}");
         assert!(
@@ -2439,11 +2454,12 @@ mod tests {
 
     #[test]
     fn watchdog_reports_nonzero_exit_without_calling_it_a_wedge() {
-        let err = run_with_watchdog(
-            sh("echo boom >&2; exit 3"),
-            Duration::from_secs(10),
-            "t_fail",
-        )
+        let script = if cfg!(windows) {
+            "echo boom 1>&2 & exit 3"
+        } else {
+            "echo boom >&2; exit 3"
+        };
+        let err = run_with_watchdog(sh(script), Duration::from_secs(10), "t_fail")
         .expect_err("expected a failure");
         assert!(err.contains("boom"), "got: {err}");
         assert!(!err.contains("WEDGE"), "false wedge: {err}");
