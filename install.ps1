@@ -3436,6 +3436,14 @@ if ($DefenderConsentFlag) { $DefenderConsent = $DefenderConsentFlag }
 function Get-DefenderConsent {
   if ($script:DefenderConsent -ne 'ask') { return $script:DefenderConsent }
   $canAsk = [Environment]::UserInteractive -and (-not $env:CI) -and (-not $WhatIf)
+  # UserInteractive is TRUE for a detached process too (Task Scheduler, a service, a
+  # Start-Process child whose prompt session is gone), and Read-Host then blocks for
+  # ever with no window to answer in. Measured 2026-12-05: the stranger gate's install
+  # under schtasks printed this paragraph and froze 19+ min (install-log unchanged,
+  # process alive, no console). No console stdin means no human: answer 'no'.
+  if ($canAsk) {
+    try { if ([Console]::IsInputRedirected) { $canAsk = $false } } catch { $canAsk = $false }
+  }
   if (-not $canAsk) { return 'no' }
   Write-Host ''
   Write-Host 'Windows Defender can quarantine a newly downloaded, unsigned gpn-node.exe.' -ForegroundColor Yellow
