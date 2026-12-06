@@ -1,3 +1,21 @@
+## 03:5x PT release 0.3.97 — 13th box-1 outage run: Plan B turned into one script; no box tickable, box 1 unchanged
+
+**A0:** `origin/main` HEAD `ede070bf` (loop-log docs) ⇒ `GET /actions/runs?head_sha=ede070bf…` ⇒ **0 runs** (docs-only, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
+
+**First unticked box (§5 "attestation exists for the digest actually published", Windows): still not tickable** — `releases.json` still serves 0.3.96 and no `gpn-windows.zip` for 0.3.97 exists, so there is no digest; every §5–§10 Windows box sits behind that artifact. Nothing ticked (accurate state, not a skipped box).
+
+**Box 1 (13th run):** `scripts/box1.sh 'hostname'` ⇒ `ssh rc=255` / `SOCKSv5 error: General SOCKS server failure`. Control plane unchanged: `Online=False`, `LastSeen 02:20:00Z`, `RxBytes=0`. Unchanged machine-level outage; screen/KVM steps in NEEDS-TRIAGE §378b remain the fix.
+
+**What this run actually built (no owner decision consumed, nothing executed on box 3):** `scripts/box3-runner-setup.ps1`, commit **81d931bb** on the existing guard branch (pushed, not main). It provisions the second Windows runner end to end and idempotently — choco, PowerShell 7 at the exact path `release-windows.yml` hardcodes, rustup 1.98.1 + cargo at `C:\Rust` **on the machine PATH** (the runner is a service account; a per-user install would be invisible to it), actions-runner registered with `self-hosted,Windows,GPNBUILD`. Service installs **Manual** so an idle runner on a runtime box cannot pick up `ci.yml` Windows jobs — start it for the dispatch, stop it after. Hostname-guarded (`-ExpectedHost`, default `DESKTOP-DPJR60M`), `-Check` reports and changes nothing, `-Uninstall` reverses it. Verified: ASCII-only (0 bytes >0x7F), pwsh 7.4.6 `[Parser]::ParseFile` ⇒ `parse OK`. This removes the "~15 min of setup" from §378b option (ii) — what is left is a token, one command, and the dispatch.
+
+**Also verified while preparing the dispatch:** the Windows artifact is built from `gpn-agent\target\release` + `gpn-node\target\release` and the repo's scripts/installers (`package release artifact (windows zip)`, line 727) — it does **not** read `C:\gpn\bin`, so a box-3 build produces the real signed zip with nine machine-mutating steps skipped. The five steps gated by `92e639f1` are the only ones that mutate the host.
+
+**Fleet:** `system_health` ⇒ `peers: 1`, `isSyncing: false`; node `0.3.96`. The peers<2 alarms since 01:06Z remain the two-node fleet minus box 1, not a chain fault.
+
+**[TRIAGE] Unchanged and now cheap:** box 1 at the screen, **or** the word to run the script on box 3 and dispatch both platforms from `release-guard/0.3.97-windows-deploy-isolation` (Linux rebuilds at the same sha, so §5's "same SHA" box stays true; then §6's literal scan must be re-run on the new artifact). Box 3 stays untouched until then.
+
+**Next run:** re-check box 1 only (one probe, one runners call); if online, `prebuild-windows.ps1` then dispatch `release-windows.yml` on `main`. If a token/word arrives, run the script.
+
 ## 03:0x PT release 0.3.97 — box 1 diagnosed from the control plane (dead, not mis-configured); the Plan-B hazard is fixed in code, so the only thing left is a one-word go
 
 **A0:** `origin/main` HEAD `8e979dbd` ⇒ `GET /actions/runs?head_sha=8e979dbd…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
