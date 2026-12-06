@@ -178,3 +178,11 @@ Also: `~/.openclaw` 17 G total (`agents/main/sessions` 456 M, `cron/runs` 35 M, 
 - Run ended after dispatch, per the rule. Next run: read `47656315785` and `47656318469` once; if green, verify assets and continue §5/§6.
 - No [TRIAGE], nothing needs Jeremy.
 
+## 09:27 PT 0.3.97 — nothing new to bank: Windows re-cut build is mid-flight (step 11/24), run ended per the dispatch rule
+
+- **A0:** `origin/main` HEAD `3446845f` is docs-only ⇒ no CI run for it (paths-ignore intact). Release pair for `c1d806af`: `Linux binaries 47673362847` **success** (16:41:52Z, half already banked at 09:20), `Windows binaries 47673365120` **in_progress** — steps 1–10 green (setup, checkout, pwsh 7, encoding guard, deps, refresh path, rust, build agent, pre-checkout polkadot-sdk), **step 11 `build node` started 17:01:49Z** (25 min elapsed, 57 min since job start 16:47:10Z), steps 12–24 pending. `CI 47673345988` still `queued` (0 jobs) behind it on the single-slot runner — contention, not a fault.
+- **Nothing ticked.** The next unticked box (§7 box 2, `release-cut.sh`) needs the `c1d806af` Windows zip in `windows-latest` **and** a green `CI` run for the stamped sha; neither exists yet, and no box above it can be advanced without them. Box-1-dependent §5 items remain ticked `blocked` (runner 21 `DESKTOP-USBUADL` offline, checked again this run: `status=offline busy=false`), handover still in `docs/NEEDS-TRIAGE.md` §378b.
+- **Batch rule respected:** row 382 is `NEW`; nothing new is bundled while 0.3.97 is in flight.
+- **Not in the 90-minute window** (57 min since job start), so no cancel/re-dispatch — a re-dispatch would restart a 40-min build for nothing.
+- **Next run:** read `Windows binaries 47673365120` + `CI 47673345988` once. Both green ⇒ download the zip via API octet-stream, `sha256sum` vs the API digest, unzip and re-take §6's literal scan + `--version` + `cosign verify-blob` with the `release-windows.yml` identity, tick §6 and §7 box 1 on the new digests, then dispatch `release-cut.sh --timeout 300 --version 0.3.97` and end the run immediately.
+- No [TRIAGE], nothing needs Jeremy.
