@@ -1,3 +1,23 @@
+## 21:2x PT 0.3.97 §1+§2 ticked: fork-choice now follows the heaviest chain (row 381a code); primary-authoritative refusal deleted
+
+**A0:** `origin/main` HEAD `e56b40e1` (list commit, docs-only) ⇒ no CI run for that SHA (`paths-ignore`), so nothing to act on; continued to A.
+
+- **§1 Test first 3/3, §2 Implement 6/6.** Row 381(a): a peer announcing the same genesis with strictly greater
+  cumulative work must be followed even when it is not the primary. New test
+  `a_strictly_heavier_peer_chain_wins_even_over_the_primary` (ours #421293/108,361,115,359 vs theirs
+  #421218/121,997,446,369) **failed pre-fix** with `Refused { reason: PrimaryAuthoritative, depth: 75 }`;
+  passes now. `fork_choice` 15/15; full `gpn-node` bin suite **335 passed, 0 failed, 3 ignored**;
+  `cargo fmt --all --check` rc 0; CI-flag clippy clean.
+- **Change:** deleted `PRIMARY_AUTHORITATIVE`, `RefuseReason::PrimaryAuthoritative`,
+  `Decision::is_primary_override`, `primary_override_line`, `Context`, and the service.rs primary-claim
+  bookkeeping. `evaluate(ours, theirs)` now decides by work alone, bounded by `MAX_REORG_DEPTH`; `line()`
+  appends `head #a <hash> -> #b <hash> delta=±N` after the owner-fixed prefix. Commit `da104b8c`.
+- **Still owed for 381:** (c) live two-node partition test (no in-repo harness; needs the row-194 box-3 rig).
+  Row stays IN-PROGRESS. (b) abandon-storm half is row 379's `f36e28db`, in this batch.
+- **Not touched:** 378 is CI infrastructure (box 1 runner/Wi-Fi); 380 is AWAITING-OWNER ([TRIAGE] A/B/C already
+  in `docs/NEEDS-TRIAGE.md`). §3b boxes 376/377/379 carry code in-tree and are proven at unit level; their live
+  proofs ride the build.
+
 ## 20:58 PT 0.3.97 §0e ticked (stranger gate n/a — venue measured, not assumed); 380/381 bundled without code fixes
 
 **A0:** `origin/main` HEAD `4d3a0846` (release commit) has CI run `47609136533` **pending** (the push-triggered CI, not a release job).
