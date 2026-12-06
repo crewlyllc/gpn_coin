@@ -1,3 +1,11 @@
+## 09:5x PT 0.3.97 — Windows half of the re-cut verified on `c1d806af`; CI still finishing, release-cut waits on it
+
+- **A0:** `origin/main` HEAD `f6249de6` is docs-only (no CI run for it, paths-ignore intact).
+- **Work banked (§7 box 2 — Windows half re-taken):** `Windows binaries 47673365120` **success** 17:29:30Z. `windows-latest` now carries `gpn-windows.zip` 264,205,050 B `digest sha256:a2e24a12…63dc2a` (created 17:28:41Z) + bundle 8,705 B `sha256:e8f0a30c…f93365`; API octet-stream download reproduces both digests exactly. Extracted `gpn_node.exe` carries stamp `gpn-build-v1 version=0.3.97 sha=c1d806af17b83e4924d4cd95e39ad2cfcafc5a2b spec=55` and `User-Agent: gpn-node/0.3.97`. §6 scan on `gpn-node.exe`: `reorg=` 1, `work ours=` 1, `gpn-forked` 1, `delta=` 1, `abandoned a request mid-flight` 2. `cosign verify-blob` with the `release-windows.yml` identity on the re-downloaded zip ⇒ `Verified OK`, exit 0. Both halves of the pair are now `0.3.97` from `c1d806af`.
+- **Not ticked:** `CI 47673345988` (sha `c1d806af`) is still `in_progress` — `fmt + clippy`, `secret-scan`, `Build + unit tests (linux)` green, `Build + unit tests (windows, self-hosted)` still running. `release-cut.sh`'s guard needs that run green before it will sign, so the box stays open (did not dispatch into a guaranteed abort). Runner `DESKTOP-DPJR60M-build` online/busy (that CI job).
+- **Next run:** read `CI 47673345988` once; if `success`, dispatch `release-cut.sh --timeout 300 --version 0.3.97`, record the handle in the box, end the run.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 09:20 PT 0.3.97 — Linux half of the re-cut verified and banked; Windows build still running, run ended without waiting
 
 - **A0:** `origin/main` HEAD `c8468fd7` is a docs commit (no CI, paths-ignore intact). Release pair for `c1d806af`: `Linux binaries 47673362847` **success** 16:41:52Z; `Windows binaries 47673365120` **in_progress** at step 11/24 `build node` (started 16:47Z); `CI 47673345988` still `queued` behind it on the single box-1 runner. All three are inside the 90-minute stale threshold, so per the dispatch rule: read once, do not wait.
