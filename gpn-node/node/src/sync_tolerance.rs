@@ -38,6 +38,18 @@
 //! mismatches stay fatal — that is the whole point of keeping one narrow
 //! exception instead of a general one.
 //!
+//! ## Logging is bounded too (2026-12-05)
+//!
+//! Keeping the peer was right; logging every abort was not. Measured on the
+//! live node: **42,621 lines in 2 h (~21 k/h) from a single peer**
+//! (`sync: peer 12D3KooW9w2… abandoned a request mid-flight 17155/3`), which
+//! buries real faults and grows the journal for nothing. The first
+//! [`ABORT_LOG_FIRST_N`] aborts of a peer in a window are logged verbatim;
+//! after that at most one aggregated line per [`ABORT_LOG_INTERVAL`], naming how
+//! many were suppressed. The counters and the reputation budget are unchanged —
+//! only the journal is bounded, and a peer that returns after the SDK's backoff
+//! is logged verbatim again.
+//!
 //! ## What deliberately does not change
 //!
 //! * The SDK's repeat-request accounting, chain-selection and justification
@@ -92,6 +104,16 @@ pub const MAX_REPORTED_ABORTS: u64 = 3;
 /// The SDK's backoff unit: an entry is forgotten after `backoff × count`.
 pub const DISCONNECTED_PEER_BACKOFF: Duration = Duration::from_secs(60);
 
+/// How many aborts of one peer are logged verbatim in a window.
+///
+/// After that the line is redundant — the peer is already being kept and the
+/// counter is already known — so it is aggregated. Measured before this cap:
+/// 42,621 lines in 2 h (21 k/h) from a single peer, which buries real faults.
+pub const ABORT_LOG_FIRST_N: u64 = 3;
+
+/// At most one aggregated line per peer per this interval.
+pub const ABORT_LOG_INTERVAL: Duration = Duration::from_secs(300);
+
 /// Is this reputation change the SDK's "disconnected with inflight after
 /// backoffs" fatal report?
 ///
@@ -100,6 +122,20 @@ pub const DISCONNECTED_PEER_BACKOFF: Duration = Duration::from_secs(60);
 /// genesis mismatch) must keep its behaviour.
 pub fn is_inflight_abandon(rep: &ReputationChange) -> bool {
     rep.reason == INFLIGHT_ABANDON_REASON
+}
+
+/// What to write to the journal for one observation.
+///
+/// The counters are kept for every abort; only the *logging* is bounded, so a
+/// burst of aborts costs one line instead of thousands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogLine {
+    /// Log this abort verbatim (the first [`ABORT_LOG_FIRST_N`] in a window).
+    Emit,
+    /// Log one aggregated line covering this many aborts.
+    Summarise(u64),
+    /// Nothing: already logged recently.
+    Quiet,
 }
 
 /// One observation of a peer that abandoned a request mid-flight.
@@ -111,6 +147,8 @@ pub struct Observed {
     /// What we report instead of `i32::MIN`. `None` once the lifetime budget
     /// is spent.
     pub charge: Option<ReputationChange>,
+    /// What to write to the journal for this observation.
+    pub log: LogLine,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -118,6 +156,10 @@ struct Entry {
     count: u64,
     last: Instant,
     spent: u32,
+    /// Aborts seen since the last line written for this peer.
+    unseen: u64,
+    /// When that line was written; `None` means the window has no line yet.
+    last_log: Option<Instant>,
 }
 
 /// Bounded, self-expiring per-peer accounting for abandoned requests.
@@ -161,15 +203,37 @@ impl InflightTolerance {
         self.peers.len()
     }
 
-    /// Record one abort for `peer` and decide what to report.
+    /// Record one abort for `peer` and decide what to report and what to log.
     pub fn observe(&mut self, peer: PeerId, now: Instant) -> Observed {
-        let (count, spent) = match self.peers.get(&peer) {
+        let (count, spent, unseen, last_log) = match self.peers.get(&peer) {
             // The SDK would have forgotten this entry after `backoff × count`.
             Some(e) if now.saturating_duration_since(e.last) < self.backoff * e.count as u32 => {
-                (e.count.saturating_add(1), e.spent)
+                (e.count.saturating_add(1), e.spent, e.unseen, e.last_log)
             }
-            Some(e) => (1, e.spent),
-            None => (1, 0),
+            // Fresh window: the SDK forgets the peer here too, so the log
+            // budget starts again as well.
+            Some(e) => (1, e.spent, 0, None),
+            None => (1, 0, 0, None),
+        };
+
+        // Log the first few verbatim, then at most one aggregated line per
+        // interval. A peer that hammers us therefore costs a handful of lines,
+        // while a peer that aborts once in a while is still visible.
+        let (log, unseen, last_log) = if count <= ABORT_LOG_FIRST_N {
+            (LogLine::Emit, 0, Some(now))
+        } else {
+            match last_log {
+                Some(t) if now.saturating_duration_since(t) < ABORT_LOG_INTERVAL => {
+                    (LogLine::Quiet, unseen.saturating_add(1), Some(t))
+                }
+                _ => {
+                    if unseen == 0 {
+                        (LogLine::Emit, 0, Some(now))
+                    } else {
+                        (LogLine::Summarise(unseen), 0, Some(now))
+                    }
+                }
+            }
         };
 
         let remaining = INFLIGHT_PENALTY_BUDGET.saturating_sub(spent);
@@ -192,10 +256,12 @@ impl InflightTolerance {
                 count,
                 last: now,
                 spent: spent.saturating_add(actual),
+                unseen,
+                last_log,
             },
         );
 
-        Observed { count, charge }
+        Observed { count, charge, log }
     }
 
     /// Forget everything the SDK's backoff would have forgotten by `now`.
@@ -293,13 +359,20 @@ pub fn screen(
         // requests and its place in the peer set.
         net.report_peer(peer, charge);
     }
-    log::info!(
-        "sync: peer {peer} abandoned a request mid-flight {}/{} — would have been \
-         banned by the SDK, kept connected (penalty {}, budget spent)",
-        observed.count,
-        MAX_REPORTED_ABORTS,
-        observed.charge.map(|c| c.value).unwrap_or(0),
-    );
+    match observed.log {
+        LogLine::Emit => log::info!(
+            "sync: peer {peer} abandoned a request mid-flight {}/{} — would have been \
+             banned by the SDK, kept connected (penalty {}, budget spent)",
+            observed.count,
+            MAX_REPORTED_ABORTS,
+            observed.charge.map(|c| c.value).unwrap_or(0),
+        ),
+        LogLine::Summarise(n) => log::info!(
+            "sync: peer {peer} abandoned {n} more request(s) mid-flight since the last line \
+             — kept connected, budget spent (per-abort lines suppressed)"
+        ),
+        LogLine::Quiet => {}
+    }
     false
 }
 
@@ -569,6 +642,92 @@ mod tests {
         // At least 1,000× below the peer store's ban threshold.
         let threshold_abs = (sc_network::peer_store::BANNED_THRESHOLD as i64).unsigned_abs();
         assert!((INFLIGHT_PENALTY_BUDGET as u64) * 1000 < threshold_abs);
+    }
+
+    /// Measured before this cap: 42,621 lines in 2 h from one peer. The
+    /// counters must stay exact while the journal stays quiet.
+    #[test]
+    fn a_hammering_peer_costs_a_bounded_number_of_log_lines() {
+        let mut tol = InflightTolerance::new();
+        let peer = PeerId::random();
+        let t0 = Instant::now();
+
+        let mut emitted = 0u64;
+        let mut summarised = 0u64;
+        for i in 0..5_000u64 {
+            // All inside one backoff window, i.e. the exact pattern that
+            // produced 21 k lines an hour on the live node.
+            let o = tol.observe(peer, t0 + Duration::from_millis(i));
+            assert_eq!(o.count, i + 1, "the counter itself must stay exact");
+            match o.log {
+                LogLine::Emit => emitted += 1,
+                LogLine::Summarise(_) => summarised += 1,
+                LogLine::Quiet => {}
+            }
+        }
+        assert_eq!(
+            emitted, ABORT_LOG_FIRST_N,
+            "exactly the first N aborts are logged verbatim"
+        );
+        assert!(
+            summarised <= 1,
+            "one 5 s burst must not produce {summarised} summary lines"
+        );
+    }
+
+    /// A peer that keeps aborting is still visible: after the interval, one
+    /// aggregated line names how many were suppressed since the last one.
+    #[test]
+    fn a_long_running_burst_is_summarised_once_per_interval() {
+        let mut tol = InflightTolerance::new();
+        let peer = PeerId::random();
+        let t0 = Instant::now();
+
+        for i in 0..ABORT_LOG_FIRST_N {
+            assert_eq!(
+                tol.observe(peer, t0 + Duration::from_millis(i)).log,
+                LogLine::Emit
+            );
+        }
+
+        // 120 aborts inside the interval: silent.
+        for i in 0..120u64 {
+            assert_eq!(
+                tol.observe(peer, t0 + Duration::from_secs(1) + Duration::from_millis(i))
+                    .log,
+                LogLine::Quiet
+            );
+        }
+
+        // Once the interval has passed, one line covers the suppressed burst.
+        let o = tol.observe(peer, t0 + ABORT_LOG_INTERVAL + Duration::from_secs(1));
+        assert_eq!(o.log, LogLine::Summarise(120), "120 suppressed aborts");
+
+        // ...and then it is quiet again.
+        let o = tol.observe(peer, t0 + ABORT_LOG_INTERVAL + Duration::from_secs(2));
+        assert_eq!(o.log, LogLine::Quiet);
+    }
+
+    /// A peer that comes back after the SDK's backoff has forgotten it is
+    /// logged verbatim again, so a fresh incident is never hidden.
+    #[test]
+    fn a_new_window_logs_verbatim_again() {
+        let mut tol = InflightTolerance::with_backoff(Duration::from_secs(1));
+        let peer = PeerId::random();
+        let t0 = Instant::now();
+
+        for i in 0..10u64 {
+            tol.observe(peer, t0 + Duration::from_millis(i));
+        }
+        assert_eq!(
+            tol.observe(peer, t0 + Duration::from_millis(20)).log,
+            LogLine::Quiet
+        );
+
+        // Past `backoff × count` the SDK forgets the peer; so do we.
+        let o = tol.observe(peer, t0 + Duration::from_secs(60));
+        assert_eq!(o.count, 1);
+        assert_eq!(o.log, LogLine::Emit);
     }
 
     #[test]
