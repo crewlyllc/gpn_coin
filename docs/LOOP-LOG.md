@@ -1,3 +1,27 @@
+## 04:5x PT release 0.3.97 — 17th box-1 run: un-jammed `ci-main` (cancelled a 4.5 h run whose only unfinished job was the dead runner) and validated Plan B's box-3 script **live on the real box**
+
+**A0:** `origin/main` HEAD `78c59467` (loop-log docs) ⇒ 0 runs for that sha (docs-only, `paths-ignore`) — expected. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
+
+**CI was jammed again, and this time it was measured rather than assumed.** Run `47626540378` (`05a57703`, row-381 checklist commit) was created `08:11Z` and by `12:45Z` — **4 h 34 min** — its four other jobs were `completed`: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` **success**, `macos`/`audit`/`gpu` skipped; only `Build + unit tests (windows, self-hosted)` was still `queued` on the offline runner. With `concurrency: group ci-<ref>, cancel-in-progress: false`, that run held `ci-main` for every later push. A0's >90-minute clause applies (the box this release needs is a §5 build), so I cancelled it — `POST /actions/runs/47626540378/cancel` ⇒ **202**, and the API now reads `completed cancelled`. The Linux signal is recorded as success; the queue is free.
+
+**First unticked box is still §5 "attestation exists for the digest that is actually published" (Windows) — not tickable.** `releases.json` ⇒ `0.3.96`, `published_at 2026-12-05T22:23:01Z`; no 0.3.97 `gpn-windows.zip`, no digest. §6–§10 all sit behind it (§6's string-scan and `--version` boxes already carry the Linux half with evidence). Nothing ticked — accurate state, not a skipped box.
+
+**Box 1 (17th run):** `scripts/box1.sh 'hostname'` ⇒ `ssh rc=255` / `SOCKSv5 General SOCKS server failure`; runner 21 `offline`. Control plane unchanged (Rx 0 since `02:20:00Z`) — still a machine-level outage, screen/KVM steps in `docs/NEEDS-TRIAGE.md` §378b.
+
+**What this run added — Plan B is now proven, not just written.** The last unknown in option (ii) was "does `scripts/box3-runner-setup.ps1` actually run on that box". Measured tonight on `DESKTOP-DPJR60M` over SSH:
+- uploaded the guard-branch script to `C:\gpn\box3-runner-setup.ps1` — **12,120 B**, sha256 `97e29769…73facc`, byte-identical to the repo copy;
+- ran it `-Check` (read-only path) ⇒ `host DESKTOP-DPJR60M -- continuing`, then state `Admin yes`, `Git` present, **`MSVCLinker C:\Program Files\Microsoft Visual Studio\2022\Community`**, **`FreeGB 3259`**, and `Choco NO`, `Pwsh7 NO`, `Rustup NO`, `Cargo NO`, `RunnerDir NO`, `Service NO` — exactly the documented starting state, and it exits at `CHECK ONLY -- nothing changed`.
+
+So the provisioning step is one command plus a registration token away. It still needs your word, because the choice is *which machine* builds: (i) box 1 at a screen (~2 min, free) or (ii) box 3 takes a 45–90 min build alongside its node and 6 providers (deploy steps are gated to box 1, so no production mutation). **Recommendation unchanged: (i) if you are near that screen, otherwise (ii).** `[TRIAGE]`
+
+**Tooling defect found and fixed while doing that:** `scripts/box3-upload.sh` was retry-unsafe — it appended all chunks to one remote file, so a chunk that landed but returned nothing was appended twice (12,120 B → 13,170 B, wrong hash, exit 0). Rewritten to per-part files + join + sha256 comparison (exits 2 on mismatch), verified end to end; lesson recorded in `TOOLS-archive`.
+
+**Fleet:** 82 `Imported #` in 20 min (**≈246 blocks/h**, floor 120); **0** `abandoned a request mid-flight` / `Reserved peer … disconnected` in 60 min; `system_health` ⇒ `peers 1, isSyncing false`; node reports `0.3.96`. The two open `peers < 2` alarms (07:25Z, 07:56Z) remain the box-1 outage and stay annotated, not re-filed.
+
+**No version bump, no code change on `main`, no new box bundled** (batch rule: 0.3.97 in flight). Docs-only commit.
+
+**Next run:** probe box 1 once; if online, `scripts/prebuild-windows.ps1` then dispatch `release-windows.yml` on `main`, write the run id into the box and end the run. If the word for (ii) arrives, mint a registration token, run `C:\gpn\box3-runner-setup.ps1`, `Start-Service gpnbuild-runner`, dispatch both platforms from `release-guard/0.3.97-windows-deploy-isolation`, then stop the service.
+
 ## 04:3x PT release 0.3.97 — 16th box-1 run: CI unjammed and running again, but the release still waits on a Windows runner; nothing tickable
 
 **A0:** `origin/main` HEAD `eb7a5598` (loop-log docs) ⇒ `GET /actions/runs?head_sha=eb7a5598…` ⇒ **0 runs** (docs-only, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=True`.
