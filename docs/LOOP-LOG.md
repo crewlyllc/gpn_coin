@@ -1,3 +1,12 @@
+## 15:58 PT 0.3.97 — §10 box 1 ticked: row 379's throttling observed live on 0.3.97 (0 per-abort lines in 30 min, 3,550 folded into 5 summary lines) and row 381's live partition reorg; peers/ban gate (§10 box 2) still open
+
+- **A0:** `origin/main` HEAD `4ef64d3f` is docs-only ⇒ no CI run (paths-ignore intact), nothing in flight.
+- **First unticked box (§10 box 1, behaviour on a real machine) → CLOSED.** This host runs 0.3.97 (`system_version` ⇒ `"0.3.97"`, pid 3052014 from the 15:25 updater, `/proc/3052014/exe -> ~/.local/bin/gpn-node` = `gpn-node 0.3.97`). Row 379 live: `grep -c 'abandoned a request mid-flight'` over the last 30 min ⇒ **0** (only the 3-of-3 verbatim lines at 15:25:54–15:25:56 after the restart); the folded lines appear once per ~5 min with counts 769 / 358 / 798 / 801 / 824 = 3,550 aborts in 5 lines, vs **11,013 lines/h** measured on 0.3.96. Row 381 live: 08:08 PT partition rig converged on the heavier branch (§3b box 381c); `reorg=refused` in this host's last 60 min ⇒ **0**. Liveness: 226 `Imported #` in 60 min.
+- **Not claimed:** row 376's GPU-less live proof still needs a reachable GPU-less box (box 1 offline; GPN-209 venue not driven this run).
+- **§10 box 2 left open and it is real, not cosmetic:** `system_health` returns `peers: 0` while a sync source is actively feeding blocks (`chain-state: peer … is ahead at #425881 … syncing from it`), `conn: connected peers` flaps 0/1 every second, and `No peers — block sealing is PAUSED` fired 10× in the 60 min window (last 15:43:14). This is the pre-existing row 380 network-state defect (peer connected but not counted), not a 0.3.97 regression; the box cannot be ticked as written until it is measured holding >5 min.
+- **Next run:** re-measure §10 box 2 (peers hold / bans / markers); if still flapping, file it as its own row rather than tick the box.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 15:55 PT 0.3.97 — §7 network/releases, §7b site+GitHub+binary agreement, §7c canary proof, §8 stranger check and §9 deploy all ticked with live evidence; only §10 behaviour proofs and filing remain
 
 - **A0:** `origin/main` HEAD `f3b7706d` is docs-only ⇒ no CI run (paths-ignore intact). Nothing in flight.
