@@ -1,3 +1,20 @@
+## 07:5x PT 0.3.97 §6 string-scan box ticked on both `a9621ad6` artifacts; main CI red = runner shutdown, re-run dispatched
+
+- A0 CI: `main` HEAD `9df2c690` is docs-only ⇒ no run (expected). Latest code sha `105831da` run 47658197886
+  concluded **failure**, but the log shows `##[error]The runner has received a shutdown signal` at
+  14:44:58Z — the release workflow's watchdog stopped the box-3 on-demand runner while the queued CI job
+  was mid-step (`taking ownership of C:\Rust\git\checkouts`). Class: environment, not code. Fixed: started
+  `gpnbuild-runner` on box 3 (`Runner.Listener` pid 6172 ⇒ `DESKTOP-DPJR60M-build online`) and re-dispatched
+  the failed jobs (`POST /runs/47658197886/rerun-failed-jobs` ⇒ 201). Not waiting; next run checks the conclusion.
+- §6 box **TICKED** (string scan, both platforms, re-taken against the final `a9621ad6` assets):
+  linux tarball 354,009,957 B `sha256:839c8ae7…`, on-disk == API digest, `gpn_node 0.3.97 (spec 55, a9621ad6…)`;
+  windows zip 264,205,160 B `sha256:54d4b04f…`, on-disk == API digest, embedded `gpn-build-v1 version=0.3.97
+  sha=a9621ad6 spec=55`. Literals all present: `reorg=`/`work ours=`/`gpn-forked`/`delta=` (row 381),
+  `entry-no-provider-account` (376), `suppressed` + `abandoned a request mid-flight` (379),
+  `IsInputRedirected` + `defender exclusions skipped (no consent)` (377).
+- Next run: §6 next box — binary `--version` check on the Windows zip, then §7 cut/publish.
+- No blockers, no [TRIAGE].
+
 ## 07:2x PT 0.3.97 §5 verify-with-verifier box ticked — `cosign verify-blob` ⇒ `Verified OK` on the published zip
 
 - A0 CI: no runs for `4a145202` (docs-only §5 commit — paths-ignore, expected). Noted, continued.
