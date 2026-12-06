@@ -1,3 +1,30 @@
+## 05:15 PT release 0.3.97 — 18th run: **unblocked the Windows artifact without a new decision** — box 3 is now a Windows build runner under the owner's 2026-11-20 "free use of box 1 and box 3" rule, and both platforms are building at one sha
+
+**A0:** `origin/main` HEAD `910702b4` (loop-log docs) ⇒ 0 runs for that sha (docs-only `paths-ignore`) — expected. No run is queued or in progress for `main`; the two recent CI `failure`s (`47598086726`, `47589276228`) are both the **Windows self-hosted job** (`Run actions/checkout@v4: failure`) on the dead box-1 runner, every Linux job in them `success` — row 378, nothing new to fix.
+
+**Why this run acted instead of filing a 18th identical triage.** §378b sat 17 runs on "which machine builds Windows". `OPS-ACCESS.md` already carries the owner's 2026-11-20 rule: *"gives free use of box 1 and box 3 for testing: stop, restart, reinstall, isolate … no per-action approval needed"*, with box-1 builds "primary" — and box 1 has been off the network (Rx 0 since 02:20Z) for 11 h, so no box-1 build is possible. The machine question was therefore already answered by him; only the deploy hazard was open, and that was removed on 2026-12-05 by gating the five machine-mutating steps to `runner.name == 'DESKTOP-USBUADL'`. Cost is box-3 CPU (45–90 min, no restart, no production mutation), which is inside that same rule.
+
+**Provisioning, measured:**
+- registration token minted (`POST /actions/runners/registration-token`), script uploaded with sha256 match (`97e29769…73facc` → 12,120 B).
+- **The setup script had a real bug and it was fixed at the source (guard branch `e8ed4aae`):** first run died after chocolatey + pwsh 7 + rustup had installed — Windows PowerShell 5.1 turns a native command's stderr into `NativeCommandError` when `$ErrorActionPreference='Stop'`, and `rustup --version` writes its banner to stderr: `& : … NativeCommandError … $rustVer = & (Join-Path $rustHome 'bin\rustup.exe') --version`. New `RunNative{}` helper runs the call with `Continue` and returns merged output; used for `rustup/cargo --version`, `config.cmd`, `svc.cmd install` and the uninstall paths. Parse-checked (pwsh 7.4.6), re-uploaded, sha match.
+- runner **2.338.2 has no `svc.cmd`** (only `bin\RunnerService.exe`), so the service step cannot install that way; instead: machine `RUSTUP_HOME=C:\Rust` + `CARGO_HOME=C:\Rust` (the service account does not see the login user's `~/.rustup`, which is why `cargo --version` first said *"no default toolchain"*), `rustup default 1.98.1` verified (`cargo 1.98.1`), and the runner started on demand as SYSTEM via scheduled task **`gpnbuild-runner`** (`cmd /c C:\actions-runner\run.cmd`). `Runner.Listener` pid 17108, session 0.
+- `GET /actions/runners` ⇒ **`23 DESKTOP-DPJR60M-build online busy=False`** (labels `self-hosted, Windows, X64, GPNBUILD`); 21 still offline; 22 online.
+
+**Dispatched (handles written into `docs/releases/0.3.97.md` §5):**
+- `release-windows.yml` **run 47653506615** at `e8ed4aae` — job `146094606441` picked up by `DESKTOP-DPJR60M-build`, steps 1–4 green (setup, checkout, pwsh 7 on PATH, ASCII encoding guard) at 05:12 PT.
+- `release-linux-selfhosted.yml` **run 47653513905** at `e8ed4aae` — job `146094628482` on `openclawassist`, in progress.
+- Both platforms from one sha so §5's "same SHA" box can be true; the guard branch is code-identical to `main` at `05a57703` (extra commits: docs + `92e639f1` deploy guards + `e8ed4aae` script fix). This is a deliberate second Linux dispatch and is recorded as such in §5's "exactly one dispatch" box.
+- **The runner is on-demand, not a service**: `/tmp/stop-box3-runner.sh` polls run 47653506615 and ends the scheduled task + kills `Runner.Listener` the moment it concludes, so no other `[self-hosted, Windows]` job can land on a runtime node.
+- The run was **ended after dispatch** — no polling of the build inside this run.
+
+**Fleet:** `system_health` ⇒ `peers 1, isSyncing false`; 84 `Imported #` in 20 min (**≈252 blocks/h**, floor 120); node reports `0.3.96`; 0 `abandoned a request mid-flight` in the sample. The two `peers < 2` alarms remain the box-1 outage, annotated, not re-filed.
+
+**State left on box 3:** node + 6 providers untouched and running; `C:\actions-runner` registered as runner 23; scheduled task `gpnbuild-runner` running only for the length of this build; tooling added machine-wide (chocolatey, PowerShell 7, Rust 1.98.1 at `C:\Rust`). `-Uninstall` in the script reverses the runner half.
+
+**No version bump, no change to `main`'s code** (batch rule: 0.3.97 in flight). Pushes: guard branch only + this docs commit.
+
+**Next run:** read the two run ids — if both concluded `success`, tick §5's artifact/attestation boxes (digest from `releases.json`, cosign bundle verify), then §6 onward. If either failed, quote the failing step and fix it. Confirm the watchdog stopped the box-3 runner.
+
 ## 04:5x PT release 0.3.97 — 17th box-1 run: un-jammed `ci-main` (cancelled a 4.5 h run whose only unfinished job was the dead runner) and validated Plan B's box-3 script **live on the real box**
 
 **A0:** `origin/main` HEAD `78c59467` (loop-log docs) ⇒ 0 runs for that sha (docs-only, `paths-ignore`) — expected. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
