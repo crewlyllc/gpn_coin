@@ -1,3 +1,12 @@
+## 10:06 PT 0.3.97 — CI is progressing, not stalled; release-cut still waits on it (read once, no cancel, no wait)
+
+- **A0:** `origin/main` HEAD `f0c41a75` is docs-only (no CI run for it; paths-ignore intact).
+- **First unticked box (§7 box 2 — `release-cut.sh`) stays open, deliberately.** Its guard needs a green `CI` run for the stamped sha. `CI 47673345988` (`c1d806af`) is `in_progress` since 16:47Z: `fmt + clippy`, `secret-scan`, `Build + unit tests (linux)` green; only `Build + unit tests (windows, self-hosted)` is running — job started 17:29:32Z, step 7 `Build + test gpn-node (release)` at 17:30:27Z (36 min in), step 8 (`gpn-agent`) pending.
+- **Measured, not assumed:** the last green windows job (`47558997608`, 2026-12-05) took step 7 = 47 min and step 8 = 49 min (job 1 h 38 m), so this run's ~2 h is the normal cost on the single-slot box-1 runner. The 90-minute stale-run rule targets runs that do not advance (it fired last time on a superseded ancestor, sha `105831da`); every step here is advancing, and cancelling would restart ~96 min of compiling. No cancel. Expected completion ~19:05Z.
+- **Not dispatched:** running `release-cut.sh` now is a guaranteed abort (guard: `no CI run for a9621ad` / unverified build — measured 08:2x PT, exit 1 at step 3/6).
+- **Next run:** read `CI 47673345988` once; if `success`, dispatch `release-cut.sh --timeout 300 --version 0.3.97`, write the handle in the box, end the run.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 09:5x PT 0.3.97 — Windows half of the re-cut verified on `c1d806af`; CI still finishing, release-cut waits on it
 
 - **A0:** `origin/main` HEAD `f6249de6` is docs-only (no CI run for it, paths-ignore intact).
