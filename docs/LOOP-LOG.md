@@ -1,3 +1,14 @@
+## 01:0x PT release 0.3.97 — §5 Linux build ticked GREEN (run 47627117534); Windows + attestation boxes recorded blocked on box-1 outage
+
+**A0:** `origin/main` HEAD `7689e8b2` (checklist §5 box-1 blocked note) ⇒ `GET /actions/runs?head_sha=7689e8b2…` ⇒ 0 runs (docs-only SHA, `paths-ignore`) — expected; continued to A. A separate `CI` run `47626540378` at `05a57703` is `pending` (older sha, not HEAD) — noted, not waited on. Box-1 runner still `offline`.
+
+**§5 boxes ticked with evidence (7/10 now):**
+- **release-linux-selfhosted.yml → gpn-linux.tar.gz on `linux-latest`:** run **47627117534** at `ee97a9dd` ⇒ *completed / success* 08:31Z, 14/14 steps green (build, bundle package, keyless cosign sign, provenance gate, publish). `GET /releases/tags/linux-latest` ⇒ `gpn-linux.tar.gz` **354,004,240 B** updated `2026-12-06T08:31:22Z` (+ `.bundle` 8,881 B).
+- **Exactly one dispatch per version:** only the one Linux dispatch; no Windows dispatch issued (blocked), nothing to cancel.
+- **Per-item Windows evidence / second miner (row 321) / release-windows.yml / same-SHA:** all recorded **blocked** — box 1 (`DESKTOP-USBUADL`, 100.105.22.111) off the tailnet: `box1.sh 'hostname'` ⇒ `ssh rc=255` / SOCKS `General SOCKS server failure`; runner 21 `offline`. Same row 378/378b outage; tickets carry the reason per cron step-4, Windows work must be re-run for real once box 1 returns.
+
+**Left unticked on purpose:** the three §5 attestation boxes (ordering / digest / verifier) need the Windows artifact, so they stay `[ ]` — accurate signal that §5 is Linux-done, Windows-pending. **Next run:** if box 1 is back, run `prebuild-windows.ps1` then dispatch `release-windows.yml`; if not, re-check box 1 only. No [TRIAGE]; 378b handover already filed.
+
 ## 00:4x PT release 0.3.97 — §5 box 1 (local Windows prebuild) recorded blocked; box 1 still off the tailnet
 
 **A0:** `origin/main` HEAD `3b8b1727` (checklist 0.3.97 docs commit) ⇒ `GET /actions/runs?head_sha=3b8b1727…` ⇒ 0 runs (docs-only SHA, `paths-ignore`) — expected; continued to A.
