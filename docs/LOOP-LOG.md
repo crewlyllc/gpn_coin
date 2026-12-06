@@ -1,4 +1,15 @@
-## 23:02 PT 0.3.97 §3b box 380 ticked: the two-chain split has healed — one chain, both nodes at the same head
+## 00:20 PT 0.3.97 §3b box 381 ticked: live two-node partition test — the node followed the strictly heavier peer branch (48-block reorg) and both nodes converged
+
+**A0:** `origin/main` HEAD `f36ff8cd` (checklist 0.3.97 docs commit) ⇒ `GET /actions/runs?head_sha=f36ff8cd` ⇒ total 0 — docs-only SHA, `paths-ignore`, no build expected; continued to A. (Head moved `f36ff8cd` during the run as earlier boxes were pushed.)
+
+- **§3b box 381 (first unticked) — ticked with live evidence.** Built `gpn-node 0.3.97` from `f36ff8cd` (`cargo build --release --bin gpn-node`, 1 m 48 s) and ran the new in-repo harness `scripts/row381-partition-rig.sh`: A and B mine independently from a shared prefix at #12 (each with its own witness so sealing never pauses), then reconnect. A's branch #60 `work 810,339,564`; B's #66 `work 864,675,771`. A's own log after reconnect: `import: the branch at #60 (0x4e18…) carries work 811288269 vs our best #60 810339564 — importing it as best, not as a side block` then `♻️ Reorg on #60,0xf131…a477 to #60,0x4e18…fd0f, common ancestor #12` — a 48-block reorg, zero `reorg=refused:primary-authoritative`. Convergence measured on both nodes after the run: `chain_getBlockHash` identical at #13/#30/#55/#60/#63/#65/#66 (`0x9af32c1c…9921`), both `chain-work.json` ⇒ `height 66, work 864,675,771`.
+- **Honest scope:** the deciding line here is the import-path line (both heads + both work figures); the literal `fork-choice: … reorg=accepted depth=` string is only printed by the peer-announcement path (`fork_choice::line`), which the full-sync engine pre-empted because the peer was ahead in height. The decision function is covered by the 15 `fork_choice` unit tests (`a_strictly_heavier_peer_chain_wins_even_over_the_primary`). Harness committed in this release so the test is repeatable.
+- **Rig notes for the next user of the harness:** SIGKILL on the standby restart makes ParityDb revert a few blocks and the reverted node then sits on the other branch (no convergence) — the script now SIGTERMs and waits. Work can differ per block within a branch because the run's fast blocks harden the retarget, so a *shorter* branch can already carry more work at an interior height (that is what the #60 comparison above shows).
+- **Production note:** `docs/NEEDS-TRIAGE.md` gained two `incident-alarm` entries during the run (`peers 1 < 2` since 01:06Z). That is box 1 being off the tailnet (row 378) leaving box 3 as the only peer — not a new fault; no decision needed. Committed with this run so the next `git reset --hard` does not drop the alarm records.
+- Not claimed: the published-artifact half. Box 381's change is in the 0.3.97 tree; §5/§6 will prove the shipped binaries.
+
+No [TRIAGE] raised.
+
 
 **A0:** `origin/main` HEAD `7d43db75` (checklist 0.3.97 docs commit) ⇒ check-runs ⇒ only `Workers Builds: gpn-coin` **success**; no Actions run for a docs-only SHA (`paths-ignore`) — expected, continued to A.
 
