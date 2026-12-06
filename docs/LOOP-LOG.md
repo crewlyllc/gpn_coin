@@ -1,3 +1,19 @@
+## 06:4x PT release 0.3.97 — BOTH artifacts published from one sha `a9621ad6`; §5 complete (10/10)
+
+- A0 CI: the only *completed* `ci.yml` run on main was **47656273864 @ `b7f9e389` ⇒ failure**, at step 6
+  (`Windows long paths + pre-checkout polkadot-sdk`, the `aux` DOS-name checkout). Superseded by the newer
+  sparse-checkout fix `a9621ad6`; the fix itself is observed working on Windows in the release run below
+  (step 10 ⇒ success). The `ci.yml` run for `105831da` (**47658197886**) is still `in_progress` — noted, not
+  waited on, per A0.
+- §5 Windows box **TICKED**: `release-windows.yml` run **47658216864 @ `a9621ad6`** ⇒ completed / success
+  14:44Z, job `146109528011`, steps 9→11 build green, 22 keyless sign → 23 provenance gate → 24 publish green;
+  deploy steps 14–18 `skipped` (box-3 runner, by design). `windows-latest` ⇒ `gpn-windows.zip`
+  **264,205,160 B** `sha256:54d4b04f…83672` + `.bundle` 9,797 B (14:44:05Z).
+- Linux box note updated: run **47658213776 @ `a9621ad6`** ⇒ success 14:35Z; `linux-latest` ⇒
+  `gpn-linux.tar.gz` **354,009,957 B** `sha256:839c8ae7…9a0bb2` + `.bundle` (14:35:01Z). Same sha both platforms.
+- §5 header now 10/10. Next run: §5 attestation-verify boxes, then §6 re-scan the new tarball, then §7 cut.
+- No blockers, no [TRIAGE].
+
 ## 06:2x PT release 0.3.97 — Windows build PAST the `aux` failure (step 11); both platforms building at `a9621ad6`
 
 - A0 CI: no run exists yet for `origin/main` HEAD `b715bda1` (docs-only loop-log commit — expected).
