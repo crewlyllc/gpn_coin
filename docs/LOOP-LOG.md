@@ -1,3 +1,21 @@
+## 04:0x PT release 0.3.97 — 15th box-1 run: un-stuck a 9-hour CI queue (stale queued run cancelled), and **measured option (iv) out of existence** — a hosted Windows runner cannot hold this build
+
+**A0:** `origin/main` HEAD `12e44c86` (loop-log docs) ⇒ `GET /actions/runs?head_sha=12e44c86…` ⇒ **0 runs** (docs-only, `paths-ignore`) — expected. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
+
+**CI was not merely queued, it was jammed:** two push runs sat `queued/pending` with **zero jobs created** — `47601473558` since 03:05Z (9 h) and `47626540378` since 08:11Z (4 h) — while the Linux runner was idle. `ci.yml` has `concurrency: group ci-<ref>, cancel-in-progress: false`, so the oldest stuck run held the group and every later push queued behind it; main's last completed CI was a *cancelled* run at 05:20Z. Per A0's "cancel that stale run" clause I cancelled `47601473558` (`POST …/cancel` ⇒ 202) — it released the group: `47626540378` (head `05a57703`, the row-381 checklist commit) started immediately, **`fmt + clippy` now in_progress**, Windows job queued on the dead runner (expected until 378b).
+
+**First unticked box (§5 "attestation exists for the digest actually published", Windows): still not tickable** — `releases.json` serves 0.3.96 and the rolling `windows-latest` still holds the 0.3.96 zip; there is no 0.3.97 Windows digest. Every §5–§10 box sits behind that artifact. Nothing ticked (accurate state, not a skipped box).
+
+**New measurement — [TRIAGE] 378b option (iv) is dead, and this is why it matters:** the 14th run priced a GitHub-hosted Windows build at ~$0.50 and called the disk an unmeasured risk. Measured: cold release target dirs on this box are **38 GB (gpn-agent) + 14 GB (gpn-node) = 52 GB** (`du -sh ~/.ci-cache/gpn-agent-target ~/.ci-cache/gpn-node-target`, Linux artifacts, comparable size on msvc). GitHub's own runner reference gives a **private-repo `windows-2022` runner 2 CPU / 8 GB RAM / 14 GB SSD**. 52 GB into 14 GB does not fit with any strip/debug=0 combination, and 8 GB is thin for linking polkadot-sdk — a hosted dispatch would buy an ENOSPC/OOM failure after setup, not a build. Updated in `docs/NEEDS-TRIAGE.md` §378b with the numbers, and the recommendation narrowed to **(i) box 1 at the screen** or **(ii) box 3 via the already-written `scripts/box3-runner-setup.ps1`** (3.26 TB free, 32 GB RAM measured; deploy steps gated to box 1 on the guard branch, so no production mutation).
+
+**Box 1 (15th run):** `scripts/box1.sh 'hostname'` ⇒ `ssh rc=255` / SOCKSv5 `General SOCKS server failure` (~10 h after the 18:21 PT reboot). Unchanged machine-level outage; no software path from here.
+
+**Fleet:** `system_health` ⇒ `peers 1, isSyncing false`; **69 imports in 20 min (~207 blocks/h**, 15 s target); **0** `abandoned a request mid-flight` / `Reserved peer … disconnected` in 60 min; node 0.3.96. The two open `peers < 2` alarms (07:25Z, 07:56Z) annotated as the box-1 outage — the alarm timer itself is healthy (running every 70 s, "ok: no incident conditions"), so the absence of new alarms since 07:56Z is suppression of one already-reported condition, not a dead cron.
+
+**No version bump, no code change, no commit outside this log + triage** (batch rule: 0.3.97 in flight).
+
+**Next run:** probe box 1 once; if online, `prebuild-windows.ps1` then dispatch `release-windows.yml` on `main`. If the word for (ii) arrives, run `scripts/box3-runner-setup.ps1`. Check whether `47626540378`'s `fmt + clippy` concluded and act on the conclusion.
+
 ## 03:5x PT release 0.3.97 — 14th box-1 outage run: nine stale slow-chain alarms cleared with measurement, three GPU duplicates closed, and Plan B got a cheaper fourth option (hosted Windows runner, ~$0.50/build)
 
 **A0:** `origin/main` HEAD `b441f129` (loop-log docs) ⇒ `GET /actions/runs?head_sha=b441f129…` ⇒ **0 runs** (docs-only, `paths-ignore`) — expected, continued to A. Runners unchanged: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
