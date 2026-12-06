@@ -1,3 +1,21 @@
+## 22:2x PT 0.3.97 §3b box 378 blocked-ticked: box 1 is off the tailnet, runner offline
+
+**A0:** `origin/main` HEAD `36197ad6` (checklist 0.3.97 docs commit) ⇒ `GET /actions/runs?head_sha=36197ad6` ⇒ total 0
+(docs-only, `paths-ignore`) — expected, continued to A.
+
+- **§3b box 378 (first unticked) — `blocked` ticked, with the mechanism quoted and the close-out steps written in.**
+  Verified now, not from memory: `GET /actions/runners` ⇒ runner 21 `DESKTOP-USBUADL` **offline** (`openclawassist` 22 online);
+  `scripts/box1.sh 'hostname'` ⇒ `box1: unreachable over the tailnet (ssh rc=255) after 2 attempt(s)` +
+  `nc: connection failed, SOCKSv5 error: General SOCKS server failure`. Cause was already established from the box's own
+  listener log (30 s `kill running worker` on a 29,714-byte job message over the local pipe; listener survived
+  `taskkill /T /F` ⇒ driver-wait wedge, Bitdefender filter driver the leading suspect), so the only thing missing is
+  physical/tailnet access to box 1.
+- Close-out steps recorded in the box: power/update/rejoin Wi-Fi at the box → `GET /actions/runners` shows 21 online →
+  Bitdefender exclusions for `C:\actions-runner\`, `Runner.Listener.exe`, `Runner.Worker.exe` → re-run the failed Windows
+  job and paste the step verdict + a `Worker_*.log` longer than 3 lines. Already filed as **NEEDS-TRIAGE 378b**.
+
+No [TRIAGE] raised this run (378b already carries the owner question). Next run: §3b box 379.
+
 ## 22:0x PT 0.3.97 §3b box 377 ticked: detached install no longer blocks on the Defender prompt
 
 **A0:** `origin/main` HEAD `75393fa5` (checklist 0.3.97 docs commit) ⇒ no CI run for this SHA (docs-only, `paths-ignore`) — expected, not a red flag; continued to A.
