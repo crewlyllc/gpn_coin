@@ -1,3 +1,13 @@
+## 06:2x PT release 0.3.97 — Windows build PAST the `aux` failure (step 11); both platforms building at `a9621ad6`
+
+- A0 CI: no run exists yet for `origin/main` HEAD `b715bda1` (docs-only loop-log commit — expected).
+  The `ci.yml` run for `105831da` (sparse-checkout script) is **queued** (47658197886) — noted, not waited on.
+- First unticked §5 box is the Windows artifact. Checked the two ordered runs **once** (no polling):
+  - windows run **47658216864** @ `a9621ad6` — `in_progress`; **step 10 (pre-checkout polkadot-sdk) ⇒ success**
+    (the `aux` reserved-name sparse-checkout fix works), now **step 11 build node** in progress.
+  - linux run **47658213776** @ `a9621ad6` — `in_progress`; step 5 build (waits for build.lock) in progress.
+- No box tickable until artifacts land. §6–§8 need them. No blockers, no [TRIAGE].
+
 ## 06:1x PT release 0.3.97 — both builds in flight at one sha `a9621ad6`; nothing tickable until artifacts land
 
 - A0 CI: no run exists for `origin/main` HEAD `973c8b45` (docs-only commit — expected, paths-ignore).
