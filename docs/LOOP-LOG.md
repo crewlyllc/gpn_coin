@@ -1,3 +1,15 @@
+## 08:1x PT 0.3.97 §6 `--version` box ticked on the Windows artifact (read by running it, not by grepping)
+
+- A0 CI: `main` HEAD `428238e0` is docs-only ⇒ no run (expected). The re-dispatched code run
+  `47658197886` (attempt 2, sha `105831da`) is **in_progress** — noted, not waited on.
+- §6 box **TICKED**: `/tmp/gpn-win-0397.zip` sha256 `54d4b04f…283672` == the `windows-latest` API
+  digest; its `gpn-node.exe` (`sha256 528a7a8d…f13701a`) `scp`'d to box 3 (box 1 unreachable over the
+  tailnet this run), `Get-FileHash` on box 3 identical, `& gpn-node.exe --version` ⇒ **`0.3.97`**.
+  Linux half was already `gpn-node 0.3.97` / `gpn_node 0.3.97 (spec 55, …)`.
+- Next run: §7 first box — confirm §5's cosign `Verified OK` against the bytes `release-cut.sh` downloads,
+  then `scripts/release-cut.sh --timeout 300` (dispatch + record the handle, do not wait).
+- No blockers, no [TRIAGE].
+
 ## 07:5x PT 0.3.97 §6 string-scan box ticked on both `a9621ad6` artifacts; main CI red = runner shutdown, re-run dispatched
 
 - A0 CI: `main` HEAD `9df2c690` is docs-only ⇒ no run (expected). Latest code sha `105831da` run 47658197886
