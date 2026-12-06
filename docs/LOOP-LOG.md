@@ -1,3 +1,16 @@
+## 05:20 PT release 0.3.97 — the first box-3 Windows build failed in `deps`, cause found and fixed; both platforms re-dispatched at `c2364f3b`
+
+**Failure, quoted:** run `47653506615` reached `deps` and exited 1 *after* installing everything —
+`Chocolatey installed 10/10 packages` (cmake 4.5.0, llvm 23.1.3, openssl 4.1.1, protoc 36.2.0, strawberryperl 5.42.3.1, vcredist140 14.52.37029), then
+`Packages requiring reboot: vcredist140 (exit code 3010)` → `##[error]Process completed with exit code 1`. Steps 7–23 all `skipped`; the build never started.
+**Class: our workflow.** `choco install … --no-progress` propagates the package's 3010 and GitHub treats any nonzero step code as failure. Nothing was wrong with the machine: checkout, pwsh 7 on PATH, the ASCII guard and the runner all worked, and a job that reached `deps` in 20 s proves the box-3 runner end to end.
+
+**Fix (`c2364f3b`, guard branch):** the `deps` step now captures `$LASTEXITCODE`, exits 0 on 3010 with a printed line, and exits the real code otherwise, so a genuine package failure still fails the job. YAML parses (23 steps), `check-workflow-ascii.sh` ⇒ OK.
+
+**Re-dispatch, same sha on both:** cancelled linux run `47653513905` (it was mid-package at the now-superseded `e8ed4aae`) and dispatched both again at **`c2364f3b`** — windows **`47654398657`**, linux **`47654405568`** (13:20Z). The runner task was restarted (`Runner.Listener` pid 4808) and the watchdog now watches the new run id.
+
+**Owed by the next run:** the `deps` verdict (should be `3010 … treated as success`), then the build steps; if green, §5's artifact/attestation/digest boxes.
+
 ## 05:15 PT release 0.3.97 — 18th run: **unblocked the Windows artifact without a new decision** — box 3 is now a Windows build runner under the owner's 2026-11-20 "free use of box 1 and box 3" rule, and both platforms are building at one sha
 
 **A0:** `origin/main` HEAD `910702b4` (loop-log docs) ⇒ 0 runs for that sha (docs-only `paths-ignore`) — expected. No run is queued or in progress for `main`; the two recent CI `failure`s (`47598086726`, `47589276228`) are both the **Windows self-hosted job** (`Run actions/checkout@v4: failure`) on the dead box-1 runner, every Linux job in them `success` — row 378, nothing new to fix.
