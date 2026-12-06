@@ -1,4 +1,12 @@
-## 22:42 PT 0.3.97 §3b box 379 ticked: abandon-request log now bounded (code + tests in tree)
+## 23:02 PT 0.3.97 §3b box 380 ticked: the two-chain split has healed — one chain, both nodes at the same head
+
+**A0:** `origin/main` HEAD `7d43db75` (checklist 0.3.97 docs commit) ⇒ check-runs ⇒ only `Workers Builds: gpn-coin` **success**; no Actions run for a docs-only SHA (`paths-ignore`) — expected, continued to A.
+
+- **§3b box 380 (first unticked) — ticked with live evidence from both nodes.** The fork at #420788 (ours `0xb8191d19…1f69`, box 3 `0xc32608bc…`) is gone: box 3 now serves **our** block at #420788, and both nodes serve the same head `0xc844ee73…bcf922` at #421995 (also identical at 421985 `0x041bbaee…b9a4` and 421990 `0xfcde942d…7e06`). Both `system_health` peers 1 / isSyncing false, both 0.3.96, both `Authority`; 40 `Imported #` in 10 min ≈ 240 blocks/h (floor 120). Last `anchor-match=false … FORK` 21:03:52 PT, last `reorg=refused:primary-authoritative` 21:08:40 PT, none since. This is option **A**'s end state with no DB moved (box 3's node restarted 21:08:29 PT, pid 7220).
+- **Triage 380 is moot** — the surviving branch is the one option A recommended, and row 381's change now decides by cumulative work anyway. Noted in `docs/NEEDS-TRIAGE.md` §380; nothing needs Jeremy.
+- **Not claimed:** durability. Two authorities can split again if the link drops; that is row 381's fix (in this release) and its live two-node partition test is still owed, so box 381 stays unticked.
+- **Honest gap:** box 3's own `C:\gpn\data\node.log` could not be read over the wrapper this run (9,115,725 B on disk, `File::Open` + `ReadToEnd` returned 0 bytes) — the proof cited is RPC-level from both nodes.
+
 
 **A0:** `origin/main` HEAD `ec70b204` (checklist 0.3.97 docs commit) ⇒ check-runs ⇒ only `Workers Builds: gpn-coin` **success**;
 no Actions run for that SHA (docs-only, `paths-ignore`) — expected, continued to A.
