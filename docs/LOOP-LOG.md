@@ -1,3 +1,13 @@
+## 11:11 PT 0.3.97 — CI c1d806af concluded FAILURE at its last step: 3 watchdog tests spawn `sh` on a Windows runner; fixed, pushed, pair + CI re-dispatched
+
+- **A0 read the run to a conclusion.** `CI 47673345988` (sha `c1d806af`) = **failure**. Only red job: `Build + unit tests (windows, self-hosted)` (job `146163064671`), step 8 `Build + test gpn-agent (release)`: `test result: FAILED. 20 passed; 3 failed` — `watchdog_returns_output_on_success`, `watchdog_kills_a_hung_helper_and_flags_wedge`, `watchdog_reports_nonzero_exit_without_calling_it_a_wedge`, each panicking at `src\bin\gpn_diffusion_provider.rs:2422/2432/2448` with `spawn: program not found`. fmt+clippy, secret-scan and the linux job (69/69 steps) were green.
+- **Classification: OUR TEST (environment portability).** The test module's `sh()` helper always spawned `sh -c`; a Windows runner has no `sh`. Not a code defect — the tests never ran on Windows before this job was put on box 1's runner.
+- **Fix (`8921159`):** `sh()` uses `cmd /C` when `cfg!(windows)`; the three scripts get Windows equivalents (`ping -n 31 127.0.0.1 >nul` for `sleep 30`, `echo boom 1>&2 & exit 3` for the POSIX form). cfg(test) only.
+- **Local check:** `cargo test --bin gpn_diffusion_provider` (gpn-agent) ⇒ **23 passed; 0 failed**, all three watchdog tests green. Cross-`cargo check` for `x86_64-pc-windows-msvc` is impossible on this host (`lib.exe` missing), and box 1 was unreachable over the tailnet this run (`ssh rc=255`, SOCKS failure) — so the Windows proof is the re-run CI job, which is dispatched.
+- **Dispatched against `8921159` (handles in §7 box 2):** `CI 47689939104` in_progress; `Linux binaries (self-hosted) 47689948386` in_progress; `Windows binaries 47689953129` queued behind box 1's single-slot runner; `Unix binaries 47689950705` skipped by design.
+- **First unticked box (§7 box 2 — `release-cut.sh`) still open.** Its guard needs a green CI run for the *stamped* sha and both assets from that same sha; the published pair is still `c1d806af` (red CI), so next run re-takes §6 + cosign on the `8921159` digests, then dispatches release-cut.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 10:46 PT 0.3.97 — CI windows job still step 8/8, advancing (30 min in vs 49 min typical); release-cut stays gated, no cancel, no wait
 
 - **A0:** `origin/main` HEAD `b09787a1` is docs-only (LOOP-LOG commit; no CI run for it, paths-ignore intact). Release sha is `c1d806af`.
