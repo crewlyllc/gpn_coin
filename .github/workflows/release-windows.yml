@@ -71,7 +71,16 @@ jobs:
           git config --global core.longpaths true
           git config --global core.protectNTFS false
       - name: deps
-        run: choco install -y protoc llvm cmake strawberryperl openssl --no-progress
+        # choco exits 3010 ("reboot required") when vcredist140 installs; every package in
+        # this list installed successfully and the release build does not run on the VC
+        # runtime redistribution. Treat 3010 as success instead of failing the job after
+        # the work is done (run 47653506615: 'Chocolatey installed 10/10 packages' then
+        # '##[error]Process completed with exit code 1').
+        run: |
+          choco install -y protoc llvm cmake strawberryperl openssl --no-progress
+          $rc = $LASTEXITCODE
+          if ($rc -eq 3010) { Write-Host 'choco: 3010 (reboot required) - treated as success'; exit 0 }
+          exit $rc
       - name: refresh path
         shell: pwsh
         run: |
