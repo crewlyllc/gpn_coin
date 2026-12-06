@@ -1,3 +1,20 @@
+## 20:58 PT 0.3.97 §0e ticked (stranger gate n/a — venue measured, not assumed); 380/381 bundled without code fixes
+
+**A0:** `origin/main` HEAD `4d3a0846` (release commit) has CI run `47609136533` **pending** (the push-triggered CI, not a release job).
+Not blocking — progressed per the "do not wait on CI" rule.
+
+- **§0e (stranger gate) 3/3 ticked, DONE.** Venue re-measured this turn: `box3.sh "Test-Path 'C:\gpn'; (Get-Process gpn-node).Count"`
+  ⇒ `True` / `0` (live install, not clean); `box4.sh hostname` ⇒ unreachable (ssh rc=255). Box 1 = production + release runner;
+  GPN-209/210 guests fail OpenCL (row 256); box 2 approved but owner-run only (OPS-ACCESS §115-124). Lifecycle box ticked **n/a**
+  with the reason recorded — same disposition as archive/0.3.96.md §0e. Box 2 (failures name a cause): `test-lifecycle-fail-actions.py`
+  ⇒ `PASS: 17 Fail call site(s) all name a cause and an action to take` (rc 0).
+- **Finding for the next run (§3b):** the 0.3.97 tree only carries code for **376** (`d48fe4cf`), **377** (`be71ca4d`), **379** (`f36e28db`).
+  **378** is CI infra (box 1 runner offline); **380** is AWAITING-OWNER (A/B/C in NEEDS-TRIAGE); **381** was filed 20:26 and bundled
+  with **no code fix**. So §3b boxes for 380/381 cannot be closed on code — they must be ticked `blocked — <reason>` / tied to a residual
+  row, not claimed shipped. Flagging now so no run marks them done falsely.
+- **No new owner decision raised this run** — 380's A/B/C is already in `docs/NEEDS-TRIAGE.md`. Row 256 stays BLOCKED on the box-2 handover.
+- Next run: A0, then 0.3.97 §1 (test-first evidence for the batch), in order.
+
 ## 20:5x PT 0.3.97 opened: six items bundled, two of them critical (fleet split + fork-choice refusing a heavier chain)
 
 **A0:** `origin/main` HEAD `160b5617` is the 20:26 list commit ⇒ `runs?head_sha=` `total_count: 0` (docs-only, `paths-ignore`).
