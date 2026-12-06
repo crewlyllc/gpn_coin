@@ -1,3 +1,15 @@
+## 07:0x PT 0.3.97 §5 attestation verified against the published digest — bundle → zip `Verified OK`
+
+- A0 CI: no runs for `52bb15ed` (docs-only §5 commit — paths-ignore, expected). Noted, continued.
+- §5 box **TICKED** (private-repo attestation path): `windows-latest` asset `gpn-windows.zip`
+  264,205,160 B `sha256:54d4b04f…83672` (+ `.bundle` 9,797 B), downloaded via the API and hashed on disk
+  — identical to the API digest. `cosign verify-blob --bundle gpn-windows.zip.bundle` with the
+  `release-windows.yml@…` identity regexp and GitHub OIDC issuer ⇒ **`Verified OK`**.
+  `attestations/sha256:` 404 is expected on a private user-owned repo.
+- Next run: tick the §5 "verify with the verifier that matches the mechanism" box citing the same output,
+  then §6 re-scan the windows zip for the required literals + `--version`, then §7 cut.
+- No blockers, no [TRIAGE].
+
 ## 06:4x PT release 0.3.97 — BOTH artifacts published from one sha `a9621ad6`; §5 complete (10/10)
 
 - A0 CI: the only *completed* `ci.yml` run on main was **47656273864 @ `b7f9e389` ⇒ failure**, at step 6
