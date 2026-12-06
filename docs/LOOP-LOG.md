@@ -1,3 +1,34 @@
+## 20:35 PT box 256 corrected to BLOCKED; row 380's duplicate-address theory disproved; a live fork peer is not counted as a peer, so the sealing watchdog flaps
+
+**A0:** `origin/main` HEAD `9efded47` is the 20:02 docs commit ⇒ `runs?head_sha=` `total_count: 0` (no CI by `paths-ignore`).
+Code run `47601473558` (`f36e28db`, row 379): linux/`fmt+clippy`/`secret-scan` jobs green; `Build + unit tests (windows, self-hosted)`
+still `queued` since 03:05Z because runner `DESKTOP-USBUADL` is **offline** (`actions/runners`: `offline busy=False`; linux runner
+`online busy=False`). Queued ≠ in progress, and a re-dispatch cannot escape an offline runner ⇒ noted, not cancelled.
+
+- **Release state:** 0.3.96 published + filed (`releases.json` 0.3.96, node `system_version` ⇒ `0.3.96`, archive checklist 64 ticked / 0
+  unticked). Nothing in flight. **Row 256 was stale `IN-PROGRESS`** (its 0.3.96 box was ticked `n/a — no clean venue`): state corrected to
+  **BLOCKED**, reason = the venue, which is already in triage twice today (15:5x steps 3-6 need a never-registered GPU / the 5th machine;
+  17:0x a fresh account is refused with `entry-free-gpu-used` because every GPU this fleet owns belongs to a live account).
+- **Batch:** still **not opened** — NEW = 376/377/378/379/380, of which 3 are shippable code (`d48fe4cf`, `be71ca4d`, `f36e28db`);
+  378 is environment (box 1), 380 awaits triage. Box 1 being offline also means no Windows build/publish could complete.
+- **Row 380 — three measurements (all new):**
+  1. **Duplicate reserved addresses are NOT the cause.** Box 3's cmdline carries the primary twice (dns4 + ip4, same peer id), so I
+     reproduced it on a scratch pair (`build-spec --chain dev --disable-default-bootnode`; node B given
+     `/ip4/127.0.0.1/tcp/31444/p2p/<A>` **and** `/dns4/localhost/tcp/31444/p2p/<A>`): **1 peer for 60+ s, 0 aborts, 0 disconnects**,
+     blocks syncing (#2→#7). The dialer skips a peer it is already connected to, so `install.ps1:169`'s duplicate is untidy, harmless.
+     (Scratch nodes stopped; they had been discovered by the production node on the LAN.)
+  2. **A connection exists while the peer count reads 0:** `system_unstable_networkState` shows box 3 connected **inbound**
+     (`local_addr /ip4/192.168.1.20/tcp/30333/ws`, `send_back_addr 172.117.107.91:50262`) while six consecutive `system_health`
+     calls return `peers: 0`; box 3 advertises LAN/ULA junk addresses (192.168.1.30, a dozen `fd00:fc12:…`).
+  3. **So our own watchdog flaps:** `peer-watch` (`service.rs:1956-1968`) pauses sealing on `sync_num_connected() == 0` and writes
+     `gpn-isolated` ⇒ **14 pause events in 60 min**, marker removed between them. Chain rate measured now **421270→421277 in 60 s =
+     420 blocks/h** (floor 120) — the network is **not slow at this moment**; the three-network-down alarms are historical.
+- **Next (exact, for the next run):** (a) restart box 3's node through a scheduled task with
+  `RUST_LOG=info,sc_network=debug,libp2p_swarm=debug` and grep 60 s for `Connection closed` / `Duplicate connection` / `Report … Banned`
+  to name who closes the link (ssh-launched children die with the session, so use `schtasks`); (b) if `sync_num_connected` legitimately
+  excludes a fork peer, treat a live libp2p connection as "not isolated" in `peer-watch` — pausing on a fork neighbour is what slows
+  our own branch.
+
 ## 20:02 PT [TRIAGE] fork state flipped: our chain is now the taller one; box 3 is asking us for blocks and the link dies ~3x/s
 
 **A0:** `origin/main` HEAD `20728cb0` is the 19:39 docs commit ⇒ `runs?head_sha=` `total_count: 0` (no CI by `paths-ignore`).
