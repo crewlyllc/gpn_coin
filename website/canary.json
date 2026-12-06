@@ -1,9 +1,9 @@
 {
-  "version": "0.3.96",
+  "version": "0.3.97",
   "ok": true,
   "job_served": true,
-  "job_id": 6623,
-  "confirmed_at": 1796509766,
+  "job_id": 6624,
+  "confirmed_at": 1796599769,
   "failed_at": 0,
   "reason": ""
 }
