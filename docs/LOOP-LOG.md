@@ -1,3 +1,29 @@
+## 06:05 PT AUDIT — clean (no new faults; disk 31% free; known box-1 outage unchanged)
+
+**Checked, with commands:**
+- Disk first: `df -h /` ⇒ `/dev/sdb3 439G 280G **137G avail, 31% used**`. `free -h` ⇒ 25 GiB available, swap 1.9/2.0 GiB used. Load 3.85 (a `cargo test --release` is live — the 0.3.97 Linux re-cut — so no cleanup/target/restart permitted).
+- Units: `systemctl --user list-units 'gpn*' --all` ⇒ 35 listed; all enabled units active. `gpn-node.service` is `disabled`/`inactive` (expected — the supervisor `gpn-fleet` runs the node; box supersedes the standalone unit). Timers all `waiting`.
+- Ports: 9944, 8092, 8093, 8099, 11434 all **LISTEN**. `:8092/v1/models` ⇒ deepseek-r1:7b, llama3.2:1b, qwen2.5:0.5b, qwen2.5:7b (http 200). `:8093/status` ⇒ address set, 6 capabilities, `disk_free_pct 31`. `:8099` http 200, ollama http 200.
+- Chain: `system_version` ⇒ **0.3.96**; `chain_getHeader` 0x67704 → 0x67705 (+1 in 6 s); `system_health` ⇒ `peers 1, isSyncing false`; `system_peers` ⇒ 1 AUTHORITY peer at bestNumber 423684.
+- Update ledger `~/.gpn/update/update-attempts.json`: last entry **0.3.96 confirmed** (release d25c069…, attempts 1); 0.3.91→0.3.96 all `confirmed`, no failures. `journalctl --user -u gpn-update` shows clean hourly `Finished` with one 0.3.96 confirm on 12-05 14:27.
+- `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines, **0** matches for panic/Reason:/restart loop/pruning/update fail/taskkill/error/fatal.
+- Release loop cron `feff1358…`: most recent runs `status ok`, dispatching 0.3.97 Windows+Linux at one sha (a9621ad6) per the 06:0x entry — healthy, in flight.
+- Release record consistency: site `releases.json` version **0.3.96**, GPN-LIST/INDEX latest complete **0.3.96** with `archive/0.3.96.md` present, running node **0.3.96** ⇒ all three agree. 0.3.97 is unpublished-in-flight (has `0.3.97.md`, correctly no INDEX row yet).
+
+**Not a new fault / carried:**
+- **Box 1 (`DESKTOP-USBUADL`) still offline** — `scripts/box1.sh` ⇒ `ssh rc=255` / SOCKSv5 "General SOCKS server failure", twice. This is the machine-level outage already diagnosed in **NEEDS-TRIAGE row 378b** (Rx=0 since 02:20Z reboot; no software path from here; owner decision pending on box-1-at-screen vs box-3 runner). Not re-filed.
+- **peers<2 alarms (through 14:01Z)** — expected symptom of the same two-node-fleet box-1 outage; chain is importing normally (~200–250 blocks/h observed). Clears when box 1 returns.
+
+**Disk — top five consumers (measured every run):**
+1. `~/.cache/huggingface/hub` **53 G** — models (XTTS-v2, sd/sdxl/LTX); never delete.
+2. `~/.ci-cache` **54 G** — build cache; owner says keep; 15,929 files >7 d but cache is hot (release building).
+3. `~/.openclaw/workspace/shared` **15 G** — data; keep.
+4. `~/ollama` **8.1 G** — served weights; keep.
+5. `/tmp` **3.7 G** — no directories >3 d old found (clean).
+Also: `~/.openclaw` 17 G total (`agents/main/sessions` 456 M, `cron/runs` 35 M, `plugin-runtime-deps` 1.5 G).
+
+**Did:** nothing destructive — release build in flight, so no cleanup/restart was either needed (31% free, above the 25%/20% triggers) or permitted. **Remaining:** box-1 return (row 378b), 0.3.97 publish (release loop). No [TRIAGE] added — the only open decision (box-1 vs box-3 runner) is already open in NEEDS-TRIAGE.
+
 ## 06:0x PT release 0.3.97 — Windows build failed a third time at step 10: git cannot create 'aux' on Windows; fixed with a sparse checkout and both platforms re-dispatched at `a9621ad6`
 
 - **Failure, quoted:** run `47656315785` (`4ec6ee5d`) built the agent green (15m49s), then step 10:
