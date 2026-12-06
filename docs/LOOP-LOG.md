@@ -1,3 +1,12 @@
+## 10:46 PT 0.3.97 — CI windows job still step 8/8, advancing (30 min in vs 49 min typical); release-cut stays gated, no cancel, no wait
+
+- **A0:** `origin/main` HEAD `b09787a1` is docs-only (LOOP-LOG commit; no CI run for it, paths-ignore intact). Release sha is `c1d806af`.
+- **Measured, not assumed:** `CI 47673345988` (`c1d806af`) still `in_progress`. Job `Build + unit tests (windows, self-hosted)` started 17:29:32Z (77 min in); step 7 `Build + test gpn-node (release)` completed **success**; step 8 `Build + test gpn-agent (release)` **in_progress** since ~18:16Z (30 min in). Last green windows job took step 8 = 49 min ⇒ completion expected ~19:05Z. `fmt + clippy`, `secret-scan`, `Build + unit tests (linux)` all green; macos/GPU/dep-audit skipped by design.
+- **Not stale, not cancelled:** every step is advancing; the 90-minute stale rule targets a run that does not move, and cancelling would restart ~96 min of compiling on the single-slot box-1 runner.
+- **First unticked box (§7 box 2 — `release-cut.sh`) stays open deliberately.** Its guard needs a green `CI` run for `c1d806af`; both asset halves are already verified on that digest (§6 + `--version` + cosign, 09:20/09:5x PT). Dispatching now is a measured guaranteed abort.
+- **Next run:** read `CI 47673345988` once; if `success`, dispatch `release-cut.sh --timeout 300 --version 0.3.97`, write the handle in §7 box 2, end the run. If it fails, read the failing step's log line and classify.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 10:2x PT 0.3.97 — CI windows job on step 8/8 and advancing; release-cut still gated, no cancel, no wait
 
 - **A0:** `origin/main` HEAD `c10e761e` is docs-only (no CI run for it; paths-ignore intact). The release sha is `c1d806af`; its `CI 47673345988` is still `in_progress` (started 16:29:36Z, 2 h in).
