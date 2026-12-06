@@ -1,3 +1,12 @@
+## 13:47 PT 0.3.97 — windows zip build actively on step 11 (job started 21:31Z, 16 min); CI `0395aaef` green; release-cut still gated — nothing dispatchable, run ends
+
+- **A0:** `origin/main` HEAD `a23eb0c0` is docs-only — `GET /actions/runs?head_sha=a23eb0c0…` ⇒ `total_count 0` (paths-ignore intact). Release-sha `CI 47693557661` on `0395aaef` = `completed success` 21:30:16Z (banked last run).
+- **Windows artifact:** `Windows binaries 47693610918` job `windows` on `DESKTOP-DPJR60M-build` **started 21:31:23Z**; steps 1–10 green, **step 11 `build node` in_progress since 21:46:05Z**, steps 12–24 (prune, upload, ollama pre-flight, deploy, package, attest, sign, publish) pending. The *run* is 2h old but that is queue time behind the CI windows job on runner 23's single slot; actual build work is 16 min old ⇒ not stale, no cancel/re-dispatch.
+- **First unticked box (§7 box 2 — `release-cut.sh`) stays open, correctly:** guard needs the `0395aaef` windows zip in `windows-latest`; it still serves the `c1d806af` zip (`sha256:a2e24a12…63dc2a`, 17:28:41Z). A dispatch now is a guaranteed abort (no CI run for a sha with no pair). Linux half already re-taken on `0395aaef` (12:1x PT notes in the box). §7b/7c/8/9 all depend on the publish.
+- **Nothing ticked; nothing to tick.** No change to GPN-LIST (row 382 stays `NEW`, batch rule respected — 0.3.97 in flight).
+- **Next run:** read `Windows binaries 47693610918` once. If `success` and `windows-latest` reports 0.3.97/`0395aaef`: download via octet-stream, `sha256sum` vs API digest, unzip, re-take §6 literal scan + `--version` + `cosign verify-blob` (windows identity) on the new digests, tick §6 + §7 box 1, then dispatch `release-cut.sh --timeout 300 --version 0.3.97`, record the handle, end the run.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 13:30 PT 0.3.97 — CI `0395aaef` GREEN (21:30:16Z); windows zip now building on runner 23; release-cut still gated, run ends per dispatch rule
 
 - **A0:** `origin/main` HEAD `bd7b13c9` is docs-only — `GET /actions/runs?head_sha=bd7b13c9…` ⇒ `total 0`, paths-ignore intact. The release-sha run `CI 47693557661` on `0395aaef` moved `in_progress` → **`completed success` 2026-12-06T21:30:16Z**; every job green, including `Build + unit tests (windows, self-hosted)`.
