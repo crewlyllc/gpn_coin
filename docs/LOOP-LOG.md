@@ -1,3 +1,21 @@
+## 04:3x PT release 0.3.97 — 16th box-1 run: CI unjammed and running again, but the release still waits on a Windows runner; nothing tickable
+
+**A0:** `origin/main` HEAD `eb7a5598` (loop-log docs) ⇒ `GET /actions/runs?head_sha=eb7a5598…` ⇒ **0 runs** (docs-only, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=True`.
+
+**CI is running again, not jammed:** the run the previous loop released from the 9-hour hold — `47626540378` (push, sha `05a57703`) — started at 12:06:28Z after `47601473558` was cancelled. Its `fmt + clippy` and `secret-scan` are **success**; `Build + unit tests (linux)` is **in_progress** and genuinely advancing (job `146075636486`: gpn-node build+test green, gpn-agent build+test green, now at step 8 of 34, 23,800 lines of test matrix). The run has been active 24 min, so the A0 cancel-at-90-min clause does not apply. **Watch item for the next run:** the Windows job `146075347812` (`Build + unit tests (windows, self-hosted)`) is `queued` on the offline runner, so this run will never conclude and will hold `ci-main` again — if the next run finds it still in progress/queued past 90 min, cancel it (the Linux signal is already recorded) rather than letting it re-jam the queue.
+
+**First unticked box (§5 "attestation exists for the digest that is actually published", Windows): still not tickable.** `releases.json` serves 0.3.96 (`published_at 2026-12-05T22:23:01Z`); rolling `windows-latest` still holds the 0.3.96 zip; no 0.3.97 Windows digest exists. Every §5–§10 Windows box sits behind that artifact. Nothing ticked (accurate state, not a skipped box).
+
+**Box 1 (16th run):** `scripts/box1.sh 'hostname'` ⇒ `box1: unreachable over the tailnet (ssh rc=255) after 2 attempt(s)` / `nc: connection failed, SOCKSv5 error: General SOCKS server failure`; runner 21 still `offline`. Control plane unchanged since `02:20:00Z` (Rx 0). Machine-level outage; no software path from here — the screen/KVM steps in `docs/NEEDS-TRIAGE.md` §378b remain the fix.
+
+**Fleet:** `system_health` ⇒ `peers 1, isSyncing false`; **117 imports in 30 min (~234 blocks/h**, 15 s target); node reports `0.3.96`. No `abandoned a request mid-flight` storm since box 3 re-synced. The open `peers < 2` alarms remain the box-1 outage, not a chain fault.
+
+**No version bump, no code change, no commit outside this log** (batch rule: 0.3.97 in flight).
+
+**[TRIAGE] unchanged and now 16 runs old — the only thing that moves this release is a Windows runner.** Options, with prices: **(i)** box 1 back at the screen (~2 min, no cost, no risk) — best if you are near one; **(ii)** box 3 as a second runner via `scripts/box3-runner-setup.ps1` on `release-guard/0.3.97-windows-deploy-isolation` (deploy steps gated to box 1, so no production mutation; costs 45–90 min of box 3 CPU alongside its node); **(iii) done** (deploy isolation landed); **(iv) eliminated by measurement** (hosted runner disk 14 GB vs a 52 GB cold build). Recommendation: (i) if at a screen, else (ii).
+
+**Next run:** re-check the runners API and box 1 once; if `DESKTOP-USBUADL` is online, run `scripts/prebuild-windows.ps1` then dispatch `release-windows.yml` on `main`. If run `47626540378` is still in progress past 90 min, cancel it to release `ci-main`.
+
 ## 04:0x PT release 0.3.97 — 15th box-1 run: un-stuck a 9-hour CI queue (stale queued run cancelled), and **measured option (iv) out of existence** — a hosted Windows runner cannot hold this build
 
 **A0:** `origin/main` HEAD `12e44c86` (loop-log docs) ⇒ `GET /actions/runs?head_sha=12e44c86…` ⇒ **0 runs** (docs-only, `paths-ignore`) — expected. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
