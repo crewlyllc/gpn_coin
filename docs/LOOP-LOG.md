@@ -1,3 +1,14 @@
+## 15:55 PT 0.3.97 — §7 network/releases, §7b site+GitHub+binary agreement, §7c canary proof, §8 stranger check and §9 deploy all ticked with live evidence; only §10 behaviour proofs and filing remain
+
+- **A0:** `origin/main` HEAD `f3b7706d` is docs-only ⇒ no CI run (paths-ignore intact). Nothing in flight.
+- **Site surfaces (§7b box 1–3, `4a7a1772`):** download fallback literal was `0.3.96`, docs stamps were still at the 0.3.95 source value — restamped `docs/downloads.md` + `docs/run-a-node.md` at the source (spec 55, block 425,710, 23:10Z), regenerated with `build-site-docs.py` (only the “Last generated” date moved on 16 other pages). `scripts/check-site-version.sh 0.3.97` ⇒ `OK — every version-bearing surface serves 0.3.97`. GitHub: both repos' `linux-latest`/`windows-latest` assets identical (354,005,713 B / 264,205,150 B); `network.json latest_version` 0.3.97; anonymous download → `./gpn-node --version` ⇒ `gpn-node 0.3.97`.
+- **Canary (§7c, `99cc7748`):** canary host self-updated at 15:25:45 (`confirm: process=up rpc=yes 28s version=0.3.97`); sent a real onchain job AFTER the update (`POST /v1/chat/completions mode=onchain` ⇒ job **6624**, Completed, 14.3 s), then `canary-auto.sh --version 0.3.97` ⇒ proof green, published, `bridged: https://gpncoin.ai/canary.json serves 0.3.97`.
+- **Non-canary install (§7c box 4):** box 3 log at 15:00:25 said `HELD … canary proof is for 0.3.96`; after the proof, `GPN-Update` ran → `15:37:10 installed 0.3.97 … previous: 0.3.96` → `15:37:31 CONFIRMED: 0.3.97 is running … after 21 s`.
+- **Stranger check (§8):** `release-cut.sh --verify-published --version 0.3.97` exit 0 — both assets downloaded anonymously, sha256/size match, `PASS`.
+- **Deploy (§9):** running process reports `"0.3.97"` (canary) and box 3 confirms the same; `~/.gpn/update/versions/` keeps both 0.3.96 and 0.3.97 for rollback.
+- **Next run:** §10 (rows 376–381 behaviour on a real machine; row 378 stays blocked on box 1 offline), then archive the checklist and mark the rows COMPLETE. Row 382 remains NEW (batch rule).
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 14:57 PT 0.3.97 PUBLISHED (22:55:24Z) — §7 box 2 ticked; release-cut 6/6 exit 0, mirror + anonymous downloads verified
 
 - **A0:** unchanged — `origin/main` before the publish commit was `777d9c30` (the gate fix, pushed this run); release-sha CI `47693557661` (`0395aaef`) green.
