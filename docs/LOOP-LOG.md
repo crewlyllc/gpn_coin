@@ -1,3 +1,23 @@
+## 00:2x PT release 0.3.97 — §3 (bump/record) and §4 (push/CI) ticked; linux build dispatched, run ends
+
+**Boxes ticked (all evidence inline in `docs/releases/0.3.97.md`):** §3 all four — bump done at bundle-open
+`4d3a0846`, CHANGELOG `0.3.97` present, `bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15
+lockfile entr(ies) agree` / `gpn version: 0.3.97`, seed parity green in CI run 47598086726 step 7.
+§4 all three — docs-only SHA `ee97a9dd` has `total_count 0` runs (paths-ignore intact); the 05a57703 run
+exists because that commit also added `scripts/row381-partition-rig.sh`; CI observed once, not waited on.
+
+**CI classification (A0):** latest code SHA `f1b978a7f3` run 47598086726 — `fmt + clippy` success,
+`Build + unit tests (linux)` success; `Build + unit tests (windows, self-hosted)` failure **with zero steps
+executed** ⇒ runner 21 `DESKTOP-USBUADL` offline (row 378 / NEEDS-TRIAGE 378b). Environment, not our code;
+same shape in 47583953876, 47589276228.
+
+**Dispatched:** `release-linux-selfhosted.yml` run **47627117534** at `ee97a9dd` 08:17:34Z — handle written
+into §5, run ended immediately (no waiting). Windows dispatch still blocked by box 1 being off the tailnet;
+§5's box-1 prebuild gate cannot run either.
+
+**Next run:** read run 47627117534's conclusion; if green, scan/verify the linux artifact (§6) and dispatch
+windows once box 1 is back. No [TRIAGE]; nothing needs Jeremy.
+
 ## 00:12 PT AUDIT — clean (1 known condition: box 1 offline over tailnet)
 
 **Disk (measured first):** `df -h /` → 439G, **119G avail, 27% used** — above the 25% threshold, no cleanup forced. `free -h` → **25Gi available** of 31Gi (swap 1.8G used — watched). Load 2.54/2.70/2.85. GPU `1602 MiB / 8188 MiB` used.
