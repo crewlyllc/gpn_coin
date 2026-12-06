@@ -34,17 +34,17 @@
 //!    refused-as-deep, the node pauses sealing (`gpn-forked` marker), exactly
 //!    like the existing 0-peer `gpn-isolated` guard.
 //!
-//! ## Bootstrap stance (owner constraint, 2026-11-16)
+//! ## No primary override (row 381, 2026-12-05)
 //!
-//! **The Linux host is the primary chain for now.** A single-writer bootstrap is
-//! safer than a two-IP network electing itself, so a branch that does not
-//! contain the primary's chain must never displace it, even if some peer
-//! computes a larger number. [`PRIMARY_AUTHORITATIVE`] is the documented,
-//! reversible switch for that stance; it is intended to be removed when the
-//! network has independent operators. When it is what decides, we log that
-//! separately ([`Decision::is_primary_override`]) so the operator can see how
-//! often the bootstrap rule is doing the work — it must not become an invisible
-//! special case.
+//! The single-writer bootstrap stance (`PRIMARY_AUTHORITATIVE`, owner
+//! constraint 2026-11-16) is **removed**. Measured live 2026-12-05 20:26 PT
+//! with box 1 offline: this node held #421,293 (work 108,361,115,359) while
+//! box 3 held #421,218 (work 121,997,446,369) — a strictly heavier branch 75
+//! blocks shorter — and this node refused it with
+//! `reorg=refused:primary-authoritative`. Consensus was therefore decided by
+//! which node refused to reorg, not by work: two authorities sealed their own
+//! chains for ~250 blocks (row 380). Whichever branch is canonical is now
+//! decided by cumulative work alone, bounded only by [`MAX_REORG_DEPTH`].
 //!
 //! ## What "work" means here
 //!
@@ -83,20 +83,6 @@ use sp_core::U256;
 /// number (e.g. 12) because a normal network partition can exceed that and then
 /// the fleet would wedge waiting for a human.
 pub const MAX_REORG_DEPTH: u64 = 288;
-
-/// The bootstrap primary (owner constraint 2026-11-16): the Linux host's libp2p
-/// identity. See [`PRIMARY_AUTHORITATIVE`].
-pub const PRIMARY_PEER_ID: &str = "12D3KooWAFtUNxc6RgC9rq5uSHXd5XUncEcPqp77UU98oN6hSVFo";
-
-/// Is the primary authoritative while the network is a single-writer bootstrap?
-///
-/// **Default `true`.** While `true`, a node that is itself the primary (or that
-/// holds the primary's tip) will not reorg onto a heavier *non-primary* branch.
-/// Set to `false` to make fork choice purely heaviest-chain — the intended state
-/// once there are independent operators. This is a compile-time constant so the
-/// stance is explicit, greppable, and reviewable rather than a runtime
-/// special-case nobody can find.
-pub const PRIMARY_AUTHORITATIVE: bool = true;
 
 /// The proof-of-work value of one block sealed against `target`.
 ///
@@ -169,8 +155,6 @@ pub enum KeepReason {
 pub enum RefuseReason {
     /// Deeper than [`MAX_REORG_DEPTH`]: needs the snapshot/catch-up path.
     DeepFork,
-    /// The bootstrap primary is authoritative (see [`PRIMARY_AUTHORITATIVE`]).
-    PrimaryAuthoritative,
 }
 
 impl KeepReason {
@@ -188,16 +172,13 @@ impl RefuseReason {
     pub fn slug(self) -> &'static str {
         match self {
             RefuseReason::DeepFork => "deep-fork",
-            RefuseReason::PrimaryAuthoritative => "primary-authoritative",
         }
     }
 }
 
 impl Decision {
     /// Must sealing stop? True while a heavier branch is known but not (yet)
-    /// ours — pending apply, or refused as too deep. A primary-authoritative
-    /// refusal does **not** pause: our chain is the canonical one by decree and
-    /// the network needs it to keep producing blocks.
+    /// ours: pending apply, or refused as too deep.
     pub fn pauses_sealing(self) -> bool {
         matches!(
             self,
@@ -206,18 +187,6 @@ impl Decision {
                     reason: RefuseReason::DeepFork,
                     ..
                 }
-        )
-    }
-
-    /// Did the bootstrap stance decide against an otherwise-heavier peer? Logged
-    /// separately so the rule is visible, per the owner constraint.
-    pub fn is_primary_override(self) -> bool {
-        matches!(
-            self,
-            Decision::Refused {
-                reason: RefuseReason::PrimaryAuthoritative,
-                ..
-            }
         )
     }
 
@@ -231,21 +200,8 @@ impl Decision {
     }
 }
 
-/// Inputs to the decision, kept explicit so tests exercise the same code the
-/// node runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Context {
-    /// Our node's identity is the bootstrap primary.
-    pub is_primary_node: bool,
-    /// Our chain contains the primary's currently announced tip (so we are on
-    /// the primary's chain even if we are not the primary).
-    pub primary_tip_held: bool,
-    /// The peer whose claim this is, is the primary.
-    pub peer_is_primary: bool,
-}
-
 /// The whole fork-choice decision, in one pure place.
-pub fn evaluate(ours: &Tip, theirs: &Tip, ctx: Context) -> Decision {
+pub fn evaluate(ours: &Tip, theirs: &Tip) -> Decision {
     if ours.genesis != theirs.genesis {
         return Decision::Keep(KeepReason::DifferentGenesis);
     }
@@ -268,15 +224,6 @@ pub fn evaluate(ours: &Tip, theirs: &Tip, ctx: Context) -> Decision {
     // A provable floor on reverted blocks: the common ancestor is at or below
     // the shorter tip.
     let depth = ours.height.saturating_sub(theirs.height);
-    if PRIMARY_AUTHORITATIVE
-        && !ctx.peer_is_primary
-        && (ctx.is_primary_node || ctx.primary_tip_held)
-    {
-        return Decision::Refused {
-            reason: RefuseReason::PrimaryAuthoritative,
-            depth,
-        };
-    }
     if depth > MAX_REORG_DEPTH {
         return Decision::Refused {
             reason: RefuseReason::DeepFork,
@@ -366,6 +313,8 @@ pub fn next_pending(
 
 /// The one INFO line per state change, shape fixed by the owner:
 /// `work ours=X theirs=Y peer=P; reorg=<accepted/refused:reason>`.
+/// Row 381(a) adds the old→new head and the work delta on the same line, so a
+/// reorg that is followed later can be attributed from the log alone.
 pub fn line(ours: &Tip, theirs: &Tip, peer: &str, decision: Decision) -> String {
     let show = |w: Option<u128>| match w {
         Some(w) => w.to_string(),
@@ -378,28 +327,19 @@ pub fn line(ours: &Tip, theirs: &Tip, peer: &str, decision: Decision) -> String 
             format!("refused:{} depth={depth}", reason.slug())
         }
     };
+    let delta = match (ours.work, theirs.work) {
+        (Some(o), Some(t)) if t >= o => format!(" delta=+{}", t - o),
+        (Some(o), Some(t)) => format!(" delta=-{}", o - t),
+        _ => " delta=unavailable".to_string(),
+    };
     format!(
-        "work ours={} theirs={} peer={peer}; reorg={outcome}",
+        "work ours={} theirs={} peer={peer}; reorg={outcome}; head #{} {} -> #{} {}{delta}",
         show(ours.work),
-        show(theirs.work)
-    )
-}
-
-/// The separate, explicit line for the bootstrap stance. Kept apart from
-/// [`line`] so "how often the primary did the work" is a distinct greppable
-/// signal (`bootstrap: primary-override …`).
-pub fn primary_override_line(ours: &Tip, theirs: &Tip, peer: &str) -> String {
-    format!(
-        "bootstrap: primary-override — peer {peer} announced work {} > ours {} but \
-         the primary is authoritative ({}); refusing to displace the primary's chain",
-        theirs
-            .work
-            .map(|w| w.to_string())
-            .unwrap_or_else(|| "?".into()),
-        ours.work
-            .map(|w| w.to_string())
-            .unwrap_or_else(|| "?".into()),
-        PRIMARY_PEER_ID
+        show(theirs.work),
+        ours.height,
+        ours.hash,
+        theirs.height,
+        theirs.hash,
     )
 }
 
@@ -421,19 +361,11 @@ mod tests {
         }
     }
 
-    fn ctx() -> Context {
-        Context {
-            is_primary_node: false,
-            primary_tip_held: false,
-            peer_is_primary: false,
-        }
-    }
-
     #[test]
     fn a_heavier_chain_wins_and_is_accepted() {
         let ours = tip(GENESIS, 100, H1, Some(1_000));
         let theirs = tip(GENESIS, 100, H2, Some(1_001));
-        let d = evaluate(&ours, &theirs, ctx());
+        let d = evaluate(&ours, &theirs);
         assert_eq!(d, Decision::Reorg { depth: 0 });
         assert!(d.pauses_sealing());
         assert!(line(&ours, &theirs, "peer-A", d).contains("reorg=accepted"));
@@ -446,13 +378,13 @@ mod tests {
         let ours = tip(GENESIS, 100, H1, Some(1_000));
         let theirs = tip(GENESIS, 120, H2, Some(1_000)); // taller, same work
         assert_eq!(
-            evaluate(&ours, &theirs, ctx()),
+            evaluate(&ours, &theirs),
             Decision::Keep(KeepReason::NotHeavier)
         );
         // And a lighter one obviously does nothing.
         let lighter = tip(GENESIS, 130, H2, Some(999));
         assert_eq!(
-            evaluate(&ours, &lighter, ctx()),
+            evaluate(&ours, &lighter),
             Decision::Keep(KeepReason::NotHeavier)
         );
     }
@@ -462,13 +394,13 @@ mod tests {
         let ours = tip(GENESIS, 100, H1, Some(1_000));
         let no_work = tip(GENESIS, 200, H2, None);
         assert_eq!(
-            evaluate(&ours, &no_work, ctx()),
+            evaluate(&ours, &no_work),
             Decision::Keep(KeepReason::WorkUnavailable)
         );
         let ours_unknown = tip(GENESIS, 100, H1, None);
         let heavy = tip(GENESIS, 100, H2, Some(9_999));
         assert_eq!(
-            evaluate(&ours_unknown, &heavy, ctx()),
+            evaluate(&ours_unknown, &heavy),
             Decision::Keep(KeepReason::WorkUnavailable)
         );
     }
@@ -478,17 +410,17 @@ mod tests {
         let ours = tip(GENESIS, 100, H1, Some(1_000));
         let theirs = tip(OTHER, 1_000, H2, Some(u128::MAX));
         assert_eq!(
-            evaluate(&ours, &theirs, ctx()),
+            evaluate(&ours, &theirs),
             Decision::Keep(KeepReason::DifferentGenesis)
         );
-        assert!(!evaluate(&ours, &theirs, ctx()).pauses_sealing());
+        assert!(!evaluate(&ours, &theirs).pauses_sealing());
     }
 
     #[test]
     fn a_reorg_deeper_than_the_bound_is_refused_and_pauses_sealing() {
         let ours = tip(GENESIS, MAX_REORG_DEPTH + 1 + 50, H1, Some(1_000));
         let theirs = tip(GENESIS, 50, H2, Some(5_000));
-        let d = evaluate(&ours, &theirs, ctx());
+        let d = evaluate(&ours, &theirs);
         assert_eq!(
             d,
             Decision::Refused {
@@ -497,7 +429,6 @@ mod tests {
             }
         );
         assert!(d.pauses_sealing());
-        assert!(!d.is_primary_override());
         let text = line(&ours, &theirs, "peer-B", d);
         assert!(text.contains("reorg=refused:deep-fork"), "{text}");
     }
@@ -508,7 +439,7 @@ mod tests {
         let ours = tip(GENESIS, 500, H1, Some(1_000));
         let theirs = tip(GENESIS, 500 - MAX_REORG_DEPTH, H2, Some(2_000));
         assert_eq!(
-            evaluate(&ours, &theirs, ctx()),
+            evaluate(&ours, &theirs),
             Decision::Reorg {
                 depth: MAX_REORG_DEPTH
             }
@@ -516,52 +447,38 @@ mod tests {
     }
 
     #[test]
-    fn the_primary_overrides_a_heavier_non_primary_peer() {
-        let ours = tip(GENESIS, 100, H1, Some(1_000));
-        let theirs = tip(GENESIS, 100, H2, Some(99_999));
-        let mut c = ctx();
-        c.is_primary_node = true;
-        let d = evaluate(&ours, &theirs, c);
-        assert_eq!(
-            d,
-            Decision::Refused {
-                reason: RefuseReason::PrimaryAuthoritative,
-                depth: 0
-            }
-        );
-        assert!(d.is_primary_override());
-        assert!(
-            !d.pauses_sealing(),
-            "primary keeps sealing: its chain is canonical by decree"
-        );
-        let text = primary_override_line(&ours, &theirs, "peer-C");
-        assert!(text.contains("bootstrap: primary-override"));
-        assert!(text.contains("99999"));
+    fn a_strictly_heavier_peer_chain_wins_even_over_the_primary() {
+        // Row 381, measured live 2026-12-05 20:26 PT: ours #421293 work
+        // 108,361,115,359 vs theirs #421218 work 121,997,446,369 — the peer's
+        // branch is strictly heavier and 75 blocks shorter. It must be
+        // followed: willingness to reorg is decided by work (bounded by
+        // MAX_REORG_DEPTH), never by which node announced it.
+        let ours = tip(GENESIS, 421_293, H1, Some(108_361_115_359));
+        let theirs = tip(GENESIS, 421_218, H2, Some(121_997_446_369));
+        let d = evaluate(&ours, &theirs);
+        assert_eq!(d, Decision::Reorg { depth: 75 });
+        assert!(line(&ours, &theirs, "peer-box3", d).contains("reorg=accepted depth=75"));
     }
 
     #[test]
-    fn holding_the_primary_tip_is_enough_to_protect_it() {
-        // A non-primary node that is on the primary's chain obeys the same
-        // stance: a heavier branch that does not contain the primary's chain
-        // must not displace it.
+    fn a_heavier_branch_wins_whatever_peer_announces_it() {
+        // The primary-override tests went with the rule (row 381): a heavier
+        // branch from any peer is followed, and the log names the outcome.
         let ours = tip(GENESIS, 100, H1, Some(1_000));
         let theirs = tip(GENESIS, 100, H2, Some(99_999));
-        let mut c = ctx();
-        c.primary_tip_held = true;
-        assert!(evaluate(&ours, &theirs, c).is_primary_override());
+        let d = evaluate(&ours, &theirs);
+        assert_eq!(d, Decision::Reorg { depth: 0 });
+        assert!(d.pauses_sealing());
     }
 
     #[test]
-    fn the_primary_does_not_override_normal_forward_sync() {
-        // A claim from the primary (or any peer) strictly ahead is ordinary
-        // sync, not a reorg; the height-based engine handles it.
+    fn a_peer_strictly_ahead_is_forward_sync() {
+        // A claim strictly ahead is ordinary sync, not a reorg; the
+        // height-based engine handles it.
         let ours = tip(GENESIS, 100, H1, Some(1_000));
         let theirs = tip(GENESIS, 120, H2, Some(2_000));
-        let mut c = ctx();
-        c.is_primary_node = true;
-        c.peer_is_primary = true;
         assert_eq!(
-            evaluate(&ours, &theirs, c),
+            evaluate(&ours, &theirs),
             Decision::Keep(KeepReason::PeerAhead)
         );
     }
@@ -573,7 +490,7 @@ mod tests {
         // nodes' windows end one block apart in time).
         let theirs = tip(GENESIS, 100, H1, Some(1_003));
         assert_eq!(
-            evaluate(&ours, &theirs, ctx()),
+            evaluate(&ours, &theirs),
             Decision::Keep(KeepReason::NotHeavier)
         );
     }
@@ -622,14 +539,14 @@ mod tests {
         // entry, so `gpn-forked` vanished while the heavier branch was there.
         let ours = tip(GENESIS, 692, H1, Some(1_030_915));
         let theirs = tip(GENESIS, 53, H2, Some(2_364_454));
-        let refused = evaluate(&ours, &theirs, ctx());
+        let refused = evaluate(&ours, &theirs);
         assert_eq!(refused.result_slug(), "deep-fork");
         let held = next_pending(None, refused, false);
         assert_eq!(held, Some("deep-fork"));
 
         let mut later = theirs;
         later.work = None;
-        let d2 = evaluate(&ours, &later, ctx());
+        let d2 = evaluate(&ours, &later);
         assert_eq!(d2, Decision::Keep(KeepReason::WorkUnavailable));
         assert!(!d2.pauses_sealing());
         // The claim measures nothing about the fork, so the pause stays.
@@ -638,7 +555,7 @@ mod tests {
         assert_eq!(next_pending(held, d2, true), None);
         // A claim that does measure the fork and is not heavier releases it.
         let lighter = tip(GENESIS, 53, H2, Some(1_000));
-        let d3 = evaluate(&ours, &lighter, ctx());
+        let d3 = evaluate(&ours, &lighter);
         assert_eq!(d3, Decision::Keep(KeepReason::NotHeavier));
         assert_eq!(next_pending(held, d3, false), None);
         // A peer announcing a chain ahead by height is ordinary forward sync —
@@ -646,7 +563,7 @@ mod tests {
         // taller. Measured 2026-11-24 22:15:10.770 PT (run e176n, box 3): the
         // hold died on exactly this claim and sealing resumed under the fork.
         let ahead = tip(GENESIS, 700, H2, Some(9_999_999));
-        let d4 = evaluate(&ours, &ahead, ctx());
+        let d4 = evaluate(&ours, &ahead);
         assert_eq!(d4, Decision::Keep(KeepReason::PeerAhead));
         assert!(!d4.pauses_sealing());
         assert_eq!(next_pending(held, d4, false), Some("deep-fork"));
@@ -659,9 +576,5 @@ mod tests {
     #[test]
     fn constants_are_pinned() {
         assert_eq!(MAX_REORG_DEPTH, 288);
-        // A constant assertion belongs at compile time, not in a test body —
-        // `assertions_on_constants` is denied in CI (W58, again in 0.3.50).
-        const _: () = assert!(PRIMARY_AUTHORITATIVE);
-        assert_eq!(PRIMARY_PEER_ID.len(), 52); // 12D3KooW + 44 base58
     }
 }

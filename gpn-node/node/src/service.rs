@@ -2604,9 +2604,6 @@ pub async fn new_full<
         let fork_shared = fork_shared.clone();
         let sync = sync_service.clone();
         let base_for_fork = base_path.clone();
-        let local_peer_id = network.local_peer_id().to_string();
-        let primary_claim: std::sync::Arc<Mutex<Option<crate::chain_state::ChainState>>> =
-            std::sync::Arc::new(Mutex::new(None));
         let anchors = crate::sync_source::Anchors::from_json(
             &std::fs::read_to_string(base_path.join(ANCHORS_FILE)).unwrap_or_default(),
         );
@@ -2701,9 +2698,6 @@ pub async fn new_full<
                                         f.pending.remove(&peer.to_string());
                                     }
                                     refresh_forked_marker(&base_for_fork, &fork_shared.lock().unwrap());
-                                    if peer.to_string() == crate::fork_choice::PRIMARY_PEER_ID {
-                                        *primary_claim.lock().unwrap() = None;
-                                    }
                                     // A closed connection's fork verdict is not a
                                     // fact about the next one: the gate re-learns
                                     // it from the next claim.
@@ -2792,31 +2786,7 @@ pub async fn new_full<
                                             hash: remote.best_hash.clone(),
                                             work: remote.work,
                                         };
-                                        let peer_is_primary = who == fc::PRIMARY_PEER_ID;
-                                        if peer_is_primary {
-                                            *primary_claim.lock().unwrap() = Some(remote.clone());
-                                        }
-                                        // Are we on the primary's chain? Checked
-                                        // live: its last claim may have moved on.
-                                        let primary_tip_held = primary_claim
-                                            .lock()
-                                            .unwrap()
-                                            .as_ref()
-                                            .and_then(|c| parse_block_hash(&c.best_hash))
-                                            .map(|h| {
-                                                client.header(h).ok().flatten().is_some()
-                                            })
-                                            .unwrap_or(false);
-                                        let decision = fc::evaluate(
-                                            &ours,
-                                            &theirs,
-                                            fc::Context {
-                                                is_primary_node: local_peer_id
-                                                    == fc::PRIMARY_PEER_ID,
-                                                primary_tip_held,
-                                                peer_is_primary,
-                                            },
-                                        );
+                                        let decision = fc::evaluate(&ours, &theirs);
                                         // Row 228: an accepted heavier branch makes
                                         // this peer the one source that can give us
                                         // that branch. The download gate and the
@@ -2881,14 +2851,6 @@ pub async fn new_full<
                                                     "fork-choice: {}",
                                                     fc::line(&ours, &theirs, &who, decision)
                                                 );
-                                                if decision.is_primary_override() {
-                                                    log::warn!(
-                                                        "fork-choice: {}",
-                                                        fc::primary_override_line(
-                                                            &ours, &theirs, &who
-                                                        )
-                                                    );
-                                                }
                                                 if let fc::Decision::Reorg { depth } = decision {
                                                     if let Some(hash) =
                                                         parse_block_hash(&remote.best_hash)
