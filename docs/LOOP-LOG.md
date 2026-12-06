@@ -1,3 +1,15 @@
+## 22:0x PT 0.3.97 §3b box 377 ticked: detached install no longer blocks on the Defender prompt
+
+**A0:** `origin/main` HEAD `75393fa5` (checklist 0.3.97 docs commit) ⇒ no CI run for this SHA (docs-only, `paths-ignore`) — expected, not a red flag; continued to A.
+
+- **§3b box 377 ticked (first unticked).** Verified in tree, not from memory: `Get-DefenderConsent`
+  (`install.ps1:3436`) sets `$canAsk=$false` on `[Console]::IsInputRedirected` (commit `be71ca4d`).
+  Narrowest proof re-run this turn: `scripts/tests/test-defender-consent.ps1` ⇒ `all defender-consent
+  checks passed` (6/6, `detached install answers no` / `without waiting for a human`, 275 ms);
+  `test-defender-exclusions.ps1` ⇒ `all defender-exclusion checks passed`; pwsh 7 parse of `install.ps1`
+  ⇒ `parse OK: 0 errors`. Full-installer live proof owed at §10 (needs a published zip carrying this installer).
+
+No blockers, no [TRIAGE].
 ## 21:5x PT 0.3.97 §3b box 376 ticked: a GPU-less machine is told the real reason it cannot join
 
 **A0:** `origin/main` HEAD `b4aa242d` (checklist commit) ⇒ CI run `47612626902` **pending**, not waited on (rule A0); continued to A.
