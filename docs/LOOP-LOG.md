@@ -1,3 +1,17 @@
+## 21:5x PT 0.3.97 §3b box 376 ticked: a GPU-less machine is told the real reason it cannot join
+
+**A0:** `origin/main` HEAD `b4aa242d` (checklist commit) ⇒ CI run `47612626902` **pending**, not waited on (rule A0); continued to A.
+
+- **§3b box 376 ticked (first unticked).** Verified in tree, not from memory: `onboard::NoProviderAccount`
+  ⇒ `entry-no-provider-account` (`gpn-agent/src/onboard.rs:221`), supervisor probe branch names the real
+  cause (`gpn-agent/src/bin/gpn_node.rs:6310-6326`, mapping comment :6303-6310), commit `d48fe4cf`.
+  Narrowest proof re-run this turn: `cargo test --release --lib onboard::` ⇒ **22 passed; 0 failed**
+  (new `a_new_account_with_no_gpu_is_told_the_real_reason`, `a_gpu_machine_keeps_the_raw_submit_error`).
+- **Owed at §10:** the live half — GPN-209 (GPU-less guest) must log the named refusal instead of
+  `Inability to pay some fees` once 0.3.97 is installed. Not claimed as done.
+- **Next:** boxes 377, 378, 379, 380, 381 remain unticked (377 code+probe in tree; 378 is box-1 runner/Wi-Fi;
+  380 AWAITING-OWNER with [TRIAGE] A/B/C; 381 owes the live two-node partition test).
+
 ## 21:2x PT 0.3.97 §1+§2 ticked: fork-choice now follows the heaviest chain (row 381a code); primary-authoritative refusal deleted
 
 **A0:** `origin/main` HEAD `e56b40e1` (list commit, docs-only) ⇒ no CI run for that SHA (`paths-ignore`), so nothing to act on; continued to A.
