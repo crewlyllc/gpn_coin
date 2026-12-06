@@ -1,3 +1,21 @@
+## 03:5x PT release 0.3.97 — 14th box-1 outage run: nine stale slow-chain alarms cleared with measurement, three GPU duplicates closed, and Plan B got a cheaper fourth option (hosted Windows runner, ~$0.50/build)
+
+**A0:** `origin/main` HEAD `b441f129` (loop-log docs) ⇒ `GET /actions/runs?head_sha=b441f129…` ⇒ **0 runs** (docs-only, `paths-ignore`) — expected, continued to A. Runners unchanged: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
+
+**First unticked box (§5 "attestation exists for the digest actually published", Windows): still not tickable** — `releases.json` serves 0.3.96 (`published_at 2026-12-05T22:23:01Z`), and the rolling `windows-latest` release still holds the 0.3.96 zip, so there is no 0.3.97 digest; §5–§10 Windows boxes stay behind that artifact. Nothing ticked (accurate state).
+
+**Box 1 (14th run):** unreachable — `scripts/box1.sh 'hostname'` ⇒ `ssh rc=255` / SOCKSv5 `General SOCKS server failure`; control plane `desktop-usbuadl … offline, tx 29896 rx 0`. Machine-level outage unchanged (row 378b).
+
+**What this run actually did — cleared the alarm debt with measurements instead of re-filing it:**
+- **9 stale `chain is slow` alarms (02:15Z–02:24Z) resolved `[x]` with the cause measured, not assumed:** imports per clock hour from `journalctl --user -u gpn-fleet`: 15h=269, 16h=251, **17h=71, 18h=92** (box 1 died 18:21 PT = 02:21Z), 19h=222, 20h=216, 21h=330, 22h=250, 23h=215, 00h=265, 01h=246, 02h=234, 03h=183 in 44 min (~250/h). Difficulty retargeted inside the hour; chain is above the 120/h floor. These were the two-node fleet losing a miner, not a chain defect.
+- **3 `GPU on cpu backend` rows (2026-12-03) ticked `[x]`** — duplicates of the 08:53 PT series resolution, re-verified live: `nvidia-smi` ⇒ RTX 4060 answering, and the node logs `⛏ GPU sealed block: nonce=…` five times in 90 s.
+- **4 `peers < 2` rows annotated (left open on purpose** — the condition is true): two-node fleet, box 1 at Rx=0, so peers can only be 1. `system_health` ⇒ `peers 1, isSyncing false` while the chain runs ~250 blocks/h. They clear when row 378b does.
+- **Left open and honest:** job-success 60% (2026-11-28) and PQ-exposure (2026-12-04) — neither is this run's box and neither has new evidence today.
+
+**[TRIAGE] 378b now has a fourth option, and it is the cheapest thing to say yes to:** `jeremyzguo/gpn_coin` is **private**, so GitHub-hosted Windows minutes are billed — at **$0.010/min** (GitHub's own pricing table), against a real build cost of **29.4 min of job compute** (`run 47562366494` jobs API; the 97 min around it was box-1 queue). So a hosted `windows-2022` build is **~$0.30–$0.50**, touches no runtime node, needs no box-3 CPU, and cannot mutate `C:\gpn\bin` because the five deploy steps are already guarded by `runner.name == 'DESKTOP-USBUADL'` on `release-guard/0.3.97-windows-deploy-isolation`. One unmeasured risk: stock `windows-latest` free disk (~14 GB on `C:`) may be too small for a substrate release `target/`; `CARGO_TARGET_DIR=D:\t` + a free-space step is the mitigation, and a first attempt could cost one ~$0.50 failed job. **Recommendation: box 1 if Jeremy is at a screen; otherwise (iv).** Written into `docs/NEEDS-TRIAGE.md` §378b.
+
+**Nothing executed on box 3; no version bump; no code change** (batch rule: 0.3.97 is still in flight). Docs-only commit this run.
+
 ## 03:5x PT release 0.3.97 — 13th box-1 outage run: Plan B turned into one script; no box tickable, box 1 unchanged
 
 **A0:** `origin/main` HEAD `ede070bf` (loop-log docs) ⇒ `GET /actions/runs?head_sha=ede070bf…` ⇒ **0 runs** (docs-only, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
