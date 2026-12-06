@@ -1,3 +1,13 @@
+## 02:0x PT release 0.3.97 — box 1 still down (9th run); measured box 3 as a reachable Plan-B Windows runner and filed it [TRIAGE]
+
+**A0:** `origin/main` HEAD `61178f91` ⇒ `GET /actions/runs?head_sha=61178f91…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online` (unchanged).
+
+**First unticked box (§5 "attestation exists for the published digest", Windows): still not workable** — no `gpn-windows.zip` exists for 0.3.97, so no digest to look up; §6 Windows scan and every §7–§10 box sit behind the same artifact. Nothing new was tickable, so no box was touched this run (accurate state, not a skipped box).
+
+**New evidence this run — box 1 is still the only thing missing, and the alternate machine was measured rather than assumed:** `scripts/box1.sh 'hostname'` ⇒ `box1: unreachable over the tailnet (ssh rc=255) after 2 attempt(s)` / `SOCKSv5 error: General SOCKS server failure` (~8 h after the 18:21 PT reboot). Same proxy reaches **box 3** (`DESKTOP-DPJR60M`, 100.110.139.101) fine: PowerShell 5.1.19041.6456, **VS 2022**, git, **3.26 TB free / i7-6700K 8c / 32 GB**, Tailscale service Running; it has no actions-runner, no rustup/cargo, no choco, no pwsh 7. So a second `[self-hosted, Windows]` runner there is feasible (~15 min setup, workflow installs its own toolchain after a choco bootstrap) — cost is a 45–90 min build contending with box 3's node + 6 providers.
+
+**[TRIAGE] Question for the assistant:** keep waiting on box 1 (needs Jeremy at the screen — steps §378b), or authorise the box-3 runner as Plan B? My recommendation: box 1 first; if it is still down tomorrow, register box 3 and dispatch there. Written up in `docs/NEEDS-TRIAGE.md` §378b. No checklist box was ticked `blocked` again — the existing blocked notes already say why.
+
 ## 01:4x PT release 0.3.97 — §6 Linux artifact scanned and version-matched; Windows half still waits on box 1 [TRIAGE]
 
 **A0:** `origin/main` HEAD `cb02898` ⇒ `GET /actions/runs?head_sha=cb02898…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online`.
