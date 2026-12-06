@@ -1,3 +1,14 @@
+## 05:25 PT release 0.3.97 — deps fix proven live (3010 ⇒ success), both platforms building at `c2364f3b`; §5 "same SHA" box ticked
+
+- **A0:** `origin/main` HEAD `3b0d8ae0` is docs-only ⇒ no CI run for that sha. The two release dispatches from the previous run are `in_progress` (windows `47654398657`, linux `47654405568`, both 13:20Z) — noted, not waited on.
+- **Windows `deps` verdict (the thing owed):** `GET /actions/runs/47654398657/jobs` ⇒ job `146097399628` on `DESKTOP-DPJR60M-build`: step 6 `deps` **completed success** (previous run died here on `vcredist140 (exit code 3010)`), steps 7–8 (`refresh path`, `rust`) green, step 9 `build agent` in progress. The `c2364f3b` guard is correct and the box-3 runner is picked up end to end.
+- **Linux:** job `146097420338` on `openclawassist`, steps 1–4 green, step 5 `build (waits for ~/.gpn/build.lock)` in progress.
+- **§5 ticked:** "Same SHA on both runs" — `GET /actions/runs/47654398657` and `/47654405568` both `head_sha c2364f3b`, branch `release-guard/0.3.97-windows-deploy-isolation`. Superseded `e8ed4aae` pair recorded in the windows box note.
+- **§5 heading 8/10 → 9/10.** Linux box note added: the ordered pair is now `c2364f3b`, so the `linux-latest` tarball will be rebuilt there and §6's string scan must be re-taken against it (current scan is from `ee97a9dd`).
+- **Watchdog:** `/tmp/stop-box3-runner.sh` re-targeted to `RUN=47654398657` and running (pid 2650006); it stops the `gpnbuild-runner` task when the run concludes.
+- Run ended after the status check per the dispatch rule — no build waited on. Next run: read both run ids once; if `success`, verify assets (digest + cosign bundle) and continue §5/§6.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 05:20 PT release 0.3.97 — the first box-3 Windows build failed in `deps`, cause found and fixed; both platforms re-dispatched at `c2364f3b`
 
 **Failure, quoted:** run `47653506615` reached `deps` and exited 1 *after* installing everything —
