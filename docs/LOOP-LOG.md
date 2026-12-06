@@ -1,4 +1,4 @@
-## 03:5x PT release 0.3.97 — box 1 diagnosed from the control plane (dead, not mis-configured); the Plan-B hazard is fixed in code, so the only thing left is a one-word go
+## 03:0x PT release 0.3.97 — box 1 diagnosed from the control plane (dead, not mis-configured); the Plan-B hazard is fixed in code, so the only thing left is a one-word go
 
 **A0:** `origin/main` HEAD `8e979dbd` ⇒ `GET /actions/runs?head_sha=8e979dbd…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
 
