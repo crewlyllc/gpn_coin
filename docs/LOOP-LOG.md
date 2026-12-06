@@ -1,3 +1,17 @@
+## 22:42 PT 0.3.97 §3b box 379 ticked: abandon-request log now bounded (code + tests in tree)
+
+**A0:** `origin/main` HEAD `ec70b204` (checklist 0.3.97 docs commit) ⇒ check-runs ⇒ only `Workers Builds: gpn-coin` **success**;
+no Actions run for that SHA (docs-only, `paths-ignore`) — expected, continued to A.
+
+- **§3b box 379 (first unticked) — ticked with evidence.** `f36e28db` (`sync_tolerance.rs`) bounds a hammering peer's
+  journal lines: first 3 aborts verbatim, then ≤1 aggregated line per 300 s naming the suppressed count; a peer returning
+  after the SDK backoff logs verbatim again; counters/reputation budget unchanged. Re-ran the narrow suite this run:
+  `cargo test --release -p gpn-node --bin gpn-node -- sync_tolerance` ⇒ **11 passed; 0 failed** (incl.
+  `a_hammering_peer_costs_a_bounded_number_of_log_lines`, `a_long_running_burst_is_summarised_once_per_interval`).
+  Live 21k-line journal drop owes a published 0.3.97 and rides §10; not claimed here.
+
+No [TRIAGE] raised. Next run: §3b box 380 (fleet chain split).
+
 ## 22:2x PT 0.3.97 §3b box 378 blocked-ticked: box 1 is off the tailnet, runner offline
 
 **A0:** `origin/main` HEAD `36197ad6` (checklist 0.3.97 docs commit) ⇒ `GET /actions/runs?head_sha=36197ad6` ⇒ total 0
