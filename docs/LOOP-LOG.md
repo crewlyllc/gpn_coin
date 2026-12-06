@@ -1,3 +1,15 @@
+## 07:2x PT 0.3.97 §5 verify-with-verifier box ticked — `cosign verify-blob` ⇒ `Verified OK` on the published zip
+
+- A0 CI: no runs for `4a145202` (docs-only §5 commit — paths-ignore, expected). Noted, continued.
+- §5 box **TICKED**: re-downloaded `gpn-windows.zip` (264,205,160 B, `sha256:54d4b04f…83672`) and
+  `.bundle` from `windows-latest` via the API; on-disk sha256 == API `digest`. Ran the box's exact
+  `cosign verify-blob --bundle … --certificate-identity-regexp '^https://github\.com/jeremyzguo/gpn_coin/\.github/workflows/release-windows\.yml@.*$' --certificate-oidc-issuer https://token.actions.githubusercontent.com gpn-windows.zip` ⇒ **`Verified OK`**.
+  Note: `releases.json` still serves 0.3.96 (manifest is written by `release-cut.sh` in §7), so the digest
+  checked is the GitHub release asset digest that §7 will publish.
+- Next run: §6 — re-scan the windows zip for the required literals (`reorg=`, `work ours=`, `gpn-forked`, …)
+  and read the zip's `--version`, then §7 cut/publish.
+- No blockers, no [TRIAGE].
+
 ## 07:0x PT 0.3.97 §5 attestation verified against the published digest — bundle → zip `Verified OK`
 
 - A0 CI: no runs for `52bb15ed` (docs-only §5 commit — paths-ignore, expected). Noted, continued.
