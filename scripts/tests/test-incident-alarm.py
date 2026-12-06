@@ -265,8 +265,8 @@ res = []
 for mins, peers, h in [(0, 1, 1000), (30, 1, 1030), (60, 1, 1060)]:
     alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=mins),
                                 {"peers": peers, "height": h, "jobs": []}, st)
-    res.append([a["key"] for a in alarms])
-eq([k for k in res[-1] if k == "slow_chain"], [],
+    res.append(alarms)
+eq([a for a in res[-1] if a.get("condition") == "slow_chain"], [],
    "60 blocks/hour with 1 peer: not an alarm (missing miners explain it)")
 
 st = {}
@@ -274,8 +274,8 @@ res = []
 for mins, h in [(0, 1000), (30, 1010), (60, 1020)]:
     alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=mins),
                                 {"peers": 3, "height": h, "jobs": []}, st)
-    res.append([a["key"] for a in alarms])
-ok(any("slow_chain" in k for k in res[-1]),
+    res.append(alarms)
+ok(any(a.get("condition") == "slow_chain" for a in res[-1]),
    f"20 blocks/hour with 3 peers: alarms (the chain really is slow): {res[-1]}")
 
 print(f"{checks} checks run, {len(fails)} failed")
