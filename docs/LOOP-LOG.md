@@ -1,3 +1,22 @@
+## 14:57 PT 0.3.97 PUBLISHED (22:55:24Z) — §7 box 2 ticked; release-cut 6/6 exit 0, mirror + anonymous downloads verified
+
+- **A0:** unchanged — `origin/main` before the publish commit was `777d9c30` (the gate fix, pushed this run); release-sha CI `47693557661` (`0395aaef`) green.
+- **Box (§7 box 2, `release-cut.sh`) CLOSED:** re-dispatch pid 3018930, log `/tmp/release-cut-0.3.97-b.log` ⇒ exit 0, steps 1–6 green. Signed manifest `0.3.97` (min 0.1.0, key `78015fab…`), linux `07c9c6ae…` 354,005,713 B / windows `b672ecd8…` 264,205,150 B = the §6-verified `0395aaef` bytes; release commit `ba1b9673`.
+- **Evidence:** `live manifest is 0.3.97`; `linux: 07c9c6ae… matches the signed manifest (354005713 bytes), anonymous GET 206` + windows equivalent; stranger check (`anonymous, no token, no cookie jar`) passed; **mirror updated** — `crewlyllc/gpn_coin@linux-latest`/`@windows-latest` API digests equal the manifest (0.3.96's mirror was stale, this one is not); `curl https://gpncoin.ai/releases.json` ⇒ `0.3.97 2026-12-06T22:55:24Z` twice, 10 s apart; `release-lock: released (0.3.97)`.
+- **Also fixed this run:** stale artifact marker (`primary-authoritative` removed by row 381a) → `work ours=` in `777d9c30`; without it 3b/6 aborted the publish.
+- **Next run:** §7b/§8/§9/§10 — `network.json` `latest_version`, site/docs/seeds agreement, canary-publish, a node updating itself + reporting 0.3.97 from the running process, then mark rows 376–381 COMPLETE and archive the checklist; row 382 stays NEW (batch rule).
+- No [TRIAGE], nothing needs Jeremy.
+
+## 14:33 PT 0.3.97 — release-cut 14:29 FAILED at 3b/6 on a STALE artifact marker (`primary-authoritative`, removed by row 381a); fixed in `777d9c30`, re-dispatched (pid 3018930), run ends per dispatch rule
+
+- **A0:** `origin/main` HEAD `b6ce15aa` — `check-runs` ⇒ `Workers Builds: gpn-coin completed success` only (docs sha, no CI by design). Release-sha CI `47693557661` (`0395aaef`) was green (banked).
+- **First unticked box (§7 box 2, `release-cut.sh`) → read the handle's log:** `/tmp/release-cut-0.3.97.log` ⇒ `FAIL: the artifact does not carry the code it claims: - linux:gpn-node: 'primary-authoritative' … - windows:gpn-node.exe: 'primary-authoritative'` → `ABORT … (exit 1)`, lock released.
+- **Cause (measured):** `git log -S'primary-authoritative'` ⇒ `da104b8c` "fork-choice: heaviest chain wins — remove the primary-authoritative refusal (row 381a)" deleted `PRIMARY_AUTHORITATIVE`; `grep -rn` showed the literal survives only in a comment and a test assertion, so it can never be in a binary. `scripts/verify-release-artifact.py:80` still required it — the gate was blocking the release it exists to protect.
+- **Fix `777d9c30`:** marker replaced with `work ours=` (the `fork_choice::line` format-string literal that proves the heaviest-chain comparison is compiled in); tests `test_verify_release_artifact.py` / `test-release-cut.sh` updated. `strings` on the 0395aaef linux bundle: `work ours=` x1, `primary-authoritative` x0.
+- **Verification:** `verify-release-artifact.py --no-manifest` on both 0395aaef bundles ⇒ `OK: 0.3.97 artifacts verified on linux, windows — 5 marker(s) present in each`, exit 0; unittest ⇒ Ran 9 tests OK; `test-release-cut.sh` ⇒ exit 0. Pushed once.
+- **RE-DISPATCHED 14:33 PT** — pid 3018930, log `/tmp/release-cut-0.3.97-b.log`; 3b/6 passed both bundles, at run end it was in 4/6 (mirroring to `crewlyllc/gpn_coin`). Handle recorded in the §7 box. Ended the run without waiting.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 14:29 PT 0.3.97 — windows half re-taken and verified on the `0395aaef` pair (both assets 0.3.97, CI green); `release-cut.sh --timeout 300` dispatched (pid 3007637) — run ends per dispatch rule
 
 - **A0:** `origin/main` HEAD `6794c4fa` is docs-only — `GET /commits/6794c4fa/check-runs` ⇒ only `Workers Builds: gpn-coin completed success`; docs commits start no CI. The run that matters: `CI 47693557661` (sha `0395aaef…`) = `completed success` 21:30:16Z — all jobs green (fmt+clippy, secret-scan, linux build+test, windows build+test), 3 skipped by design.
