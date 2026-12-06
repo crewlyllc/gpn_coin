@@ -1,3 +1,13 @@
+## 08:3x PT release 0.3.97 — `release-cut.sh` correctly refused the guard-branch pair (no CI for `a9621ad6`); guard merged to main, both builds + CI re-dispatched at `c1d806af`
+
+- **The failure, quoted:** `release-cut.sh --timeout 300 --version 0.3.97` (pid 2795737, log `/tmp/release-cut-0.3.97.log`) downloaded both assets (digests matched the API), inferred `version 0.3.97` from the bundle stamp, then at 3/6: `ABORT: no CI run for a9621ad; its nearest verified ancestor 05a5770 is 'completed:cancelled' -- refusing to sign an unverified build` → exit 1, lock released.
+- **Class: our process (build provenance), not the script.** `a9621ad6` existed only on `release-guard/0.3.97-windows-deploy-isolation` (merge-base check against `origin/main` false); its only runs are the two workflow_dispatch builds, so the `CI`-workflow gate had nothing to verify. The guard branch carried real code main lacked (release-windows deploy-isolation `if:` gates + choco-3010; `scripts/box3-runner-setup.ps1`), so accepting it on a twin-tree argument would have shipped workflow code CI never saw — that is the gate working.
+- **Fix:** merged the guard branch into `main` (merge commit `c1d806af`; `-X ours` keeps main's docs; `git diff --name-only a9621ad6 c1d806af` ⇒ only `docs/LOOP-LOG.md`, `docs/NEEDS-TRIAGE.md`, `docs/releases/0.3.97.md` — zero code files), pushed. Then dispatched at that main commit: `CI` **47673345988**, linux **47673362847**, windows **47673365120**.
+- **Checklist:** §5 header now carries the RE-CUT block and the third dispatch record; §7 box 2 carries the abort + what the next run must do. The §7 box-1 cosign evidence stands for the `a9621ad6` bytes; the published pair will be `c1d806af` and §6/§7 box 1 must be re-taken on it.
+- **Why the branch existed:** it was cut while main's CI was red/cancelled from the box-1 runner outage. The durable process change recorded in §5: merge to main FIRST, then build from main — a build from a branch can never be signed.
+- **Next run:** read CI `47673345988` once; if green and both builds succeed at `c1d806af`, re-verify §6 + §7 box 1 on the new digests and re-run `release-cut.sh`. Windows build queues behind CI's windows job on box 3 (single slot) — that is contention, not a fault.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 08:2x PT release 0.3.97 — both build runs green; §5/§6 re-verified on the final `a9621ad6` artifacts; §7 attestation box ticked and `release-cut.sh` dispatched
 
 - **A0 CI:** no run exists for `main` HEAD `37943e8f` (docs-only commit — paths-ignore intact), nothing to read.
