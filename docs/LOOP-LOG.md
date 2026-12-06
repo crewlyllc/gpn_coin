@@ -1,3 +1,17 @@
+## 02:4x PT release 0.3.97 — box 1 offline (11th run); **measured that Plan B (box 3 runner) is NOT free** — it would deploy 0.3.97 onto box 3 and restart its node; not executed
+
+**A0:** `origin/main` HEAD `7c319f6b` ⇒ `GET /actions/runs?head_sha=7c319f6b…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
+
+**First unticked box (§5 "attestation exists for the digest actually published", Windows): still not workable** — `releases.json` still serves **0.3.96** (`published_at 2026-12-05T22:23:01Z`), `windows-latest` holds the 0.3.96 zip (`264,420,062 B`, `2026-12-05T22:01:58Z`); no `gpn-windows.zip` exists for 0.3.97, so there is no digest to attest and every §5–§10 Windows box stays behind it. No box ticked (accurate state).
+
+**New fact this run — the Plan B cost in `NEEDS-TRIAGE` §378b was understated, so I did NOT register box 3:** `release-windows.yml` runs `runs-on: [self-hosted, Windows]` with **no gate** on its deploy step — `deploy binaries + restart node to C:\gpn\bin  (auto-update)` (line 254) is unconditional, `$ErrorActionPreference='Stop'`, and publish (line 809) is downstream of it. So dispatching on box 3 would not just build there: it would **install the 0.3.97 binaries into `C:\gpn\bin` and restart box 3's node** (and `choco install protoc llvm cmake strawberryperl openssl` + `rustup 1.98.1` on a mining box). That is a production change to a runtime node, i.e. Jeremy's call, not a setup chore. Recorded in §378b; recommendation stays "box 1 first", Plan B now carries that price tag.
+
+**Box 1 probe:** `scripts/box1.sh 'hostname'` ⇒ `ssh rc=255` / SOCKSv5 `General SOCKS server failure` (~8 h 20 min after the 18:21 PT reboot).
+
+**Fleet measurement (rows 376–381 context):** `system_health` ⇒ `peers: 1`, `isSyncing: false`; node `0.3.96`; **121 `Imported #` lines in 30 min (~242 blocks/h, ~15 s target)**; last 60 min: **0** `abandoned a request mid-flight`, **0** `Reserved peer … disconnected`, **0** `reorg=`/`fork-choice` lines. So the peers<2 alarms are the box-1 outage (only two nodes exist), not a chain fault.
+
+**Next run:** re-check box 1 only; if it is back, `prebuild-windows.ps1` then dispatch `release-windows.yml`. Plan B only on Jeremy's word.
+
 ## 02:2x PT release 0.3.97 — box 1 still offline (10th run); fleet measured healthy again; no box tickable
 
 **A0:** `origin/main` HEAD `d8c7fcd6` ⇒ `GET /actions/runs?head_sha=d8c7fcd6…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
