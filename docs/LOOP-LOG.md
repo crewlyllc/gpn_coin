@@ -1,3 +1,12 @@
+## 08:2x PT release 0.3.97 — both build runs green; §5/§6 re-verified on the final `a9621ad6` artifacts; §7 attestation box ticked and `release-cut.sh` dispatched
+
+- **A0 CI:** no run exists for `main` HEAD `37943e8f` (docs-only commit — paths-ignore intact), nothing to read.
+- **Builds:** windows `47658216864` completed **success** 14:44Z, linux `47658213776` completed **success** 14:35Z, both at `a9621ad6` (green on the fourth Windows attempt, after the reserved-name `aux` sparse-checkout fix).
+- **§7 box 1 (first unticked) ticked with evidence:** re-downloaded both assets from the API octet-stream (15:47-15:48Z, after the runs finished) — `gpn-linux.tar.gz` 354,009,957 B `839c8ae7…b9a0bb2`, `gpn-windows.zip` 264,205,160 B `54d4b04f…283672`, both equal the release API digests; both `.bundle` files equal their API digests; `cosign verify-blob` (keyless, `release-linux.yml` / `release-windows.yml` identity, GitHub OIDC issuer) ⇒ `Verified OK`, exit 0 on both. `gh` is not installed here, so `gh attestation verify` was not run — cosign keyless is the shipped provenance path.
+- **§7 box 2 dispatched:** `scripts/release-cut.sh --timeout 300 --version 0.3.97`, pid 2795737, log `/tmp/release-cut-0.3.97.log`; step 1 saw published 0.3.96 vs the new digests and started the (resumable) download. Run ended after dispatch per the rule.
+- **Next run:** read the log tail once — exit 0 + published 0.3.97 ⇒ tick §7 box 2 with the manifest sha and continue §7b; non-zero ⇒ quote the failing line and fix.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 08:1x PT 0.3.97 §6 `--version` box ticked on the Windows artifact (read by running it, not by grepping)
 
 - A0 CI: `main` HEAD `428238e0` is docs-only ⇒ no run (expected). The re-dispatched code run
