@@ -77,7 +77,10 @@ DEFAULT_MARKERS: list[tuple[str, str]] = [
     ("fork-choice", "fork-choice decision & log lines"),
     ("gpn-forked", "the sealing-pause marker file name"),
     ("deep-fork", "the deep-fork refusal reason"),
-    ("primary-authoritative", "the authoritative-primary stance"),
+    # The primary-authoritative refusal was removed in row 381a (heaviest
+    # chain wins, 0.3.97); the stance it guarded is now the work comparison
+    # itself, whose literal lives in `fork_choice::line`'s format string.
+    ("work ours=", "the fork-choice work comparison (heaviest-chain stance)"),
     ("gpncs/2", "the v2 chain-state protocol id"),
 ]
 

@@ -35,7 +35,7 @@ path, ver, sha = sys.argv[1], sys.argv[2], sys.argv[3]
 stamp = f"gpn-build-v1 version={ver} sha={sha} spec=41\n".encode()
 # A bundle that passes the item-#193 content gate: the marker strings the
 # fork-choice work compiles in, plus the `gpn-node/<version>` User-Agent stamp.
-markers = (b"fork-choice gpn-forked deep-fork primary-authoritative gpncs/2 "
+markers = (b"fork-choice gpn-forked deep-fork work ours= gpncs/2 "
            + f"gpn-node/{ver} ".encode())
 payload = stamp + b"fake node bytes " + markers + os.urandom(24)
 if path.endswith(".zip"):

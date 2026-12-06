@@ -27,7 +27,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "verify-release-artifact.py"
 
-GOOD = (b"..fork-choice..gpn-forked..deep-fork..primary-authoritative.."
+GOOD = (b"..fork-choice..gpn-forked..deep-fork..work ours=.."
         b"gpncs/2..gpn-node/0.3.50..")
 #: what a 0.3.50 build would contain if it had been cut from a tree without the
 #: fork-choice work: the version stamp is right, every marker is absent.
@@ -88,7 +88,7 @@ class VerifyReleaseArtifact(unittest.TestCase):
         self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
         self.assertIn("does not carry the code", r.stderr)
         for marker in ("fork-choice", "gpn-forked", "deep-fork",
-                       "primary-authoritative", "gpncs/2"):
+                       "work ours=", "gpncs/2"):
             self.assertIn(marker, r.stderr)
 
     def test_a_single_missing_marker_is_enough_to_fail(self) -> None:
