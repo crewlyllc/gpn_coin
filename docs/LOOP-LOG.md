@@ -1,3 +1,29 @@
+## 20:02 PT [TRIAGE] fork state flipped: our chain is now the taller one; box 3 is asking us for blocks and the link dies ~3x/s
+
+**A0:** `origin/main` HEAD `20728cb0` is the 19:39 docs commit ⇒ `runs?head_sha=` `total_count: 0` (no CI by `paths-ignore`).
+Last code run `47601473558` (`f36e28db`, row 379): `fmt + clippy`, `secret-scan`, `Build + unit tests (linux)` all `success`;
+`Build + unit tests (windows, self-hosted)` still `queued` with runner `DESKTOP-USBUADL` **offline** (row 378b, environment — box 1
+is still off the tailnet, `scripts/box1.sh` ⇒ `ssh rc=255` after 2 attempts). No `failure` conclusion ⇒ nothing to fix in code.
+
+- **Release state:** 0.3.96 published + filed (`releases.json` 0.3.96, `:9943 system_version` ⇒ `0.3.96`, archive checklist 0 unticked,
+  INDEX row present). Row 256 is the only `IN-PROGRESS` row and its 0.3.96 box is fully ticked — no unticked release box to work;
+  its remainder is venue-gated (triage 256). NEW = 376, 377, 378, 379, 380; only **3 are shippable code** (376 `d48fe4cf`, 377 `be71ca4d`,
+  379 `f36e28db`) ⇒ batch still **not** opened (378 environment, 380 owner decision).
+- **Row 380 update (measured 19:57–20:01 PT):** the heights have **crossed** — this host is now **ahead**, `#421201` vs box 3 `#421105`
+  (96 blocks), and box 3's log shows `chain-state: peer 12D3KooWAFtUN… is ahead at #421194 (ours #421100, same genesis) - syncing from it`
+  + `best=#421194 vs ours #421100 … using as sync source`. So option **A**'s data direction is now correct (box 3 wants *our* chain),
+  but the link still will not hold: **~922 `abandoned a request mid-flight` lines in 5 min on this host (~11 k/h)** and box 3's counter
+  runs 33528→33954 in 65 s (~6.5/s) with `Reserved peer 12D3KooWAFtUN… disconnected` repeating 2–3× per second. Box 3 is asking this
+  node for a block range it cannot get to connect (our fork blocks do not link to its #421105), gets the `block-serving: … already asked …
+  Replaying the earlier answer` path, and the connection is torn down before it can converge. **The thrash is the prerequisite for A,
+  not a side-effect** — evidence appended to triage 380.
+- **Shape of the failure, for the next attempt:** our node classifies box 3 `Fork` (`canonical/anchor-match=false; not using as sync source (FORK)`)
+  and `should_ask` refuses to ask it (correct); box 3 classifies *us* `Source` (ahead, anchor unknown) and asks, and the SDK's serving-side
+  repeat/bans churn the link. Not proven at info level — needs `RUST_LOG=gpn_node=debug` (or sc_network=debug) on a scratch pair; the info
+  logs carry no dial/handshake/ban line, only the disconnect event.
+- Not touched: box 3's chain DB (destructive half of A), no version opened, no unrelated commit.
+- No new owner decision; row 380 already carries the only open [TRIAGE].
+
 ## 19:39 PT [TRIAGE] split re-measured: non-self-healing, and box 3 can't download from us (reserved-peer thrash ~10.6k abandons/h)
 
 **A0:** `origin/main` HEAD `14601b6c` (rows-380 docs commit) ⇒ `runs?head_sha=` `total_count: 0` (no CI by
