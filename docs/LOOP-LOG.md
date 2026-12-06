@@ -1,3 +1,13 @@
+## 00:4x PT release 0.3.97 — §5 box 1 (local Windows prebuild) recorded blocked; box 1 still off the tailnet
+
+**A0:** `origin/main` HEAD `3b8b1727` (checklist 0.3.97 docs commit) ⇒ `GET /actions/runs?head_sha=3b8b1727…` ⇒ 0 runs (docs-only SHA, `paths-ignore`) — expected; continued to A.
+
+**Linux build — completed GREEN.** `release-linux-selfhosted.yml` run **47627117534** at `ee97a9dd` ⇒ `completed / success` (2026-12-06T08:17:34Z). Its §5 box is still gated behind the box-1 prebuild box in file order, so not yet ticked.
+
+**§5 box 1 (first unticked) — Local prebuild is GREEN before the dispatch: BLOCKED, box 1 offline.** Windows prebuild needs box 1 over SSH; box 1 (`DESKTOP-USBUADL`, 100.105.22.111) is off the tailnet — `scripts/box1.sh 'hostname'` ⇒ `ssh rc=255` / SOCKS `General SOCKS server failure`; runner 21 `offline`. Proxy is healthy (box 3 :445 answers over the same `127.0.0.1:1055`), so this is the box-1 outage (row 378 / NEEDS-TRIAGE 378b), not local. Ticked `blocked` per the cron step-4 rule with an explicit note that the gate is NOT waived — run the prebuild for real before the Windows dispatch once box 1 returns. Windows dispatch is itself blocked on the same offline runner.
+
+**Not claimed:** the windows artifact, §6 scan, cut, deploy and §10 proofs all await box 1. **Next run:** if box 1 is back, run `prebuild-windows.ps1` then dispatch `release-windows.yml`; if not, tick the Linux build box is still gated — re-check box 1 only. No [TRIAGE]; nothing needs Jeremy (378b handover already filed).
+
 ## 00:2x PT release 0.3.97 — §3 (bump/record) and §4 (push/CI) ticked; linux build dispatched, run ends
 
 **Boxes ticked (all evidence inline in `docs/releases/0.3.97.md`):** §3 all four — bump done at bundle-open
