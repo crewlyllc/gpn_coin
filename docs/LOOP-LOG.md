@@ -1,3 +1,12 @@
+## 16:20 PT (00:20Z) row 256 stranger gate: 16:00 dispatch died with its SSH session — relaunched detached under Task Scheduler; step 1 PASS, installer running
+
+- **A0:** `origin/main` HEAD `84ae8e9e` (docs-only row commit) ⇒ runs API returns nothing for that sha; no CI by design (`paths-ignore`). Nothing to act on.
+- **Release state unchanged:** `0.3.96` published (`releases.json` `published_at 2026-12-05T22:23:01Z`), `docs/releases/archive/0.3.96.md` has **0 unticked boxes**, running node answers `0.3.96`. Batch: NEW/IN-PROGRESS = 376 (+256) ⇒ no version opened, nothing critical.
+- **Row 256 (first IN-PROGRESS): diagnosed the failed dispatch and fixed the mechanism.** The 16:00 run did not fail on the test — it was killed with the launching SSH session: `gate3.log` stops at 15:59:53 with no `step 1 exit=` line, and `C:\gpn-test\install\gpn-windows.zip` was frozen at **120,434,688 / 264,420,062 B** (46 % of the step-1 download) with a 16:00:04 timestamp. `Start-Process` over SSH is not detached; when the session closed, the child died.
+- **Fix + evidence:** partial zip deleted, wrapper relaunched via `schtasks /Create /TN GPN-Gate3 … /RL HIGHEST` + `/Run` (Task Scheduler is the parent now). Observed after relaunch through a *separate* SSH session: `[16:17:33] STEP 1 download integrity: PASS -- 264420062 bytes, sha256 b8f76b0a…ffd3 == manifest`, `[16:17:38] step 1b: run the shipped installer with -InstallDir C:\gpn-test\install` — alive and progressing, isolated on alternate ports (`GPN_RPC_PORT=19944`, `:18093`, `:18099`, `:18094`, listen `:30334`) so box 3's live node (`C:\gpn`, pids 5800/15636) is untouched.
+- Handle recorded in row 256. Next run: read `C:\gpn-vm\gate3.log` + `report-3-step<N>.txt`, tick steps 1-2, work step 3 (registration on real GPU hardware); delete task `GPN-Gate3` when done.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 16:05 PT (00:05Z) row 370 COMPLETE 0.3.96; stranger gate dispatched on box 3 into C:\gpn-test (step 1 running)
 
 - **A0:** `origin/main` HEAD `e94f5610` (docs/loop-log, 0.3.96 filed) ⇒ runs API returns `total_count: 0` for that sha, no CI by design (`paths-ignore`). Code SHAs: `47583953876` (`d48fe4cf`, row 376 fix) `pending`; `47576583821` (`566284aa`) `in_progress` 94 min on DESKTOP-USBUADL (`Build + test gpn-agent (release)` step 8), the other three jobs green — a long release build on a single-slot runner, not a failure conclusion ⇒ noted, not waited on, not cancelled (this run is not a build/publish box).
