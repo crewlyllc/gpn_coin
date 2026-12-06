@@ -190,6 +190,12 @@ impl Decision {
         )
     }
 
+    /// Deeper than the warning threshold? Row 383: this gates a log line, not
+    /// a reorg — Bitcoin has no depth rule.
+    pub fn is_deep(self) -> bool {
+        matches!(self, Decision::Reorg { depth } if depth > MAX_REORG_DEPTH)
+    }
+
     /// Stable text for the log line and tests.
     pub fn result_slug(self) -> &'static str {
         match self {
@@ -223,13 +229,12 @@ pub fn evaluate(ours: &Tip, theirs: &Tip) -> Decision {
     }
     // A provable floor on reverted blocks: the common ancestor is at or below
     // the shorter tip.
+    // Bitcoin has no depth rule: a strictly heavier chain wins however deep the
+    // reorg goes. Refusing beyond MAX_REORG_DEPTH is what kept a ~4,300-block
+    // partition permanent (measured 2026-12-05/06): each node refused the other
+    // for depth, so work was never compared. Depth is now a warning: the reorg
+    // happens and the caller logs `deep-reorg`.
     let depth = ours.height.saturating_sub(theirs.height);
-    if depth > MAX_REORG_DEPTH {
-        return Decision::Refused {
-            reason: RefuseReason::DeepFork,
-            depth,
-        };
-    }
     Decision::Reorg { depth }
 }
 
@@ -417,20 +422,15 @@ mod tests {
     }
 
     #[test]
-    fn a_reorg_deeper_than_the_bound_is_refused_and_pauses_sealing() {
+    fn a_reorg_deeper_than_the_bound_is_applied_and_flagged_deep() {
         let ours = tip(GENESIS, MAX_REORG_DEPTH + 1 + 50, H1, Some(1_000));
         let theirs = tip(GENESIS, 50, H2, Some(5_000));
         let d = evaluate(&ours, &theirs);
-        assert_eq!(
-            d,
-            Decision::Refused {
-                reason: RefuseReason::DeepFork,
-                depth: MAX_REORG_DEPTH + 1,
-            }
-        );
-        assert!(d.pauses_sealing());
+        assert_eq!(d, Decision::Reorg { depth: MAX_REORG_DEPTH + 1 });
+        assert!(!d.pauses_sealing(), "a deep reorg must not stop sealing");
+        assert!(d.is_deep());
         let text = line(&ours, &theirs, "peer-B", d);
-        assert!(text.contains("reorg=refused:deep-fork"), "{text}");
+        assert!(text.contains("reorg=accepted"), "{text}");
     }
 
     #[test]
