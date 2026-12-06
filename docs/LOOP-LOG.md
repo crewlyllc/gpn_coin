@@ -1,3 +1,34 @@
+## 19:40 PT (03:40Z) row 379 found and fixed: one peer's abandoned-request log, 21k lines/hour
+
+**A0:** `origin/main` HEAD on arrival `f51dbbe6` (docs-only audit commit) => `runs?head_sha=` `total_count 0`,
+no CI by design. The last two code shas are still red with `The self-hosted runner lost communication with
+the server` (row 378) and box 1 does not answer: `scripts/box1.sh` -> `ssh rc=255` after 2 attempts,
+tailnet lists `desktop-usbuadl` offline; box 3 answers on the first try, so the SOCKS proxy is fine and the
+machine is down. Row 378/378b unchanged this run - it needs eyes at the console.
+
+- **Batch:** 0.3.96 archived+ticked, no release in flight. NEW = 376, 377, 378 => 3/5, so no version opened.
+  Instead the run took the one live defect the 18:52 audit logged and left alone ("peer ... abandoned a
+  request mid-flight ... 41,447 times in 24h ... not removed (would need a code/bootnode fix)").
+- **Row 379 (new, fixed, unreleased):** `journalctl --user -u gpn-fleet --since -2h | grep -c` => **42,621**
+  `sync: peer 12D3KooW9w2… abandoned a request mid-flight N/3 — … kept connected (penalty 0, budget spent)`
+  lines, i.e. ~21k/h from ONE peer. Keeping the peer is deliberate (0.3.48 item F); logging every abort is not,
+  and the budget is already spent so the line repeats `0` forever. `sync_tolerance.rs` now logs the first
+  3 aborts of a peer per window verbatim, then at most one aggregated line per 300 s naming how many were
+  suppressed, and logs verbatim again when the SDK's backoff would have forgotten the peer. Counters and
+  reputation budget unchanged. Evidence: `cargo test --release -p gpn-node --bin gpn-node -- sync_tolerance`
+  => **11 passed / 0 failed** (3 new cases, incl. 5,000 aborts in one window => exactly 3 verbatim lines and
+  <=1 summary); `cargo clippy --release --workspace --all-targets` with CI's allow set => clean;
+  `cargo fmt --all -- --check` clean. Committed `f36e28db`, pushed once.
+- **Batch health check while Windows CI is unavailable** (the reason the next cut could otherwise fail
+  blind): the lint job's own static gates all pass on this HEAD - `check-spec-version.sh` OK (55/55),
+  `check-workflow-ascii.sh` OK, `check-workflow-run-size.py` OK (largest step 20,535/21,000 escaped chars),
+  `check-portability.py` OK, `test-seed-parity.py` PASSED 7/7, `bump-version.py --check` lockstep OK,
+  `cargo fmt --check` 0 both crates, `cargo clippy --release --all-targets` 0 on both crates with the CI
+  allow set, and `cargo test --release --lib onboard::` => 22 passed (row 376's tests still green).
+- **Row 256:** unchanged - step 1+2 PASS on box 3, step 3 fails by design (`entry-free-gpu-used`); the venue
+  question (A never-registered GPU / B faucet account / C retire step 3) stays in `docs/NEEDS-TRIAGE.md` 256.
+- **Batch now:** NEW = 376, 377, 378, 379 => 4/5. One more ready fix opens the next version.
+
 ## 18:52 PT (02:52Z) AUDIT — needs-attention (chain slow, box 1 offline; nothing repairable by me)
 
 **Verdict:** units up, ports up, version consistent, disk fine. Two real conditions, neither fixable
