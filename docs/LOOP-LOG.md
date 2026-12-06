@@ -1,3 +1,41 @@
+## 19:26 PT [TRIAGE] the fleet is on two chains — forked at #420788, ~250 blocks apart; primary-override holds the lighter branch
+
+**A0:** `origin/main` HEAD `d0247698` (loop-log docs commit) => `runs?head_sha=` `total_count: 0`, no CI by
+design (`paths-ignore`). Nothing to fix, nothing waited on. Box 1 is still off the tailnet (`scripts/box1.sh`
+=> `ssh rc=255` after 2 attempts, `GET /actions/runners` => `DESKTOP-USBUADL offline`), so no Windows
+build/deploy can run this cycle; Linux runner `openclawassist` is `busy: True`.
+
+- **Release state:** 0.3.96 published (`releases.json` 2026-12-05T22:23:01Z), archive checklist 0 unticked,
+  INDEX row present, this host's running node answers `version: 0.3.96` (`:8093/status`, git_sha `37e21c22`).
+  Rows 369/370/371/372/373 all `COMPLETE 0.3.96`. No version in flight; NEW = 376, 377, 378, 379 = **4/5**,
+  so no batch was opened (none is on the critical path *except* the finding below).
+- **Finding (new row 380, [TRIAGE] in NEEDS-TRIAGE):** the fleet is **split into two chains**.
+  - Fork point measured from both nodes: chains share `#420787` (`0x3637730e…`); `#420788` differs —
+    this host `0xb8191d19…` (digest author `f88db0cf…` = the Linux host's account), box 3 `0xc32608bc…`.
+  - Both sides are **sealing**, not merely stale: box 3's `#420790` header names author
+    `f063394e1c8b…` = `5HVtpozG…` (box 3's own provider account); this host sealed `#421038` at 19:17:51 PT.
+  - Heights/work at 19:17:51 PT: ours `#421038`, theirs `#420967`; `work ours=171925695556
+    theirs=178078074726` => our node logs `reorg=refused:primary-authoritative depth=70` and
+    `bootstrap: primary-override … the primary is authoritative (12D3KooWAFtUN…)`.
+  - The split cannot heal by itself: box 3 logs `peer 12D3KooWAFtUN… canonical/anchor-match=unknown;
+    using as sync source`, but its reserved-peer connection drops every ~10–20 s (`Reserved peer …
+    disconnected` on box 3, `conn: connected peers = 0`/`1` alternating here), so it cannot download the
+    70-block branch; and our node refuses the heavier branch by the 2026-11-16 owner stance
+    (`gpn-node/node/src/fork_choice.rs:99`, `PRIMARY_AUTHORITATIVE = true`).
+  - Live consequences: `system_peers []` / `peers: 0` on both nodes, 58–67 blocks/h against the 120/h floor
+    (incident alarms since 02:15Z), two divergent state roots, and box 3 pulling jobs from this AP while
+    settling on its own branch.
+- **Row 380 filed NEW with `AWAITING-OWNER`**; the question is in `docs/NEEDS-TRIAGE.md` 380. Recommend **A**:
+  keep the Linux primary (AP, faucet and every user-submitted on-chain job are on this chain) and re-sync
+  box 3 to it (its DB moved aside, not deleted; it loses 177 sealed post-fork blocks, ~15 min). **B** is the
+  one-line `PRIMARY_AUTHORITATIVE = false` + release, which reorgs *our* 70 blocks onto box 3's branch and
+  abandons this chain. Either way sealed blocks are discarded, which is why it is not a silent loop call.
+- **Not touched:** box 3's chain DB (the repair in A is the destructive half and needs his go-ahead);
+  no version opened; no unrelated commit.
+- **Next run:** read 380's answer in `NEEDS-TRIAGE.md`; if A, move `C:\gpn\data\chains\gpn_testnet\db` to
+  `db.forked-420788` on box 3, restart its node, then verify `chain_getBlockHash(420788)` equals this
+  host's on both nodes and `peers >= 1`. Box 1 still needs eyes at the console (378b).
+
 ## 19:40 PT (03:40Z) row 379 found and fixed: one peer's abandoned-request log, 21k lines/hour
 
 **A0:** `origin/main` HEAD on arrival `f51dbbe6` (docs-only audit commit) => `runs?head_sha=` `total_count 0`,
