@@ -1,3 +1,11 @@
+## 14:29 PT 0.3.97 — windows half re-taken and verified on the `0395aaef` pair (both assets 0.3.97, CI green); `release-cut.sh --timeout 300` dispatched (pid 3007637) — run ends per dispatch rule
+
+- **A0:** `origin/main` HEAD `6794c4fa` is docs-only — `GET /commits/6794c4fa/check-runs` ⇒ only `Workers Builds: gpn-coin completed success`; docs commits start no CI. The run that matters: `CI 47693557661` (sha `0395aaef…`) = `completed success` 21:30:16Z — all jobs green (fmt+clippy, secret-scan, linux build+test, windows build+test), 3 skipped by design.
+- **§6 windows half RE-TAKEN:** `Windows binaries 47693610918` = `success` 22:13:44Z. `windows-latest` carries `gpn-windows.zip` 264,205,150 B `sha256:b672ecd8…3a9b` + bundle 8,705 B `f2cf0cc0…ea60d` (both == API digest after octet-stream download). Unzipped: `gpn_node.exe` embedded stamp `gpn-build-v1 version=0.3.97 sha=0395aaefb7cf…dcc37 spec=55`; §6 literal scan on `gpn-node.exe` — `reorg=` 1, `work ours=` 1, `gpn-forked` 1, `delta=` 1, `abandoned a request mid-flight` 2; `gpn_node.exe` `entry-no-provider-account` 1; `install.ps1` `IsInputRedirected` 1, `defender exclusions skipped (no consent)` 1. `cosign verify-blob` (windows identity) ⇒ `Verified OK`, exit 0.
+- **Guard met** (green CI for stamped sha + both assets self-report 0.3.97/`0395aaef`) ⇒ **`release-cut.sh --timeout 300 --version 0.3.97` DISPATCHED 14:29 PT**, pid 3007637, log `/tmp/release-cut-0.3.97.log`. Step 1 detected both verified digests, step 2 downloading at dispatch. Handle recorded in the §7 box; run ended without waiting.
+- **Next run:** read `/tmp/release-cut-0.3.97.log` to its conclusion. If published: tick §7 box 2 + §7b/8/9/10 boxes with the published manifest + mirror digests, else read the failing step and fix it (guard failures are code/CI; mirror/publish failures are script or credential).
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 14:07 PT 0.3.97 — windows job step 11 `build node` 21 min in and advancing; CI `0395aaef` green; release-cut still gated (zip not paired yet) — run ends per dispatch rule
 
 - **A0:** `origin/main` HEAD `6d8575a2` is docs-only (`docs/LOOP-LOG.md`, 9 lines) — `GET /actions/runs?head_sha=6d8575a2…` ⇒ `total_count 0`, paths-ignore intact. The run that matters is `CI 47693557661` on release sha `0395aaef…` = `completed success` 21:30:16Z (banked).
