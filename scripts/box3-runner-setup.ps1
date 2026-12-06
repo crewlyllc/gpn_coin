@@ -44,6 +44,15 @@ $ProgressPreference    = 'SilentlyContinue'
 
 function Say([string]$m) { Write-Host ("[box3-runner] " + $m) }
 
+function RunNative {
+    param([scriptblock]$Command)
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $out = & $Command 2>&1 | ForEach-Object { [string]$_ } }
+    finally { $ErrorActionPreference = $prev }
+    return ,$out
+}
+
 # ---------------------------------------------------------------- guard: right machine
 $hostName = [System.Net.Dns]::GetHostName()
 if ($ExpectedHost -and ($hostName -ne $ExpectedHost)) {
@@ -102,11 +111,11 @@ if ($Uninstall) {
     }
     $svcExe = Join-Path $RunnerRoot 'bin\RunnerService.exe'
     if (Test-Path $svcExe) {
-        & $svcExe remove 2>&1 | ForEach-Object { Say ("  " + $_) }
+        (RunNative { & $svcExe remove }) | ForEach-Object { Say ("  " + $_) }
     }
     if ($RunnerToken -and (Test-Path (Join-Path $RunnerRoot 'config.cmd'))) {
         Push-Location $RunnerRoot
-        try { & .\config.cmd remove --unattended --token $RunnerToken 2>&1 | ForEach-Object { Say ("  " + $_) } }
+        try { (RunNative { & .\config.cmd remove --unattended --token $RunnerToken }) | ForEach-Object { Say ("  " + $_) } }
         finally { Pop-Location }
     }
     Say ('runner removed; directory kept at ' + $RunnerRoot + ' (delete it by hand if you want the space back)')
@@ -172,9 +181,9 @@ foreach ($p in $want) {
 if ($changed) { [Environment]::SetEnvironmentVariable('Path', $machinePath, 'Machine') }
 $env:Path = $machinePath
 
-$rustVer = & (Join-Path $rustHome 'bin\rustup.exe') --version 2>&1
+$rustVer = RunNative { & (Join-Path $rustHome 'bin\rustup.exe') --version }
 Say ('rustup: ' + ($rustVer -join ' '))
-$cargoVer = & (Join-Path $rustHome 'bin\cargo.exe') --version 2>&1
+$cargoVer = RunNative { & (Join-Path $rustHome 'bin\cargo.exe') --version }
 Say ('cargo: ' + ($cargoVer -join ' '))
 
 # ---------------------------------------------------------------- 4. actions-runner
@@ -194,16 +203,13 @@ if (-not (Test-Path (Join-Path $RunnerRoot 'config.cmd'))) {
     try {
         Say 'configuring the runner (unattended)'
         $labelArg = ($Labels -join ',')
-        & .\config.cmd --unattended --replace `
-            --url ("https://github.com/" + $Repo) `
-            --token $RunnerToken `
-            --name $RunnerName `
-            --labels $labelArg `
-            --work (Join-Path $RunnerRoot '_work') 2>&1 | ForEach-Object { Say ("  " + $_) }
-        if ($LASTEXITCODE -ne 0) { throw ('config.cmd failed with exit ' + $LASTEXITCODE) }
+        $cfgOut = RunNative { & .\config.cmd --unattended --replace --url ("https://github.com/" + $Repo) --token $RunnerToken --name $RunnerName --labels $labelArg --work (Join-Path $RunnerRoot '_work') }
+        $cfgRc = $LASTEXITCODE
+        $cfgOut | ForEach-Object { Say ("  " + $_) }
+        if ($cfgRc -ne 0) { throw ('config.cmd failed with exit ' + $cfgRc) }
 
         Say ('installing the service as MANUAL (' + $ServiceName + ') -- it must NOT run idle on a live node')
-        & .\svc.cmd install 2>&1 | ForEach-Object { Say ("  " + $_) }
+        (RunNative { & .\svc.cmd install }) | ForEach-Object { Say ("  " + $_) }
         # svc.cmd names the service after the runner; alias it to the predictable name we manage.
         $real = (Get-Service | Where-Object { $_.Name -like 'actions.runner.*' } | Select-Object -First 1)
         if ($real -and $real.Name -ne $ServiceName) {
