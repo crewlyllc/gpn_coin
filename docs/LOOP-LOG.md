@@ -1,3 +1,12 @@
+## 14:07 PT 0.3.97 — windows job step 11 `build node` 21 min in and advancing; CI `0395aaef` green; release-cut still gated (zip not paired yet) — run ends per dispatch rule
+
+- **A0:** `origin/main` HEAD `6d8575a2` is docs-only (`docs/LOOP-LOG.md`, 9 lines) — `GET /actions/runs?head_sha=6d8575a2…` ⇒ `total_count 0`, paths-ignore intact. The run that matters is `CI 47693557661` on release sha `0395aaef…` = `completed success` 21:30:16Z (banked).
+- **Windows artifact:** `Windows binaries 47693610918` job `windows` on `DESKTOP-DPJR60M-build` started 21:31:23Z. Steps 1–10 success (step 9 `build agent` 13.7 min, step 10 `pre-checkout polkadot-sdk` 40 s); **step 11 `build node` in_progress since 21:46:05Z** — 21 min of actual build work (the ~2h run age is queue time behind the CI windows job on runner 23's single slot). Steps 12–24 (prune, upload, ollama pre-flight, supervisor retire, launcher, deploy, verify, package, attest, sign, provenance gate, publish) pending. Advancing ⇒ no cancel, no re-dispatch.
+- **First unticked box (§7 box 2 — `release-cut.sh --timeout 300`) stays open, correctly:** its guard needs the `0395aaef` windows zip in `windows-latest`; the release still serves the `c1d806af` pair (`gpn-windows.zip` 264,205,050 B, `sha256:a2e24a12…63dc2a`, updated 17:29:24Z). A dispatch now is a measured guaranteed abort.
+- **Nothing ticked; nothing to tick.** No change to GPN-LIST (row 382 stays `NEW`, batch rule respected — 0.3.97 in flight).
+- **Next run:** read `Windows binaries 47693610918` once. If `success` and `windows-latest` reports 0.3.97/`0395aaef`: download via API octet-stream, `sha256sum` vs API digest, unzip, re-take §6 literal scan + `--version` + `cosign verify-blob` (windows identity) on the new digest, tick §6 + §7 box 1, then dispatch `release-cut.sh --timeout 300 --version 0.3.97`, record the handle, end the run.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 13:47 PT 0.3.97 — windows zip build actively on step 11 (job started 21:31Z, 16 min); CI `0395aaef` green; release-cut still gated — nothing dispatchable, run ends
 
 - **A0:** `origin/main` HEAD `a23eb0c0` is docs-only — `GET /actions/runs?head_sha=a23eb0c0…` ⇒ `total_count 0` (paths-ignore intact). Release-sha `CI 47693557661` on `0395aaef` = `completed success` 21:30:16Z (banked last run).
