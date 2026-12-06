@@ -58,7 +58,7 @@ DEFAULT_THRESHOLDS = {
     # one 95 s, and a 2.3 min gap tripped a 120 s alarm on a chain that was sealing normally.
     # 5 min is ~20× the mean: a real stall, not a coin toss landing badly. The rate alarm below
     # is what catches "slow", which a gap threshold never can.
-    "blocks": {"stall_s": 300, "min_per_hour": 120},
+    "blocks": {"stall_s": 300, "min_per_hour": 48, "min_peers_for_rate": 2},
     # min_sample: a rate over three jobs is not a rate. 10 keeps a two-job hour from
     # paging anyone while still catching a real 20 % failure rate within an hour.
     "jobs": {"min_success": 0.90, "window_s": 3600, "min_sample": 10},
@@ -225,8 +225,19 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
             elapsed = t1 - t0
             if elapsed >= 1200:                      # 20 min of evidence before judging
                 per_hour = (h1 - h0) * 3600.0 / elapsed
-                floor = b.get("min_per_hour", 120)
-                if per_hour < floor:
+                floor = b.get("min_per_hour", 48)
+                # Owner, 2026-12-05: box 1 is off for days, so the fleet is one miner down.
+                # A chain sealing slowly *because it has fewer miners* is not an incident — it is
+                # the network having less hashrate, and paging about it once an hour trains us to
+                # ignore the alarm. Report it (below) but only alarm when the peers are there and
+                # the chain is still slow: that is the state that means something is wrong.
+                peers_needed = b.get("min_peers_for_rate", 2)
+                understaffed = isinstance(peers, int) and peers < peers_needed
+                if per_hour < floor and understaffed:
+                    clear("blocks_slow",
+                          f"chain {per_hour:.0f} blocks/hour with {peers} peer(s) — "
+                          f"slowness explained by missing miners, not a fault")
+                elif per_hour < floor:
                     raise_alarm(
                         "blocks", "slow_chain",
                         f"chain is slow: {per_hour:.0f} blocks/hour over "

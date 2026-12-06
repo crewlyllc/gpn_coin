@@ -257,6 +257,27 @@ res = run([(0, sample(mb=mb())), (10, sample(mb=mb(), mins=10)),
 eq([r["key"] for r in res[2][1]], ["gpu"], "back on opencl: a recovery line is emitted")
 eq([a for a in res[3][0]], [], "a later fallback must hold 10 min again before it pages")
 
+# ---- 12. slow chain: understaffed is not an incident (owner, 2026-12-05) ----
+# Box 1 off for days => one miner => ~60 blocks/hour. That must NOT page; a chain that is slow
+# with peers present MUST page.
+st = {}
+res = []
+for mins, peers, h in [(0, 1, 1000), (30, 1, 1030), (60, 1, 1060)]:
+    alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=mins),
+                                {"peers": peers, "height": h, "jobs": []}, st)
+    res.append([a["key"] for a in alarms])
+eq([k for k in res[-1] if k == "slow_chain"], [],
+   "60 blocks/hour with 1 peer: not an alarm (missing miners explain it)")
+
+st = {}
+res = []
+for mins, h in [(0, 1000), (30, 1010), (60, 1020)]:
+    alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=mins),
+                                {"peers": 3, "height": h, "jobs": []}, st)
+    res.append([a["key"] for a in alarms])
+ok(any("slow_chain" in k for k in res[-1]),
+   f"20 blocks/hour with 3 peers: alarms (the chain really is slow): {res[-1]}")
+
 print(f"{checks} checks run, {len(fails)} failed")
 for f in fails:
     print(f)
