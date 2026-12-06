@@ -1,3 +1,18 @@
+## 03:5x PT release 0.3.97 — box 1 diagnosed from the control plane (dead, not mis-configured); the Plan-B hazard is fixed in code, so the only thing left is a one-word go
+
+**A0:** `origin/main` HEAD `8e979dbd` ⇒ `GET /actions/runs?head_sha=8e979dbd…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
+
+**First unticked box (§5 "attestation exists for the digest actually published", Windows): still not tickable** — `releases.json` still serves 0.3.96, `windows-latest` still holds the 0.3.96 zip, and no `gpn-windows.zip` exists for 0.3.97, so there is no digest to attest. Every §5–§10 Windows box sits behind that artifact. Nothing ticked (accurate state).
+
+**New fact 1 — box 1 is a machine-level outage, proven from the control plane rather than a third ssh attempt:**
+`tailscale --socket=~/.tailscale-userspace/tailscaled.sock status --json` ⇒ `DESKTOP-USBUADL Online=False LastSeen=2026-12-06T02:20:00Z LastHandshake=0001-01-01T00:00:00Z RxBytes=0 TxBytes=24272 Relay=lax`; `tailscale ping 100.105.22.111 --timeout 5s --c 3` ⇒ three `timed out` + `no reply`. **Rx = 0** since the 18:21 PT reboot: the box has not returned one byte. That rules out an expired node key, ACLs, and the SOCKS proxy (box 3 reaches the same proxy fine) — it is power/network at the machine. The screen/KVM steps in `NEEDS-TRIAGE` §378b remain the only fix; no software path exists from here.
+
+**New fact 2 — the reason Plan B was unsafe is gone.** `release-windows.yml` ran its five machine-mutating steps on whatever `[self-hosted, Windows]` runner picked up the job, so a build on box 3 would have overwritten `C:\gpn\bin` and restarted box 3's live node with an unreleased binary. All five now carry `if: runner.name == 'DESKTOP-USBUADL'` (ollama pre-flight, legacy-task retirement, hidden-launcher write, deploy+restart, installed-launcher gate). Commit **92e639f1** on branch `release-guard/0.3.97-windows-deploy-isolation`, deliberately **not** on `main`: 0.3.97's Linux tarball was built at `ee97a9dd`, and a `main` commit today would move the SHA the Windows build stamps — if Plan B is authorised, both platforms dispatch from that branch (one sha, guard included) and it merges after 0.3.97 is cut. Verified: YAML parses (23 steps, 5 guards present), zero non-ASCII bytes, no other workflow touched.
+
+**[TRIAGE] One decision, now small:** box 1 at the screen tonight, **or** give the word and the loop provisions box 3 (choco/rustup/pwsh 7/runner — none present today; VS 2022, git, 3.26 TB free are) and dispatches both platforms there. Cost of Plan B: 45–90 min of box 3 CPU beside its node and 6 providers, no restart and no production change; the runner service is stopped as soon as the job ends. Recommendation: **box 1 if Jeremy is near a screen, otherwise Plan B is safe now.**
+
+**Fleet:** `system_health` ⇒ peers 1, isSyncing false, node 0.3.96 — the peers<2 alarms since 01:06Z are this outage (two-node fleet, one down). Chain still advancing (~242 blocks/h measured last run).
+
 ## 02:4x PT release 0.3.97 — box 1 offline (11th run); **measured that Plan B (box 3 runner) is NOT free** — it would deploy 0.3.97 onto box 3 and restart its node; not executed
 
 **A0:** `origin/main` HEAD `7c319f6b` ⇒ `GET /actions/runs?head_sha=7c319f6b…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
