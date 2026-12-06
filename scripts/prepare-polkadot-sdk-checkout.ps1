@@ -33,6 +33,14 @@ $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USER
 $short = $Rev.Substring(0, 7)
 
 # 1. Fetch, so the bare git db exists and is up to date.
+#    On a COLD cache this fetch is EXPECTED to fail: cargo creates the bare db,
+#    then its own libgit2 checkout dies on 'polkadot/node/test-sim/src/aux/...'
+#    (run 47654398657, job 146097399628, 2026-12-06T13:38:08Z:
+#    "cannot checkout to invalid path
+#     'polkadot/node/test-sim/src/aux/availability_store.rs'; class=Checkout (20)").
+#    Treating that as fatal made this script unusable exactly where it is needed
+#    -- a fresh Windows machine. We recover below: check the tree out with the
+#    git CLI, write `.cargo-ok`, then re-run the fetch to prove cargo accepts it.
 Push-Location $RepoDir
 try {
   cargo fetch
@@ -40,7 +48,9 @@ try {
 } finally {
   Pop-Location
 }
-if ($rc -ne 0) { throw "prepare-polkadot-sdk-checkout: cargo fetch failed (rc=$rc) in $RepoDir" }
+if ($rc -ne 0) {
+  Write-Host "cargo fetch rc=$rc - expected on a cold cache (Windows cannot create 'aux'); pre-checking out with the git CLI"
+}
 
 # 2. Find the polkadot-sdk bare db cargo just used.
 $dbRoot = Join-Path $cargoHome 'git\db'
@@ -78,3 +88,15 @@ git -C "$dest" diff --quiet HEAD
 if ($LASTEXITCODE -ne 0) { throw 'prepare-polkadot-sdk-checkout: polkadot-sdk worktree does not match HEAD' }
 '{"v":1}' | Out-File -FilePath (Join-Path $dest '.cargo-ok') -Encoding ascii -NoNewline
 Write-Host "OK: polkadot-sdk pre-checked out at $dest"
+
+# 5. Prove cargo now accepts the prepared checkout. This is the real gate: a
+#    fetch that still fails after the pre-checkout is a genuine fetch problem.
+Push-Location $RepoDir
+try {
+  cargo fetch
+  $rc2 = $LASTEXITCODE
+} finally {
+  Pop-Location
+}
+if ($rc2 -ne 0) { throw "prepare-polkadot-sdk-checkout: cargo fetch still failing after pre-checkout (rc=$rc2) in $RepoDir" }
+Write-Host "OK: cargo fetch rc=0 after pre-checkout"
