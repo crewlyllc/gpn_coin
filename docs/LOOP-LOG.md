@@ -1,3 +1,14 @@
+## 01:2x PT release 0.3.97 — §5 attestation-ordering box ticked with live-run evidence (8/10); rest of Windows still blocked on box-1 outage
+
+**A0:** `origin/main` HEAD `89c20fb7` ⇒ `GET /actions/runs?head_sha=89c20fb7…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A.
+
+**§5 box ticked — "The attestation step runs BEFORE publish, and a failed attestation blocks the release":**
+- Visibility checked first: `GET /repos/jeremyzguo/gpn_coin` ⇒ `visibility=private`, `owner.type=User` ⇒ cosign keyless is the correct mechanism (no `attest-build-provenance` expected).
+- Step order in both workflows — `release-linux-selfhosted.yml`: 113 visibility check → 142 keyless sign → **160 provenance gate** → 211 publish; `release-windows.yml`: 739 → 759 keyless sign → **781 provenance gate** → 809 publish. Neither gate has `if:` or `continue-on-error:`; both `throw` on a missing bundle / failed `cosign verify-blob`.
+- Observed on the real run **47627117534** (step list from `/actions/runs/47627117534/jobs`): `9 success Sign release artifact keyless` → `10 success Provenance gate` → `12 success publish GitHub Release` (step 8 public-path attest correctly `skipped`). Publish ran only after the gate passed.
+
+**Box 1 still out:** `GET /actions/runners` ⇒ `21 DESKTOP-USBUADL offline busy=False` (22 openclawassist online). So the next §5 boxes — attestation-for-published-digest, verifier run, windows build, same-SHA — remain blocked and stay unticked/`blocked`; they need the Windows artifact that only box 1's runner produces. Handover unchanged in `docs/NEEDS-TRIAGE.md` §378b. No [TRIAGE].
+
 ## 01:0x PT release 0.3.97 — §5 Linux build ticked GREEN (run 47627117534); Windows + attestation boxes recorded blocked on box-1 outage
 
 **A0:** `origin/main` HEAD `7689e8b2` (checklist §5 box-1 blocked note) ⇒ `GET /actions/runs?head_sha=7689e8b2…` ⇒ 0 runs (docs-only SHA, `paths-ignore`) — expected; continued to A. A separate `CI` run `47626540378` at `05a57703` is `pending` (older sha, not HEAD) — noted, not waited on. Box-1 runner still `offline`.
