@@ -138,6 +138,13 @@ jobs:
           if-no-files-found: error
 
       - name: ollama pre-flight (REQUIRED - refuse to deploy a node that cannot serve)
+        # Only the DESIGNATED node box may be mutated by a release build. Until
+        # 2026-12-06 this step ran on whatever [self-hosted, Windows] runner picked
+        # up the job, so building the artifact on a second Windows machine would
+        # overwrite that machine's C:\gpn\bin and restart its live node with an
+        # unreleased binary. Building must never be a production change; deploying
+        # is box 1's job alone.
+        if: runner.name == 'DESKTOP-USBUADL'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
@@ -160,6 +167,13 @@ jobs:
           exit 1
 
       - name: retire legacy GPNProvider task + supervisor (UNCONDITIONAL)
+        # Only the DESIGNATED node box may be mutated by a release build. Until
+        # 2026-12-06 this step ran on whatever [self-hosted, Windows] runner picked
+        # up the job, so building the artifact on a second Windows machine would
+        # overwrite that machine's C:\gpn\bin and restart its live node with an
+        # unreleased binary. Building must never be a production change; deploying
+        # is box 1's job alone.
+        if: runner.name == 'DESKTOP-USBUADL'
         continue-on-error: true   # best-effort cleanup must never block the deploy
         shell: pwsh
         run: |
@@ -207,6 +221,13 @@ jobs:
       # The launcher text lives in its own step: one step's run script is capped
       # (~21,000 chars escaped) and the deploy step below was already near it.
       - name: write hidden launcher (the node must have no console window)
+        # Only the DESIGNATED node box may be mutated by a release build. Until
+        # 2026-12-06 this step ran on whatever [self-hosted, Windows] runner picked
+        # up the job, so building the artifact on a second Windows machine would
+        # overwrite that machine's C:\gpn\bin and restart its live node with an
+        # unreleased binary. Building must never be a production change; deploying
+        # is box 1's job alone.
+        if: runner.name == 'DESKTOP-USBUADL'
         shell: pwsh
         run: |
             $vbs = @'
@@ -252,6 +273,13 @@ jobs:
             Write-Host 'wrote C:\gpn\hidden-launch.vbs (node runs with no console window)'
 
       - name: deploy binaries + restart node to C:\gpn\bin  (auto-update)
+        # Only the DESIGNATED node box may be mutated by a release build. Until
+        # 2026-12-06 this step ran on whatever [self-hosted, Windows] runner picked
+        # up the job, so building the artifact on a second Windows machine would
+        # overwrite that machine's C:\gpn\bin and restart its live node with an
+        # unreleased binary. Building must never be a production change; deploying
+        # is box 1's job alone.
+        if: runner.name == 'DESKTOP-USBUADL'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -642,6 +670,13 @@ jobs:
       #    hold -- three of today's four Windows bugs were only found by a human
       #    running the installer after the fact.
       - name: verify the installed launcher (gate before publish)
+        # Only the DESIGNATED node box may be mutated by a release build. Until
+        # 2026-12-06 this step ran on whatever [self-hosted, Windows] runner picked
+        # up the job, so building the artifact on a second Windows machine would
+        # overwrite that machine's C:\gpn\bin and restart its live node with an
+        # unreleased binary. Building must never be a production change; deploying
+        # is box 1's job alone.
+        if: runner.name == 'DESKTOP-USBUADL'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
