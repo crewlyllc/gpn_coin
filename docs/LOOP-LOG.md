@@ -1,3 +1,15 @@
+## 02:2x PT release 0.3.97 — box 1 still offline (10th run); fleet measured healthy again; no box tickable
+
+**A0:** `origin/main` HEAD `d8c7fcd6` ⇒ `GET /actions/runs?head_sha=d8c7fcd6…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online busy=False`.
+
+**First unticked box (§5 "attestation exists for the digest actually published", Windows): still not workable** — no `gpn-windows.zip` for 0.3.97, so there is no digest; every §5-§10 box sits behind that artifact. No box touched (accurate state).
+
+**New measurement this run (fleet health, for rows 379/380/381 context):** the slow-chain / peers<2 alarms since 01:06Z were the box-1 outage plus the pre-0.3.97 reserved-peer churn, not a new fault. Live now: `system_health` ⇒ `peers: 1`, `isSyncing: false`; node `0.3.96`; **56 `Imported #` lines in the last 15 min (~224 blocks/h, ~15 s target)**; **0** `abandoned a request mid-flight` and **0** `Reserved peer … disconnected` lines in the last 40 min (box 3 re-synced at 21:08 PT). Head advancing 1-10 s apart.
+
+**Box 1 handover unchanged** — `scripts/box1.sh 'hostname'` ⇒ `ssh rc=255` / `SOCKSv5 error: General SOCKS server failure`; runner 21 offline. Updated in `docs/NEEDS-TRIAGE.md` §378b. Plan B (register box 3 as a second Windows runner) is measured feasible but awaits the word; did not register it.
+
+**Next run:** re-check box 1 only; if it is back, run `prebuild-windows.ps1` then dispatch `release-windows.yml`. No [TRIAGE] beyond 378b.
+
 ## 02:0x PT release 0.3.97 — box 1 still down (9th run); measured box 3 as a reachable Plan-B Windows runner and filed it [TRIAGE]
 
 **A0:** `origin/main` HEAD `61178f91` ⇒ `GET /actions/runs?head_sha=61178f91…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online` (unchanged).
