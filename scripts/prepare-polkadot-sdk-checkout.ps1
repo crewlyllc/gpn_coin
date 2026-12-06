@@ -78,10 +78,60 @@ foreach ($p in @($db.FullName, (Join-Path $cargoHome 'git\checkouts'))) {
 }
 
 # 4. Check out with the git CLI (long paths), then mark it done for cargo.
-if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+$reservedRe = '^(aux|con|prn|nul|com[1-9]|lpt[1-9])(\..*)?$'
+if (Test-Path $dest) {
+  try { Remove-Item -Recurse -Force $dest -ErrorAction Stop }
+  catch {
+    # A tree that already carries a reserved-name directory ('aux') cannot be
+    # removed through a normal Win32 path; delete those directories through the
+    # extended-length prefix first, then retry normally.
+    Write-Host "normal removal failed ($($_.Exception.Message)); clearing reserved-name dirs under $dest via \\?\"
+    Get-ChildItem -LiteralPath $dest -Recurse -Force -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -match $reservedRe } |
+      ForEach-Object {
+        try { [System.IO.Directory]::Delete(('\\?\' + $_.FullName), $true) } catch { Write-Host "could not delete $($_.FullName): $($_.Exception.Message)" }
+      }
+    Remove-Item -Recurse -Force $dest -ErrorAction Stop
+  }
+}
 New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
 git clone --no-checkout -- "$($db.FullName)" "$dest"
 if ($LASTEXITCODE -ne 0) { throw "prepare-polkadot-sdk-checkout: git clone failed (rc=$LASTEXITCODE)" }
+
+# 4b. Windows refuses to CREATE a directory whose name is a DOS device name
+#     ('aux'), and that refusal comes from the OS, not from git's NTFS
+#     protection: run 47656315785 (job 146103453037, 2026-12-06T13:54:26Z) died
+#     at 'git checkout' with
+#       fatal: cannot create directory at 'polkadot/node/test-sim/src/aux':
+#       Invalid argument
+#     even with core.protectNTFS=false and core.longpaths=true. Creating the
+#     directory through the extended-length prefix (\\?\) does NOT help - git
+#     still stats/mkdirs it through the normal path and dies (measured on box 3
+#     2026-12-06, 'pre-created 1 ... via \\?\' then the same fatal). What does
+#     work, measured on box 3 against this exact sha: a no-cone sparse checkout
+#     with the reserved directories excluded. git never touches them, the rest
+#     of the tree checks out normally, `git diff --quiet HEAD` is 0 (sparse
+#     entries are skipped), and `cargo fetch` in a dependent crate returns 0.
+$tree = git -C "$dest" ls-tree -r --name-only $Rev
+if ($LASTEXITCODE -ne 0) { throw "prepare-polkadot-sdk-checkout: git ls-tree failed (rc=$LASTEXITCODE)" }
+$reservedDirs = New-Object System.Collections.Generic.List[string]
+foreach ($rel in $tree) {
+  $parts = $rel -split '/'
+  for ($i = 0; $i -lt ($parts.Length - 1); $i++) {
+    if ($parts[$i] -match $reservedRe) {
+      $d = (($parts[0..$i]) -join '/') + '/'
+      if (-not $reservedDirs.Contains($d)) { $reservedDirs.Add($d) }
+    }
+  }
+}
+if ($reservedDirs.Count -gt 0) {
+  Write-Host "excluding $($reservedDirs.Count) reserved-name directory(ies) from the checkout: $($reservedDirs -join ', ')"
+  git -C "$dest" sparse-checkout init --no-cone
+  if ($LASTEXITCODE -ne 0) { throw "prepare-polkadot-sdk-checkout: git sparse-checkout init failed (rc=$LASTEXITCODE)" }
+  $patterns = @('/*') + ($reservedDirs | ForEach-Object { '!/' + $_ })
+  Set-Content -Path (Join-Path $dest '.git\info\sparse-checkout') -Value $patterns -Encoding ascii
+}
+
 git -C "$dest" -c core.protectNTFS=false -c core.longpaths=true -c core.autocrlf=false -c core.eol=lf checkout --force $Rev
 if ($LASTEXITCODE -ne 0) { throw "prepare-polkadot-sdk-checkout: git checkout $short failed (rc=$LASTEXITCODE)" }
 git -C "$dest" diff --quiet HEAD
