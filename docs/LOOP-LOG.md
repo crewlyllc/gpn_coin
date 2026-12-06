@@ -1,3 +1,29 @@
+## 19:39 PT [TRIAGE] split re-measured: non-self-healing, and box 3 can't download from us (reserved-peer thrash ~10.6k abandons/h)
+
+**A0:** `origin/main` HEAD `14601b6c` (rows-380 docs commit) ⇒ `runs?head_sha=` `total_count: 0` (no CI by
+`paths-ignore`). Last real code push `f36e28db` (row 379) run `47601473558` is `queued` 31 min on the busy
+Linux runner. Recent reds are **all the Windows self-hosted job** failing at `actions/checkout` / "runner lost
+communication" with `DESKTOP-USBUADL offline` (`scripts/box1.sh` ⇒ ssh rc=255) — that is row 378b's offline
+runner (environment, already in triage), not our code. Linux job + `fmt + clippy` are **success** on every one
+of those runs. Nothing to fix in code from A0.
+
+- **Row 380 (fleet split) — no longer a maybe: it will not heal, and option A is bigger than a DB move.**
+  Box 3's branch is now the **heavier** one (`work ours=155.1e9 theirs=168.3e9` at 19:37, ours #421113 vs
+  theirs #421024; ours #421119 at 19:39), so heaviest-chain choice picks box 3 and only the primary-override
+  keeps us on ours. And box 3 *is* trying to sync from us — peer `12D3KooW9w2…` (genesis `0xb8e4…` = ours) —
+  but its reserved link `disconnect`s and re-requests every ~0.3 s: **532 `abandoned a request mid-flight`
+  lines in 3 min (~10.6k/h)**, matching on box 3's side. So option **A = fix the reserved-peer thrash +
+  move box 3's DB**, not the DB move alone. Our guards behave correctly (`not using as sync source (FORK)`,
+  `reorg=refused:primary-authoritative depth=89`). Product still serves over HTTP (`chat 200 in 6.7 s`);
+  what diverges is settlement. Appended to row 380 + NEEDS-TRIAGE 380; **recommend A** (now scoped), unchanged.
+- **Batch: NOT opened.** Raw NEW = 5 (376,377,378,379,380) but only **3 are shippable code** — 376 `d48fe4cf`,
+  377 `be71ca4d`, 379 `f36e28db`, all on `main`, unreleased. 378 is the offline Windows runner (environment,
+  triage 378b) and 380 is an owner decision, so neither is a 4th/5th code fix. Per "five real fixes, not five
+  rows," the batch waits. Box 1 is offline anyway, so no Windows build could run this cycle.
+- **Row 256:** stays IN-PROGRESS; 0.3.96 checklist fully ticked/archived, remaining steps gated on triage 256
+  (venue hardware). No unticked release box to work this run.
+- Not touched: box 3's chain DB; no version opened; no unrelated commit.
+
 ## 19:26 PT [TRIAGE] the fleet is on two chains — forked at #420788, ~250 blocks apart; primary-override holds the lighter branch
 
 **A0:** `origin/main` HEAD `d0247698` (loop-log docs commit) => `runs?head_sha=` `total_count: 0`, no CI by
