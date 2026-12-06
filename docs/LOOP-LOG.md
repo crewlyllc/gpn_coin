@@ -1,3 +1,12 @@
+## 06:1x PT release 0.3.97 — both builds in flight at one sha `a9621ad6`; nothing tickable until artifacts land
+
+- A0 CI: no run exists for `origin/main` HEAD `973c8b45` (docs-only commit — expected, paths-ignore).
+- First unticked §5 box is the Windows artifact build. Both ordered runs were dispatched 14:00Z on
+  `release-guard/0.3.97-windows-deploy-isolation` @ `a9621ad6`: windows run **47658216864**
+  (`in_progress`, `deps` ⇒ **success** — the 3010 fix works; `build agent` in progress),
+  linux run **47658213776** (`queued`). Per the dispatch rule: checked once, no waiting.
+- §6–§10 remain unticked; they need the artifacts. No blockers, no [TRIAGE].
+
 ## 06:05 PT AUDIT — clean (no new faults; disk 31% free; known box-1 outage unchanged)
 
 **Checked, with commands:**
