@@ -1,3 +1,16 @@
+## 01:4x PT release 0.3.97 — §6 Linux artifact scanned and version-matched; Windows half still waits on box 1 [TRIAGE]
+
+**A0:** `origin/main` HEAD `cb02898` ⇒ `GET /actions/runs?head_sha=cb02898…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A. Runners: `21 DESKTOP-USBUADL offline busy=False`, `22 openclawassist online`.
+
+**First unticked §5 box ("attestation exists for the digest actually published", Windows): still blocked** — no `gpn-windows.zip` exists for 0.3.97, so there is no digest to look up. Left `[ ]` rather than ticked `blocked`, as before, because §5 is genuinely Linux-done/Windows-pending.
+
+**New evidence this run — §6 Linux half (recorded in the checklist, boxes left `[ ]`):**
+- Asset re-downloaded through the API (asset 840118355, 354,004,240 B); GitHub's own `digest` field `sha256:64e9f465…e222b` == `sha256sum` of the bytes on disk.
+- Extracted: `./gpn-node --version` ⇒ `gpn-node 0.3.97`; `./gpn_node --version` ⇒ `gpn_node 0.3.97 (spec 55, ee97a9dd595776f40925f46705b85aab67caff7c)` — version matches, built from this release's tree.
+- Literal scan: `gpn-node` carries `reorg=` 1, `work ours=` 1, `gpn-forked` 2, `delta=` 3 (row 381), `abandoned a request mid-flight` 2 (row 379); `gpn_node` carries `entry-no-provider-account` 1 (row 376) and `suppressed` 1 (row 379); `install.ps1` carries `IsInputRedirected` + `defender exclusions skipped (no consent)` (row 377). Windows zip scan still owes the same check.
+
+**[TRIAGE] Box 1 (`DESKTOP-USBUADL`) is still down ~7 h 25 min after the 18:21:18 PT reboot — this needs a human at the machine, and it is also one of only two Windows/authority nodes.** Probes this run: tailnet `offline` (runner 21), `nc` to 23.241.109.255 ports 22/5985/5986/3389/445 ⇒ all closed/filtered, so no remote path exists. Handover steps unchanged in `docs/NEEDS-TRIAGE.md` §378b (look at the screen: updates ⇒ wait; login ⇒ start Tailscale/Wi-Fi; off/repair ⇒ power-cycle). No design decision needed — it is a power/Tailscale state — but nothing on the 0.3.97 Windows side can move until it is up. Chain itself is healthy on the survivor: 0.3.96, peers 1 (box 3), 6 blocks in 30 s ≈ 720/h.
+
 ## 01:2x PT release 0.3.97 — §5 attestation-ordering box ticked with live-run evidence (8/10); rest of Windows still blocked on box-1 outage
 
 **A0:** `origin/main` HEAD `89c20fb7` ⇒ `GET /actions/runs?head_sha=89c20fb7…` ⇒ **0 runs** (docs-only SHA, `paths-ignore`) — expected, continued to A.
