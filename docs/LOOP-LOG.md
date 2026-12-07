@@ -1,3 +1,18 @@
+## 18:07 PT AUDIT — fixed 1 (disk): chain healthy, 0 panics, 0.3.97 consistent end-to-end; cleared 3.6 G of stale /tmp verification copies
+
+- **Disk (measured first):** `/` **90 G → 92 G free (20.5% → 22%)**, 78% used. Cleaned **3 of 11** `/tmp` release-verification dirs older than 12 h with no open handle (`lsof +D` = 0 each): `rel397` (1.4 G, 16 h), `rel396` (1.4 G, 29 h), `rel396w` (783 M, 28 h) = **3.6 G**. Left the other 8 (`gpn097-linux`, `verify097`, `rec0397`, `lin0397`, `gpn0397-linux-8921159`, `chkmark`, `win0397`, `win0397b`, all 3–11.5 h) and 4 tarballs (3–10 h) — under 12 h, re-downloadable, may be read by the in-flight Windows build (`DESKTOP-DPJR60M-build` busy=True).
+- **Top 5 consumers (hidden included):** `~/.ci-cache` 77 G (owner: keep), `~/.cache/huggingface` 53 G (XTTS/sd models, keep), `~/.openclaw` 17 G (`workspace/shared` 15 G = data, keep; `plugin-runtime-deps` 1.5 G), `/tmp` 14 G → 11 G, `~/ollama` 8.1 G (keep). No action possible to reach 25% without touching protected dirs — 22% stands and is above the 20% floor.
+- **Cargo/rustc running** (3+ pid each) ⇒ `*/target/debug` untouched by rule.
+- **Chain:** `system_version` 0.3.97, block advanced **426405 → 426406 → 426408** in ~90 s (sealing, GPU nonce searches logged). `system_health` peers **0–1** — known **box-1 outage (row 378b)**, not a chain fault: `scripts/box1.sh` ⇒ `unreachable over the tailnet (ssh rc=255)`, matching the NEEDS-TRIAGE 378b note. Peers can only be 1 in a two-node fleet; block production confirms health.
+- **Ports:** 9944 open · 8092 open (`/v1/models` lists 4 ollama models) · 8093 open (`/health`=200, `/status`=200) · 8099 open (200) · 11434 open (200).
+- **Units:** `gpn-fleet` active 2h39m; AP, echo/explorer/faucet/oracle/provider/diffusion/finetune/heartbeat all active. `gpn-node`/`gpn-update` disabled-dead = expected (fleet runs the node). `gpn-incident-alarm` fires clean each 70 s (`peers=0 height=426406 jobs_seen=256 ok: no incident conditions`).
+- **Fleet log:** 0 `panic|banned|Reason:|Incompatible pruning` in last 300 lines; last lines are block imports at #426408.
+- **Updater:** `update-attempts.json` last = **0.3.97 confirmed**, attempts 1, reason ""; journal `confirmed 0.3.97 is running`. Clean.
+- **Release record:** site `releases.json` = **0.3.97** = running node 0.3.97; tree Cargo.toml **0.3.98** and `docs/releases/0.3.98.md` exist = **in-progress, not published** (expected). `archive/0.3.97.md` present (103 KB), INDEX row present, 7 `0.3.97` rows in GPN-LIST. Consistent.
+- **Cron release loop:** last run **error** `Edit: in ~/gpn-loop/docs/releases/0.3.98.md failed` (transient), **9 prior runs ok**; it is ticking 0.3.98 checklist boxes. Not intervened — release loop owns that file and will retry in 20 min; a build is in flight (2 runners busy).
+- **VRAM:** RTX 4060 1619 MiB / 8188 MiB, 100% util (providers working). Load avg 4.2; RAM 24 G available.
+- **Nothing needs Jeremy; no new [TRIAGE].** Box-1 tailnet loss remains tracked under row 378b.
+
 ## 18:05 PT 0.3.98 — stale CI unblocked: the release code's run was queued behind a 96-minute superseded run; cancelled it, real CI now running. §3 + §4 ticked with measured evidence
 
 - **A0:** HEAD `b81e1256` is docs-only ⇒ `total_count 0` (paths-ignore intact). The run that mattered,
