@@ -1,3 +1,40 @@
+## 21:45 PT 0.3.98 PUBLISHED — §5 closed (both platforms), §6 verified, §7 cut live, §7b surfaces stamped, canary host self-updated to 0.3.98, §9 + §10(1-2) ticked
+
+- **A0:** HEAD `ab4c2ff4` is docs-only ⇒ `?head_sha=ab4c2ff4…&per_page=5` returns `total_count: 0`
+  (paths-ignore behaving). Nothing to wait on, so the run went straight to §5.
+- **§5 closed (9/9):** windows run **47745010541** `completed / success` 03:49:33Z→04:31:45Z, steps
+  1-13 + 19-24 success (14-18, the box-1 deploy gate, `skipped` — box 1 still off the tailnet);
+  asset `gpn-windows.zip` 264,240,657 B `sha256:17c4f68e…363f` + `.bundle` 8,705 B. Both runs report
+  `head_sha 87b88a5928cd…`. Attestation ordering read from the steps themselves: sign 04:30:28→
+  04:30:49, provenance gate **success** 04:30:49→04:30:52, publish 04:30:52.
+- **§6 (2/2):** strings scanned on the *shipped windows zip* (`work ours=`/`reorg=`/`block sealing is
+  PAUSED`/`gpn-isolated` in `gpn-node.exe`; `base path: `/`is authoritative` in `gpn_node.exe`),
+  linux `./gpn-node --version` ⇒ `gpn-node 0.3.98`.
+- **§7 cut:** `scripts/verify-windows-bundle.sh` ⇒ `Verified OK` on the published digest **before**
+  the cut; `scripts/release-cut.sh --version 0.3.98 --timeout 300` rc 0 — content scan
+  `OK: 0.3.98 artifacts verified on linux, windows`, mirror digests `8e7c7999…`/`17c4f68e…` verified,
+  release commit **a6d42b04**, `released 0.3.98`, stranger re-download 206 + sha256 match.
+- **§7b (3/3 + n/a):** `download.html` and `docs/run-a-node`+`docs/downloads.html` stamps were stale
+  at 0.3.97 — updated with facts measured at 05:22Z (spec 55, block 427,173). `seeds.json` has no
+  version field by design. Capability box n/a (bundle adds no capability).
+- **§9 (4/4):** canary host updated **itself** at 21:22:37→21:24:15 (`confirm: process=up rpc=no 0s` →
+  `rpc=yes 10s version=0.3.98` → `confirmed 0.3.98 is running`); `system_version` ⇒ `"0.3.98"`,
+  `~/.gpn/update/versions/` keeps 0.3.97 beside it.
+- **§10 boxes 1-2 ticked:** post-update journal shows `conn: connected peers = 1 (sync 0)` with
+  sealing continuing (#427180→#427187, 10 imports) and **0** `PAUSED` / **0** `gpn-isolated` — the
+  row-384 regression case, live. 14 min later the peer still pings, 0 `Reason:` bans.
+- **NEW row 385 filed (this is the residual, not a blocker):** `system_health` and our own
+  `:8093/status` still report `peers: 0` while `system_unstable_networkState.connectedPeers` lists
+  the peer with a 28 ms ping. Substrate's `system_health.peers` is the sync-session counter, so our
+  own surfaces must read the network table instead (and the incident alarm must stop firing
+  `peers_below_min` on it).
+- **Still open:** §7c canary proof — `canary-auto.sh` refuses until a **loopback provider has a job
+  Completed after #6624**; the chat I sent went down the channel lane (job id `1796621120300`, no
+  on-chain job), so the proof must wait for the next on-chain job (the 10-min timer publishes it
+  automatically). §8 (`--verify-published`) is correctly **refused** until that proof exists. §10's
+  fork-heal box needs box 3 on 0.3.98 and same-hash convergence — next run's first job.
+- **No blockers, no [TRIAGE] items.**
+
 ## 20:52 PT 0.3.98 — row-321 second-miner box TICKED on hardware (box 3, state `mining`); windows release run completed success with published asset (that box not ticked yet, one-box rule)
 
 - **A0:** HEAD `b81341fc` is docs-only -> `?head_sha=b81341fc` returns `total_count: 0` (paths-ignore
