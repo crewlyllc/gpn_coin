@@ -1,3 +1,16 @@
+## 08:56 PT 0.3.100 §5 gate still building — noted, not waited on
+
+- **CI (A0):** no run for docs HEAD `d59e3902` (`total_count: 0`, docs-only — expected).
+- **First unticked box is §5 prebuild gate**, whose substitute is CI run `47862123136` on release sha
+  `09bb9d74`. Polled once: `in_progress` — `fmt + clippy` ✓, `secret-scan` ✓, `Build + unit tests
+  (windows, self-hosted)` building `gpn-node (release)` on `DESKTOP-DPJR60M-build`, `Build + unit tests
+  (linux)` running its test list on `openclawassist`. Started 16:37Z, ~19 min in — a Windows build is
+  40–75 min, so not tiling. Ended the run per dispatch-and-end; next run reads the conclusion and
+  dispatches `release-windows.yml` if green.
+- Superseded run `47856700223` is now `cancelled` (the 08:38 action took effect).
+- Nothing else to work: §3b items all ticked, all remaining boxes are §5+ build/publish steps that wait
+  on this run. No [TRIAGE], nothing needs Jeremy.
+
 ## 08:38 PT 0.3.100 §5 gate unblocked — cancelled a stale superseded CI run holding the runner
 
 - **CI (A0):** no run for HEAD `3ccdf2b7` (`total_count: 0`, docs-only — expected).
