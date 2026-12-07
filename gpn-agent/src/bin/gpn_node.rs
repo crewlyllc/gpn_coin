@@ -883,6 +883,27 @@ fn kill_pid_tree(pid: u32) -> bool {
     }
 }
 
+/// May `--stop` fall through to the by-name sweep (row 387)?
+///
+/// The lock file is the only record that this data directory started a tree.
+/// With no lock, nothing attributes a `gpn*` process to this directory, and the
+/// sweep kills a live tree the caller does not own — measured on box 3
+/// (2026-12-06 23:40 PT): a `--stop` from a scratch base path whose start had
+/// died before writing a lock printed `7 process(es) stopped` and took down the
+/// box's live node and four providers. `--force` is the explicit opt-in to the
+/// old behaviour.
+fn may_sweep_by_name(lock_exists: bool, force: bool) -> bool {
+    lock_exists || force
+}
+
+/// The refusal line, naming the fix (row 387).
+fn no_lock_refusal(lock_path: &Path) -> String {
+    format!(
+        "[stop] no {} \u{2014} nothing recorded to stop; pass --force to sweep every gpn* process by name",
+        lock_path.display()
+    )
+}
+
 /// `--stop` — kill the tree recorded in this data directory, then any orphan.
 ///
 /// The first path is by PID from our own state (`supervisor.lock`), because a
@@ -903,39 +924,55 @@ fn run_stop() -> i32 {
     // ── 1. The tree this data directory says it started. ─────────────────
     let base = stop_base_path();
     let lock_path = SupervisorLock::path_for(&base);
+    let force = std::env::args().any(|a| a == "--force");
+    let lock_exists = lock_path.exists();
+    if !may_sweep_by_name(lock_exists, force) {
+        // Row 387: no lock means no proof this data dir owns a gpn* process.
+        // Refuse before enumerating anything.
+        asciiprintln!("{}", no_lock_refusal(&lock_path));
+        return 2;
+    }
+    if !lock_exists {
+        asciiprintln!(
+            "[stop] --force: nothing recorded at {} \u{2014} sweeping every gpn* process by name",
+            lock_path.display()
+        );
+    }
     let mut stopped_own_tree = false;
-    if let Some(line) = read_lock_holder(&lock_path) {
-        match lock_holder_pid(&line) {
-            Some(pid) if pid != me && kill_pid_tree(pid) => {
-                // Wait for it to actually go. A `kill` that returns success is
-                // not an exit, and starting the next tree against a dying one
-                // is the row-346 failure again.
-                let deadline = Instant::now() + Duration::from_secs(15);
-                while pid_alive(pid) && Instant::now() < deadline {
-                    std::thread::sleep(Duration::from_millis(250));
-                }
-                if pid_alive(pid) {
-                    asciiprintln!(
+    if lock_exists {
+        if let Some(line) = read_lock_holder(&lock_path) {
+            match lock_holder_pid(&line) {
+                Some(pid) if pid != me && kill_pid_tree(pid) => {
+                    // Wait for it to actually go. A `kill` that returns success is
+                    // not an exit, and starting the next tree against a dying one
+                    // is the row-346 failure again.
+                    let deadline = Instant::now() + Duration::from_secs(15);
+                    while pid_alive(pid) && Instant::now() < deadline {
+                        std::thread::sleep(Duration::from_millis(250));
+                    }
+                    if pid_alive(pid) {
+                        asciiprintln!(
                         "[stop] supervisor pid {pid} (from {}): signalled but still alive after \
                          15 s — falling back to a name sweep",
                         lock_path.display()
                     );
-                } else {
-                    asciiprintln!(
-                        "[stop] supervisor pid {pid} (from {}): stopped with its tree",
-                        lock_path.display()
-                    );
-                    stopped_own_tree = true;
+                    } else {
+                        asciiprintln!(
+                            "[stop] supervisor pid {pid} (from {}): stopped with its tree",
+                            lock_path.display()
+                        );
+                        stopped_own_tree = true;
+                    }
                 }
+                Some(pid) => asciiprintln!(
+                    "[stop] {} names pid {pid}, which is not running (stale record) — scanning",
+                    lock_path.display()
+                ),
+                None => asciiprintln!(
+                    "[stop] {} has no readable pid — scanning by name",
+                    lock_path.display()
+                ),
             }
-            Some(pid) => asciiprintln!(
-                "[stop] {} names pid {pid}, which is not running (stale record) — scanning",
-                lock_path.display()
-            ),
-            None => asciiprintln!(
-                "[stop] {} has no readable pid — scanning by name",
-                lock_path.display()
-            ),
         }
     }
     if stopped_own_tree {
@@ -8013,6 +8050,20 @@ mod tests {
         assert!(dash.starts_with('—'), "{dash}");
         assert!(dash.contains("gpn_wallet balance"), "{dash}");
         assert!(!dash.contains("0.000000"), "{dash}");
+    }
+
+    #[test]
+    fn row_387_no_lock_refuses_the_name_sweep_without_force() {
+        // With no lock file the sweep must not run: nothing attributes a live
+        // `gpn*` process to this data dir (box 3, 2026-12-06 killed a live
+        // node this way). `--force` is the only opt-in.
+        assert!(!may_sweep_by_name(false, false));
+        assert!(may_sweep_by_name(false, true));
+        assert!(may_sweep_by_name(true, false));
+        assert!(may_sweep_by_name(true, true));
+        let line = no_lock_refusal(Path::new("C:/base/supervisor.lock"));
+        assert!(line.contains("supervisor.lock"), "{line}");
+        assert!(line.contains("--force"), "the fix must be named: {line}");
     }
 
     #[test]

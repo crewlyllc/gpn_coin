@@ -589,7 +589,8 @@ REM  `schtasks /End` and Task Manager kill the supervisor but not its children;
 REM  that is the case this message exists for.
 echo [gpn] ERROR: behind by a supervisor that was killed (schtasks /End, Task Manager, a crash).
 echo [gpn] ERROR: the node did NOT start.
-echo [gpn] next step: run  "%GPN_BIN%\gpn_node.exe" --stop  to kill the orphans, then start again.
+echo [gpn] next step: run  "%GPN_BIN%\gpn_node.exe" --stop  to kill the recorded tree, then start again.
+echo [gpn]          If it says "no supervisor.lock", add --force to sweep every gpn* process by name.
 echo [gpn] holders:
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-Process gpn_node,gpn_llm_provider,gpn_diffusion_provider,gpn_ml_provider,gpn_finetune_provider,gpn_provider_status -ErrorAction SilentlyContinue | Select-Object ProcessName,Id,StartTime | Format-Table -AutoSize | Out-String -Width 120"
 exit /b 78

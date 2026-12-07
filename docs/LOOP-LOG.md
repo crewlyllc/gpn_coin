@@ -1,4 +1,13 @@
+## 06:4x PT 0.3.100 box 3 — row 387 done: `--stop` without a lock refuses instead of sweeping the host
+
+- **Box ticked:** 0.3.100 §3b row 387 (`docs/releases/0.3.100.md`), evidence inline. `run_stop` now gates the by-name sweep on `may_sweep_by_name(lock_exists, --force)`: no lock + no `--force` => `[stop] no <base>/supervisor.lock — nothing recorded to stop; pass --force to sweep every gpn* process by name`, exit 2, before enumerating anything. Lock present keeps row-346 behaviour (recorded pid only, "no name sweep"); `--force` is the only opt-in. Installer advice + `--help` updated.
+- **Tests:** `cargo test --bin gpn_node -- row_387` => 1 passed; full bin suite 56 passed/1 ignored; firstrun 38 passed; fmt + CI-flag release clippy (`--all-targets -D warnings`) clean.
+- **Live proof (both halves, openclawassist):** empty base => refusal + exit 2, nothing killed; temp `supervisor.lock` naming `sleep 300` => `stopped with its tree` … `done — the recorded tree is down (no name sweep)`, prod node pid 3609444 unchanged.
+- **Incident during the work (owned):** the first live attempt ran the STALE `target/debug/gpn_node` (`cargo test` builds the harness, not the bin) and swept 10 production processes (faucet, scheduler, providers, fleet, node). All enabled user units restarted via `Restart=` within ~40 s; verified afterwards: RPC `0.3.99`, :8092 404 (alive), :8093 `/status` 200. Rule re-learned: `cargo build --bin gpn_node` before ever executing that binary.
+- **CI:** no run exists for HEAD `84414b09` (docs/audit commit, paths-ignore) — A0 nothing to act on.
+
 ## 06:0x PT AUDIT — fixed 6 (disk), needs-attention 1 (box 1 offline 35.7 h) [TRIAGE: none new]
+
 
 **Verdict: network healthy, disk cleaned +5 G, box 1 still down (already row 378b), one Windows build in flight on box 3.**
 
