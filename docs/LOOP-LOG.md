@@ -1,3 +1,12 @@
+## 05:05 PT 0.3.99 — §7c box 4 (non-canary unattended update) worked on box 3; gate proven, restart half ticked blocked → row 390 corrected with the real mechanism
+
+- **A0 CI:** `main` HEAD `e1d8dba` check-runs ⇒ `Workers Builds: gpn-coin completed success`, `total_count: 1`. No failure to work.
+- **Box worked: 0.3.99 §7c box 4 — non-canary node updates unattended.** Read box 3 (`C:\gpn\update.log`) over SSH. **Gate half PROVEN:** `02:53:56 -> update available 0.3.99 but HELD here: … the published canary proof is for 0.3.98 not 0.3.99 — holding`; after `canary.json` went 0.3.99 (03:00:03 PT) the next cycle `03:02:28 -> update available: 0.3.99` → `03:03:29 GPN-Node stopped (forced)` → `03:07:01 apply: installed 0.3.99`. So it INSTALLS instead of staying HELD.
+- **Restart half NOT proven → box ticked `blocked`:** `03:07:02 confirm: rpc port 9944 is already held by 0.3.99 (pid 4340) … CONFIRMED … after 0 s` — a fresh DAG rebuild is minutes not 1 s, so pid 4340 was started BY HAND in the 03:03→03:07 download window (the previous pass's observation). Wrapper `update-and-restart.ps1` does unconditionally run `schtasks /Run /TN GPN-Node` after apply, so the node would restart unattended — but this instance can't prove it. Re-tick green after row 390 lands + a clean unattended comeback is observed.
+- **Row 390 CORRECTED (mechanism, not just symptom):** the wrapper is not missing a restart step; the real defects are (1) **it stops the node BEFORE the 264 MB download**, so the box is down through the whole download+install (~3.5 min, 03:03:29→03:07:01) — fix: pre-stage download into `versions/<new>` while running, then short stop→swap→start; (2) graceful stop exceeds 60 s (forced `taskkill /T /F`). Row stays NEW (next batch), scope narrowed.
+- **Remaining in 0.3.99:** §10 (3 boxes, row 388 peers/heal), §10b timing, §0b filing. §7c now has no unticked box that is not ticked-blocked.
+- **[TRIAGE] carries over (03:39 PT, unanswered): 0.3.99-close** — §10 needs `peers >= 1` + healed fork = row 388, not in the 0.3.99 artifacts. Recommend A: file 0.3.99 on 382 + 384-sealing, defer convergence to 388 in the next batch.
+
 ## 04:38 PT 0.3.99 — §7c live double-poll box ticked (site serves 0.3.99 twice, 11 s apart); [TRIAGE] 0.3.99-close still unanswered
 
 - **A0 CI:** `main` HEAD `22d093d1` (docs-only loop-log commit) ⇒ `total_count: 0` — no run, expected (`paths-ignore docs/**`). No `failure` conclusion to work.
