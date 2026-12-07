@@ -105,12 +105,24 @@ def miner_backend_path():
 
 def collect(rpc_url=None, ap_url=None):
     """One sample. Missing pieces are None, never a made-up zero."""
-    s = {"peers": None, "height": None, "jobs": []}
+    s = {"peers": None, "peers_sync": None, "height": None, "jobs": []}
+    # Row 385: `system_health.peers` is the sync engine's session counter and
+    # reads 0 while a peer is connected but between sync sessions. The honest
+    # operator figure is `system_peers` (the network service's connection
+    # table). Keep the sync count beside it as peers_sync; the peers alarm below
+    # uses the live count, falling back to sync only when system_peers fails.
     try:
         h = rpc("system_health", url=rpc_url) or {}
-        s["peers"] = h.get("peers")
+        s["peers_sync"] = h.get("peers")
+        s["peers"] = s["peers_sync"]
     except Exception as e:  # noqa: BLE001
         s["rpc_error"] = f"system_health: {e}"
+    try:
+        live = rpc("system_peers", url=rpc_url)
+        if isinstance(live, list):
+            s["peers"] = len(live)
+    except Exception as e:  # noqa: BLE001
+        s.setdefault("rpc_error", f"system_peers: {e}")
     try:
         hdr = rpc("chain_getHeader", url=rpc_url) or {}
         if hdr.get("number"):

@@ -4674,9 +4674,12 @@ fn best_block(rpc_port: u16) -> Option<u64> {
     u64::from_str_radix(hex.trim_start_matches("0x"), 16).ok()
 }
 
-/// Cheaply read the node's connected-peer count from its own HTTP JSON-RPC.
+/// Cheaply read the node's live connected-peer count from its own HTTP
+/// JSON-RPC. Row 385: prefer `system_peers` (the network service's connection
+/// table) over `system_health` (the sync engine's session counter, which reads
+/// 0 while a peer is connected but between sync sessions).
 fn peer_count(rpc_port: u16) -> Option<u64> {
-    health(rpc_port).map(|(peers, _)| peers)
+    gpn_agent::nodestatus::live_peers(rpc_port).or_else(|| health(rpc_port).map(|(peers, _)| peers))
 }
 
 /// `system_health` → (peers, is_syncing). `None` when the RPC is unreachable
@@ -5445,10 +5448,12 @@ fn status_doc(cfg: &Config, shared: &Shared) -> serde_json::Value {
         let m = shared.lock().unwrap();
         m.get("node").map(|s| s.up).unwrap_or(false)
     };
-    let (peers, syncing) = match health(cfg.rpc_port) {
-        Some((p, s)) => (Some(p), s),
-        None => (None, false),
-    };
+    // Row 385: `peers` is the network service's live count; `system_health`'s
+    // sync-session count is reported beside it as `peers_sync`.
+    let sync = health(cfg.rpc_port);
+    let peers_sync = sync.map(|(s, _)| s);
+    let syncing = sync.map(|(_, sy)| sy).unwrap_or(false);
+    let peers = gpn_agent::nodestatus::live_peers(cfg.rpc_port).or(peers_sync);
     let best = best_block(cfg.rpc_port);
     let idle = gpn_agent::idle::current();
     let idle_active = idle.is_some();
@@ -5484,6 +5489,9 @@ fn status_doc(cfg: &Config, shared: &Shared) -> serde_json::Value {
     json!({
         "node": if node_up { "up" } else { "down" },
         "peers": peers,
+        // Row 385: live count plus the sync engine's own count beside it.
+        "peers_live": peers,
+        "peers_sync": peers_sync,
         "syncing": syncing,
         "best": best,
         "mining": mining,

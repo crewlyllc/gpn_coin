@@ -39,6 +39,36 @@ pub fn health(rpc_port: u16) -> Option<(u64, bool)> {
     Some((peers, syncing))
 }
 
+/// Live connected-peer count from `system_peers` (the **network service's**
+/// connection table), not `system_health`.
+///
+/// `system_health.peers` is the sync engine's session counter: it reads 0 while
+/// a peer is connected but between sync sessions (row 385, measured 2026-12-06:
+/// one connected peer importing blocks, `system_health` ⇒ `peers: 0`).
+/// `system_peers` returns the networks' connected peers, so it is the honest
+/// number an operator reads. `None` when the RPC did not answer — never a 0 we
+/// invented.
+pub fn live_peers(rpc_port: u16) -> Option<u64> {
+    let body = serde_json::json!({"jsonrpc":"2.0","id":1,"method":"system_peers","params":[]});
+    let resp: serde_json::Value = client()?
+        .post(format!("http://127.0.0.1:{rpc_port}"))
+        .json(&body)
+        .send()
+        .ok()?
+        .json()
+        .ok()?;
+    let arr = resp.get("result")?.as_array()?;
+    Some(arr.len() as u64)
+}
+
+/// Pick the operator-visible peer count: the network service's live count wins
+/// over the sync engine's session count; fall back to sync only when live could
+/// not be read (row 385). This is the regression's heart, kept pure so it can be
+/// tested without an RPC: a live 1 is never replaced by the sync engine's 0.
+pub fn resolve_peers(live: Option<u64>, sync: Option<u64>) -> Option<u64> {
+    live.or(sync)
+}
+
 /// Best block number from `chain_getHeader`.
 pub fn best_block(rpc_port: u16) -> Option<u64> {
     let body = serde_json::json!({"jsonrpc":"2.0","id":1,"method":"chain_getHeader","params":[]});
@@ -293,10 +323,15 @@ pub struct StatusParams<'a> {
 pub fn status_doc(p: &StatusParams<'_>) -> serde_json::Value {
     use serde_json::json;
 
-    let (peers, syncing) = match health(p.rpc_port) {
-        Some((peers, s)) => (Some(peers), s),
-        None => (None, false),
-    };
+    // Row 385: `peers` is the network service's live connection count;
+    // `system_health`'s sync-session count is reported beside it as
+    // `peers_sync`, so the honest figure is not replaced by the sync engine's 0.
+    // If `system_peers` cannot be read, fall back to the sync count rather than
+    // showing nothing; if neither answers, peers is null.
+    let sync = health(p.rpc_port);
+    let peers_sync = sync.map(|(s, _)| s);
+    let syncing = sync.map(|(_, sy)| sy).unwrap_or(false);
+    let peers = resolve_peers(live_peers(p.rpc_port), peers_sync);
     let best = best_block(p.rpc_port);
     let idle = crate::idle::current();
     let idle_active = idle.is_some();
@@ -317,6 +352,10 @@ pub fn status_doc(p: &StatusParams<'_>) -> serde_json::Value {
     json!({
         "node": if p.node_up { "up" } else { "down" },
         "peers": peers,
+        // Row 385: the network service's live count, and the sync engine's own
+        // count beside it, so a 0 from `system_health` is visible, not hidden.
+        "peers_live": peers,
+        "peers_sync": peers_sync,
         "syncing": syncing,
         "best": best,
         "mining": mining,
@@ -420,7 +459,25 @@ mod tests {
     fn unreachable_rpc_is_none_not_a_panic() {
         // Port 1 is never a Substrate RPC; both probes must degrade quietly.
         assert!(health(1).is_none());
+        assert!(live_peers(1).is_none());
         assert!(best_block(1).is_none());
+    }
+
+    /// THE regression (row 385, 2026-12-06): the sync engine counted 0 while a
+    /// peer was connected and importing. The operator-visible `peers` must be
+    /// the network service's live count, not the sync counter — a live 1 is
+    /// never replaced by a sync 0, and sync is only a fallback when live is
+    /// unknown.
+    #[test]
+    fn live_peer_count_outranks_the_sync_counters_zero() {
+        assert_eq!(resolve_peers(Some(1), Some(0)), Some(1));
+        assert_eq!(resolve_peers(Some(0), Some(0)), Some(0));
+    }
+
+    #[test]
+    fn sync_count_is_the_fallback_when_live_is_unreadable() {
+        assert_eq!(resolve_peers(None, Some(3)), Some(3));
+        assert_eq!(resolve_peers(None, None), None);
     }
 
     /// Live probe, opt-in: `GPN_TEST_ACCOUNT=<ss58> cargo test --release --lib
@@ -505,6 +562,7 @@ mod tests {
         assert_eq!(v["node"], "down");
         assert_eq!(v["mining"], false);
         assert_eq!(v["peers"], serde_json::Value::Null);
+        assert_eq!(v["peers_sync"], serde_json::Value::Null);
         assert_eq!(v["best"], serde_json::Value::Null);
         // The dashboard must never invent earnings.
         assert_eq!(v["earnings_today"], serde_json::Value::Null);
