@@ -19,6 +19,15 @@
   (`left: Keep(PeerAhead), right: Reorg { depth: 0 }`); full bin suite 342 passed / 0 failed; fmt clean.
 - **§10 box 4** ticked `blocked — fork-heal acceptance not met on 0.3.98; cause measured and fixed this run,
   owed on 0.3.99`, per the checklist's own rule that a red box must not hold the pipeline hostage.
+- **A restart does NOT heal it (measured this run):** `systemctl --user restart gpn-fleet` at 23:06:25 PT resumed
+  from this host's own best `#427568`; the peer substream opened at 23:06:33 and from then on the journal carried
+  only `chain-state: peer 12D3KooW9w2… is ahead at #427587 (ours #427580) — syncing from it` every 30 s —
+  zero `fork-choice` lines (a `Keep` is silent) and zero imports. Hashes still differ: `@427575` local
+  `0x1b69…` vs box 3 `0x8643…`, `@427581` `0x34c6…` vs `0x8b7e…`. So the split needs the code fix, not
+  a restart; it heals the moment either node runs the build carrying `evaluate_with_hold`.
+- **Fleet health while split:** `POST :8092/v1/chat/completions` ⇒ `200` in 1.9 s, `GET :8093/status` ⇒ 200,
+  `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all `active`; both authorities keep sealing and are connected.
+  What diverges is settlement: jobs posted on the AP sit on this branch while box 3 seals its own.
 - Batch now counts five (382/383/384 residual, 385, 386) ⇒ next run opens 0.3.99. No [TRIAGE].
 
 ## 22:45 PT 0.3.98 §0b filing ticked (2/2) — checklist archived, INDEX row added
