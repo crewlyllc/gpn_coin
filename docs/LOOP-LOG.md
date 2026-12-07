@@ -1,3 +1,10 @@
+## 15:38 PT 0.3.100 §7 still gated on CI — windows job healthy and mid-agent-build, nothing tickable
+
+- **A0 (CI):** HEAD `daab32f5` is docs-only ⇒ `total_count 0` runs (expected, no wait). Release run `47901621966` (sha `febb6a87`) is still **in_progress** at 23:38Z. Job detail from the API: `fmt + clippy`, `secret-scan`, `linux`, `audit`, `GPU testnet` all `success`; `Build + unit tests (macos, manual)` `success` 22:43:20Z→23:18:38Z; `Build + unit tests (windows, self-hosted)` id `147040309564` **in_progress** on `DESKTOP-DPJR60M-build` — step 7 `Build + test gpn-node (release)` **success** 22:44:23Z→23:30:04Z (46 min), step 8 `Build + test gpn-agent (release)` started 23:30:04Z, 8 min in. That is normal progress, not a stall (the first attempt's node step took 41 min, so 46 is in range).
+- **§7 `release-cut` — first unticked box, not tickable.** `scripts/release-cut.sh` line 494 refuses any verdict but `completed:success`; run is 55 min in, under the 90-minute stale threshold, so no cancel/redispatch. Every remaining 0.3.100 box (§7/§7b/§7c/§8/§9/§10) consumes the cut's artefacts.
+- **Next run:** ask GitHub once for run `47901621966`; on `completed:success` run `scripts/release-cut.sh --version 0.3.100 --timeout 300` in the background and end the run; on `failure` read the failing job's log, quote the line, classify and fix.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 15:20 PT 0.3.100 §7 still gated on the release-run's two remaining jobs — nothing tickable, run ended
 
 - **A0 (CI):** HEAD `9004004f` is docs-only ⇒ no run for it (expected). Run `47901621966` (sha `febb6a87`) is **in_progress**, 35 min in: `windows, self-hosted` on `DESKTOP-DPJR60M-build` (runner online, busy — started 22:43:17Z) and `macos, manual` (continue-on-error); the five other jobs are `success`.
