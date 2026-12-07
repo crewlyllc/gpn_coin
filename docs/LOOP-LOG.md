@@ -1,3 +1,16 @@
+## 12:06 PT AUDIT — clean (disk healthy, chain mining, all enabled units up; box1 off-tailnet known, one transient loop edit error)
+
+- **Disk first (owner rule):** `df -h /` ⇒ **117G avail / 439G (26.6% free)** — above the 25% immediate-clean threshold, so no cleanup forced. `free -h` ⇒ **23Gi available**; load 1.87; GPU 6270/8188 MiB @ 100% (mining, expected).
+- **Top 5 consumers (measured):** `~/.ci-cache` **57G**, `~/.cache/huggingface/hub` **53G** (models — not touched per owner rule), `~/.openclaw` **17G** (of which `workspace/shared` **15G**, `agents/main/sessions` 494M, `state` 28M), `~/ollama` **8.1G**, `/tmp` **2.7G** (stale `gpn-*` scratch dirs >3d are only **4.3M** — the rest is other files, not mine to sweep). All models/caches left in place as instructed.
+- **Units vs enabled:** all ten enabled `gpn*` units are `active/running` (accesspoint, diffusion, explorer, faucet, finetune, fleet, fleet-directive, oracle, provider, provider-heartbeat). `gpn-node` disabled = supervised by `gpn-fleet` (expected). No enabled-but-dead unit.
+- **Ports:** 9944 RPC (405 = POST-only, ok), 8092 `/v1/models` ⇒ 4 models listed, 8093 `/status` ⇒ active, 8099 dashboard 200, 11434 ollama 200.
+- **Chain:** `system_version` ⇒ **0.3.99**; `system_peers` ⇒ **1** (ok, ≥1); `system_health` peers 1, not syncing; blocks advancing **#430656 → #430660** over ~2 min with `⛏ GPU sealed block` lines — mining live.
+- **Logs:** `journalctl --user -u gpn-fleet -n 1000` ⇒ **0** `panic`/`Reason:` hits; `gpn-update.service` finished clean each hourly fire; `~/.gpn/update/update-attempts.json` last entry `0.3.99 outcome:confirmed release_id f0114dd…`.
+- **Release record:** 0.3.99 has an `INDEX.md` row, `archive/0.3.99.md` (70,275 B), **3** `COMPLETE 0.3.99` rows in `GPN-LIST.md`; `site releases.json version 0.3.99` == running node **0.3.99** == tree. Consistent. (0.3.98 shows 0 `COMPLETE` rows — superseded the same day, doc row still labelled COMPLETE 0.3.97 lineage; not a live fault, noted.)
+- **Release loop:** `openclaw cron runs` total **1477**, active, working 0.3.100. Most recent entry `status:error` — `⚠️ 📝 Edit: in ~/gpn-loop/docs/releases/0.3.100.md failed` (a mid-release edit race while the bundle is open); the nine runs before it are `ok` and the loop retries each cycle. Not escalated — loop-owned, non-repeated. Left release docs/units untouched while 0.3.100 is in flight.
+- **Box 1:** `scripts/box1.sh` ⇒ unreachable over the tailnet (`ssh rc=255`, SOCKS general failure). Known watch item (off-tailnet, box1 lane documented in NEEDS-TRIAGE); no tailscale CLI on this host to re-heal it. No new action; recorded.
+- No [TRIAGE], nothing that needs a decision.
+
 ## 11:58 PT 0.3.100 §5 linux rebuilt and re-ticked; windows still queued behind CI on the single-slot runner
 
 - **A0 (CI on origin/main HEAD `ddbafadd`):** no run exists for that SHA (`GET /actions/runs?head_sha=ddbafadd…` ⇒ `total_count 0`) — it is a docs-only commit (`ci.yml` paths-ignore), so no run is expected. CI run `47901621966` on `febb6a87` is not a HEAD run and was not waited on.
