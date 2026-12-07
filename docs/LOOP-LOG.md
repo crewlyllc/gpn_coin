@@ -1,3 +1,18 @@
+## 22:22 PT 0.3.98 §8 ticked (4/4) — --verify-published green, docs/downloads.md re-stamped
+
+- **A0:** HEAD `55e5484c` docs-only ⇒ `?head_sha=55e5484c…` `total_count: 0`. Nothing to wait on.
+- **First unticked box:** §8 (verify as a stranger would). `scripts/release-cut.sh --verify-published
+  --version 0.3.98` ⇒ rc 0: canary.json proves 0.3.98, releases.json serves 0.3.98 anonymously,
+  linux 353,957,069 B `8e7c7999…f49a0e`, windows 264,240,657 B `17c4f68e…ad363f`, both matching the
+  signed manifest; `PASS: both manifest assets are publicly downloadable by exact filename and match
+  their sha256/size`. Live polls: download.html and /docs/run-a-node ⇒ 0.3.98; /downloads ⇒ stamp
+  0.3.98 (05:22Z, block 427,173). Repo mirror `docs/downloads.md` was still on 0.3.97 ⇒ re-stamped to
+  0.3.98 (06:20Z, block 427,404, same digests).
+- **Still open in 0.3.98:** §10 fork-heal half of row 383 (box 3 now runs 0.3.98 — same height/hash
+  observation is next run's first job), §10 box 4 (mark task rows DONE), §0b filing (archive +
+  INDEX.md row).
+- No blockers, no [TRIAGE].
+
 ## 22:12 PT 0.3.98 §7c box 4 ticked — a non-canary node (box 3, Windows) updated itself unattended
 
 - **A0:** HEAD `fe17efad` docs-only ⇒ `?head_sha=fe17efad` `total_count: 0`. Nothing to wait on.
