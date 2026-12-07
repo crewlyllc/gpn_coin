@@ -1,3 +1,11 @@
+## 12:35 PT 0.3.100 — cancelled the doomed 95-min CI run on the old sha; the release Windows build now has the runner
+
+- **Cause of the stall, measured:** the single-slot Windows runner was executing CI run `47896952371` (`f69feaa2`, started 18:58:45Z, its Windows job 19:04:38Z). That run could not end green — its own `Dependency audit` job failed at 19:01Z (`error: 13 vulnerabilities found!`), fixed later by `febb6a87` — and `f69feaa2` is an ancestor of HEAD. It was 90+ min old (95 min as a run), so under the loop's stale-run rule it was **cancelled**: `POST /actions/runs/47896952371/cancel` ⇒ 202, then `status completed, conclusion cancelled`.
+- **Effect (observed, not assumed):** 60 s later the runner `DESKTOP-DPJR60M-build` picked up **the release build** — `47901781432` (`febb6a87`, Windows, tag `build/febb6a8756a2`) is `in_progress`. CI `47901621966` remains `queued` and will start behind it or on the freed jobs; it is not on this box's critical path for the artifact.
+- **Why cancel was right and not "killing live work":** the job was still advancing (step 8 `Build + test gpn-agent`), but the run's conclusion was already failure and its sha is superseded — completing it produced no information the release needs, only ~75 more minutes of serialised runner time ahead of the artifact this loop is waiting on.
+- **§5 windows box:** handle and acceptance test updated in `docs/releases/0.3.100.md` (green + zip `updated_at` newer than 19:38:51Z + sha256 from the release asset). Not ticked — the build is running.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 12:2x PT 0.3.100 §5 windows still queued — the runner is on three serial Windows jobs; cancel deadline 20:34:38Z
 
 - **A0 (CI on origin/main HEAD `bcd5b6ca`):** no run exists for that SHA (`head_sha=bcd5b6ca…` ⇒ `total_count 0`) — docs-only commit, expected per `ci.yml` paths-ignore. Nothing to act on.
