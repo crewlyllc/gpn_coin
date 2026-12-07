@@ -1,3 +1,27 @@
+## 20:11 PT 0.3.98 — linux build SUCCESS + asset verified (sha256 re-downloaded); windows build still running (step 11); §5 per-item Windows evidence taken over SSH on box 3; §6 string scan measured, awaiting §5 close
+
+- **A0:** docs-only HEAD `3eb0ddb4` ⇒ no CI runs for that sha (expected: `docs/**` paths-ignored). Last
+  CI-bearing gate `47728489225` on `38a68edc` remains completed/success.
+- **§5 linux box TICKED:** `release-linux-selfhosted.yml` run **47744994367** ⇒ completed/success.
+  `GET /releases/tags/linux-latest` ⇒ `gpn-linux.tar.gz` **353,957,069 B**,
+  `sha256:8e7c7999b887455163f2eb8bbe3dfdea1753d511db7f7b3d1a0421cd56f49a0e`, created 04:00:38Z
+  (+ `.bundle` 8,873 B). Re-downloaded the asset through the API and `sha256sum` reproduced the same
+  digest — the published bytes are the ones the workflow signed.
+- **§5 per-item Windows evidence box TICKED (over SSH, no dispatch):** box 3 (`scripts/box3.sh`) ⇒
+  `DESKTOP-DPJR60M`, exe `C:\gpn\data\update\current\gpn-node.exe`, `gpn-node.exe 0.3.97`;
+  row-382 hazard on hardware: `C:\gpn\data\chains` = **458,642,200 B** vs
+  `%LOCALAPPDATA%\gpn-node.exe\data\chains` = **177,215,331 B** (two same-named chain trees).
+  Read-only only: box 3 is the same host as the Windows runner, which is mid-`build node`.
+- **§6 measured, not ticked (no N+1 before N):** extracted the published tarball ⇒
+  `./gpn-node --version` = **0.3.98**; `work ours=`(1), `reorg=`(1), `block sealing is PAUSED`(2),
+  `gpn-isolated`(5) in `gpn-node`; `base path: `(1) and `is authoritative`(2) in `gpn_node`.
+  Both halves of rows 382/383/384 are in the shipped binaries.
+- **Windows build `47745010541` in_progress** (steps 1-10 success, step 11 `build node` running) —
+  observed once, not waited on, not cancelled. Next run reads its conclusion.
+- **Second-miner box (row 321) left unticked and unblocked:** box 3 is simultaneously the busy runner
+  and that job's deploy target (step 17 restarts the node); enabling a card now would race the
+  build/deploy. Run it right after the deploy lands 0.3.98.
+- Nothing needs Jeremy; no [TRIAGE].
 ## 19:49 PT 0.3.98 — §5 gate CLEARED (CI 47728489225 success), both release builds dispatched once, run ended without waiting
 
 - **A0:** docs-only HEAD `87b88a59` ⇒ no CI runs for that sha (expected, `docs/**` paths-ignored). The gate, `CI 47728489225` on the release code `38a68edc`, is now **completed / success** (GitHub runs API, 2026-12-07T03:40:08Z): `secret-scan` success, `fmt + clippy` success (14 guards + `-D warnings` both crates), `Build + unit tests (linux)` 35/35, Windows self-hosted `Build + test gpn-node (release)` success + `Build + test gpn-agent (release)` success. Duration 2 h 19 m — inside this repo's normal ~103 min band once the cold Windows release build is counted.
