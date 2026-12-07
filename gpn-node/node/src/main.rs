@@ -11,6 +11,7 @@
 mod exit_report;
 
 mod block_serving;
+mod catch_up;
 mod chain_spec;
 mod chain_state;
 mod challenge;

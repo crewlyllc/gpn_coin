@@ -1085,6 +1085,10 @@ pub fn may_ask_for_blocks_anchored(
 /// One request's history with one peer.
 struct SentRecord {
     sends: usize,
+    /// When the current window of `sends` started. The repeat cap is per window
+    /// (row 388), not per connection: a transient abandon must not retire a
+    /// range until the link drops.
+    window: std::time::Instant,
     /// The last successful payload, replayed instead of asking again.
     last: Option<Vec<u8>>,
     /// Set once we start suppressing, so the operator sees it exactly once.
@@ -1140,6 +1144,16 @@ pub trait PeerTipSource: Send + Sync {
     /// asked.
     fn anchor_mismatch(&self, _who: &PeerId) -> bool {
         false
+    }
+    /// Our canonical hash at `height`, as 0x-hex. `None` when we do not have
+    /// that height — a missing fact must not become a locator entry (row 388).
+    /// Default `None` for test sources with no chain.
+    fn local_hash_at(&self, _height: u64) -> Option<String> {
+        None
+    }
+    /// Our genesis hash, when known (row 388).
+    fn genesis(&self) -> Option<String> {
+        None
     }
     /// Has fork choice accepted this peer's branch as heavier than ours (row
     /// 228)? Default `false`: an implementation with no fork choice must not
@@ -1279,15 +1293,35 @@ impl<Block: BlockT> PoliteDownloader<Block> {
                 direction: sc_network_common::sync::message::Direction::Descending,
                 max: Some(max as u32),
             };
-            let (bytes, proto) = match self.inner.download_blocks(*who, chunk).await? {
-                Ok(v) => v,
-                Err(e) => {
-                    // Nothing collected yet: report the peer's answer verbatim.
-                    return if blocks.is_empty() {
-                        Ok(Some(Err(e)))
-                    } else {
-                        Ok(Some(Err(RequestFailure::Refused)))
-                    };
+            // Row 388: an abandoned response is a failed *attempt*, not an
+            // answer. Retry the same chunk on a paced budget (2 s / 8 s / 30 s)
+            // instead of giving up — the deadlock this fixes was a deep branch
+            // dying because one transient abandon was permanent for the life
+            // of the connection.
+            let mut budget = crate::catch_up::RetryBudget::new();
+            let (bytes, proto) = loop {
+                match self.inner.download_blocks(*who, chunk.clone()).await? {
+                    Ok(v) => break v,
+                    Err(e) => match budget.after_failure() {
+                        Some(delay) => {
+                            info!(
+                                "catch-up: {who} abandoned the request for {max} block(s) \
+                                 — retrying in {}s (up to {} attempts per chunk, row 388): {e:?}",
+                                delay.as_secs(),
+                                crate::catch_up::CATCH_UP_ATTEMPTS
+                            );
+                            tokio::time::sleep(delay).await;
+                        }
+                        None => {
+                            // Nothing collected yet: report the peer's answer
+                            // verbatim.
+                            return if blocks.is_empty() {
+                                Ok(Some(Err(e)))
+                            } else {
+                                Ok(Some(Err(RequestFailure::Refused)))
+                            };
+                        }
+                    },
                 }
             };
             protocol = Some(proto);
@@ -1329,6 +1363,46 @@ impl<Block: BlockT> PoliteDownloader<Block> {
 
         if blocks.is_empty() {
             return Ok(None);
+        }
+
+        // Row 388: where does this branch join our chain? Decoding the headers
+        // we just downloaded and comparing them against our own index answers
+        // the question the generic engine calls `anchor-match=unknown`, without
+        // another round trip and without guessing. A branch whose only common
+        // block is genesis is legal and reports `#0`.
+        {
+            let theirs: Vec<(u64, String)> = blocks
+                .iter()
+                .filter_map(|b| {
+                    let header = <Block::Header as Decode>::decode(&mut &b.header[..]).ok()?;
+                    Some((
+                        number_to_u64(*header.number()),
+                        format!("{:?}", header.hash()),
+                    ))
+                })
+                .collect();
+            if !theirs.is_empty() {
+                let genesis = self.source.genesis().unwrap_or_default();
+                match crate::catch_up::find_ancestor(
+                    &genesis,
+                    |h| self.source.local_hash_at(h),
+                    &theirs,
+                ) {
+                    crate::catch_up::Ancestor::Found(at) => info!(
+                        "catch-up: the branch downloaded from {who} joins our chain at 
+                         #{at} ({} header(s) compared, row 388)",
+                        theirs.len()
+                    ),
+                    crate::catch_up::Ancestor::DifferentGenesis => warn!(
+                        "catch-up: the chain served by {who} reaches a different genesis 
+                         block — not adopting it (row 388)"
+                    ),
+                    crate::catch_up::Ancestor::Incomplete => debug!(
+                        "catch-up: the chunk from {who} has no common block yet — the next 
+                         chunk continues the walk (row 388)"
+                    ),
+                }
+            }
         }
 
         let Some(protocol) = protocol else {
@@ -1395,21 +1469,46 @@ impl<Block: BlockT> BlockDownloader<Block> for PoliteDownloader<Block> {
         // await: a network round trip must not serialise every other peer.
         let (allowed, replay) = match self.seen.lock() {
             Ok(mut map) => match map.get(&key) {
-                Some(rec) if rec.sends >= MAX_IDENTICAL_REQUESTS_PER_CONNECTION => {
+                Some(rec)
+                    if rec.sends >= MAX_IDENTICAL_REQUESTS_PER_CONNECTION
+                        && !crate::catch_up::repeat_allowed(
+                            rec.sends,
+                            rec.window.elapsed(),
+                            MAX_IDENTICAL_REQUESTS_PER_CONNECTION,
+                        ) =>
+                {
                     let replay = rec.last.clone();
                     let log_now = !rec.logged;
                     rec.logged = true;
                     if log_now {
                         warn!(
                             "block-serving: we have already asked {who} this exact block range \
-                             {MAX_IDENTICAL_REQUESTS_PER_CONNECTION} times on this connection — \
-                             not asking again (a third identical request is what makes the other \
-                             side ban US). Replaying the earlier answer."
+                             {MAX_IDENTICAL_REQUESTS_PER_CONNECTION} times within \
+                             {}s — not asking again (a third identical request in a tight loop \
+                             is what makes the other side ban US). Replaying the earlier answer.",
+                            crate::catch_up::IDENTICAL_REQUEST_WINDOW.as_secs()
                         );
                     }
                     (false, replay)
                 }
                 Some(rec) => {
+                    // A new window after the backoff: this is a fresh attempt,
+                    // not the third repetition of the tight loop the cap exists
+                    // to prevent (row 388: the cap used to be permanent, so one
+                    // transient abandon killed a deep catch-up for good).
+                    if rec.sends >= MAX_IDENTICAL_REQUESTS_PER_CONNECTION
+                        && rec.window.elapsed() >= crate::catch_up::IDENTICAL_REQUEST_WINDOW
+                    {
+                        info!(
+                            "block-serving: retrying {who} for the same block range after \
+                             {}s — the earlier attempt was abandoned mid-flight, not answered \
+                             (row 388)",
+                            rec.window.elapsed().as_secs()
+                        );
+                        rec.sends = 0;
+                        rec.window = std::time::Instant::now();
+                        rec.logged = false;
+                    }
                     rec.sends += 1;
                     (true, None)
                 }
@@ -1418,6 +1517,7 @@ impl<Block: BlockT> BlockDownloader<Block> for PoliteDownloader<Block> {
                         key.clone(),
                         SentRecord {
                             sends: 1,
+                            window: std::time::Instant::now(),
                             last: None,
                             logged: false,
                         },
@@ -1517,6 +1617,18 @@ where
 
     fn accepted_fork(&self, who: &PeerId) -> bool {
         self.tips.accepted_fork(who)
+    }
+
+    fn local_hash_at(&self, height: u64) -> Option<String> {
+        self.client
+            .hash(sp_runtime::traits::UniqueSaturatedFrom::unique_saturated_from(height))
+            .ok()
+            .flatten()
+            .map(|h| format!("{h:?}"))
+    }
+
+    fn genesis(&self) -> Option<String> {
+        Some(format!("{:?}", self.client.info().genesis_hash))
     }
 }
 

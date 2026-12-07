@@ -1,3 +1,12 @@
+## 06:5x PT 0.3.100 box 4 — row 388 done: deep-fork catch-up no longer deadlocks on its own retry cap
+
+- **Box ticked:** 0.3.100 §3b row 388 (`docs/releases/0.3.100.md`), evidence inline.
+- **What the measured failure was** (2026-12-07 00:00-00:30, both nodes 0.3.98): fork choice accepted the heavier branch (0 refusals in 40 min) but no blocks arrived: `canonical/anchor-match=unknown`, `we have already asked ... this exact block range 2 times on this connection — not asking again` (permanent per connection), `abandoned 851 more request(s) mid-flight`.
+- **Code:** new `gpn-node/node/src/catch_up.rs` — Bitcoin-style block locator (O(log n), no depth limit, reaches genesis), ancestor search (`Found(0)` for fork-from-genesis, `DifferentGenesis` only on a contradicting block 0), `RetryBudget` (3 attempts, 2 s then 8 s), and a 60 s window for the identical-request cap. `PoliteDownloader`: dedupe is per-window (`SentRecord.window`), and `download_accepted_fork` retries each 128-block chunk instead of returning on the first abandon. `service.rs`: writes `<base>/catch-up.json` (ANCHOR state + locator over our own chain) when an accepted heavier tip is not held, clears it with exactly one `catch-up: adopted the heavier branch from <peer>` line; the downloader now logs the join point (`joins our chain at #N`) or `DifferentGenesis` from the headers it received.
+- **Tests:** `cargo test -p gpn-node --bin gpn-node -- catch_up` => 10 passed; full bin suite 352 passed / 3 ignored; `cargo fmt --check` exit 0; CI's exact clippy allow-list + `-D warnings` on `gpn-node --all-targets --release` EXIT=0.
+- **Live acceptance** (behind node reaches the peer's head within 30 min, `peers >= 1`, no `not asking again`) follows the 0.3.100 build at §9/§10, same deferral as rows 385/386.
+- **CI (A0):** run 47841037979 for the previous HEAD `5281048d` was still pending (not blocking); this push starts a fresh CI run for the new SHA.
+
 ## 06:4x PT 0.3.100 box 3 — row 387 done: `--stop` without a lock refuses instead of sweeping the host
 
 - **Box ticked:** 0.3.100 §3b row 387 (`docs/releases/0.3.100.md`), evidence inline. `run_stop` now gates the by-name sweep on `may_sweep_by_name(lock_exists, --force)`: no lock + no `--force` => `[stop] no <base>/supervisor.lock — nothing recorded to stop; pass --force to sweep every gpn* process by name`, exit 2, before enumerating anything. Lock present keeps row-346 behaviour (recorded pid only, "no name sweep"); `--force` is the only opt-in. Installer advice + `--help` updated.

@@ -2831,6 +2831,60 @@ pub async fn new_full<
                                         let peer_tip_held = parse_block_hash(&remote.best_hash)
                                             .map(|h| client.header(h).ok().flatten().is_some())
                                             .unwrap_or(false);
+                                        // Row 388: make the catch-up resumable and
+                                        // observable. The moment an accepted heavier
+                                        // branch's tip is NOT a block we hold is the
+                                        // moment the measured deadlock began; write the
+                                        // ANCHOR state (with the O(log n) block locator
+                                        // over OUR chain) so a restart resumes instead of
+                                        // forgetting, and clear it with one summary line
+                                        // once the branch has actually landed.
+                                        let was_accepted = peer_tips.accepted_fork(&peer);
+                                        if matches!(decision, fc::Decision::Reorg { .. })
+                                            && !peer_tip_held
+                                        {
+                                            let hash_at = |height: u64| {
+                                                client
+                                                    .hash(height as u32)
+                                                    .ok()
+                                                    .flatten()
+                                                    .map(|h| format!("{h:?}"))
+                                            };
+                                            match crate::catch_up::note_fork_accepted(
+                                                &base_for_fork,
+                                                local.height,
+                                                &local.best_hash,
+                                                &who,
+                                                remote.height,
+                                                &remote.best_hash,
+                                                hash_at,
+                                            ) {
+                                                Ok(()) => log::info!(
+                                                    "catch-up: ANCHOR state recorded for {who} 
+                                                     — our tip #{}, their #{}, locator walked back 
+                                                     to genesis (row 388)",
+                                                    local.height,
+                                                    remote.height
+                                                ),
+                                                Err(e) => log::warn!(
+                                                    "catch-up: could not record the ANCHOR state 
+                                                     in {}: {e} (the sync attempt continues)",
+                                                    base_for_fork
+                                                        .join(crate::catch_up::CATCH_UP_FILE)
+                                                        .display()
+                                                ),
+                                            }
+                                        }
+                                        if was_accepted
+                                            && peer_tip_held
+                                            && crate::catch_up::note_adopted(&base_for_fork)
+                                        {
+                                            log::info!(
+                                                "catch-up: adopted the heavier branch from {who} 
+                                                 — its tip #{} is now a block we hold (row 388)",
+                                                remote.height
+                                            );
+                                        }
                                         peer_tips.set_accepted_fork(
                                             peer,
                                             next_accepted_fork(
