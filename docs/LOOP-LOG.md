@@ -1,3 +1,10 @@
+## 14:26 PT 0.3.100 §0e stranger-lifecycle gate ticked (venue n/a, re-measured)
+
+- **A0 (CI):** HEAD `1ecd43a4` docs-only ⇒ 0 runs (expected, no wait).
+- **§0e — ticked 3/3.** Venues re-measured, not assumed: box 3 `box3.sh` ⇒ `True` / `1` / `gpn-node.exe 0.3.99` (live prod install, not clean); box 4 `box4.sh hostname` ⇒ `unreachable over the tailnet (ssh rc=255)`; box 1 `box1.sh hostname` ⇒ same rc=255. `python3 scripts/tests/test-lifecycle-fail-actions.py` ⇒ `PASS: 17 Fail call site(s) all name a cause and an action to take`. Lifecycle itself marked n/a with the reason; gate stays open on row 256.
+- **Next run:** `scripts/release-cut.sh --timeout 300` (dispatch and end the run if it is slow), then §7b/§7c surfaces.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 14:01 PT 0.3.100 §7 first box — attestation re-verified on the exact assets release-cut downloads
 
 - **A0 (CI):** HEAD `722e74d8` is docs-only ⇒ `total_count 0` runs (expected, no wait).
