@@ -2073,8 +2073,29 @@ try {
     exit 75
   }
 
-  Write-Log 'update available - stopping GPN-Node before applying (Windows locks a running .exe)'
-  $stopped = Stop-NodeTree 60
+  # Row 390: download and verify the new tree WHILE the node keeps running, so
+  # the box is not down for the whole (hundreds of MB) download. --prepare does
+  # not touch `current`, the install dir or any process; the stop below is then
+  # only long enough for --apply to re-verify and swap the staged tree.
+  Write-Log 'update available - pre-staging the download while the node keeps running'
+  $prepareLines = & $updater --prepare 2>&1 | ForEach-Object { [string]$_ }
+  $prepare = $LASTEXITCODE
+  foreach ($l in $prepareLines) { if ($l.Trim()) { Write-Log ('prepare: ' + $l.Trim()) } }
+  if ($prepare -ne 0) {
+    # Nothing was staged and nothing was touched. Leave the node running and
+    # retry next cycle rather than stopping a healthy box for a download that
+    # cannot complete (mirror 5xx, disk full, manifest changed mid-cycle).
+    Write-Log ('pre-staging did not complete (exit ' + $prepare + ') - the node was NOT stopped; the next cycle retries')
+    Show-UpdateFailure $prepare 'pre-stage the update' 'the release could not be downloaded; this build keeps running'
+    exit 1
+  }
+  Write-Log 'pre-staged - stopping GPN-Node for the short swap'
+  # `schtasks /End` does not stop the detached supervisor tree (measured 2026-12-07
+  # on box 3: /End returned 0 and all seven gpn* processes were still alive past a
+  # 150 s budget), so the wait is only a courtesy for a graceful exit that can
+  # arrive; the force-kill below is the real stop. A short wait keeps the planned
+  # outage short instead of paying the old 60 s for nothing every update.
+  $stopped = Stop-NodeTree 15
   if (-not $stopped) {
     # Applying now would install the new tree, fail to start it (the old node
     # still owns the ports and the exe handles), and burn this boot's only

@@ -120,6 +120,11 @@ const COMPILED_VERSION: &str = env!("CARGO_PKG_VERSION");
 enum Action {
     Check,
     Apply,
+    /// Download, verify and unpack the release into `versions/<new>` while the
+    /// node keeps running, without touching `current`, the install dir or any
+    /// process (row 390). `--apply` reuses the staged tree, so the
+    /// stop-before-swap window is short instead of covering the whole download.
+    Prepare,
     /// Wait for the running node to report a specific version.
     Confirm,
     /// Flip `current` back to the version it pointed at before the last switch.
@@ -164,8 +169,8 @@ impl Options {
 
         let set_action = |a: Action, action: &mut Option<Action>| -> Result<(), String> {
             if action.is_some() {
-                return Err("only one of --check, --apply, --confirm, --rollback, \
-                     --repair-launcher may be given"
+                return Err("only one of --check, --apply, --prepare, --confirm, \
+                     --rollback, --repair-launcher may be given"
                     .into());
             }
             *action = Some(a);
@@ -177,6 +182,7 @@ impl Options {
             match a.as_str() {
                 "--check" => set_action(Action::Check, &mut action)?,
                 "--apply" => set_action(Action::Apply, &mut action)?,
+                "--prepare" => set_action(Action::Prepare, &mut action)?,
                 "--confirm" => set_action(Action::Confirm, &mut action)?,
                 "--rollback" => set_action(Action::Rollback, &mut action)?,
                 "--repair-launcher" => set_action(Action::RepairLauncher, &mut action)?,
@@ -279,7 +285,7 @@ fn print_help() {
 gpn_update {COMPILED_VERSION} — verify and install signed GPN releases
 
 USAGE:
-  gpn_update [--check|--apply|--confirm|--rollback|--repair-launcher]
+  gpn_update [--check|--apply|--prepare|--confirm|--rollback|--repair-launcher]
              [--json] [--quiet] [--force]
              [--state-dir DIR] [--target-dir DIR] [--url URL]
              [--expect VERSION] [--timeout SECS] [--rpc URL]
@@ -289,6 +295,11 @@ USAGE:
                  retry backoff). Downloads nothing. Exit 3 when a newer
                  release exists AND this node may install it; exit 5 when one
                  exists but this node is held (row 278).
+  --prepare      download, verify and unpack the release into versions/<new>
+                 while the node keeps running, WITHOUT touching `current`, the
+                 install dir or any process. `--apply` reuses the staged tree,
+                 so the stop-before-swap window of an update does not cover
+                 the download (row 390). Same exit codes as `--apply`.
   --apply        download, verify, extract, flip `current`, copy the binaries
                  into the target dir, prune old versions. When a restart
                  command is configured it also restarts, CONFIRMS the running
@@ -1194,6 +1205,112 @@ fn release_hold(
     None
 }
 
+/// `--prepare`: download, verify and unpack the release into `versions/<new>`
+/// while the node keeps running, so the stop-before-swap window does not cover
+/// the whole (hundreds of MB) download (row 390). It never touches `current`,
+/// the install dir or any running process; `--apply` reuses the staged tree.
+/// The front half (refuse an unidentified install, fetch+verify the manifest,
+/// decide newer, select the asset, apply the hold gate) is deliberately the
+/// same as `run_apply`'s so the two never disagree about whether to proceed.
+fn run_prepare(o: &Options, report: &mut Report) -> u8 {
+    if !installed_version_known(o) {
+        let msg = format!(
+            "cannot tell which version this box runs — refusing to stage over an install it \
+             cannot identify: {}",
+            unidentified_install_detail(o)
+        );
+        report.error = Some(msg.clone());
+        emit_error(o, report, &msg);
+        return EXIT_ERROR;
+    }
+
+    let m = match fetch_verified_manifest(&o.manifest_url) {
+        Ok(m) => m,
+        Err(e) => {
+            report.error = Some(e.message().to_string());
+            emit_error(o, report, e.message());
+            return e.exit_code();
+        }
+    };
+    report.latest = Some(m.version.clone());
+    report.min_version = Some(m.min_version.clone());
+    report.published_at = Some(m.published_at.clone());
+
+    let newer = update::is_newer(&m.version, &report.current);
+    let required = update::min_version_decision(&report.current, &m.min_version)
+        == update::Support::UpgradeRequired;
+    report.update_available = newer;
+    report.upgrade_required = required;
+
+    if !newer {
+        if required {
+            let msg = format!(
+                "manifest requires >= {} but its latest release is {} — there is nothing \
+                 to install that satisfies the cutoff",
+                m.min_version, m.version
+            );
+            report.error = Some(msg.clone());
+            emit_error(o, report, &msg);
+            return EXIT_ERROR;
+        }
+        if o.json {
+            emit_json(report);
+        } else if !o.quiet {
+            println!("gpn_update: up to date ({})", report.current);
+        }
+        return EXIT_OK;
+    }
+
+    let asset = match update::select_asset(&m, update::platform_os(), update::platform_arch()) {
+        Ok(a) => a,
+        Err(e) => {
+            let msg = format!("verified manifest is unusable: {e}");
+            report.error = Some(msg.clone());
+            emit_error(o, report, &msg);
+            return EXIT_ERROR;
+        }
+    };
+
+    // Same policy / canary / retry gate as `--apply`, before downloading a byte.
+    if let Some(msg) = release_hold(o, report, &m, asset) {
+        emit_error(o, report, &msg);
+        return EXIT_UPDATE_AVAILABLE;
+    }
+
+    let bundle = update::is_bundle(asset);
+    report.layout = Some(update::asset_layout(asset));
+    report.asset_url = Some(asset.url.clone());
+    report.asset_size = Some(asset.size);
+    report.asset_sha256 = Some(asset.sha256.clone());
+
+    match install(o, report, &m, asset, bundle, true) {
+        Ok(()) => {}
+        Err(fail) => {
+            let msg = match &fail {
+                InstallFailure::Failed(stage, m) => format!("{} [stage: {}]", m, stage.name()),
+                InstallFailure::Refused(m) => m.clone(),
+            };
+            report.error = Some(msg.clone());
+            emit_error(o, report, &msg);
+            return fail.exit_code();
+        }
+    }
+
+    // Nothing was activated: `current`, the install dir and every process are
+    // exactly as they were. `--apply` will re-verify and reuse this tree.
+    if !o.quiet && !o.json {
+        println!(
+            "  staged {} at {} — the node was NOT stopped; `--apply` will reuse it",
+            m.version,
+            update::version_dir(&o.state_dir, &m.version).display()
+        );
+    }
+    if o.json {
+        emit_json(report);
+    }
+    EXIT_OK
+}
+
 fn run_apply(o: &Options, report: &mut Report) -> u8 {
     // Same refusal as `--check`: an install decided against an unreadable
     // "current" cannot run the #148 guard, so it would be replacing a tree it
@@ -1272,7 +1389,7 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
     report.asset_size = Some(asset.size);
     report.asset_sha256 = Some(asset.sha256.clone());
 
-    match install(o, report, &m, asset, bundle) {
+    match install(o, report, &m, asset, bundle, false) {
         Ok(()) => {}
         Err(fail) => {
             let msg = match &fail {
@@ -2536,6 +2653,7 @@ fn install(
     m: &update::ReleaseManifest,
     asset: &update::ReleaseAsset,
     bundle: bool,
+    stage_only: bool,
 ) -> Result<(), InstallFailure> {
     let state = &o.state_dir;
     std::fs::create_dir_all(state).map_err(|e| {
@@ -2547,7 +2665,7 @@ fn install(
     report.versions_dir = Some(update::versions_root(state).display().to_string());
 
     if !bundle {
-        return install_single(o, report, m, asset);
+        return install_single(o, report, m, asset, stage_only);
     }
 
     let vdir = update::version_dir(state, &m.version);
@@ -2605,6 +2723,15 @@ fn install(
             });
         let _ = std::fs::remove_file(&tmp);
         staged?;
+    }
+
+    // `--prepare` stops here: the tree is downloaded, verified and unpacked into
+    // `versions/<new>`, but `current`, the install dir and every process are
+    // untouched. `--apply` reuses exactly this tree (bundle_installed is true),
+    // so the stop-before-swap window does not cover the download (row 390).
+    if stage_only {
+        report.previous = update::previous_pointer_label(state);
+        return Ok(());
     }
 
     // The tree is verified; now ask whether it may replace what is installed.
@@ -2701,6 +2828,7 @@ fn install_single(
     report: &mut Report,
     m: &update::ReleaseManifest,
     asset: &update::ReleaseAsset,
+    stage_only: bool,
 ) -> Result<(), InstallFailure> {
     let dir = o.state_dir.join("single").join(&m.version);
     let dest = dir.join(update::node_bin_name());
@@ -2750,6 +2878,10 @@ fn install_single(
         })?;
         update::verify_file(&dest, asset)
             .map_err(|e| failed(InstallStage::Verify, e.to_string()))?;
+    }
+    if stage_only {
+        report.previous = None;
+        return Ok(());
     }
     guard_install(o, &dest)?;
     report.previous = None;
@@ -3162,6 +3294,7 @@ fn run(o: &Options) -> u8 {
         mode: match o.action {
             Action::Check => "check",
             Action::Apply => "apply",
+            Action::Prepare => "prepare",
             Action::Confirm => "confirm",
             Action::Rollback => "rollback",
             Action::RepairLauncher => "repair-launcher",
@@ -3176,6 +3309,7 @@ fn run(o: &Options) -> u8 {
     match o.action {
         Action::Check => run_check(o, &mut report),
         Action::Apply => run_apply(o, &mut report),
+        Action::Prepare => run_prepare(o, &mut report),
         Action::Confirm => run_confirm(o, &mut report),
         Action::Rollback => run_rollback(o, &mut report),
         Action::RepairLauncher => run_repair_launcher(o),
@@ -3499,6 +3633,53 @@ mod tests {
         assert!(msg.contains("--target-dir"), "{msg}");
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Row 390: `--prepare` stages a release without activating it. Its first
+    /// duty is the same refusal as `--apply`: an install whose version cannot be
+    /// identified must not be staged over either.
+    #[test]
+    fn prepare_refuses_an_unidentified_install() {
+        let root = scratch("prepare-refuse");
+        let opts = Options {
+            action: Action::Prepare,
+            json: false,
+            quiet: true,
+            state_dir: root.join("update"),
+            target_dir: root.join("bin"),
+            manifest_url: "http://127.0.0.1:9/releases.json".into(),
+            force: false,
+            expect_version: None,
+            timeout_secs: 1,
+            rpc_url: "ws://127.0.0.1:9".into(),
+        };
+        let mut report = Report::default();
+        assert_eq!(run_prepare(&opts, &mut report), EXIT_ERROR);
+        let msg = report.error.clone().unwrap_or_default();
+        assert!(msg.contains("cannot tell which version"), "{msg}");
+        assert!(
+            !report.applied,
+            "prepare must never report an install as applied"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn prepare_is_a_recognised_action() {
+        let o = Options::from_env(
+            [
+                "--prepare",
+                "--state-dir",
+                "/tmp/x",
+                "--target-dir",
+                "/tmp/y",
+            ]
+            .into_iter()
+            .map(String::from),
+        )
+        .unwrap()
+        .unwrap();
+        assert!(matches!(o.action, Action::Prepare));
     }
 
     /// "Up to date" must never be computed from the updater's own version.

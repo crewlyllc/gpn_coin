@@ -93,15 +93,37 @@ Ok 'F a pending answer always carries a reason' ((-not $live.Pending) -or ($live
 Write-Host ('live: pending=' + $live.Pending + ' why=' + $live.Why + ' notes=' + (@($live.Notes) -join '|'))
 
 # ---- G: it must run before anything is stopped or installed ---------------
-$stopAt = $body.IndexOf("Write-Log 'update available - stopping GPN-Node before applying")
+# Row 390: the update now pre-stages the download WITH the node running, then
+# stops only for the short swap. The shutdown check must still precede BOTH.
+$prepareAt = $body.IndexOf('& $updater --prepare')
+$stopAt = $body.IndexOf("Write-Log 'pre-staged - stopping GPN-Node")
 $checkAt = $body.IndexOf('$sd = Get-ShutdownState')
 $applyAt = $body.IndexOf('& $updater --apply')
 Ok 'G the shutdown check exists before the stop' ($checkAt -gt 0 -and $checkAt -lt $stopAt) ("check=" + $checkAt + " stop=" + $stopAt)
 Ok 'G it runs before --apply' ($checkAt -gt 0 -and $checkAt -lt $applyAt) ("check=" + $checkAt + " apply=" + $applyAt)
 
+# ---- G2: the download is pre-staged while the node runs (row 390) ---------
+Ok 'G2 a --prepare step exists' ($prepareAt -gt 0) 'missing'
+Ok 'G2 prepare runs before the stop' ($prepareAt -gt 0 -and $prepareAt -lt $stopAt) ("prepare=" + $prepareAt + " stop=" + $stopAt)
+Ok 'G2 prepare runs before --apply' ($prepareAt -gt 0 -and $prepareAt -lt $applyAt) ("prepare=" + $prepareAt + " apply=" + $applyAt)
+Ok 'G2 the shutdown check runs before prepare' ($checkAt -gt 0 -and $checkAt -lt $prepareAt) ("check=" + $checkAt + " prepare=" + $prepareAt)
+# The prepare-failure branch must leave the node up: a failed download is not a
+# reason to stop a healthy box.
+$prepFailAt = $body.IndexOf('if ($prepare -ne 0) {')
+$prepFailEnd = if ($prepFailAt -ge 0) { $body.IndexOf("`n  Write-Log 'pre-staged", $prepFailAt) } else { -1 }
+Ok 'G2 the prepare-failure branch exists' ($prepFailAt -gt 0 -and $prepFailEnd -gt $prepFailAt) 'missing'
+$prepFail = if ($prepFailEnd -gt $prepFailAt) { $body.Substring($prepFailAt, $prepFailEnd - $prepFailAt) } else { '' }
+Ok 'G2 a failed prepare does not stop the node' (-not $prepFail.Contains('Stop-NodeTree')) 'stop inside the branch'
+Ok 'G2 a failed prepare does not apply' (-not $prepFail.Contains('--apply')) 'apply inside the branch'
+Ok 'G2 a failed prepare says the node was not stopped' ($prepFail.Contains('NOT stopped')) 'reassurance missing'
+# The forced-stop wait is short: /End cannot stop the detached tree (measured
+# 2026-12-07 on box 3), so a long wait is pure outage.
+$graceM = [regex]::Match($body, '\$stopped\s*=\s*Stop-NodeTree\s+(\d+)')
+Ok 'G2 the main stop grace is short (<= 30 s)' ([bool]($graceM.Success -and ([int]$graceM.Groups[1].Value -le 30))) ('grace=' + (if ($graceM.Success) { $graceM.Groups[1].Value } else { 'missing' }))
+
 # ---- H/I: the deferral branch itself -------------------------------------
 $branchStart = $body.IndexOf('if ($sd.Pending) {', $checkAt)
-$branchEnd = if ($branchStart -ge 0) { $body.IndexOf("`n  Write-Log 'update available", $branchStart) } else { -1 }
+$branchEnd = if ($branchStart -ge 0) { $body.IndexOf("`n  # Row 390:", $branchStart) } else { -1 }
 Ok 'H the deferral branch exists' ($branchStart -gt 0 -and $branchEnd -gt $branchStart) 'missing'
 $branch = if ($branchEnd -gt $branchStart) { $body.Substring($branchStart, $branchEnd - $branchStart) } else { '' }
 Ok 'H it logs the exact line the row requires' ($branch.Contains('deferred: system is shutting down')) 'message missing'
