@@ -1,3 +1,16 @@
+## 22:45 PT 0.3.98 §0b filing ticked (2/2) — checklist archived, INDEX row added
+
+- **A0:** HEAD `ce3428ce` is docs-only ⇒ `?head_sha=ce3428ce` `total_count: 0`. No CI to act on.
+- **First unticked box:** §0b filing. `git mv docs/releases/0.3.98.md docs/releases/archive/0.3.98.md`;
+  `docs/releases/INDEX.md` row `| 0.3.98 | 2026-12-06 | 382, 383, 384 | archive/0.3.98.md |`.
+  releases.json already serves 0.3.98 (`published_at 2026-12-07T05:17:56Z`) and §8's
+  `--verify-published` was green at 22:22.
+- **Remaining:** one box — §10 "Mark the task row DONE (date)" — i.e. flipping rows 382/383/384 to
+  COMPLETE in GPN-LIST.md, which is section B (needs the release served + a node reporting 0.3.98).
+  Note §10's own notes say the fork-heal half of row 383 still wants box 3 on 0.3.98 before the row
+  is called COMPLETE; that check comes before the flip, not with it.
+- No blockers, no [TRIAGE].
+
 ## 22:22 PT 0.3.98 §8 ticked (4/4) — --verify-published green, docs/downloads.md re-stamped
 
 - **A0:** HEAD `55e5484c` docs-only ⇒ `?head_sha=55e5484c…` `total_count: 0`. Nothing to wait on.
