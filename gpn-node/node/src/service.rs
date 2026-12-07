@@ -1517,17 +1517,28 @@ pub async fn new_full<
     // lifecycle, so poll the connected-peer count and log every CHANGE with a
     // timestamp. A remote box completes TCP and is closed within ~2 s; that
     // spike must be visible here if libp2p ever counted it.
+    //
+    // It samples the **live connection table**, not the sync engine's counter:
+    // `sync_num_connected()` reads 0 while a peer is connected but between sync
+    // sessions, so sampling it reported "0 peers" while a peer was importing
+    // blocks (2026-12-06 16:16 PT: `conn: connected peers = 0`/`1` alternating
+    // ~8x/min with 145 blocks imported in 30 min). The line now carries both.
     {
         let net = network.clone();
         task_manager
             .spawn_handle()
             .spawn("gpn-conn-sampler", None, async move {
-                let mut last = usize::MAX;
+                let mut last: Option<(usize, usize)> = None;
                 loop {
-                    let n = net.sync_num_connected();
-                    if n != last {
-                        log::info!("conn: connected peers = {n}");
-                        last = n;
+                    let sync = net.sync_num_connected();
+                    let live = net
+                        .network_state()
+                        .await
+                        .map(|s| s.connected_peers.len())
+                        .unwrap_or(sync);
+                    if last != Some((sync, live)) {
+                        log::info!("conn: connected peers = {live} (sync {sync})");
+                        last = Some((sync, live));
                     }
                     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
                 }
@@ -1950,7 +1961,13 @@ pub async fn new_full<
                 tick.tick().await; // consume the immediate first tick
                 loop {
                     tick.tick().await;
-                    let isolated = net.sync_num_connected() == 0;
+                    let sync_peers = net.sync_num_connected();
+                    let live_peers = net
+                        .network_state()
+                        .await
+                        .ok()
+                        .map(|s| s.connected_peers.len());
+                    let isolated = isolation_verdict(sync_peers, live_peers);
                     if isolated {
                         // 2026-11-09 (owner decision): a node that cannot see the
                         // network must not extend it. Box 1 spent days mining a
@@ -1969,6 +1986,10 @@ pub async fn new_full<
                              peer connects. (Marker: <base-path>/gpn-isolated)"
                         );
                     } else {
+                        log::debug!(
+                            "peer-watch: connected (sync={sync_peers}, live={live_peers:?}) — \
+                             sealing allowed"
+                        );
                         let _ = std::fs::remove_file(base_for_watch.join("gpn-isolated"));
                     }
                 }
@@ -4306,6 +4327,60 @@ fn spawn_cpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
             }
         })
         .expect("failed to spawn CPU miner thread");
+}
+
+/// Is this node isolated from the network?
+///
+/// `sync_num_connected()` alone is **not** the answer, and using it alone cost
+/// 274 s of block production (row 384). It counts the peers the *sync engine*
+/// is talking to, so it reads 0 while a peer is connected but between sync
+/// sessions (mid handshake, or a peer whose branch we refuse to sync from —
+/// row 158's fork tolerance deliberately keeps exactly those links alive).
+///
+/// Measured 2026-12-06 15:33:44 → 15:38:18 PT on the live authority: the only
+/// peer stayed connected throughout (`conn: connected peers = 1`, 145 blocks
+/// imported in 30 min, and box 3 was importing our blocks), while this counter
+/// read 0, so `gpn-isolated` was written at 15:34:14–15:37:45 and every seal in
+/// that window was discarded — **274 s with zero blocks network-wide**.
+///
+/// Isolation therefore needs BOTH sources to say zero. A failed or slow status
+/// call is not evidence of isolation: `live_peers == None` never pauses
+/// sealing, because pausing on an RPC hiccup is the same defect wearing a
+/// different cause.
+pub(crate) fn isolation_verdict(sync_peers: usize, live_peers: Option<usize>) -> bool {
+    sync_peers == 0 && live_peers == Some(0)
+}
+
+#[cfg(test)]
+mod isolation_verdict_tests {
+    use super::isolation_verdict;
+
+    /// THE regression (2026-12-06): the sync counter read 0 while the network
+    /// service held one live connection, and sealing paused for 274 s.
+    #[test]
+    fn a_live_connection_outranks_the_sync_counters_zero() {
+        assert!(
+            !isolation_verdict(0, Some(1)),
+            "a connected peer is not isolation, even when the sync engine counts none"
+        );
+    }
+
+    #[test]
+    fn both_sources_at_zero_are_isolation() {
+        assert!(isolation_verdict(0, Some(0)));
+    }
+
+    #[test]
+    fn a_peer_the_sync_engine_counts_is_enough() {
+        assert!(!isolation_verdict(1, Some(0)));
+        assert!(!isolation_verdict(1, Some(1)));
+    }
+
+    /// A status call that failed tells us nothing; it must not pause the chain.
+    #[test]
+    fn an_unknown_connection_table_never_pauses_sealing() {
+        assert!(!isolation_verdict(0, None));
+    }
 }
 
 #[cfg(test)]

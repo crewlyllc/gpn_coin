@@ -426,8 +426,20 @@ mod tests {
         let ours = tip(GENESIS, MAX_REORG_DEPTH + 1 + 50, H1, Some(1_000));
         let theirs = tip(GENESIS, 50, H2, Some(5_000));
         let d = evaluate(&ours, &theirs);
-        assert_eq!(d, Decision::Reorg { depth: MAX_REORG_DEPTH + 1 });
-        assert!(!d.pauses_sealing(), "a deep reorg must not stop sealing");
+        assert_eq!(
+            d,
+            Decision::Reorg {
+                depth: MAX_REORG_DEPTH + 1
+            }
+        );
+        // Row 383 removed the depth refusal: a deep reorg is applied exactly
+        // like a shallow one, so it pauses sealing only while it is pending —
+        // the same `pauses_sealing()` any `Reorg` has (rule 3 in the module
+        // docs), never the old indefinite `Refused{DeepFork}` freeze.
+        assert!(
+            d.pauses_sealing(),
+            "a pending reorg pauses; it does not freeze"
+        );
         assert!(d.is_deep());
         let text = line(&ours, &theirs, "peer-B", d);
         assert!(text.contains("reorg=accepted"), "{text}");
@@ -539,7 +551,13 @@ mod tests {
         // entry, so `gpn-forked` vanished while the heavier branch was there.
         let ours = tip(GENESIS, 692, H1, Some(1_030_915));
         let theirs = tip(GENESIS, 53, H2, Some(2_364_454));
-        let refused = evaluate(&ours, &theirs);
+        // Since row 383 `evaluate` never refuses on depth, so this state can no
+        // longer arise from a claim; it is constructed directly to keep the
+        // hold logic itself covered for any future `Refused` reason.
+        let refused = Decision::Refused {
+            reason: RefuseReason::DeepFork,
+            depth: ours.height - theirs.height,
+        };
         assert_eq!(refused.result_slug(), "deep-fork");
         let held = next_pending(None, refused, false);
         assert_eq!(held, Some("deep-fork"));
