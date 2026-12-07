@@ -1,3 +1,11 @@
+## 04:05 PT 0.3.99 — §5 second-miner sign-off box closed on box 3; [TRIAGE] 0.3.99-close still unanswered (row 388 deadlock)
+
+- **A0 CI:** `main` HEAD `1c30acf1` (docs-only §0e/log commit) ⇒ `total_count: 0` — no run, expected (`paths-ignore docs/**`). No `failure` conclusion to work.
+- **First unticked box worked: 0.3.99 §5 "the second miner actually starts on a Windows box before sign-off" (row 321).** Box 3 (RTX 4060 8 GB, published `gpn_node 0.3.99`, spec 55, `ce7b6e48`): `POST :8099/api/secondary {"enabled":true,"cards":[{"device":0,"coin":"alephium","address":"1B4nx1QZ…AMPP","pool":"eu.alph.k1pool.com:1220","intensity_percent":30}]}` ⇒ `ok:true`; `C:\Users\iqneg\.gpn\secondary-status.json` ⇒ `state:"mining"`, pid 6092, detail `11:57:30Z starting alephium via …lolMiner.exe (algo ALEPH, pool eu.alph.k1pool.com:1220, device 0, intensity 30%)`; `C:\gpn\node.log` same minute: `[secondary] secondary: device 0 alephium, intensity 30%, paused=false` + `gpu: … 10644 lolMiner.exe …`. Pass condition is `mining` — not `miner-launch-failed`. Off switch re-exercised (`enabled:false` ⇒ `cards: []`, `(Get-Process lolMiner).Count` ⇒ 0); box left clean, node still 0.3.99. Ticked with the values inline; committed + pushed `f95cd8ff` (docs-only, no CI run).
+- **§5 is now 10/10.**
+- **[TRIAGE] carries over (raised 03:39 PT, still unanswered):** 0.3.99 is published+deployed but §10's behaviour gate needs `peers >= 1` + a healed fork, which is row 388 — not in the 0.3.99 artifacts. Recommend **A**: file 0.3.99 on 382 + 384-sealing, defer live convergence to 388 in the next batch (385/386/387/388/389 = five NEW). B deadlocks: nothing new is bundled while a release is in flight.
+- **Remaining in 0.3.99:** §1/§2 generic gates (their evidence is archive/0.3.98.md §1 for the same three rows), §7c boxes 2–4 (canary publish sha / live double-poll / non-canary update — box 3's `update.log` did install 0.3.99 but did not restart, row 390), §10 (blocked on 388), §10b timing, filing.
+
 ## 03:39 PT 0.3.99 — §0e stranger-lifecycle gate closed (venue n/a, re-measured); [TRIAGE] 0.3.99 cannot pass §10 until row 388 ships, and the loop cannot start row 388 while 0.3.99 is in flight
 
 - **A0 CI:** `main` HEAD `d7d231d2` (docs-only loop-log commit) ⇒ `total_count: 0`, no run — expected (`paths-ignore docs/**`). No `failure` conclusion.
