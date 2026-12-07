@@ -1,3 +1,22 @@
+## 21:45 PT canary proof for 0.3.98 PUBLISHED — §7c 1-3 ticked; the fleet gate is open
+
+- **A0:** HEAD `47d3d518` is docs-only ⇒ `?head_sha=47d3d518…` returns `total_count: 0`. Nothing to wait on.
+- **Why the timer could not do it:** `canary-auto.sh` needs a job in `GET :8092/jobs` (on-chain ids only);
+  the canary's work since the update had all gone down the channel lane (row 386). Fixed this run by
+  *sending the on-chain job myself* instead of waiting for third-party traffic.
+- **Job #6626 (on-chain, canary host):** `POST :8092/v1/chat/completions {"model":"tuned-6542:latest","mode":"onchain"}`
+  — the AP logged `[route] handing job to 5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj — next in line`
+  and `[result] remote provider returned #6626 (done)`; `/jobs` ⇒ `id 6626, provider 5ENqSp5Q…, state Completed`.
+  Key detail: a `qwen2.5:0.5b` on-chain request was leased to box 3's provider and sat `Pending` (its lease is
+  a `pull://` box 3 is not draining); pinning a model only the canary advertises routed it to this host.
+- **Proof generated from the RUNNING process:** `canary-report.py --auto --min-job-id 6624` ⇒
+  `0.3.98 confirmed by the running node (system_version)` + `job #6626 is Completed for 5ENqSp5Q…`.
+- **Published:** `scripts/canary-publish.sh` ⇒ commit **b6e445f8**, pushed `47d3d518..b6e445f8`.
+- **Live:** `https://gpncoin.ai/canary.json` went 0.3.97 → `0.3.98` at 21:42:33; two reads 10 s apart both
+  `{"version":"0.3.98","ok":true,"job_served":true,"job_id":6626}`.
+- **Still open in 0.3.98:** §7c box 4 (a non-canary node updating unattended), §8 `--verify-published`,
+  §10 box 3 (fork heal — box 3 must run 0.3.98 and converge on the same hash).
+- **No blockers, no [TRIAGE] items.**
 ## 21:45 PT 0.3.98 PUBLISHED — §5 closed (both platforms), §6 verified, §7 cut live, §7b surfaces stamped, canary host self-updated to 0.3.98, §9 + §10(1-2) ticked
 
 - **A0:** HEAD `ab4c2ff4` is docs-only ⇒ `?head_sha=ab4c2ff4…&per_page=5` returns `total_count: 0`
