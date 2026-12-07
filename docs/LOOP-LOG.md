@@ -1,3 +1,10 @@
+## 04:16 PT 0.3.99 — §7c canary-publish box ticked (commit 026b1fe0); live double-poll + non-canary restart still open
+
+- **A0 CI:** `main` HEAD `b83d7c83` (docs-only loop-log commit) ⇒ `total_count: 0` — no run, expected (`paths-ignore docs/**`). No `failure` conclusion to work.
+- **First unticked box worked: 0.3.99 §7c box 2 — `scripts/canary-publish.sh --report <file>` commits `website/canary.json` and pushes.** The systemd timer (`canary-auto.sh`, row 290) published it at 03:00:03 PT: commit `026b1fe0` "canary: 0.3.99 proven on a node (running + a job served)" (author gpn-canary, only `website/canary.json`, 3+/3-), confirmed on `origin/main` via `git branch -r --contains 026b1fe0`. Commit message is exactly the script's format; `scripts/canary-publish.sh --dry-run` still exits 0 with `canary proof for 0.3.98 is green` (this host's local report is the older 0.3.98 one — publishing it would regress the file, so the dry-run verdict is the check). Repo file == live `https://gpncoin.ai/canary.json` ⇒ `{version: 0.3.99, ok: true, job_served: true, job_id: 6628}`.
+- **Remaining in 0.3.99:** §7c box 3 (live URL twice 10 s apart), §7c box 4 (non-canary unattended update — box 3's 0.3.99 install did not restart, row 390), §1/§2 generic gates (evidence in archive/0.3.98.md), §10 (row 388), §10b timing, filing.
+- **[TRIAGE] carries over (raised 03:39 PT, still unanswered): 0.3.99-close** — §10 needs `peers >= 1` + healed fork = row 388, which is not in the 0.3.99 artifacts. Recommend A: file 0.3.99 on 382 + 384-sealing, defer convergence to 388 in the next batch.
+
 ## 04:05 PT 0.3.99 — §5 second-miner sign-off box closed on box 3; [TRIAGE] 0.3.99-close still unanswered (row 388 deadlock)
 
 - **A0 CI:** `main` HEAD `1c30acf1` (docs-only §0e/log commit) ⇒ `total_count: 0` — no run, expected (`paths-ignore docs/**`). No `failure` conclusion to work.
