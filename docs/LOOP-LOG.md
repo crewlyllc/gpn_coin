@@ -1,3 +1,11 @@
+## 18:17 PT 0.3.98 — box 384 code half ticked (evidence re-run at HEAD), live half assigned to §10; release build gate observed, not waited on
+
+- **A0:** HEAD `edc05bbf` is docs-only ⇒ no CI runs for that sha (`total_count 0`). The run that matters is `47728489225` on the release code `38a68edc`: **in progress**, 25 min old — `secret-scan` and `fmt + clippy` **success**, Windows `Build + unit tests` started 01:58Z and is inside `Build + test gpn-agent (release)`, Linux job in progress; both runners `busy: true`. Under the 90-min stale limit ⇒ left alone, not polled.
+- **§3b box 384 ticked (code half):** `isolation_verdict` present at `gpn-node/node/src/service.rs:4350`, call site `:1970`; `cargo test --release -p gpn-node --bin gpn-node -- isolation_verdict` ⇒ **4 passed / 0 failed** this run at HEAD `edc05bbf`.
+- **Pre-release baseline captured** (so §10 can prove the change): live node on 0.3.97 ⇒ 6/6 `system_health` calls `peers: 0` while the journal logs `conn: connected peers = 1` and `⚠️ No peers — block sealing is PAUSED`; **21 `gpn-isolated` events in 2 h**. Peers still flap 0↔1 every few seconds.
+- **§5 left un-dispatched on purpose:** no local box-1 prebuild was run either — that single-slot box is compiling this exact release build, so a second build there would contend with the gate. Next run reads `47728489225`'s conclusion, then dispatches both release workflows once.
+- Nothing needs Jeremy; no [TRIAGE].
+
 ## 18:07 PT AUDIT — fixed 1 (disk): chain healthy, 0 panics, 0.3.97 consistent end-to-end; cleared 3.6 G of stale /tmp verification copies
 
 - **Disk (measured first):** `/` **90 G → 92 G free (20.5% → 22%)**, 78% used. Cleaned **3 of 11** `/tmp` release-verification dirs older than 12 h with no open handle (`lsof +D` = 0 each): `rel397` (1.4 G, 16 h), `rel396` (1.4 G, 29 h), `rel396w` (783 M, 28 h) = **3.6 G**. Left the other 8 (`gpn097-linux`, `verify097`, `rec0397`, `lin0397`, `gpn0397-linux-8921159`, `chkmark`, `win0397`, `win0397b`, all 3–11.5 h) and 4 tarballs (3–10 h) — under 12 h, re-downloadable, may be read by the in-flight Windows build (`DESKTOP-DPJR60M-build` busy=True).
