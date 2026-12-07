@@ -1,3 +1,13 @@
+## 02:12 PT 0.3.99 — Windows build advancing (step 11/24, 17 min); nothing tickable before the zip; run ended per the dispatch rule
+
+- **A0 CI:** `main` HEAD `af86ac90` (0.3.99 checklist + loop-log commit) is docs-only ⇒ `total_count: 0`, no run, correct (`paths-ignore` intact). No `failure` conclusion anywhere ⇒ nothing to fix.
+- **Windows release build `47776340590` (sha `ce7b6e48`) is `in_progress`, advancing:** steps 1–10 green (setup → checkout → pwsh 7 → encoding guard → deps → rust → build agent → polkadot-sdk checkout completed 09:57:45Z), step 11 `build node` started 09:58:25Z (17 min in at 10:15Z), steps 12–24 pending. Inside the normal 40–75 min window ⇒ young and advancing, not stale, not cancelled.
+- **Linux half already banked:** `47776334592` completed `success` 08:16:47Z; `gpn-linux.tar.gz` sha256 `f0114ddc…` matches the API digest, binary answers `gpn-node 0.3.99`, change literals present (§5 box ticked 09:5xZ).
+- **Nothing ticked this run, and none faked.** Every remaining unticked box is downstream of the Windows zip: §5 windows build, §6 scan/`--version`, §5 attestation boxes, §7 `release-cut.sh`, §7b/7c, §9/§10, then rows 382/383/384 live acceptance (§3b box 383 is explicitly "cannot be worked before §5"). Enabling the second miner on box 3 (row 321 §5 box) is a mutating SSH step and box 3's single-slot runner is mid-build — deferred per the §5 ordering rule.
+- **Batch rule respected:** rows 385–389 are `NEW`; nothing new is bundled while 0.3.99 is in flight.
+- **Next run:** read `47776340590` once. Success ⇒ download the zip (API octet-stream), sha256 vs the API digest, unzip, take §6 scan (`reorg=`, `work ours=`, `gpn-forked`) + `--version` + `cosign verify-blob` (private-repo path), tick §6 and §7 box 1, then dispatch `release-cut.sh --timeout 300 --version 0.3.99` and end the run.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 01:53 PT 0.3.99 — CI gate came back GREEN; §5 prebuild + one-dispatch boxes ticked; Windows build finally running (8 min in), nothing to wait on
 
 - **A0 CI:** `main` HEAD `d2dc3634` is docs-only ⇒ `total_count: 0`, no run, correct (`paths-ignore` intact). No `failure` conclusion anywhere ⇒ nothing to fix.
