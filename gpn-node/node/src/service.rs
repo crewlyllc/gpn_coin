@@ -3159,7 +3159,7 @@ pub async fn new_full<
                     idle_file_path().display()
                 );
             }
-            spawn_miner(worker, author, base_path.clone());
+            spawn_miner(worker, author, base_path.clone(), client.clone());
         }
     }
 
@@ -3940,7 +3940,12 @@ pub fn cpu_fallback_line(base: &std::path::Path, mins: u64) -> String {
 /// Tries the **GPU OpenCL miner first** (full dataset on the GPU). If no
 /// OpenCL GPU is available, falls back to the light-cache CPU miner so the
 /// node still produces blocks on machines without a GPU.
-fn spawn_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: std::path::PathBuf) {
+fn spawn_miner(
+    worker: MiningWorker,
+    author: Option<[u8; 32]>,
+    base_path: std::path::PathBuf,
+    client: Arc<FullClient>,
+) {
     log::info!(
         "⛏  miner start: probing GPU (device 0); author={} — will seal every block the proposer builds",
         match author {
@@ -3963,7 +3968,7 @@ fn spawn_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: std::p
                     now_unix(),
                 ),
             );
-            spawn_gpu_miner(worker, author, base_path)
+            spawn_gpu_miner(worker, author, base_path, client)
         }
         Err(e) => {
             let (cause, detail) = classify_backend_failure(gpu, &nv);
@@ -3982,9 +3987,81 @@ fn spawn_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: std::p
                 log::warn!("GPU backend unusable: {detail}");
             }
             log::warn!("GPU miner unavailable ({e}); falling back to CPU light-cache miner");
-            spawn_cpu_miner(worker, author, base_path);
+            spawn_cpu_miner(worker, author, base_path, client);
         }
     }
+}
+
+/// Row 389: the author stamped into a block's pre-runtime digest. The parsing
+/// (and its live-chain evidence) lives in `seal_slot` so it is unit-tested.
+fn header_author(header: &<Block as BlockT>::Header) -> Option<[u8; 32]> {
+    for d in header.digest().logs() {
+        if let Some((id, data)) = d.as_pre_runtime() {
+            if id == POW_ENGINE_ID {
+                return crate::seal_slot::author_from_pow_pre_runtime(data);
+            }
+        }
+    }
+    None
+}
+
+/// The `Timestamp::Now` value at one block, in seconds. The timestamp is a
+/// runtime value (an inherent), not a header field, so it is read from storage.
+fn block_timestamp_secs(client: &FullClient, hash: <Block as BlockT>::Hash) -> Option<u64> {
+    let mut key = Vec::with_capacity(32);
+    key.extend_from_slice(&twox_128(b"Timestamp"));
+    key.extend_from_slice(&twox_128(b"Now"));
+    let data = client.storage(hash, &StorageKey(key)).ok().flatten()?;
+    let ms = u64::decode(&mut &data.0[..]).ok()?;
+    Some(ms / 1000)
+}
+
+/// Row 389 — may this node seal the height on top of `parent`?
+///
+/// Reads the parent header's author (the lease holder) and its timestamp. Both
+/// nodes read the same header, so they agree on the holder with no handshake.
+/// A read failure, or a parent with no author digest, answers **yes** — a chain
+/// must never halt because a local read failed; the gate only refuses a height
+/// that is provably under a live lease held by another authority.
+fn seal_right_here(
+    client: &FullClient,
+    me: Option<[u8; 32]>,
+    parent: <Block as BlockT>::Hash,
+    last_log: &mut Option<std::time::Instant>,
+) -> bool {
+    use crate::seal_slot;
+
+    // Escape hatch, for an operator who needs the old "everyone may seal"
+    // behaviour (e.g. while a fleet is mid-handover): `GPN_SEAL_LEASE=0`.
+    if std::env::var("GPN_SEAL_LEASE").is_ok_and(|v| v == "0") {
+        return true;
+    }
+
+    let Ok(Some(header)) = client.header(parent) else {
+        return true;
+    };
+    let height = u64::from(*header.number()) + 1;
+    let parent_author = header_author(&header);
+    let age = block_timestamp_secs(client, parent)
+        .map(|t| now_unix().saturating_sub(t))
+        .unwrap_or(0);
+
+    let right = seal_slot::decide(me, parent_author, age);
+    if right.may_seal() {
+        return true;
+    }
+    let line = format!(
+        "[slot] height {height}: {}",
+        right.hold_reason().unwrap_or_default()
+    );
+    let due = last_log.is_none_or(|t: std::time::Instant| t.elapsed().as_secs() >= 60);
+    if due {
+        *last_log = Some(std::time::Instant::now());
+        log::info!("{line}");
+    } else {
+        log::debug!("{line}");
+    }
+    false
 }
 
 /// Append the miner's account to a legacy (40-byte) seal so the runtime can
@@ -4026,7 +4103,12 @@ fn mining_account(keystore: &dyn sp_keystore::Keystore) -> Option<[u8; 32]> {
 /// The node's `verify_seal` recomputes with `hashimoto_light`, so the GPU's
 /// full-DAG solution is accepted as long as mix + result match (they do — the
 /// miner self-validates against the `ethash` crate reference).
-fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: std::path::PathBuf) {
+fn spawn_gpu_miner(
+    worker: MiningWorker,
+    author: Option<[u8; 32]>,
+    base_path: std::path::PathBuf,
+    client: Arc<FullClient>,
+) {
     std::thread::Builder::new()
         .name("gpn-gpu-miner".into())
         .spawn(move || {
@@ -4043,7 +4125,7 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                         &miner_backend_json("cpu", gpu_present(), cause, &nv, &detail, now_unix()),
                     );
                     log::error!("GPU miner init failed: {e}; falling back to CPU light-cache miner");
-                    spawn_cpu_miner(worker, author, base_path.clone());
+                    spawn_cpu_miner(worker, author, base_path.clone(), client);
                     return;
                 }
             };
@@ -4075,13 +4157,15 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                     log::error!(
                         "GPU DAG build failed: {e}; falling back to CPU light-cache miner"
                     );
-                    spawn_cpu_miner(worker, author, base_path.clone());
+                    spawn_cpu_miner(worker, author, base_path.clone(), client);
                     return;
                 }
             };
 
             let mut last_pre_hash: Option<<Block as BlockT>::Hash> = None;
             let mut nonce: u64 = 0;
+            // Row 389: rate limit for the "[slot] not our height" line.
+            let mut slot_log: Option<std::time::Instant> = None;
             let mut park = ParkLog::new();
             let started_at = std::time::Instant::now();
             let mut gap = TemplateGap::new();
@@ -4141,6 +4225,14 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                 if let Some(metadata) = metadata {
                     let pre_hash = metadata.pre_hash;
                     let target = metadata.difficulty;
+
+                    // Row 389: only the height's leader may seal it. Checked
+                    // before any nonce is searched, so a node that does not own
+                    // the slot spends no GPU work on it.
+                    if !seal_right_here(&client, author, pre_hash, &mut slot_log) {
+                        std::thread::sleep(std::time::Duration::from_millis(500));
+                        continue;
+                    }
 
                     // On a new block build, restart the nonce window.
                     if Some(pre_hash) != last_pre_hash {
@@ -4279,7 +4371,12 @@ fn spawn_gpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
 }
 
 /// Light-cache CPU miner fallback (no GPU available).
-fn spawn_cpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: std::path::PathBuf) {
+fn spawn_cpu_miner(
+    worker: MiningWorker,
+    author: Option<[u8; 32]>,
+    base_path: std::path::PathBuf,
+    client: Arc<FullClient>,
+) {
     std::thread::Builder::new()
         .name("gpn-cpu-miner".into())
         .spawn(move || {
@@ -4295,6 +4392,8 @@ fn spawn_cpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
             let mut park = ParkLog::new();
             let started_at = std::time::Instant::now();
             let mut gap = TemplateGap::new();
+            // Row 389: rate limit for the "[slot] not our height" line.
+            let mut slot_log: Option<std::time::Instant> = None;
             loop {
                 if cpu_started.elapsed().as_secs() >= CPU_FALLBACK_WARN_SECS
                     && cpu_started.elapsed().as_secs() - cpu_warned_at >= CPU_FALLBACK_WARN_SECS
@@ -4322,6 +4421,11 @@ fn spawn_cpu_miner(worker: MiningWorker, author: Option<[u8; 32]>, base_path: st
                 if let Some(metadata) = metadata {
                     let pre_hash = metadata.pre_hash;
                     let target = metadata.difficulty;
+                    // Row 389: refuse a height another authority owns, before
+                    // searching a single nonce for it.
+                    if !seal_right_here(&client, author, pre_hash, &mut slot_log) {
+                        break;
+                    }
                     let header_hash = ethereum_types::H256::from_slice(pre_hash.as_ref());
                     // Search a bounded window so we re-check for a new build.
                     for _ in 0..200_000 {

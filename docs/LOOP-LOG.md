@@ -1,3 +1,14 @@
+## 08:1x PT [TRIAGE] 0.3.100 box 5 — row 389 done: the seal right is a producer lease, so a partition can no longer make a second chain
+
+- **Box ticked:** 0.3.100 §3b row 389 (`docs/releases/0.3.100.md`), evidence inline.
+- **Decision (implementation call, made not delegated):** rotation vs finality gadget vs lease. A finality gadget is a runtime+consensus redesign and does not belong in a patch release. Round-robin rotation was **implemented first and then rejected on mechanism**: with any ring member unreachable (box 1 offline is routine, 2026-12-05) the chain stops on that member's first slot and stays stopped until the fallback — every table of turns; a dead box would cost one fallback window per block.
+- **What shipped:** `gpn-node/node/src/seal_slot.rs` (pure decision + 7 tests, incl. a live-digest vector) and `seal_right_here()` in `node/src/service.rs`, wired into **both** miner loops before any nonce is searched. The author of the **parent** block holds the lease; any other authority refuses that height until the parent is 900 s old, then anyone may seal. Both nodes read the same header, so no handshake is needed. `GPN_SEAL_LEASE=0` restores the old behaviour.
+- **Tests:** `cargo test -p gpn-node --bin gpn-node -- seal_slot` => 7 passed / 0 failed; full bin suite **359 passed / 0 failed / 3 ignored**; `cargo fmt` clean (also re-formatted `catch_up.rs`, which was not fmt-clean on `main`); CI's exact clippy allow-list `-D warnings`, `gpn-node --all-targets --release` => EXIT 0.
+- **Live acceptance** (10-minute partition between openclawassist and box 3 ⇒ no second chain, both agree at every height) owed at §9/§10 after the 0.3.100 build — same deferral as rows 385/386/388.
+- **Found while doing it (new row 391, NEW):** the runtime's `GpnPowAuthor::find_author` slices `data[..32]` of a 33-byte digest whose first byte is the SCALE length (`0x80`), so the account it pays/counts is `0x80 || author[0..31]` — a phantom account. Measured on block 429539 (digest vs seal bytes); consequence to be settled on chain (row 391).
+- **[TRIAGE]** `docs/NEEDS-TRIAGE.md` → `389-lease-economics`: the lease prevents forks but concentrates block rewards on the holder (the other boxes still serve AI jobs and verify). Recommend A (keep the lease for 0.3.100, plan the finality gadget as its own release).
+- **CI (A0):** run 47849673557 for HEAD `20b45c10` was `pending` at 15:05Z — noted, not waited on. This push starts a fresh run for the new SHA (docs+code, so it does build).
+
 ## 06:5x PT 0.3.100 box 4 — row 388 done: deep-fork catch-up no longer deadlocks on its own retry cap
 
 - **Box ticked:** 0.3.100 §3b row 388 (`docs/releases/0.3.100.md`), evidence inline.

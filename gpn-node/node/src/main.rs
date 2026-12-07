@@ -29,6 +29,7 @@ mod peer_exchange;
 mod peer_priority;
 mod portmap;
 mod rpc;
+mod seal_slot;
 mod service;
 mod sync_source;
 mod sync_tolerance;

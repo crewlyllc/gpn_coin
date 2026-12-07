@@ -159,8 +159,8 @@ pub fn note_fork_accepted(
             .map(|d| d.as_secs())
             .unwrap_or(0),
     });
-    let text = serde_json::to_string_pretty(&doc)
-        .map_err(|e| std::io::Error::other(e.to_string()))?;
+    let text =
+        serde_json::to_string_pretty(&doc).map_err(|e| std::io::Error::other(e.to_string()))?;
     std::fs::write(base.join(CATCH_UP_FILE), text)
 }
 
