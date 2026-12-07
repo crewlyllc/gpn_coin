@@ -1,6 +1,6 @@
 [package]
 name = "pallet-compute-marketplace"
-version = "0.3.98"
+version = "0.3.99"
 license.workspace = true
 edition = "2021"
 

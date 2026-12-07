@@ -1,3 +1,20 @@
+## 23:35 PT 0.3.99 opened — batch of five (382/383/384 residuals, 385, 386)
+
+- **A0:** HEAD `b99dec36` is docs-only (`docs: row 383/384 … loop log`) ⇒
+  `?head_sha=b99dec36…` returned no workflow runs. Nothing to wait on, nothing red.
+- **0.3.98 is closed:** `releases.json` serves `0.3.98` (`published_at 2026-12-07T05:17:56Z`),
+  checklist archived at `docs/releases/archive/0.3.98.md`, INDEX row present.
+- **Why cut now rather than wait for five:** the batch already counts five, and the top two are
+  critical class — the fleet is still split into two chains (rows 383/384), and 0.3.98's live
+  acceptance proved the remaining cause: a *taller* branch we do not hold answered
+  `Keep(PeerAhead)` and was never requested (`51c66914` fixes it, unreleased).
+- **Bundled 0.3.99:** 382 (Windows data-dir proof owed on hardware), 383 (taller-fork adoption,
+  live acceptance), 384 (reporting half → 385), 385 (operator-visible `peers`), 386 (canary proof
+  via a channel-lane job). `scripts/bump-version.py patch` ⇒ 0.3.98 → 0.3.99, 16 manifests +
+  15 lockfile entries + `network.json`; CHANGELOG section written (no `_TODO_`).
+- **Checklist:** `docs/releases/0.3.99.md` generated — 5 boxes in §3b, first unticked is 382.
+- Next run starts at §3b box 1. No [TRIAGE].
+
 ## 23:15 PT 0.3.98 §10 box 4 — fork-heal acceptance FAILED on the live fleet; root cause fixed (unreleased)
 
 - **A0:** HEAD `bdb09d1b` (0.3.98 filing, docs-only) ⇒ `?head_sha=bdb09d1b…` `total_count: 0`. Nothing to wait on.

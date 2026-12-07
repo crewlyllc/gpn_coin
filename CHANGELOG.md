@@ -8,6 +8,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.99] - 2026-12-06
+
+Bumped from 0.3.98 (`scripts/bump-version.py patch`). Opened immediately under the batch policy's
+"cut immediately" clause: the fleet is still split (rows 383/384), and 0.3.98's live acceptance
+proved that a *taller* fork is neither followed nor requested. 0.3.99 carries that fix plus the
+reporting and canary gaps it exposed. Rows 382–384 are already in code; rows 385 and 386 are
+implemented under this release's checklist — the published artifact is the only claim.
+
+### Fixed
+- **A taller fork we do not hold is adopted by work** (row 383 residual) — `fork_choice::evaluate`
+  answered `Keep(PeerAhead)` for any tip that was merely taller, assuming the height-based sync
+  engine would follow it; that engine counts sync-session peers only, so a taller branch was
+  neither followed nor requested (measured 2026-12-06 22:43–23:10 PT: eleven `reorg=accepted`
+  decisions with our head frozen, then not even an accepted line once the peer's branch became the
+  taller one; `system_health` read `peers: 0` on a connected node). `evaluate_with_hold(ours,
+  theirs, theirs_held)` now returns `Reorg` for a taller, strictly heavier branch we do not hold,
+  and service.rs issues the sanctioned `sync.set_sync_fork_request` (`51c66914`, verified in this
+tree by `cargo test --release -p gpn-node --bin gpn-node -- fork_choice` ⇒ 18 passed).
+- **A deep reorg is applied instead of refused** (row 383) and **a live peer link counts as
+  connected** (row 384) — both shipped in 0.3.98; their live acceptance is completed on this
+  release, same block hash at the same height on both nodes.
+- **A Windows node picks the right data dir** (row 382) — the supervisor honours a configured base
+  path over the legacy OS-default DB, refuses an unconfigured start that would adopt the legacy
+  chain, and `--stop` clears a stale lock it owns; the on-hardware start proof is completed here.
+
+### Changed
+- **The operator-visible `peers` figure reports live connections** (row 385) — `system_health` is
+  substrate's own sync-session counter and cannot be changed, so `:8093/status`, `gpn_status`, the
+  dashboard and the `peers_below_min` alarm read the network service's connection table and show
+  `peers_sync` beside it.
+- **A canary proof can be earned by a channel-lane job** (row 386) — `canary-report.py --auto`
+  accepts a channel job served by the canary, so a release is no longer held until unrelated
+  on-chain traffic happens to arrive.
+
 ## [0.3.98] - 2026-12-06
 
 Bumped from 0.3.97 (`scripts/bump-version.py patch`). A three-item batch opened immediately under the
