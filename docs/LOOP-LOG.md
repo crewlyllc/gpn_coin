@@ -1,3 +1,15 @@
+## 16:58 PT 0.3.98 OPENED — rows 382/383/384 bundled under the critical clause (deep-reorg heal + live-peer isolation); version bumped, checklist generated, one push, run ends
+
+- **A0:** `origin/main` HEAD was `0f23c5ec` (docs only) ⇒ no CI run for it (`total_count 0`, paths-ignore intact). The newest code commit `ecce5a18` has run `47722028621` **in_progress** (linux + windows build jobs running, fmt/clippy green) — noted, not waited on. Four runs before it (`1967dc0c`, `99cc7748`, `4a7a1772`, `ba1b9673`) are `cancelled` with **0 jobs**, i.e. cancelled before a job started (superseded in the `ci-refs/heads/main` group, the §7 shortener already recorded in the 0.3.97 timing table). Not a red build.
+- **State at start:** 0 IN-PROGRESS, 3 NEW (382/383/384), 8 BLOCKED. 0.3.97 published 22:55:24Z, filed, rows 376–381 COMPLETE ⇒ nothing in flight.
+- **Section C, with the batch-policy override:** three items, not five — but 383 and 384 are peering class, so the "cut immediately" clause applies: 383 = a split deeper than `MAX_REORG_DEPTH` was refused by depth before any work comparison, so the 4,300-block Linux↔box-3 partition could never heal; 384 = isolation read `sync_num_connected()` alone, so a connected peer counted as none and sealing paused network-wide for **274 s with zero blocks** (15:33:44–15:38:18 PT). Row 382 (Windows two data dirs / task returning `0x80070420`) rides along as the third.
+- **Bundled:** `bump-version.py patch` 0.3.97 → **0.3.98** across 16 manifests + `network.json` + 15 lockfile entries; `--check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`. CHANGELOG §0.3.98 written (no `_TODO_`). Row 382's bullet is written in advance — flagged in the checklist box to amend or drop against what actually lands.
+- **Checklist:** `scripts/make-release-checklist.py 0.3.98` ⇒ `docs/releases/0.3.98.md` (3 in-progress, 8 blocked); §0f note records which critical rule applied.
+- **Rows:** 382/383/384 `NEW` → `IN-PROGRESS` with the bundle note in the evidence column.
+- **Push:** one commit `f0053c7d` (`0f23c5ec..f0053c7d main`). No build dispatched — row 382 is not implemented yet and §5 builds only after the code boxes.
+- **Next run:** §1/§2/§3b — first unticked box is 382's implementation (383/384 are code-complete and green at 339 passed).
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 16:50 PT 0.3.97 FILED — all five remaining boxes closed (archive, INDEX, rows DONE, timing + slowest-step), 376–381 marked COMPLETE; nothing left in the release
 
 - **A0:** `origin/main` HEAD `ecce5a18` has one CI run (`47722028621`) **in_progress** — noted, not waited on. Docs-only work does not need it.
