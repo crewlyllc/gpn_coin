@@ -1,3 +1,15 @@
+## 09:16 PT 0.3.100 §5 gate still building — noted, ended run
+
+- **CI (A0):** no run for docs HEAD `83d51972` (`total_count: 0`, docs-only — expected).
+- **Gate run `47862123136`** (release sha `09bb9d74`) still `in_progress` (~38 min): `fmt + clippy` ✓,
+  `secret-scan` ✓, `Build + unit tests (linux)` ✓; `Build + unit tests (windows, self-hosted)` on
+  `DESKTOP-DPJR60M-build` building `Build + test gpn-node (release)` since 16:37Z. A Windows build is
+  40–75 min, so not tiling. Not waited on — next run reads the conclusion and dispatches
+  `release-windows.yml` if green.
+- **First unticked box §5 prebuild gate** remains open — needs that windows job green.
+- Nothing else to work: §3b items all ticked, remaining boxes are §5+ build/publish steps that wait on
+  this run. No [TRIAGE], nothing needs Jeremy.
+
 ## 08:56 PT 0.3.100 §5 gate still building — noted, not waited on
 
 - **CI (A0):** no run for docs HEAD `d59e3902` (`total_count: 0`, docs-only — expected).
