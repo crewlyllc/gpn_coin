@@ -12,9 +12,7 @@ the GPN-specific meaning of each level documented in `docs/updates.md`.
 
 Bumped from 0.3.98 (`scripts/bump-version.py patch`). Opened immediately under the batch policy's
 "cut immediately" clause: the fleet is still split (rows 383/384), and 0.3.98's live acceptance
-proved that a *taller* fork is neither followed nor requested. 0.3.99 carries that fix plus the
-reporting and canary gaps it exposed. Rows 382–384 are already in code; rows 385 and 386 are
-implemented under this release's checklist — the published artifact is the only claim.
+proved that a *taller* fork is neither followed nor requested. 0.3.99 carries that fix. Rows 382–384 are in code; rows 385 and 386 are **not** — they were moved out on 2026-12-07 (see below) and return to the list as `NEW`.
 
 ### Fixed
 - **A taller fork we do not hold is adopted by work** (row 383 residual) — `fork_choice::evaluate`
@@ -33,14 +31,15 @@ tree by `cargo test --release -p gpn-node --bin gpn-node -- fork_choice` ⇒ 18 
   path over the legacy OS-default DB, refuses an unconfigured start that would adopt the legacy
   chain, and `--stop` clears a stale lock it owns; the on-hardware start proof is completed here.
 
-### Changed
-- **The operator-visible `peers` figure reports live connections** (row 385) — `system_health` is
-  substrate's own sync-session counter and cannot be changed, so `:8093/status`, `gpn_status`, the
-  dashboard and the `peers_below_min` alarm read the network service's connection table and show
-  `peers_sync` beside it.
-- **A canary proof can be earned by a channel-lane job** (row 386) — `canary-report.py --auto`
-  accepts a channel job served by the canary, so a release is no longer held until unrelated
-  on-chain traffic happens to arrive.
+### Deferred (were listed here, then found unimplemented)
+- **The operator-visible `peers` figure** (row 385) and **a channel-lane canary proof** (row 386) are
+  NOT in this release. An earlier draft of this file said they were; on 2026-12-07 the release loop
+  checked the tree that the artifacts are built from and found no code for either
+  (`grep -rn peers_sync --include=*.rs .` ⇒ 0 matches; `gpn-agent/src/nodestatus.rs:317` still
+  reports `system_health`'s counter as `peers`; `scripts/canary-report.py` has no channel lane).
+  The 0.3.99 artifacts (`ce7b6e48`) therefore do not carry them. Both rows are `NEW` again and
+  belong to the next version. Claiming them here would have been the error this project keeps
+  paying for: a changelog is not evidence.
 
 ## [0.3.98] - 2026-12-06
 
