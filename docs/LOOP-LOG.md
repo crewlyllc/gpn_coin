@@ -1,3 +1,13 @@
+## 10:38 PT 0.3.100 linux build GREEN and banked; windows still mid-build — run ended per dispatch rule
+
+- **CI (A0):** `origin/main` HEAD `d4cf2c79` is docs-only ⇒ `total_count: 0` for that sha (paths-ignore intact), nothing to read.
+- **§5 linux box TICKED:** run `47889606996` (`release-linux-selfhosted.yml`, sha `09bb9d74`) ⇒ **completed success** at 18:36Z. Asset verified at the release, not the log: `GET /releases/tags/linux-latest` ⇒ `gpn-linux.tar.gz` 353,732,538 B `sha256:bd0be24e…db349`, `updated_at 18:36:34Z`, plus `gpn-linux.tar.gz.bundle` 9,229 B.
+- **§5 same-SHA box TICKED:** both runs report `head_sha 09bb9d74c2…` via the API (`47889606996`, `47889633719`); `release-unix.yml` `47889612747` = macOS, skipped, not in manifest.
+- **§5 windows box still open (correctly):** run `47889633719` `in_progress`, 18:21:25Z start (~17 min) — steps 1–10 green, step 11 `build node` running, attestation/publish steps pending. Not stale (<90 min), so no cancel/re-dispatch.
+- **Nothing else advanceable:** the next boxes (attestation, §6 scan/`--version`, §7 cut) all need the windows zip. Batch rule respected (no new bundling while 0.3.100 is in flight).
+- **Next run:** read `47889633719` once. If green, tick the windows + attestation + same-digest boxes, take §6's literal scan/`--version`/`cosign verify-blob` on the published zip, then dispatch `release-cut.sh` and end the run.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 10:35 PT 0.3.100 §5 gate GREEN, both platforms dispatched — §1/§2/§5 boxes ticked, run ended
 
 - **CI (A0):** no run for docs HEAD `a7e19587` (`total_count: 0`, docs-only — expected).
