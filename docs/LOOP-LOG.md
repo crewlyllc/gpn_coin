@@ -1,3 +1,18 @@
+## 22:12 PT 0.3.98 §7c box 4 ticked — a non-canary node (box 3, Windows) updated itself unattended
+
+- **A0:** HEAD `fe17efad` docs-only ⇒ `?head_sha=fe17efad` `total_count: 0`. Nothing to wait on.
+- **First unticked box:** §7c box 4 (non-canary unattended update). Box 3's `GPN-Update` scheduled task
+  (hourly, next 22:02) did it alone: at 22:00:25 it saw `latest 0.3.98 published 2026-12-07T05:17:56Z`
+  (no `HELD here` — canary.json 0.3.98/job 6626 opened the gate), force-stopped the worker tree at
+  22:01:25 (node did not exit in 60 s), `installed 0.3.98 … current -> versions/0.3.98 previous: 0.3.97`,
+  `copied 68 binaries to C:\gpn\bin`, then `confirm: process=up rpc=yes 17s version=0.3.98` /
+  `CONFIRMED: 0.3.98 is running` / `update cycle complete` at 22:05:12. `gpn-node.exe --version` ⇒ 0.3.98.
+- **Residual, not this box:** box 3's post-swap firewall re-derive still logs `missing 183 of 183
+  program rule(s)` — unelevated task, same on 0.3.97, pre-existing; does not affect the update proof.
+- **Still open in 0.3.98:** §8 (verify-published), §10 box 3 (fork heal: box 3 now runs 0.3.98, same
+  height/hash check is next), §0b filing, §10 box 4 (mark task row DONE).
+- No blockers, no [TRIAGE].
+
 ## 21:45 PT canary proof for 0.3.98 PUBLISHED — §7c 1-3 ticked; the fleet gate is open
 
 - **A0:** HEAD `47d3d518` is docs-only ⇒ `?head_sha=47d3d518…` returns `total_count: 0`. Nothing to wait on.
