@@ -1,3 +1,14 @@
+## 18:05 PT 0.3.98 — §3b box 383 ticked (code half): deep reorg is applied, not refused; 19 fork_choice + isolation_verdict tests green, fmt clean
+
+- **A0:** CI run `47728489225` on `38a68edc` is **pending** at 17:36 PT — noted, not waited on (no build/publish box worked this run).
+- **First unticked box (§3b item 383, "fork choice refused a deep reorg"):**
+  - Implementation `1967dc0c` in this tree: `evaluate()` returns `Decision::Reorg{depth}` for `depth > MAX_REORG_DEPTH (288)`, `Decision::is_deep()` drives a `deep-reorg` log line, and sealing pauses only while a reorg is pending — the indefinite `Refused{DeepFork}` freeze is gone.
+  - The two stale tests that made `main` red at `1967dc0c` were aligned in `ecce5a18`; re-verified here rather than trusted.
+- **Evidence:** `cargo test --release -p gpn-node --bin gpn-node -- isolation_verdict fork_choice` ⇒ **19 passed / 0 failed** (incl. `a_reorg_deeper_than_the_bound_is_applied_and_flagged_deep`, `a_strictly_heavier_peer_chain_wins_even_over_the_primary`, `the_bound_itself_is_still_accepted`, `a_live_connection_outranks_the_sync_counters_zero`); `cargo fmt --check` clean.
+- **Not ticked:** item 384 (live-peer isolation) and the §10 acceptance of 383 — both need the published 0.3.98 running. Box 383's checklist note now names that requirement explicitly so the row cannot be closed on the unit proof.
+- **State:** 382/383/384 stay IN-PROGRESS. One box per run: stopped here.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 17:45 PT 0.3.98 — §3b box 382 IMPLEMENTED (configured base path always wins, legacy OS-default DB refused, `--stop` clears its lock, `schtasks /Run` 0x80070420 recovered); agent tests 55/0, clippy+fmt clean
 
 - **A0:** `origin/main` HEAD `c150123f` is docs-only ⇒ `total_count 0` (paths-ignore intact, no run to read). Nothing in flight.
