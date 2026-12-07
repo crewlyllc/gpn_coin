@@ -1,3 +1,10 @@
+## 06:1x PT 0.3.100 box 2 — row 386 implemented: channel-settled jobs now appear in GET /jobs, canary proof accepts either lane
+
+- **A0 CI:** HEAD `bfb8e9f2` docs-only ⇒ no run (paths-ignore intact). CI `47832903605` on the bundle sha `0f38d637` is `pending` — noted, not waited on.
+- **Box worked: 0.3.100 §3b item 386.** A channel job never reaches `JobState`, so `GET /jobs` could not show off-chain work and `canary-report.py --auto` refused a release whose only traffic was channel-settled (0.3.98, job `1796621120300` ch 17). New `gpn-agent/src/channel_jobs.rs` records completed channel jobs (id/provider/channel_id/kind/state`Completed`/payment`channel`) to `~/.gpn/channel-jobs.json`; written from the one funnel `hub_ap::run_channel_job` so chat, `/v1/jobs`, image and audio all land. `GET /jobs` merges them (`payment: channel`; chain rows `payment: onchain`; id-ordered; chain-window ids never double-listed); `GET /job/{id}` falls back to the record. `canary-report.py` accepts either lane and writes `payment` (+ `channel_id`) into the proof.
+- **Tests:** `cargo test --lib -- channel_jobs` ⇒ 2/2; `cargo test --bin gpn_scheduler -- row_386` ⇒ 1/1; `scripts/tests/test-canary-report.py` ⇒ 24/24 (new channel-lane accept + unfinished-channel refuse); `cargo fmt --check` clean; `cargo clippy --release --all-targets` with CI allow-list + `-D warnings` clean.
+- **Pushed** `850e895d`. Live acceptance (a 0.3.100 channel job listed as `payment: channel` and a bridge from it) is observed at §7c/§8 after the §5 build.
+
 ## 05:5x PT 0.3.100 box 1 — row 385 implemented: operator `peers` reads the network connection table, not the sync counter
 
 - **A0 CI:** `main` HEAD `f1845337` is docs-only (loop-log commit) ⇒ no CI run for it, `paths-ignore docs/**` intact. `CI 47829380387` on the 0.3.100 bundle sha `c8b79c0e` is still `pending` — noted, not waited on.
