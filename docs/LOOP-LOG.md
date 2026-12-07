@@ -1,3 +1,11 @@
+## 05:5x PT 0.3.100 box 1 — row 385 implemented: operator `peers` reads the network connection table, not the sync counter
+
+- **A0 CI:** `main` HEAD `f1845337` is docs-only (loop-log commit) ⇒ no CI run for it, `paths-ignore docs/**` intact. `CI 47829380387` on the 0.3.100 bundle sha `c8b79c0e` is still `pending` — noted, not waited on.
+- **Box worked: 0.3.100 §3b item 385.** The sync engine's `system_health.peers` reads 0 while a peer is connected but between sync sessions, so the operator figure lied (measured 2026-12-06 on 0.3.98). Fixed on every surface we control: `nodestatus::live_peers()` reads `system_peers` (network connection table), `status_doc` emits `peers` (live) + `peers_live` + `peers_sync`; `gpn_node`'s local `status_doc`/`peer_count` use the same live-first rule; `incident-alarm.py` `collect()` reads `system_peers` for the `peers_below_min` alarm and keeps the sync count as `peers_sync`. `:8093/status` already read `system_peers` since #W78.
+- **Tests:** `cargo test --lib -- nodestatus` ⇒ 7 passed / 0 failed (incl. regression test `live_peer_count_outranks_the_sync_counters_zero`: live 1 is never replaced by sync 0); `cargo build --bin gpn_node` clean; `cargo fmt --check` exit 0; `incident-alarm.py --self-test` ⇒ 3/3 PASS.
+- **Committed/pushed** `0f38d637`, one release-own commit. Live acceptance (`:8093/status` & `gpn_status` ⇒ peers>=1, alarm silent) is observed at §9/§10 after the 0.3.100 build — not provable on a running node before §5.
+- **Next run:** box 2 = item 386 (canary proof on either lane). No [TRIAGE], nothing needs Jeremy.
+
 ## 05:25 PT 0.3.99 CLOSED AND FILED — the fork healed on both nodes, §10 met by observation, row 383 COMPLETE; 0.3.100 opened (385–390)
 
 - **A0 CI:** `main` HEAD `73938131` (0.3.99 §7c docs commit) ⇒ `total_count: 0` — no run, expected (`paths-ignore docs/**`). No failure to work.
