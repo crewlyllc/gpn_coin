@@ -1,3 +1,18 @@
+## 09:56 PT 0.3.100 §5 gate still building (step 8 gpn-agent, 32 min in) — noted, ended run
+
+- **CI (A0):** no run for docs HEAD `f33be31f` (`total_count: 0`, docs-only — expected).
+- **Gate run `47862123136`** (release sha `09bb9d74`) `in_progress`, started 16:37:14Z (~79 min):
+  `fmt + clippy` ✓, `secret-scan` ✓, `Build + unit tests (linux)` ✓ (17:02:48Z). Windows job
+  `146801905389` on `DESKTOP-DPJR60M-build`: steps 1–6 green, **step 7 `Build + test gpn-node
+  (release)` ✓ 17:23:57Z**, **step 8 `Build + test gpn-agent (release)` in_progress since
+  17:23:57Z (32 min)**, post-checkout pending. Under the 90-minute stale line, so no cancel —
+  and a Windows release build of gpn-agent is 15–40 min, so it is progressing, not stuck.
+- **First unticked box §5 prebuild gate** stays open — needs that windows job green. Next run
+  reads the conclusion and, if green, ticks §5 box 1 then dispatches `release-linux-selfhosted.yml`
+  + `release-windows.yml`.
+- Nothing else to work: §3b items (385–390) all ticked; all remaining boxes are §5+ build/publish
+  steps gated on this run. No [TRIAGE], nothing needs Jeremy.
+
 ## 09:36 PT 0.3.100 §5 gate still building (step 7 green, step 8 running) — noted, ended run
 
 - **CI (A0):** no run for docs HEAD `5ef45c2f` (`total_count: 0`, docs-only — expected; paths-ignore intact).
