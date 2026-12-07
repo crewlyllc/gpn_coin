@@ -1179,3 +1179,10 @@ Also: `~/.openclaw` 17 G total (`agents/main/sessions` 456 M, `cron/runs` 35 M, 
 - **No work product this run beyond the re-check:** linux half already re-taken on `0395aaef` at 12:1x (evidence in §7 box 2's notes); windows half cannot be taken until the zip is rebuilt.
 - **Next run:** read `CI 47693557661` + `Windows binaries 47693610918` once. If CI green and the windows zip reports 0.3.97/`0395aaef`, re-take the windows half of §6 + cosign, then dispatch `release-cut.sh --timeout 300 --version 0.3.97`, record the handle, end the run.
 - No [TRIAGE], nothing needs Jeremy.
+
+## 12:58 PT 0.3.100 — Windows release build running (24 min in); dispatch-and-end, nothing to wait on
+
+- **A0 (CI on origin/main HEAD `d7b95bfa`):** no run exists for that SHA (docs-only commit — `ci.yml` paths-ignore), expected. The nearest CI run `47901621966` (`febb6a87`) is `in_progress`, not this HEAD; noted, not blocked on.
+- **§5 windows box (run `47901781432`, tag `build/febb6a8756a2`):** `in_progress`, its Windows job `started_at 20:35:21Z` — 24 min of build at 20:59Z (the 19:38Z run start was queue time). **Not stale** (<90 min of actual build), so left running: dispatch-and-end per the loop rule. `DESKTOP-DPJR60M-build` busy=True on it; `DESKTOP-USBUADL` back online+busy (box 1 recovered).
+- **Next run:** re-read the handle, tick once `gpn-windows.zip` is green and `updated_at` > 19:38:51Z with sha256 from the release asset (§5). Then §6 verify-artifact.
+- No [TRIAGE], nothing needs Jeremy.
