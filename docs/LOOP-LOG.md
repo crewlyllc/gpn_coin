@@ -1,3 +1,19 @@
+## 09:36 PT 0.3.100 §5 gate still building (step 7 green, step 8 running) — noted, ended run
+
+- **CI (A0):** no run for docs HEAD `5ef45c2f` (`total_count: 0`, docs-only — expected; paths-ignore intact).
+- **Gate run `47862123136`** (release sha `09bb9d74`) `in_progress`, 16:37:14Z start (~59 min):
+  `fmt + clippy` ✓, `secret-scan` ✓, `Build + unit tests (linux)` ✓ (finished 17:02:48Z).
+  Windows job `146801905389` on `DESKTOP-DPJR60M-build`: steps 1–6 setup green, **step 7
+  `Build + test gpn-node (release)` ✓**, **step 8 `Build + test gpn-agent (release)` in_progress**,
+  post-checkout pending. This is exactly the prebuild content (node + agent release builds + tests).
+  Runner 23 `DESKTOP-DPJR60M-build` online/busy=True. A Windows build is 40–75 min; 59 min in, not stale.
+- **First unticked box §5 prebuild gate** stays open — needs that windows job green. Not waited on
+  (dispatch-and-rule); next run reads the conclusion and, if green, ticks §5 box 1 then dispatches
+  `release-linux-selfhosted.yml` + `release-windows.yml`.
+- Box 1 `DESKTOP-USBUADL` still offline (runners API `offline`); venue remains box 3's runner, as recorded.
+- Nothing else to work: §3b items (385–390) all ticked; all remaining boxes are §5+ build/publish steps
+  that wait on this run. No [TRIAGE], nothing needs Jeremy.
+
 ## 09:16 PT 0.3.100 §5 gate still building — noted, ended run
 
 - **CI (A0):** no run for docs HEAD `83d51972` (`total_count: 0`, docs-only — expected).
