@@ -1,3 +1,17 @@
+## 08:38 PT 0.3.100 §5 gate unblocked — cancelled a stale superseded CI run holding the runner
+
+- **CI (A0):** no run for HEAD `3ccdf2b7` (`total_count: 0`, docs-only — expected).
+- **§5 prebuild gate was blocked by contention, not a fault:** run `47862123136` (this release's code
+  sha `09bb9d74`) sat `pending` ~31 min behind run `47856700223`, which was CI for the **superseded
+  ancestor** `9c671437` (`git merge-base --is-ancestor 9c671437 HEAD` ⇒ true). The single-slot
+  `DESKTOP-DPJR60M-build` runner was `busy=True` on the stale run.
+- **Fixed it:** cancelled `47856700223` (`POST .../cancel` ⇒ HTTP 202; runner `busy=False`). Gate run
+  `47862123136` started `in_progress`: `fmt + clippy` ✓, `secret-scan` ✓, `Build + unit tests (windows,
+  self-hosted)` in_progress on `DESKTOP-DPJR60M-build`, `Build + unit tests (linux)` in_progress on
+  `openclawassist`. Not waited on — next run polls the conclusion.
+- **§5 box 1 still unticked** (needs the windows job green). No `release-windows.yml` dispatch yet.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 08:2x PT 0.3.100 §3/§4 green; §5 prebuild venue is box 3, waiting on CI at this sha
 
 - **CI (A0):** no run for the docs sha `b1950109` (`total_count: 0`, expected — short shas must not be
