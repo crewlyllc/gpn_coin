@@ -1,3 +1,12 @@
+## 01:12 PT 0.3.99 — Windows build still behind the same-slot CI gate; §5 boxes "same SHA" and "per-item evidence over SSH" ticked on API evidence
+
+- **A0 CI:** main HEAD `ee1e1508` ⇒ check-runs `Workers Builds: gpn-coin completed success` (docs-only commit, no Actions run). No `failure` conclusion anywhere ⇒ nothing to fix.
+- **Windows release build `47776340590` is still `queued`** (since 07:59Z, 73 min). Not a stall: box 3's single-slot runner is busy with CI `47770794162` (`3b1c2ecb`, `in_progress` since 07:18Z) whose Windows job started 07:59Z and is at **step 8/16 `Build + test gpn-agent (release)`** — step 7 (`gpn-node`) `completed success`. That CI run is also the substitute gate for §5's prebuild box (box 1 unreachable over the tailnet, recorded in that box's notes), so it is load-bearing, not contention to cancel.
+- **§5 "Same SHA on both runs" ticked:** API reports `head_branch=build/ce7b6e486a34`, `head_sha=ce7b6e486a343274534656a6c6a300208d031b3b` for both `47776334592` (release-linux-selfhosted) and `47776340590` (release-windows); `git ls-remote --tags` confirms the tag points at the same sha.
+- **§5 "per-item Windows evidence over SSH" ticked:** the only two dispatches in this tree's run list are the two cut-time release builds; the batch's one Windows item proof (382) came from remote PowerShell on box 3 and is pasted in §3b.
+- **Still needed for 0.3.99:** Windows artifact → §6 zip scan → §7 `release-cut.sh` → §7b surfaces → §7c canary → §9/§10, then rows 382/383/384 live acceptance (same block hash at same height, `peers>=1` 10 min).
+- No [TRIAGE] this run.
+
 ## 00:52 PT 0.3.99 — §3 and §4 closed on evidence; §3b box 384 ticked (sealing half proven, reporting half is row 385); Windows build still queued
 
 - **A0 CI:** main HEAD `ba335ae0` ⇒ `total_count: 0` (docs-only: `GPN-LIST.md` + `docs/design-deep-reorg-sync.md`). No `failure` conclusion exists for any sha this release touches, so nothing to fix. The code gate `47770794162` (`3b1c2ecb`) is `in_progress` at 94 min, and its Windows job is genuinely working — step 7 `Build + test gpn-node (release)` success 08:00Z, step 8 `gpn-agent` started 08:46Z. That is a single-slot runner doing its job, not a stall: nothing cancelled.
