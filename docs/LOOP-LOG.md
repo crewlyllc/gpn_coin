@@ -1,3 +1,12 @@
+## 10:56 PT 0.3.100 windows build still running (35 min) — attestation mechanism confirmed = cosign keyless
+
+- **CI (A0):** `origin/main` HEAD `526b352b` is docs-only ⇒ `total_count: 0` for that sha (paths-ignore intact). Preceding code sha `09bb9d74` CI run `47862123136` = success.
+- **§5 windows box still open (correctly):** run `47889633719` (sha `09bb9d74`) `in_progress` since 18:21:25Z (≈35 min). Steps 1–10 green (encoding guard, rust, build agent, polkadot-sdk pre-checkout); step 11 `build node` running; attest/publish steps pending. Not stale (<90 min) ⇒ no cancel, no re-dispatch, no in-run waiting per dispatch rule.
+- **Attestation mechanism resolved ahead of time:** `GET /repos/jeremyzguo/gpn_coin` ⇒ `"visibility": "private"`, `private: true`. So §5's private path applies: cosign keyless (Fulcio/Rekor via Actions OIDC) + `gpn-windows.zip.bundle` beside the zip; the `attestations/sha256:` endpoint will 404 there and that is not a failure.
+- **Current published state unchanged:** `https://gpncoin.ai/releases.json` ⇒ `version 0.3.99` (linux sha256 `f0114ddc…`), i.e. 0.3.100 not yet cut — correct, §6/§7 are gated on the windows zip.
+- **Next run:** read `47889633719` once. If green: tick windows + attestation-ordering + same-digest boxes, run §6 literal scan/`--version`, verify the zip with `cosign verify-blob --bundle …` against the `releases.json` digest, then dispatch `release-cut.sh` and end the run. If red: quote the failing step's line and fix per the failure rule.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 10:38 PT 0.3.100 linux build GREEN and banked; windows still mid-build — run ended per dispatch rule
 
 - **CI (A0):** `origin/main` HEAD `d4cf2c79` is docs-only ⇒ `total_count: 0` for that sha (paths-ignore intact), nothing to read.
