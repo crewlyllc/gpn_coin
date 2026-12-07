@@ -1,3 +1,10 @@
+## 03:2x PT 0.3.99 — §7c canary box ticked on re-verified RUNNING-process evidence
+
+- **A0 CI:** `main` HEAD was `6b73115c` (docs-only §7b commit) ⇒ `total_count: 0`, no run — expected (`paths-ignore docs/**`). No `failure` conclusion.
+- **First unticked box worked: 0.3.99 §7c "Generate the proof from the RUNNING process"** — re-verified rather than trusted: `system_version` on `:9944` ⇒ `0.3.99`; `GET :8092/jobs` ⇒ job `6628` `state: Completed` for `5ENqSp5Q…`; live `https://gpncoin.ai/canary.json` ⇒ `{version: 0.3.99, ok: true, job_served: true, job_id: 6628, confirmed_at: 1796641203}` (2026-12-07 03:00:03 PT, after the update, on-chain lane). Ticked with the values inline; committed + pushed `f95bb454` (docs-only, no CI run).
+- **Remaining in 0.3.99:** §7c boxes 2–4 (publish/live-poll/non-canary-update), §10 live proof (blocked behind rows 388/389 — peers 0), §0e/§1/§2 generic boxes, §10b timing, and filing.
+- No [TRIAGE]; no owner decision needed.
+
 ## 03:20 PT 0.3.99 — canary bridged (this release is no longer fleet-gated), both nodes now on 0.3.99, box 383 measured: fork does NOT heal (row 388)
 
 - **A0 CI:** `main` HEAD `46e4edfb` (docs/loop-log only) ⇒ `total_count: 0`, no run — expected (`paths-ignore`). No `failure` conclusion.
