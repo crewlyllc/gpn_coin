@@ -1,3 +1,11 @@
+## 15:03 PT 0.3.100 §7 release-cut still gated on CI — re-run in flight, nothing to tick
+
+- **A0 (CI):** HEAD `9c8b612d` docs-only ⇒ no run for it (expected). The release build's run `47901621966` (sha `febb6a87`) is **in_progress**, 15 min in: `windows, self-hosted` re-run on `DESKTOP-DPJR60M-build` (started 22:43:17Z), `macos, manual` on a GitHub-hosted runner (continue-on-error); the other five jobs (fmt+clippy, secret-scan, linux, audit, GPU testnet) are already `success`.
+- **§7 `release-cut` — not ticked, cannot be.** `scripts/release-cut.sh` line 494 refuses any verdict other than `completed:success` (`ABORT: CI for febb6a8 is '<status>'`), so with the run in_progress the cut aborts by design. Not a failure: waiting on the re-run, per A0 no blocking. Dispatching would only re-abort.
+- **Box 1 is still down** (environment): `box1.sh hostname` ⇒ `unreachable over the tailnet (ssh rc=255)` after 2 attempts; SOCKSv5 general failure. Harmless for this run (the windows re-run is on box 3's runner), but the final windows build of later versions still wants box 1.
+- **Next run:** ask GitHub once for run `47901621966`; if `completed:success`, run `scripts/release-cut.sh --version 0.3.100 --timeout 300` in the background and end the run (it takes ~15 min); if `failure`, read the failing job log, quote the line, fix, re-run.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 14:45 PT 0.3.100 §7 release-cut aborted on red CI — cause was box 1 offline; failed jobs re-run on box 3
 
 - **A0 (CI):** HEAD `72eaf3ad` docs-only ⇒ 0 runs (expected, no wait).
