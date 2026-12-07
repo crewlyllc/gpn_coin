@@ -8,6 +8,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.100] - 2026-12-07
+
+Bumped from 0.3.99 (`scripts/bump-version.py patch`). Six rows, all opened by 0.3.99's own
+acceptance run: the pair of nodes that finally converged left behind the defects that had kept
+them apart, and the Windows update path that installed 0.3.99 on box 3 left the box down.
+
+### Added
+- **The operator-visible `peers` figure tells the truth** (row 385) — row 384 stopped *sealing*
+  from depending on the sync engine's `sync_num_connected()`, but `/health`, `system_health` and
+  the status line still report that counter, so a node with a live link could read `peers: 0`
+  while it was receiving blocks.
+- **The canary proof can be earned on either lane** (row 386) — the proof required an on-chain job,
+  so any window in which the canary host's work all went down the payment-channel lane left a
+  release unbridgeable and the fleet gated.
+
+### Changed
+- **Two authorities no longer fork the chain when a link blinks** (row 389) — structural: every
+  partition so far has produced a divergent chain because both nodes seal independently. The
+  catch-up path now has to make a re-partition a non-event instead of a fork.
+
+### Fixed
+- **A deep fork is downloaded, not just accepted** (row 388) — fork choice returns `Reorg`, and the
+  catch-up path then deadlocked on its own retry cap: the branch was never requested, our head
+  stayed frozen, and the peer link thrashed.
+- **`--stop` with no `supervisor.lock` no longer sweeps the host by name** (row 387) — measured on
+  box 3: a scratch start that failed before writing a lock, then `--stop`, killed the live node and
+  four providers it did not own.
+- **The Windows scheduled updater starts the node again after replacing it** (row 390) — it stopped
+  the node, installed 0.3.99, and finished with `up to date - nothing to do (node NOT restarted)`,
+  leaving box 3 down until the task was run by hand; the download also happened while the node was
+  already stopped (~3.5 min of avoidable downtime).
+
 ## [0.3.99] - 2026-12-06
 
 Bumped from 0.3.98 (`scripts/bump-version.py patch`). Opened immediately under the batch policy's
