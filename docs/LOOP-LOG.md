@@ -1,3 +1,13 @@
+## 01:32 PT 0.3.99 — CI gate still compiling (verified live, not assumed); no box workable before the Windows artifact
+
+- **A0 CI:** main HEAD `64b6f20b` (docs/checklist commit) ⇒ `total_count: 0` Actions runs — expected, `paths-ignore` working. No `failure` conclusion anywhere ⇒ nothing to fix.
+- **The gate run `47770794162` is NOT stale, so it was not cancelled — proven, not assumed.** It has been `in_progress` since 07:18:43Z (2h14m), which trips the >90 min cancel rule on the clock alone. The runner's own process table is the contrary evidence: over SSH on box 3 (the single-slot Windows runner, `DESKTOP-DPJR60M-build`, `busy=true`), `cargo` pid 16264 running since 01:14:07 PT and two `rustc` children (4704, 12396) spawned at 01:33:21/01:33:26 PT — i.e. the `Build + test gpn-agent (release)` step is issuing new compiler work as this run reads it. Cancelling would have thrown away ~93 min of a live build and the release's substitute prebuild gate. History over config: left running, noted only.
+- **Windows release build `47776340590` still `queued`** (since 07:59Z, 93 min) behind that CI job on the same slot. Nothing to do but wait for the slot; not re-dispatched (one-dispatch rule).
+- **No box ticked this run, and none faked.** Every remaining unticked box is downstream of the Windows artifact: §5 prebuild (needs the CI verdict), §6 zip scan, §7 `release-cut.sh`, §7b surfaces, §7c canary, §9/§10, then rows 382/383/384 live acceptance. §3b box 383 is explicitly "cannot be worked before §5". Booting a fork rig on box 3 now would contend with the release build on the same machine, so it was not started.
+- **Host health:** `df /` ⇒ 98 G avail (77 %, 22.4 % free) — above the 25 % line's margin of error but worth watching; nothing deleted while a build runs.
+- **Still needed for 0.3.99:** CI `47770794162` verdict → §5 prebuild tick → Windows artifact → §6 scan → §7 cut → §7b → §7c → §9/§10 → rows 382/383/384 live acceptance (same block hash at same height, `peers>=1` 10 min).
+- No [TRIAGE] this run.
+
 ## 01:12 PT 0.3.99 — Windows build still behind the same-slot CI gate; §5 boxes "same SHA" and "per-item evidence over SSH" ticked on API evidence
 
 - **A0 CI:** main HEAD `ee1e1508` ⇒ check-runs `Workers Builds: gpn-coin completed success` (docs-only commit, no Actions run). No `failure` conclusion anywhere ⇒ nothing to fix.
