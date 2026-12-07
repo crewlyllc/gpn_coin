@@ -1,3 +1,18 @@
+## 20:28 PT 0.3.98 — windows release build still running (step 11 `build node`, 39 min); nothing dispatched, nothing waited on
+
+- **A0:** HEAD `1bfc03d4` is docs-only -> `?head_sha=1bfc03d4` returns `total_count: 0`
+  (paths-ignore behaving). The CI-bearing gate `47728489225` on `38a68edc` is still completed/success.
+- **§5 windows box — observed once, not ticked:** run **47745010541** `in_progress`,
+  `head_sha 87b88a59`, job `windows` started 03:49:36Z; steps 1-10 success (encoding guard, rust,
+  `build agent`, polkadot-sdk pre-checkout); step **11 `build node` in_progress**; 12-24 pending
+  (deploy, attestation, provenance gate, publish). 39 min < 90-min stale limit => no cancel,
+  no re-dispatch, no polling loop. Next run reads the conclusion.
+- **Other boxes not started, by the sequencing rule:** §6 string scan is measured (already recorded
+  from the published linux tarball) but stays unticked while N (§5 windows) is open; the row-321
+  second-miner box needs box 3, which is simultaneously this job's runner and deploy target
+  (step 17 restarts the node) — enabling a card now would race the deploy.
+- **No blockers, no [TRIAGE] items.**
+
 ## 20:11 PT 0.3.98 — linux build SUCCESS + asset verified (sha256 re-downloaded); windows build still running (step 11); §5 per-item Windows evidence taken over SSH on box 3; §6 string scan measured, awaiting §5 close
 
 - **A0:** docs-only HEAD `3eb0ddb4` ⇒ no CI runs for that sha (expected: `docs/**` paths-ignored). Last
