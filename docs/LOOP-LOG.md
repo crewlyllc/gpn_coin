@@ -1,3 +1,10 @@
+## 04:38 PT 0.3.99 — §7c live double-poll box ticked (site serves 0.3.99 twice, 11 s apart); [TRIAGE] 0.3.99-close still unanswered
+
+- **A0 CI:** `main` HEAD `22d093d1` (docs-only loop-log commit) ⇒ `total_count: 0` — no run, expected (`paths-ignore docs/**`). No `failure` conclusion to work.
+- **First unticked box worked: 0.3.99 §7c box 3 — live `https://gpncoin.ai/canary.json` must serve the new version twice, ten seconds apart.** Polled the live URL (not the repo file) twice with a `?cb=` cache-buster: `12:36:53Z` and `12:37:04Z` both ⇒ `{"version":"0.3.99","ok":true,"job_served":true,"job_id":6628,"confirmed_at":1796641203,"failed_at":0}`. Ticked with the timestamps and body inline.
+- **Remaining in 0.3.99:** §7c box 4 (non-canary unattended update — box 3's 0.3.99 install did not restart, row 390), §1/§2 generic gates (evidence in archive/0.3.98.md), §10 (row 388), §10b timing, §0b filing.
+- **[TRIAGE] carries over (raised 03:39 PT, still unanswered): 0.3.99-close** — §10 needs `peers >= 1` + healed fork = row 388, which is not in the 0.3.99 artifacts. Recommend A: file 0.3.99 on 382 + 384-sealing, defer convergence to 388 in the next batch (385/386/387/388/389 = five NEW).
+
 ## 04:16 PT 0.3.99 — §7c canary-publish box ticked (commit 026b1fe0); live double-poll + non-canary restart still open
 
 - **A0 CI:** `main` HEAD `b83d7c83` (docs-only loop-log commit) ⇒ `total_count: 0` — no run, expected (`paths-ignore docs/**`). No `failure` conclusion to work.
