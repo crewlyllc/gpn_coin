@@ -1,3 +1,14 @@
+## 03:20 PT 0.3.99 — canary bridged (this release is no longer fleet-gated), both nodes now on 0.3.99, box 383 measured: fork does NOT heal (row 388)
+
+- **A0 CI:** `main` HEAD `46e4edfb` (docs/loop-log only) ⇒ `total_count: 0`, no run — expected (`paths-ignore`). No `failure` conclusion.
+- **Canary proof for 0.3.99 PUBLISHED (this was the blocker):** this host self-updated to 0.3.99 (`gpn-update.service` `confirmed 0.3.99 is running`, 22 s) and served an on-chain chat job (`POST :8092/v1/chat/completions` `mode:onchain` ⇒ job `6628`, `payment: onchain`, 200 in ~1 s). `scripts/canary-auto.sh --version 0.3.99` ⇒ `job #6628 is Completed for 5ENqSp5Q…`, committed `026b1fe0`, live `https://gpncoin.ai/canary.json` serves `0.3.99` twice 10 s apart. Row 386's channel-lane gap avoided by forcing the on-chain lane.
+- **§7b/§8/§9 ticked (10 boxes):** stale site stamps found and fixed (`website/download.html` + `docs/downloads.md` + `docs/run-a-node.md` 0.3.98→0.3.99; `check-site-version.sh` now OK); `release-cut.sh --verify-published --version 0.3.99` ⇒ `PASS` (linux 353,935,353 B `f0114ddc…`, windows 264,243,537 B `7563fe2a…`); both GitHub repos carry both assets; this host updated itself; box 3 updated to 0.3.99 (binary + RPC).
+- **Box 383 ticked `blocked` — the acceptance is NOT met on 0.3.99, and the cause is row 388.** Both nodes on 0.3.99: local `#428514 0x04780f7d…` vs box 3 `#428505 0xfe560a2b…`; different hashes at the same heights; both `peers: 0`; box 3 logs `Reserved peer 12D3KooWAFtUN… disconnected` continuously and sits idle while local advances. 383's own depth-refusal defect is gone in code (`51c66914`, `fork_choice` 18 passed); the fork cannot converge while the catch-up path (row 388) deadlocks and the reserved link thrashes. Row 383 stays IN-PROGRESS.
+- **Row 382 and 384 marked COMPLETE 0.3.99** (382's hardware proof on the 0.3.98 artifact + 0.3.99 published/running; 384's sealing half live, reporting half explicitly row 385).
+- **New defect filed, row 390:** box 3's scheduled apply stopped the node (forced taskkill after 60 s) and then logged `up to date - nothing to do (node NOT restarted)` — the box stayed DOWN until `schtasks /Run /TN GPN-Node`. §9's last box ticked with that half called out.
+- **Remaining in 0.3.99:** §10 live proof (peers must hold >5 min; currently 0) — cannot be ticked while the link thrashes (rows 388/389), plus §0e/§1/§2 generic boxes and §10b timing. Not filed yet.
+- No [TRIAGE]; no owner decision needed.
+
 ## 02:50 PT 0.3.99 — RELEASED: windows build green, artifact verified, release-cut published 0.3.99 (site surfaces still 0.3.98)
 
 - **A0 CI:** `main` HEAD `eac05592` (loop-log only) ⇒ `total_count: 0`, no run — expected (`paths-ignore`). No `failure` conclusion anywhere.

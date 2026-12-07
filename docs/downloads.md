@@ -1,6 +1,6 @@
 # GPN — Downloads
 
-*Verified against: chain spec 55 / release 0.3.98 — release facts (version, spec, live block height) checked 2026-12-07 06:20Z at block 427,404. Both archives were downloaded anonymously from gpncoin.ai's signed manifest URLs on 2026-12-07 06:18Z and matched the signed manifest byte for byte (HTTP 206; linux 353,957,069 B sha256 8e7c7999b8874551…; windows 264,240,657 B sha256 17c4f68e69e08aea…).*
+*Verified against: chain spec 55 / release 0.3.99 — release facts (version, spec, live block height) checked 2026-12-07 11:09Z at block 428,524. Both archives were downloaded anonymously from gpncoin.ai's signed manifest URLs on 2026-12-07 11:0xZ and matched the signed manifest byte for byte (HTTP 206; linux 353,935,353 B sha256 f0114ddce511cb1f…; windows 264,243,537 B sha256 7563fe2a40d7ae65…).*
 
 Every GPN build publishes a **rolling GitHub Release**, so there is always a stable, downloadable URL.
 
