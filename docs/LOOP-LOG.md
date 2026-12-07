@@ -1,3 +1,13 @@
+## 11:2x PT 0.3.100 CI red fixed — 13 new RustSec advisories (dep audit)
+
+- **A0:** `origin/main` HEAD `f69feaa2` check-runs ⇒ `Dependency audit (cargo-audit / cargo-deny)` **completed failure**; other checks green/in_progress. Job log `146902011252`: step `cargo-audit (gpn-node)` ⇒ exact line `error: 13 vulnerabilities found!`, `Scanning Cargo.lock for vulnerabilities (1051 crate dependencies)`.
+- **Classified:** upstream — RustSec published 13 advisories for crates on 2026-11-29/12-04 that no prior run could have seen. Which crates: curve25519-dalek 4.1.3 (RUSTSEC-2026-0620), serde_json 1.0.151 ×2 (0649/0650), snow 0.9.6 (0626), wasmtime 36.0.23 ×9 (0633/0634/0637/0638/0639/0640/0642/0646/0648).
+- **Fixed the fixable, not ignored them:** patched both locks — `cargo update -p serde_json --precise 1.0.157`, `-p snow --precise 0.9.7`, gpn-node `-p wasmtime --precise 36.0.24` (all wasmtime-internal-*/winch at 36.0.24).
+- **Ignored only the pinned parents, with mechanism:** RUSTSEC-2026-0620 needs dalek 5.1 (= ed25519-dalek 3 + polkadot-sdk bump) but the advisory itself scopes the bug to nightly-only AVX-512 builds (1.1–3.2: nightly `simd_backend` + `target_feature=+avx512ifma`; 4.0–4.1.3: nightly + avx512ifma/avx512vl CPU), and every release here builds stable 1.98.1 with no `target-cpu=native` — so the backend is not compiled in. The 9 wasmtime-8 ids are the same sp-core 28 pin already ignored 26 times (gpn-agent executes no wasm). Entries added to `gpn-node/.cargo/audit.toml`, `gpn-agent/.cargo/audit.toml`, `deny.toml`.
+- **Narrowest local check, all four CI steps reproduced:** `cargo audit` gpn-node exit **0** (37 allowed warnings), gpn-agent exit **0** (20); `cargo deny --config ../deny.toml check advisories bans licenses sources` gpn-node exit **0** (`advisories ok, bans ok, licenses ok, sources ok`), gpn-agent exit **0**. `cargo metadata --locked` exit 0 on both workspaces.
+- **Stop after one push** per A0. Release checklist 0.3.100 untouched (its §5 windows run `47889633719` still the open box for the next run).
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 10:56 PT 0.3.100 windows build still running (35 min) — attestation mechanism confirmed = cosign keyless
 
 - **CI (A0):** `origin/main` HEAD `526b352b` is docs-only ⇒ `total_count: 0` for that sha (paths-ignore intact). Preceding code sha `09bb9d74` CI run `47862123136` = success.
