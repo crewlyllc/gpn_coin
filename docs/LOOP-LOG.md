@@ -1,3 +1,16 @@
+## 17:45 PT 0.3.98 — §3b box 382 IMPLEMENTED (configured base path always wins, legacy OS-default DB refused, `--stop` clears its lock, `schtasks /Run` 0x80070420 recovered); agent tests 55/0, clippy+fmt clean
+
+- **A0:** `origin/main` HEAD `c150123f` is docs-only ⇒ `total_count 0` (paths-ignore intact, no run to read). Nothing in flight.
+- **First actionable box (§3b item 382, "two data dirs and a launcher that silently fails"):**
+  - `resolve_effective_base_with` no longer adopts the legacy OS-default DB. A configured base path always wins and logs that the legacy dir at `%LOCALAPPDATA%\gpn-node.exe\data` is being **ignored**; where nothing is configured and that is the only chain, `legacy_db_conflict` **refuses the start** with both exact fixes (`set GPN_BASE_PATH=<legacy>` or the standard dir), instead of silently starting an ancient chain.
+  - Startup now always logs the authoritative resolved path and its source (`base path: … (configured|default …)`).
+  - `--stop` resolves the same dir a config-only start used (`config_base_path_from_file`; env still wins) and `clear_stale_lock` removes a lock no live process holds — a held lock survives.
+  - `install.ps1 Start-NodeAfterStop`: the measured `schtasks /Run` **0x80070420** (stale instance, nothing started) is now Query-status → `/End` → wait 3 s → retry once → detached wscript fallback, every branch logged.
+- **Evidence:** `cargo test --release --bin gpn_node` ⇒ **55 passed / 0 failed**; new tests `explicit_base_wins_over_legacy_db`, `unconfigured_legacy_only_db_is_detected_for_refusal`, `configured_base_never_refuses_even_with_legacy_db`, `stop_clears_a_stale_lock_but_not_a_held_one`. The old test `legacy_os_default_db_is_detected` **asserted the buggy contract** and was replaced. `cargo fmt --check` clean; clippy with CI's allow-list `-D warnings` clean. install.ps1 parses (pwsh 7.4.6); `test-start-node-fail-loudly.ps1` 10 checks / 0 failed.
+- **Box 3 (read-only):** `C:\gpn\data\chains\gpn_testnet` 365,894,786 B vs legacy `%LOCALAPPDATA%\gpn-node.exe\data\chains\gpn_testnet` 175,959,319 B + `gpn_test` 1,256,012 B — two same-named chains; `GPN-Node` task Running. The on-hardware start-with-A-while-B-exists proof rides §5/§6/§10 with the 0.3.98 Windows artifact.
+- **State:** 382/383/384 stay IN-PROGRESS; one box ticked this run (stop-after-one). Next run: §1/§2 gate boxes, then §3 bump/record; §3b 383/384 acceptance is live, not unit.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 16:58 PT 0.3.98 OPENED — rows 382/383/384 bundled under the critical clause (deep-reorg heal + live-peer isolation); version bumped, checklist generated, one push, run ends
 
 - **A0:** `origin/main` HEAD was `0f23c5ec` (docs only) ⇒ no CI run for it (`total_count 0`, paths-ignore intact). The newest code commit `ecce5a18` has run `47722028621` **in_progress** (linux + windows build jobs running, fmt/clippy green) — noted, not waited on. Four runs before it (`1967dc0c`, `99cc7748`, `4a7a1772`, `ba1b9673`) are `cancelled` with **0 jobs**, i.e. cancelled before a job started (superseded in the `ci-refs/heads/main` group, the §7 shortener already recorded in the 0.3.97 timing table). Not a red build.

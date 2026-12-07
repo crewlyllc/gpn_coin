@@ -473,16 +473,43 @@ fn write_archive_marker(base: &Path) {
     let _ = std::fs::write(base.join(PRUNING_MARKER), b"archive\n");
 }
 
-/// Resolve the effective base path the node will actually use, and keep
-/// backward-compat with a legacy DB at the OS-default location.
+/// Resolve the effective base path the node will actually use.
 ///
-/// * explicit (`GPN_BASE_PATH` / config `base_path`) wins — unless it has no DB
-///   while the OS-default dir DOES (then we point at the existing DB so we
-///   don't silently start a fresh chain and re-sync from scratch).
-/// * otherwise the pinned [`default_base_path`], with the same OS-default
-///   fallback if that legacy DB exists.
+/// **Row 382:** an explicit base path (`--config` / `base_path` / `GPN_BASE_PATH`)
+/// is ALWAYS authoritative. It used to lose to the OS-default legacy DB when the
+/// configured directory had no DB yet: on box 3 (2026-12-05) that silently
+/// started an ancient chain from `%LOCALAPPDATA%\gpn-node.exe\data` while the
+/// config pointed at `C:\gpn\data`. The legacy directory is now only ever
+/// *reported*, never adopted; when nothing is configured and the only DB is the
+/// legacy one, [`legacy_db_conflict`] refuses the start with the exact fix.
 fn resolve_effective_base(explicit: Option<PathBuf>) -> PathBuf {
     resolve_effective_base_with(explicit, os_default_node_dir())
+}
+
+/// Refuse to start when nothing is configured and the only chain DB on the box
+/// is the legacy OS-default one (row 382). Returns `(legacy, pinned)`.
+fn legacy_db_conflict(
+    explicit: &Option<PathBuf>,
+    legacy: Option<PathBuf>,
+) -> Option<(PathBuf, PathBuf)> {
+    legacy_db_conflict_with(explicit, legacy, default_base_path())
+}
+
+/// Testable core of [`legacy_db_conflict`] (the pinned default is injected).
+fn legacy_db_conflict_with(
+    explicit: &Option<PathBuf>,
+    legacy: Option<PathBuf>,
+    pinned: PathBuf,
+) -> Option<(PathBuf, PathBuf)> {
+    if explicit.is_some() {
+        return None;
+    }
+    let legacy = legacy?;
+    if legacy != pinned && db_exists_at(&legacy) && !db_exists_at(&pinned) {
+        Some((legacy, pinned))
+    } else {
+        None
+    }
 }
 
 /// `gpn_node --ensure-wallet` — provision the **money identity** (queue #96).
@@ -746,14 +773,76 @@ fn try_lock_exclusive(f: &std::fs::File) -> std::io::Result<bool> {
 
 /// Where `--stop` and the lock refusal look for the running tree.
 ///
-/// `GPN_BASE_PATH` wins (the same override the node honours), else the pinned
-/// default. Deliberately does NOT load the config file: `--stop` must work on a
-/// machine whose config is the thing that is broken.
+/// `GPN_BASE_PATH` wins (the same override the node honours), then the config
+/// file the node would read (`--config` / `$GPN_CONFIG` / `$GPN_PREFIX/node.toml`
+/// / `./gpn-node.toml`) — row 382: a config-only start must be stoppable, and a
+/// `--stop` that looked elsewhere left the lock and the tree behind. Malformed
+/// config is ignored here on purpose: `--stop` must work on the machine whose
+/// config is the thing that is broken; it then falls back to the pinned default.
 fn stop_base_path() -> PathBuf {
-    env_str("GPN_BASE_PATH")
-        .filter(|s| !s.trim().is_empty())
-        .map(|s| PathBuf::from(expand_tilde(&s)))
-        .unwrap_or_else(default_base_path)
+    if let Some(s) = env_str("GPN_BASE_PATH").filter(|s| !s.trim().is_empty()) {
+        return PathBuf::from(expand_tilde(&s));
+    }
+    config_base_path_from_file().unwrap_or_else(default_base_path)
+}
+
+/// The `base_path` a config file names, best-effort (row 382).
+fn config_base_path_from_file() -> Option<PathBuf> {
+    let argv: Vec<String> = std::env::args().collect();
+    let explicit = argv
+        .iter()
+        .position(|a| a == "--config")
+        .and_then(|i| argv.get(i + 1).cloned())
+        .or_else(|| env_str("GPN_CONFIG"));
+    let candidates: Vec<String> = match explicit {
+        Some(p) => vec![expand_tilde(&p)],
+        None => {
+            let prefix = expand_tilde(&env_str("GPN_PREFIX").unwrap_or_else(|| "~/.gpn".into()));
+            vec![format!("{prefix}/node.toml"), "gpn-node.toml".to_string()]
+        }
+    };
+    for c in candidates {
+        let Ok(text) = std::fs::read_to_string(&c) else {
+            continue;
+        };
+        let Ok(file) = toml::from_str::<FileConfig>(&text) else {
+            continue;
+        };
+        if let Some(b) = file.base_path.filter(|s| !s.trim().is_empty()) {
+            return Some(PathBuf::from(expand_tilde(&b)));
+        }
+    }
+    None
+}
+
+/// Remove a supervisor lock file that no live process holds (row 382: `--stop`
+/// clears the lock it owns). Only deletes when we can take the exclusive lock
+/// ourselves — a live holder keeps its file and we say nothing.
+fn clear_stale_lock(base: &Path) -> bool {
+    let path = SupervisorLock::path_for(base);
+    let Ok(file) = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&path)
+    else {
+        return false;
+    };
+    match try_lock_exclusive(&file) {
+        Ok(true) => {
+            drop(file); // releases the lock before the unlink
+            match std::fs::remove_file(&path) {
+                Ok(()) => {
+                    asciiprintln!("[stop] cleared stale lock {}", path.display());
+                    true
+                }
+                Err(e) => {
+                    asciiprintln!("[stop] could not remove {}: {e}", path.display());
+                    false
+                }
+            }
+        }
+        _ => false,
+    }
 }
 
 /// Is a pid still there? Used to wait for the tree instead of assuming a
@@ -854,6 +943,7 @@ fn run_stop() -> i32 {
         // sweep here is how a unit test of `--stop` once killed every GPN
         // service on the host: the tree we owned was already down, and the
         // prefix sweep then killed the unrelated production fleet.
+        clear_stale_lock(&base);
         asciiprintln!("[stop] done — the recorded tree is down (no name sweep)");
         return 0;
     }
@@ -907,6 +997,7 @@ fn run_stop() -> i32 {
     }
 
     if targets.is_empty() {
+        clear_stale_lock(&base);
         if stopped_own_tree {
             asciiprintln!("[stop] the recorded tree is down; no gpn* orphans remain");
         } else {
@@ -936,6 +1027,7 @@ fn run_stop() -> i32 {
         }
     }
     std::thread::sleep(std::time::Duration::from_millis(1500));
+    clear_stale_lock(&base);
     asciiprintln!(
         "[stop] {} process(es) stopped. Start again with the launcher.",
         targets.len()
@@ -1901,17 +1993,30 @@ fn check_disk(base: &Path) -> Check {
 }
 
 /// Testable core of [`resolve_effective_base`].
+///
+/// Row 382: the legacy OS-default DB is never returned. A configured base path
+/// wins unconditionally (with a note that the legacy dir is being ignored); an
+/// unconfigured start still resolves to the pinned default here — the loud
+/// refusal happens in `Config::load` via [`legacy_db_conflict`], so read-only
+/// commands (`--diagnose`, `--referral`) keep working.
 fn resolve_effective_base_with(explicit: Option<PathBuf>, legacy: Option<PathBuf>) -> PathBuf {
+    let configured = explicit.is_some();
     let pinned = explicit.unwrap_or_else(default_base_path);
-    if !db_exists_at(&pinned) {
-        if let Some(legacy) = legacy {
-            if legacy != pinned && db_exists_at(&legacy) {
+    if let Some(legacy) = legacy {
+        if legacy != pinned && db_exists_at(&legacy) {
+            if configured {
                 asciieprintln!(
-                    "[gpn_node] using existing legacy node DB at {} (OS-default base path; \
-                     set GPN_BASE_PATH to pin it — see docs/run-a-node.md)",
+                    "[gpn_node] ignoring the legacy OS-default node DB at {} — the configured \
+                     base path {} is authoritative; move the legacy directory aside to reclaim it",
+                    legacy.display(),
+                    pinned.display()
+                );
+            } else {
+                asciieprintln!(
+                    "[gpn_node] found a legacy OS-default node DB at {} — it is NOT used unless \
+                     GPN_BASE_PATH names it explicitly (row 382)",
                     legacy.display()
                 );
-                return legacy;
             }
         }
     }
@@ -2024,15 +2129,35 @@ impl Config {
             .or(file.base_path.clone())
             .map(|s| PathBuf::from(expand_tilde(&s)));
         let base_is_default = explicit_base.is_none();
+        // Row 382: never silently start on a legacy OS-default DB. If nothing
+        // is configured and that is the only chain on the box, stop here with
+        // the exact two ways forward.
+        if let Some((legacy, pinned)) = legacy_db_conflict(&explicit_base, os_default_node_dir()) {
+            return Err(format!(
+                "refusing to start: the only node DB on this machine is the legacy OS-default one \
+                 at {}\n\
+                 no base path is configured, so starting would silently pick an old chain (row 382).\n\
+                 choose explicitly, then start again:\n\
+                 \x20 set GPN_BASE_PATH={}   (keep using the legacy chain)\n\
+                 \x20 set GPN_BASE_PATH={}   (use the standard data dir)\n\
+                 or move the legacy directory aside if it is stale.",
+                legacy.display(),
+                legacy.display(),
+                pinned.display()
+            ));
+        }
         let base_path = resolve_effective_base(explicit_base);
         std::fs::create_dir_all(&base_path)
             .map_err(|e| format!("cannot create base path {}: {e}", base_path.display()))?;
-        if base_is_default {
-            asciiprintln!(
-                "[gpn_node] base path: {} (node database + wallet — where GPN keeps its data; default)",
-                base_path.display()
-            );
-        }
+        asciiprintln!(
+            "[gpn_node] base path: {} ({} — this is the directory the node uses; database + wallet)",
+            base_path.display(),
+            if base_is_default {
+                "default"
+            } else {
+                "configured"
+            }
+        );
 
         // ── 2. Chain spec: explicit → <base>/testnet-spec.json → auto-fetch ─
         // A first run with no GPN_CHAIN downloads the canonical spec from the
@@ -7810,15 +7935,49 @@ mod tests {
     }
 
     #[test]
-    fn legacy_os_default_db_is_detected() {
-        // Pinned path empty, legacy OS-default path has a DB → use the legacy.
+    fn explicit_base_wins_over_legacy_db() {
+        // Row 382: the configured dir is authoritative even when it is empty and
+        // the OS-default legacy dir holds a DB. This used to return `legacy`,
+        // which is how box 3 restarted onto an ancient chain.
         let pinned = td("pinned-empty");
         let legacy = td("legacy-os");
         mk_db(&legacy);
         assert_eq!(
             resolve_effective_base_with(Some(pinned.clone()), Some(legacy.clone())),
-            legacy
+            pinned
         );
+        let _ = std::fs::remove_dir_all(&pinned);
+        let _ = std::fs::remove_dir_all(&legacy);
+    }
+
+    #[test]
+    fn unconfigured_legacy_only_db_is_detected_for_refusal() {
+        // Nothing configured + only the legacy DB exists -> refused, never
+        // silently adopted. Pinned default injected so the test is deterministic.
+        let pinned = td("pinned-absent");
+        let legacy = td("legacy-only");
+        mk_db(&legacy);
+        assert_eq!(
+            legacy_db_conflict_with(&None, Some(legacy.clone()), pinned.clone()),
+            Some((legacy.clone(), pinned.clone()))
+        );
+        // Configured explicitly -> never a conflict, whatever the legacy holds.
+        assert!(legacy_db_conflict_with(
+            &Some(pinned.clone()),
+            Some(legacy.clone()),
+            pinned.clone()
+        )
+        .is_none());
+        let _ = std::fs::remove_dir_all(&pinned);
+        let _ = std::fs::remove_dir_all(&legacy);
+    }
+
+    #[test]
+    fn configured_base_never_refuses_even_with_legacy_db() {
+        let pinned = td("cfg-pinned");
+        let legacy = td("cfg-legacy");
+        mk_db(&legacy);
+        assert!(legacy_db_conflict(&Some(pinned.clone()), Some(legacy.clone())).is_none());
         let _ = std::fs::remove_dir_all(&pinned);
         let _ = std::fs::remove_dir_all(&legacy);
     }
@@ -7846,6 +8005,27 @@ mod tests {
         assert!(dash.starts_with('—'), "{dash}");
         assert!(dash.contains("gpn_wallet balance"), "{dash}");
         assert!(!dash.contains("0.000000"), "{dash}");
+    }
+
+    #[test]
+    fn stop_clears_a_stale_lock_but_not_a_held_one() {
+        let base = td("lock-clear");
+        let path = SupervisorLock::path_for(&base);
+        std::fs::write(&path, "pid=999999 started=0 version=0 exe=x\n").unwrap();
+        assert!(
+            clear_stale_lock(&base),
+            "a lock nobody holds must be cleared"
+        );
+        assert!(!path.exists());
+
+        std::fs::write(&path, "pid=1 started=0 version=0 exe=x\n").unwrap();
+        let held = SupervisorLock::acquire(&base)
+            .unwrap()
+            .expect("take the lock");
+        assert!(!clear_stale_lock(&base), "a held lock must survive --stop");
+        assert!(path.exists());
+        drop(held);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

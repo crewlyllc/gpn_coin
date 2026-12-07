@@ -1892,20 +1892,40 @@ function Start-NodeAfterStop {
     $ok = $true
     $how = 'schtasks (Task Scheduler service)'
   } else {
-    Write-Log ('schtasks /Run exited ' + $rc + ' - falling back to a detached wscript start')
-    $hidden = Join-Path $InstallDir 'hidden-launch.vbs'
+    # Row 382: box 3 (2026-12-05) showed `schtasks /Run` answering 0x80070420
+    # (`ERROR_SERVICE_ALREADY_RUNNING`) and starting nothing, because a previous
+    # instance of GPN-Node was still recorded as Running while no gpn* process
+    # existed. End that phantom instance, wait, and retry once - a task whose
+    # start fails must either recover or say why, never just return a code.
+    $status = ''
     try {
-      $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
-        CommandLine      = "wscript.exe `"$hidden`""
-        CurrentDirectory = $InstallDir
-      } -ErrorAction Stop
-      if ($r -and [int]$r.ReturnValue -eq 0) {
-        $ok = $true
-        $how = 'Win32_Process.Create (wscript pid ' + [int]$r.ProcessId + ')'
-      } else {
-        Write-Log ('detached start refused: Win32_Process.Create returned ' + $r.ReturnValue)
-      }
-    } catch { Write-Log ('detached start failed: ' + $_.Exception.Message) }
+      $q = @(& schtasks /Query /TN $NodeTask /FO LIST 2>&1)
+      $status = (($q | Where-Object { $_ -match '^\s*Status:' } | Select-Object -First 1) -replace '^\s*Status:\s*', '')
+    } catch { }
+    Write-Log ('schtasks /Run exited ' + $rc + ' (status ' + $status + ') - ending any stale task instance and retrying once')
+    & schtasks /End /TN $NodeTask 2>&1 | Out-Null
+    Start-Sleep -Seconds 3
+    & schtasks /Run /TN $NodeTask 2>&1 | Out-Null
+    $rc2 = $LASTEXITCODE
+    if ($rc2 -eq 0) {
+      $ok = $true
+      $how = 'schtasks after /End of a stale instance (rc ' + $rc + ' then 0)'
+    } else {
+      Write-Log ('schtasks /Run still failed after /End (rc ' + $rc2 + ') - falling back to a detached wscript start')
+      $hidden = Join-Path $InstallDir 'hidden-launch.vbs'
+      try {
+        $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
+          CommandLine      = "wscript.exe `"$hidden`""
+          CurrentDirectory = $InstallDir
+        } -ErrorAction Stop
+        if ($r -and [int]$r.ReturnValue -eq 0) {
+          $ok = $true
+          $how = 'Win32_Process.Create (wscript pid ' + [int]$r.ProcessId + ')'
+        } else {
+          Write-Log ('detached start refused: Win32_Process.Create returned ' + $r.ReturnValue)
+        }
+      } catch { Write-Log ('detached start failed: ' + $_.Exception.Message) }
+    }
   }
   if (-not $ok) {
     Write-Log ('start FAILED (' + $Why + '): neither schtasks nor a detached wscript start launched the node')
