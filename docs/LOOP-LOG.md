@@ -1,3 +1,14 @@
+## 02:50 PT 0.3.99 — RELEASED: windows build green, artifact verified, release-cut published 0.3.99 (site surfaces still 0.3.98)
+
+- **A0 CI:** `main` HEAD `eac05592` (loop-log only) ⇒ `total_count: 0`, no run — expected (`paths-ignore`). No `failure` conclusion anywhere.
+- **Windows build `47776340590` finished `success` 10:27:01Z** (24 steps; build node → package zip → `22` sign keyless → `23` provenance gate → `24` publish all `success`; steps 14–18 deploy skipped). Published asset `gpn-windows.zip` 264,243,537 B sha256 `7563fe2a40d7ae657ad4f2ffbfd34b718a07b099488cee4debd03096bd2a6405` == API digest; bundle `d698f32a…`.
+- **§5 ticked (4 boxes) with evidence:** repo visibility `private` ⇒ cosign path; step order sign→gate→publish read from the jobs API; `cosign verify-blob --bundle … --certificate-identity-regexp '…/release-windows.yml@.*'` on the hand-downloaded asset ⇒ **`Verified OK`**.
+- **§6 ticked:** `gpn-node.exe` from the published zip — literals `reorg=` 1, `work ours=` 1, `gpn-forked` 1, `0.3.99` ×5; the same exe copied to box 3 (`C:\gpn-test\bench099`, sha256 `BF7A1FDC…E717`) answers **`gpn-node.exe 0.3.99`** on real Windows; box 3's live install untouched at 0.3.98.
+- **§7 ticked (4 boxes):** `scripts/release-cut.sh --timeout 300 --version 0.3.99` exit 0 — version stamp + content scan inside both bundles, mirrored to `crewlyllc/gpn_coin`, signed (`key 78015fab541c9a62…`), commit `17efb625` pushed (`eac05592..17efb625`), `live manifest is 0.3.99`, anonymous GET 206 + sha256 match on both assets, stranger check passed. `network.json latest_version 0.3.99`; `releases.json` polled twice 12 s apart ⇒ `0.3.99` / `published_at 2026-12-07T10:46:51Z`.
+- **NOT done, and not faked:** §7b surfaces still name **0.3.98** (`website/download.html:61` literal, `docs/downloads.md:3` verification line, `/docs/run-a-node`), §7c canary, §8 stranger verification, §9/§10, then rows 382/383/384 live acceptance. `scripts/check-site-version.sh` is the gate for §7b.
+- **Batch rule:** rows 385–389 stay `NEW`; nothing bundled while 0.3.99 was in flight.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 02:12 PT 0.3.99 — Windows build advancing (step 11/24, 17 min); nothing tickable before the zip; run ended per the dispatch rule
 
 - **A0 CI:** `main` HEAD `af86ac90` (0.3.99 checklist + loop-log commit) is docs-only ⇒ `total_count: 0`, no run, correct (`paths-ignore` intact). No `failure` conclusion anywhere ⇒ nothing to fix.
