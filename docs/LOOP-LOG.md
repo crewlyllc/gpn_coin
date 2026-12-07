@@ -1,3 +1,13 @@
+## 12:2x PT 0.3.100 §5 windows still queued — the runner is on three serial Windows jobs; cancel deadline 20:34:38Z
+
+- **A0 (CI on origin/main HEAD `bcd5b6ca`):** no run exists for that SHA (`head_sha=bcd5b6ca…` ⇒ `total_count 0`) — docs-only commit, expected per `ci.yml` paths-ignore. Nothing to act on.
+- **Also checked (not HEAD):** CI `47900254973` on `febb6a87` ⇒ `startup_failure` with **0 jobs** at 19:22:29Z — GitHub-side startup failure on an unchanged `ci.yml`, already re-dispatched as `47901621966` (workflow_dispatch, still `queued`, blocked by the `ci-refs/heads/main` concurrency group). No code signal in it.
+- **§5 windows box — handle read, still not ticked.** Run `47901781432` (`febb6a87`) `queued` since 19:38:51Z. `windows-latest` still serves the superseded `09bb9d74` zip (264,333,351 B, `updated_at 19:04:29Z`). Runner `DESKTOP-DPJR60M-build` `busy=True` on CI job `146902011393` (`f69feaa2`), started 19:04:38Z — **73 min** at 20:18Z and *advancing* (step 7 `Build + test gpn-node` green 19:51:07Z, step 8 `Build + test gpn-agent` in_progress since 19:51:27Z), so not stalled.
+- **Queue ordering measured (the real delay):** `CI f69feaa2` (running) → `CI 47901621966` (`febb6a87`, held by `ci.yml` `concurrency: group ci-${{ github.ref }}, cancel-in-progress: false`) → release `47901781432`. Three serial ~75-min Windows jobs.
+- **Decision recorded, not taken: 73 min < the 90-min stale-run threshold** in the loop rules, so `47896952371` was NOT cancelled this run. It is nevertheless pure tail loss — `f69feaa2` is an ancestor of HEAD and its only red (13 RustSec advisories) was fixed by `febb6a87` — so the **next run cancels it once it passes 20:34:38Z (90 min)** to let CI `47901621966` start. Written into the §5 box so the decision does not have to be re-derived.
+- Repo is `private` (attestation path = cosign keyless) and `cosign` is present at `~/.local/bin/cosign` — §5 attestation boxes' prerequisites are in place for when the zip lands.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 12:06 PT AUDIT — clean (disk healthy, chain mining, all enabled units up; box1 off-tailnet known, one transient loop edit error)
 
 - **Disk first (owner rule):** `df -h /` ⇒ **117G avail / 439G (26.6% free)** — above the 25% immediate-clean threshold, so no cleanup forced. `free -h` ⇒ **23Gi available**; load 1.87; GPU 6270/8188 MiB @ 100% (mining, expected).
