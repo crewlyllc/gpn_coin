@@ -8,7 +8,9 @@ Evidence it collects:
      reports. Not a file on disk, not the manifest, not a tag.
   2. A job in state `Completed` at the access point's `/jobs`, served by the
      provider account given on the command line. "It started" is not proof; work
-     done on the new version is.
+     done on the new version is. Since row 386 that covers BOTH lanes: an
+     on-chain job (`payment: onchain`) and a channel-settled one
+     (`payment: channel`, recorded by the AP because it never reaches the chain).
 
 If either piece is missing the script writes nothing and exits non-zero. The
 proof it writes is what `scripts/canary-publish.sh` publishes, and what every
@@ -211,15 +213,26 @@ def main() -> int:
             f"no canary report: job {job_id} was served by {prov}, not {provider}",
         )
 
+    # Row 386: work may settle on either lane. An on-chain job appears in
+    # `ComputeMarketplace::JobState`; a channel job is off-chain and the access
+    # point now lists it with `payment: channel`. Both are work done by this
+    # provider on this version — the proof must not care which lane carried it,
+    # or a release whose only traffic was channel-settled can never be bridged.
+    lane = str(job.get("payment") or "onchain").strip().lower() or "onchain"
     report = {
         "version": version,
         "ok": True,
         "job_served": True,
         "job_id": job_id,
+        "payment": lane,
         "confirmed_at": int(time.time()),
         "failed_at": 0,
         "reason": "",
     }
+    if lane == "channel":
+        cid = job.get("channel_id")
+        if cid is not None:
+            report["channel_id"] = cid
     out = os.path.expanduser(args.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     try:
@@ -232,7 +245,7 @@ def main() -> int:
         die(3, f"could not write {out}: {e}")
 
     print(f"canary proof: {version} confirmed by the running node (system_version)")
-    print(f"canary proof: job #{job_id} is Completed for {provider}")
+    print(f"canary proof: job #{job_id} is Completed for {provider} ({lane} lane)")
     print(f"wrote {out}")
     return 0
 

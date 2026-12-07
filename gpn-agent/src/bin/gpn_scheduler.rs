@@ -5168,6 +5168,42 @@ fn jobs_window(next: u64, since: u64, limit: Option<u64>) -> (u64, u64) {
     (start, next)
 }
 
+/// Row 386: append channel-settled jobs to a `GET /jobs` listing.
+///
+/// A channel job never reaches `ComputeMarketplace::JobState`, so it has to come
+/// from the AP's own record (`channel_jobs`). It is listed with
+/// `payment: "channel"`, outside the chain id window, so a consumer that walks
+/// the on-chain range is unaffected while anything that looks for *work done*
+/// (the canary proof) sees it. The listing stays id-ordered.
+fn merge_channel_jobs_at(
+    jobs: &mut Vec<serde_json::Value>,
+    start: u64,
+    next: u64,
+    store: &std::path::Path,
+) {
+    for (cid, rec) in gpn_agent::channel_jobs::all_at(store) {
+        if cid >= start && cid < next {
+            // Collides with a chain id in this window: the chain row is the
+            // authority, never double-list.
+            continue;
+        }
+        let prov = rec.get("provider").and_then(|v| v.as_str());
+        jobs.push(json!({
+            "id": cid,
+            "state": rec.get("state").cloned().unwrap_or(json!("Completed")),
+            "provider": published_account(prov),
+            "lease_provider": published_account(prov),
+            "payment": "channel",
+            "channel_id": rec.get("channel_id").cloned().unwrap_or(json!(0)),
+            "kind": rec.get("kind").cloned().unwrap_or(json!("")),
+            "recorded_at": rec.get("recorded_at").cloned().unwrap_or(json!(0)),
+        }));
+    }
+    // Chain ids ascend and channel ids are ms-stamps, so one sort keeps a
+    // predictable order across both lanes.
+    jobs.sort_by_key(|j| j.get("id").and_then(|v| v.as_u64()).unwrap_or(0));
+}
+
 /// Percent-decode a query value (`%2F`, `%3A`, `+`). Providers send hex/ss58,
 /// so this only has to undo what an HTTP client may have escaped.
 fn pct_decode(s: &str) -> String {
@@ -10143,10 +10179,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                         "state": state,
                                         "provider": provider,
                                         "lease_provider": lease,
+                                        "payment": "onchain",
                                     }));
                                 }
                             }
                             jobs.reverse();
+                            // Row 386: channel-settled jobs never reach
+                            // `JobState`; the AP's own record carries them into
+                            // the listing with `payment: channel`.
+                            merge_channel_jobs_at(
+                                &mut jobs,
+                                start,
+                                next,
+                                &gpn_agent::channel_jobs::store_path(),
+                            );
                             json!({"jobs":jobs, "from":start, "next":next})
                         }
                         None => json!({
@@ -10188,7 +10234,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             "pending_inclusion": true,
                             "note": "create submitted; awaiting block inclusion"
                         }),
-                        None => json!({"error":"not found"}),
+                        None => {
+                            // Row 386: a channel-settled job is not on chain.
+                            match gpn_agent::channel_jobs::get(idn) {
+                                Some(rec) => json!({
+                                    "id": idn,
+                                    "state": rec.get("state").cloned().unwrap_or(json!("Completed")),
+                                    "provider": published_account(rec.get("provider").and_then(|v| v.as_str())),
+                                    "payment": "channel",
+                                    "channel_id": rec.get("channel_id").cloned().unwrap_or(json!(0)),
+                                    "kind": rec.get("kind").cloned().unwrap_or(json!("")),
+                                }),
+                                None => json!({"error":"not found"}),
+                            }
+                        }
                     }
                 }
                 // The answer/artifact lives OFF-chain in the provider's local store.
@@ -12097,6 +12156,54 @@ mod tests {
         );
         assert_eq!(published_account(None), None);
         assert_eq!(published_account(Some("  ")), None);
+    }
+
+    /// Row 386: a channel-settled job is listed in `GET /jobs` with
+    /// `payment: channel` even though it never reaches the chain, so the canary
+    /// proof can be earned on either lane; a chain row in the same window is
+    /// never replaced by a channel record.
+    #[test]
+    fn row_386_channel_jobs_are_listed_beside_chain_jobs() {
+        let dir = std::env::temp_dir().join(format!(
+            "gpn-merge-jobs-{}-{}",
+            std::process::id(),
+            now_secs()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = dir.join("channel-jobs.json");
+        let prov = "5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj";
+        gpn_agent::channel_jobs::record_at(&store, 1796621120300, prov, 17, "llm");
+        // A channel id that would collide with the chain window (6600..6610).
+        gpn_agent::channel_jobs::record_at(&store, 6605, prov, 18, "llm");
+
+        let mut jobs = vec![
+            json!({"id": 6604, "state": "Completed", "provider": prov,
+                   "lease_provider": prov, "payment": "onchain"}),
+            json!({"id": 6605, "state": "Completed", "provider": prov,
+                   "lease_provider": prov, "payment": "onchain"}),
+        ];
+        merge_channel_jobs_at(&mut jobs, 6600, 6610, &store);
+
+        let channel: Vec<_> = jobs.iter().filter(|j| j["payment"] == "channel").collect();
+        assert_eq!(
+            channel.len(),
+            1,
+            "only the out-of-window channel job is added"
+        );
+        assert_eq!(channel[0]["id"], 1796621120300u64);
+        assert_eq!(channel[0]["channel_id"], 17);
+        assert_eq!(channel[0]["state"], "Completed");
+        assert_eq!(
+            jobs.iter().filter(|j| j["id"] == 6605u64).count(),
+            1,
+            "a chain id in the window is not double-listed"
+        );
+        let ids: Vec<u64> = jobs.iter().map(|j| j["id"].as_u64().unwrap()).collect();
+        assert!(
+            ids.windows(2).all(|w| w[0] <= w[1]),
+            "listing stays id-ordered"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Row 303 (design `docs/design-provenance-watermark.md` §6.2 / §7.5): a job

@@ -265,6 +265,39 @@ else:
     bad(f"expected exit 2, got {r.returncode}: {r.stderr}")
 Stub.version = "0.3.80"
 
+print("== row 386: a channel-settled job proves the release as well as an on-chain one")
+os.path.exists(OUT) and os.remove(OUT)
+CHANNEL_JOB = 1796621120300  # ms-stamped id: a channel job is never in the chain window
+Stub.providers = [
+    {"address": SS58, "status_url": "http://127.0.0.1:8093",
+     "channel_url": "http://127.0.0.1:8095/channel/job"},
+]
+Stub.jobs = [
+    {"id": 6604, "provider": SS58, "state": "Completed", "payment": "onchain"},
+    {"id": CHANNEL_JOB, "provider": SS58, "state": "Completed",
+     "payment": "channel", "channel_id": 17, "kind": "llm"},
+]
+r = run_auto(tmp, min_job_id=6604)
+st = json.load(open(OUT)) if os.path.exists(OUT) else {}
+if r.returncode == 0 and st.get("job_id") == CHANNEL_JOB:
+    ok("a Completed channel job after the baseline bridges the release")
+else:
+    bad(f"expected the channel job #{CHANNEL_JOB}, got rc={r.returncode}: {r.stdout}{r.stderr}")
+if st.get("payment") == "channel" and st.get("channel_id") == 17:
+    ok("the proof names the lane and the channel")
+else:
+    bad(f"lane/channel not recorded: {st}")
+
+print("== row 386: a channel job with no completion state is still refused")
+os.path.exists(OUT) and os.remove(OUT)
+Stub.jobs = [{"id": CHANNEL_JOB, "provider": SS58, "state": "Running",
+              "payment": "channel", "channel_id": 17}]
+r = run_auto(tmp, min_job_id=0)
+if r.returncode == 2 and not os.path.exists(OUT):
+    ok("an unfinished channel job proves nothing")
+else:
+    bad(f"expected exit 2 with no report, got rc={r.returncode}: {r.stdout}{r.stderr}")
+
 srv.shutdown()
 print()
 print(f"{PASS} passed, {FAIL} failed")

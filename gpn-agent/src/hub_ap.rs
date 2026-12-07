@@ -899,6 +899,16 @@ fn run_channel_job(
             result.job_id, result.output
         )));
     }
+    // Row 386: this job settled off-chain, so it will never appear in the
+    // chain's `JobState` that `GET /jobs` enumerates. Record it here — the one
+    // point every lane (chat, /v1/jobs, image, audio) funnels through — so the
+    // jobs listing and the canary proof can see work done on the channel lane.
+    crate::channel_jobs::record(
+        result.job_id,
+        provider_addr_hex,
+        channel_id,
+        if job_kind.is_empty() { "llm" } else { job_kind },
+    );
     Ok(ChannelJobOut {
         channel_id,
         job_id: result.job_id,

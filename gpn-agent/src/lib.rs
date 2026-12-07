@@ -11,6 +11,9 @@ pub mod attest_idle;
 pub mod audio_jobs;
 pub mod chain;
 pub mod chainspec;
+/// Row 386 — the record of channel-settled jobs, so `GET /jobs` can list work
+/// that settled off-chain and the canary proof can accept either lane.
+pub mod channel_jobs;
 pub mod cli;
 pub mod compute;
 pub mod compute_unit;
