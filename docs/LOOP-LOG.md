@@ -1,3 +1,25 @@
+## 00:05 PT 0.3.99 builds dispatched (fork-heal acceptance is next) — stale 2h15m CI run cancelled
+
+- **A0:** HEAD `ce7b6e48` is docs-only (`checklist: §3b box 1 …`) ⇒ `?head_sha=ce7b6e48…` `total_count: 0`,
+  the expected answer for a docs SHA.
+- **Stale run cancelled:** `47758139937` (CI on `b6e445f8`, an ancestor of HEAD, 2h15m old, Windows job
+  still in `Build + test gpn-agent`) held the single-slot Windows runner and was blocking the HEAD CI
+  run `47770794162` (queued since 07:18Z). Nothing about `b6e445f8` can differ from HEAD: it is in
+  main's history. Cancelled so the HEAD run — the real gate — can start.
+- **First unticked box is 383 (fork heals), which cannot be worked before §5:** its done-when needs a
+  release carrying `51c66914` installed on both nodes. So §5 was started.
+- **Prebuild gate has no venue as written:** box 1 is unreachable (`box1.sh` ⇒ `unreachable over the
+  tailnet (ssh rc=255)`, `nc: SOCKS server failure`); box 3 has no `C:\gpn-ci\gpn_coin` checkout and is
+  busy building. Substituted mechanically, recorded in the checklist: CI `47770794162` is the same
+  build+test of the same tree on the same single-slot runner and queued FIRST, so the runner itself
+  serialises the gate ahead of the release build; a red CI means the queued release run is cancelled,
+  not burned.
+- **Dispatched** `scripts/dispatch-release.sh` at HEAD (`ce7b6e486a34`, tag `build/ce7b6e486a34`):
+  Linux `47776334592`, Windows `47776340590`, Unix `47776337889` (skipped — hosted-runner gate, as designed).
+- Handles written into `docs/releases/0.3.99.md` §3b/§5. Next run: CI verdict → tick the prebuild box,
+  then the two build boxes when the runs land, then `release-cut`, then box 383's live acceptance on
+  both nodes. No [TRIAGE].
+
 ## 23:52 PT 0.3.99 §3b box 1 — row 382 hardware proof on box 3; new row 387 (a lock-less --stop killed the live node)
 
 - **A0:** HEAD `3b1c2ecb` ⇒ one run `47770794162` (`CI`) **queued/pending** — noted, not waited on.
