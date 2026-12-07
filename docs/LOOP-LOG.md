@@ -1,3 +1,11 @@
+## 11:41 PT 0.3.100 §5 rebuilt from febb6a87 — old artifacts predated the RustSec fix; dispatched and ended
+
+- **A0 (CI on origin/main HEAD `febb6a87`):** push run `47900254973` ⇒ `startup_failure`, **0 jobs** on an *unchanged* `ci.yml` (identical to the one that passed at 16:05 on `09bb9d74`) — not a code signal, a GitHub-side startup failure. Rerun refused (`"This workflow run cannot be retried"`), so re-dispatched CI on `main`: run `47901621966` now `pending` on `febb6a87`. That run is also what gives `release-cut` a green CI for the same sha later.
+- **Root cause of the *real* problem — SHA drift:** §5's windows build `47889633719` (sha `09bb9d74`) completed **success** 19:04Z, publishing `gpn-windows.zip` (264,333,351 B) + `.bundle` (9,033 B) to `windows-latest`; linux `47889606996` likewise green. BUT both artifacts are from `09bb9d74`, whose `Cargo.lock` still carries **snow 0.9.6 / serde_json 1.0.151 / wasmtime 36.0.23** — the exact advisories that `febb6a87` (landed 19:19Z, *after* the builds) was written to clear (`git show 09bb9d74:gpn-agent/Cargo.lock` vs `febb6a87`). `09bb9d74` is an ancestor of HEAD, 0.3.100 is unpublished (`releases.json` = 0.3.99), so shipping the old zip ships the bugs main claims to fix.
+- **Fix:** rebuilt both platforms from `febb6a87` — `dispatch-release.sh` tagged `build/febb6a8756a2`; linux `47901775431` (in_progress), windows `47901781432` (queued), unix/macOS `47901778421` (skipped). Handles written into §5 linux/windows/same-SHA boxes; commit `7d810e4` pushed (docs-only). **Ended the run per the dispatch rule** — no in-run waiting.
+- **Next run:** read `47901621966` (CI) + `47901775431`/`47901781432` once. If all green: tick the rebuilt §5 linux+windows boxes and same-SHA, then §5 attestation-order / same-digest / `cosign verify-blob` on the *new* zip, §6 literal scan + `--version`, then dispatch `release-cut.sh` and end.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 11:2x PT 0.3.100 CI red fixed — 13 new RustSec advisories (dep audit)
 
 - **A0:** `origin/main` HEAD `f69feaa2` check-runs ⇒ `Dependency audit (cargo-audit / cargo-deny)` **completed failure**; other checks green/in_progress. Job log `146902011252`: step `cargo-audit (gpn-node)` ⇒ exact line `error: 13 vulnerabilities found!`, `Scanning Cargo.lock for vulnerabilities (1051 crate dependencies)`.
