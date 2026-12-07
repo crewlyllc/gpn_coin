@@ -1,3 +1,11 @@
+## 11:58 PT 0.3.100 §5 linux rebuilt and re-ticked; windows still queued behind CI on the single-slot runner
+
+- **A0 (CI on origin/main HEAD `ddbafadd`):** no run exists for that SHA (`GET /actions/runs?head_sha=ddbafadd…` ⇒ `total_count 0`) — it is a docs-only commit (`ci.yml` paths-ignore), so no run is expected. CI run `47901621966` on `febb6a87` is not a HEAD run and was not waited on.
+- **§5 linux box — completed for real.** Rebuild run `47901775431` (`febb6a87`) ⇒ **completed success** at 19:58:07Z (started 19:38:48Z). Artifact verified on the release: `GET /releases/tags/linux-latest` ⇒ `gpn-linux.tar.gz` **355,484,390 B**, `sha256:3a2fd6d34b9db63cc0e360093cae8171e725ce3d469556a4f456d3dffaf6ca06`, `updated_at 19:57:16Z`, plus `.bundle` (9,209 B, 19:57:18Z). Both post-date the dispatch ⇒ this is the `febb6a87` build, replacing the superseded `09bb9d74` one. Box re-ticked with that evidence.
+- **§5 windows box — handle read, not ticked.** Run `47901781432` still `queued` at 19:58Z, and that is contention not a fault: `DESKTOP-DPJR60M-build` is `busy=True` running CI run `47896952371` (`f69feaa2`, started 18:58:45Z) on a single-slot runner. `windows-latest` still serves the superseded zip (264,333,351 B, `updated_at 19:04:29Z`), so the box stays open with the handle and the acceptance test written into it (green + zip newer than 19:38:51Z).
+- **Next run:** read `47901781432` once; if green tick §5 windows + same-SHA, then the three attestation boxes on the new zip, §6 literal scan + `--version`, dispatch `release-cut.sh` and end.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 11:41 PT 0.3.100 §5 rebuilt from febb6a87 — old artifacts predated the RustSec fix; dispatched and ended
 
 - **A0 (CI on origin/main HEAD `febb6a87`):** push run `47900254973` ⇒ `startup_failure`, **0 jobs** on an *unchanged* `ci.yml` (identical to the one that passed at 16:05 on `09bb9d74`) — not a code signal, a GitHub-side startup failure. Rerun refused (`"This workflow run cannot be retried"`), so re-dispatched CI on `main`: run `47901621966` now `pending` on `febb6a87`. That run is also what gives `release-cut` a green CI for the same sha later.
