@@ -66,9 +66,23 @@ the node drives rather than the generic sync engine:
 
 ```
 IDLE ──(fork-choice accepts a heavier branch, anchor unknown)──▶ ANCHOR
-ANCHOR:    request descending from peer best in chunks of 128
-           stop at the first block whose hash we hold  → ancestor height h_c
-           (bounded: at most MAX_ANCHOR_DEPTH = 20,000 blocks or 10 minutes)
+ANCHOR:    walk back until a block we already hold is found — exactly as Bitcoin
+           does it, with no give-up short of the genesis block:
+
+           1. build a *block locator* from our own chain: our best, best-1 … best-10,
+              then every 2^k blocks back (best-10-2, best-10-4, best-10-8, …) to
+              genesis — O(log n) hashes instead of n;
+           2. send it to the peer; the peer answers with headers *after* the first
+              locator hash it recognises, which IS the fork point;
+           3. if the peer recognises none of them, repeat with the peer's own
+              ancestry: request descending from its best in chunks of 128 and
+              compare each hash against our index, until a match or we reach our
+              genesis — a fork whose only common block is genesis is legal and
+              must be downloaded from block 1, not refused;
+           4. the walk never stops for depth. It stops when a common block is
+              found, or when the peer's chain reaches *our genesis block* (a
+              different network), which is reported once as `catch-up: different
+              genesis` and ends the attempt.
 DOWNLOAD:  request ascending from h_c+1 in chunks of 128, import each chunk
            progress persisted (h_c, next_height) in the data dir so a restart resumes
 VERIFY:    compare head hash with the peer's announced best
@@ -109,18 +123,26 @@ dropping link still halves throughput, so this design also requires:
 
 ### 3.4 Bounds and refusals that remain
 
-- `MAX_ANCHOR_DEPTH = 20,000` blocks. Beyond that the node does not attempt a
-  reorg; it logs `catch-up: refused, fork deeper than 20,000 blocks (h_c unknown)`
-  once and stays out of service for sealing (it is on a minority chain and should
-  not pretend otherwise).
+- **No depth limit.** Bitcoin has none, and a depth limit is precisely what kept
+  this fork alive for a day (row 383 removed it from the decision; this removes it
+  from the transport too). The walk goes back as far as needed — in the worst legal
+  case to block 1.
+- **One refusal, and it is not about depth:** a peer whose ancestry reaches our
+  genesis block without ever matching (a different network). Logged once as
+  `catch-up: different genesis`.
+- **Time is a rate, not a limit.** The anchor walk logs progress every 1,000
+  blocks walked, and if it is making no progress (no new blocks for 5 minutes) it
+  rotates peer and resumes from the persisted cursor. It never declares "too deep".
 - Work, not length, decides which branch is downloaded — unchanged from row 383.
-- No depth-based refusal below the bound: 1,050 and 10,000 are treated identically.
+  1,050 and 100,000 blocks deep are treated identically.
 
 ## 4. Tests
 
 1. **Unit — anchor search:** given a fake header chain of 2,000 blocks and a
-   common ancestor at 1,500, `find_ancestor` returns 1,500; given no common block,
-   it returns `None` after `MAX_ANCHOR_DEPTH`.
+   common ancestor at 1,500, `find_ancestor` returns 1,500; given a common ancestor
+   at block 1 (fork from genesis), it returns 1 — **not** `None`; given a chain with
+   a different genesis, it returns `DifferentGenesis`. Also assert the locator is
+   O(log n): 100,000 blocks produce < 40 locator hashes.
 2. **Unit — retry budget:** a chunk that fails twice and succeeds on the third
    attempt is imported; a chunk that fails three times retires its peer and moves
    to the next one; the dedupe map never blocks the catch-up path.
