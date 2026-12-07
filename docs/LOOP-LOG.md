@@ -1,3 +1,26 @@
+## 10:35 PT 0.3.100 §5 gate GREEN, both platforms dispatched — §1/§2/§5 boxes ticked, run ended
+
+- **CI (A0):** no run for docs HEAD `a7e19587` (`total_count: 0`, docs-only — expected).
+- **§5 prebuild gate: GREEN.** CI run `47862123136` (release sha `09bb9d74`) ⇒ `completed success`:
+  fmt+clippy ✓, secret-scan ✓, linux build+test ✓, windows job `146801905389` on
+  `DESKTOP-DPJR60M-build` ⇒ step 7 (gpn-node release) ✓, step 8 (gpn-agent release) ✓. Sampled box 3
+  mid-flight (`Get-CimInstance Win32_Process` ⇒ cargo running `diagnose_cli` test binaries) to prove
+  it was progressing rather than stalled, instead of waiting in-run.
+- **§5 dispatched once, handles recorded:** tag `build/09bb9d74c217` — linux `47889606996`,
+  unix/macOS `47889612747` (not in the manifest), windows `47889633719`. Dispatch-and-end: the next
+  run reads the conclusions, verifies digests/attestation (§5–§6), then `release-cut.sh` (§7).
+- **§1/§2 ticked with fresh evidence at HEAD:** node `seal_slot`+`catch_up` 17 passed; agent
+  `nodestatus` 7, `channel_jobs` 2, `row_386` 1, `row_387` 1, `gpn_update` 16, canary-report.py 24;
+  `cargo fmt --check` exit 0 in both workspaces; pre-fix absence quoted per row
+  (`git show <fix>^` ⇒ 0 refs / file absent); all six call sites grepped; six fix commits in tree.
+- **§5 box 4 + second miner (row 321) re-measured over SSH on box 3:** secondary miner enabled ⇒
+  `state: mining` (pid 9272, lolMiner live), then disabled ⇒ `cards: []`, 0 lolMiner, node still
+  0.3.99. Noted separately: that box's 04:49 miner runs ended `pool-refused: Authorization problem`
+  (pool credential, not wrapper launch — filed here, not a release blocker).
+- **Remaining:** released-build verification (§5 attestation/$6 strings, §7 cut, §7b surfaces, §7c
+  canary, §8 stranger, §9 deploy, §10 live halves of rows 385–390, then §0b filing).
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 09:56 PT 0.3.100 §5 gate still building (step 8 gpn-agent, 32 min in) — noted, ended run
 
 - **CI (A0):** no run for docs HEAD `f33be31f` (`total_count: 0`, docs-only — expected).
