@@ -1,3 +1,24 @@
+## 08:2x PT 0.3.100 §3/§4 green; §5 prebuild venue is box 3, waiting on CI at this sha
+
+- **CI (A0):** no run for the docs sha `b1950109` (`total_count: 0`, expected — short shas must not be
+  used, the full sha is required). The code sha `09bb9d74` has run **`47862123136`**, `pending`
+  (queued 16:05:46Z) behind run `47856700223`'s windows job at `9c671437` on box 3. Noted, not waited on.
+- **§3 all four boxes ticked with evidence:** version bumped 0.3.100 (`gpn-agent/Cargo.toml`),
+  `CHANGELOG.md` section present for 385–390, `scripts/bump-version.py --check` ⇒
+  `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree` / `gpn version: 0.3.100`,
+  `scripts/tests/test-seed-parity.py` ⇒ `seed parity: PASSED (7/7 files match)`.
+- **§4 ticked:** the docs-only sha has no run (`total_count: 0`), the CI run at this release's code sha
+  is recorded by id, and this run's checklist edits go in one docs commit.
+- **§5 box 1 NOT ticked — the venue does not exist and the substitute's verdict is pending.** Box 1
+  `DESKTOP-USBUADL` is off-network (runners API `offline`, tailnet `SOCKSv5 ... General SOCKS server
+  failure`, `ping 23.241.109.255` 100 % loss), off since 2026-12-06; no power path from here. Windows
+  builds live on box 3's runner now, and the same build+unit-test the prebuild script performs is
+  already queued for this exact sha as CI run `47862123136`. Handle written into the box; the
+  `release-windows.yml` dispatch waits on that conclusion.
+- **No dispatch this run** — dispatching the release before the prebuild's substitute is green is the
+  exact burn the 2026-12-04 gate exists to prevent.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 08:05 PT 0.3.100 box 6 — row 390 done: the Windows update pre-stages the download while the node runs
 
 - **Box ticked:** 0.3.100 §3b row 390 (`docs/releases/0.3.100.md`), evidence inline. All six 0.3.100 items (385-390) now ticked; the release moves to §3 bump / §4 push / §5 build next run.
