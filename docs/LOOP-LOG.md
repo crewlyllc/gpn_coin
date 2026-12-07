@@ -1,3 +1,24 @@
+## 23:52 PT 0.3.99 §3b box 1 — row 382 hardware proof on box 3; new row 387 (a lock-less --stop killed the live node)
+
+- **A0:** HEAD `3b1c2ecb` ⇒ one run `47770794162` (`CI`) **queued/pending** — noted, not waited on.
+- **Box 1 of §3b (row 382, Windows two data dirs):** proven on box 3 with the published 0.3.98
+  supervisor (`C:\gpn\bin\gpn_node.exe` 0.3.98, spec 55, `87b88a59`). Scratch config
+  `C:\gpn\t382\node.toml` → `base_path C:\gpn\t382\A`, legacy DB present at
+  `C:\Users\iqneg\AppData\Local\gpn-node.exe\data`:
+  `[gpn_node] base path: C:\gpn\t382\A (configured …)` and
+  `[gpn_node] ignoring the legacy OS-default node DB … the configured base path … is authoritative`;
+  storage created under A (`chains\`, `chain-work.json`, `peer-tips.json`, `keystore.json`), legacy
+  untouched (mtime 2026-12-05T21:02:05, 0 writes). `--stop --config` with the lock present ⇒
+  `stopped with its tree` / `cleared stale lock` / `no name sweep`, and the live node survived
+  (`8008:gpn_node,3760:gpn-node` before and after). `schtasks /End` + `/Run /TN GPN-Node` restarts
+  the node from the detached task context (0.3.98, height 427,718).
+- **What went wrong on the way (mine, stated plainly):** the first scratch start died `bad-config`
+  (no wallet, no TTY) **before** writing a lock, and the follow-up `--stop` then swept every `gpn*`
+  by name and killed box 3's live node + four providers. Recovered in ~3 min via
+  `schtasks /Run /TN GPN-Node`. Filed as **row 387** (NEW): a lock-less stop must refuse to sweep.
+- Row 382 stays IN-PROGRESS (code+hardware proven; closes when 0.3.99 publishes). One box this run;
+  next run starts at §3b box 2 (383 fork-heal acceptance on the 0.3.99 build). No [TRIAGE].
+
 ## 23:35 PT 0.3.99 opened — batch of five (382/383/384 residuals, 385, 386)
 
 - **A0:** HEAD `b99dec36` is docs-only (`docs: row 383/384 … loop log`) ⇒
