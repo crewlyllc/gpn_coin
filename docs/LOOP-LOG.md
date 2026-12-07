@@ -1,3 +1,13 @@
+## 01:53 PT 0.3.99 — CI gate came back GREEN; §5 prebuild + one-dispatch boxes ticked; Windows build finally running (8 min in), nothing to wait on
+
+- **A0 CI:** `main` HEAD `d2dc3634` is docs-only ⇒ `total_count: 0`, no run, correct (`paths-ignore` intact). No `failure` conclusion anywhere ⇒ nothing to fix.
+- **The gate `CI 47770794162` (sha `3b1c2ecb`) finished `success` at 09:42:47Z** — `fmt + clippy` 08:00:26Z, `Build + unit tests (windows, self-hosted)` 09:42:46Z on `DESKTOP-DPJR60M-build`, `Build + unit tests (linux)` 08:51:41Z. That is the verdict §5's prebuild box was waiting on (box 1 unreachable over the tailnet; the CI job is the same tree, same runner, and serialises ahead of the release build). Ticked with the evidence.
+- **Serialisation held, and it is observable:** the windows release job (`47776340590`) opened its first step at 09:43:54Z — 68 s after the CI windows job closed at 09:42:46Z on the same runner. It is now at step 9/24 `build agent` (started 09:44:11Z, 8 min elapsed, inside the normal 40–75 min window) ⇒ young and advancing, not stale, so not cancelled.
+- **§5 "Exactly one dispatch per version" ticked:** for tag `build/ce7b6e486a34` there are exactly two release runs, one per platform (linux `47776334592`, windows `47776340590`), no cancellation, no re-dispatch; the cancelled `CI` runs in the list are push-superseded `main` CI on other shas.
+- **Nothing else was workable:** §6's scan/`--version` for windows needs the zip; `release-cut.sh` needs the zip + attestation; row 383's acceptance needs published 0.3.99. Enabling the second miner on box 3 (row 321 box) is a **mutating** SSH step and box 3's single-slot runner is running the release build — deferred, per the §5 ordering rule.
+- **Next run:** read `47776340590` + `47776334592` once. Successful windows run ⇒ download the zip, sha256 vs API digest, unzip, re-take §6 scan (`reorg=`, `work ours=`, `gpn-forked`) + `--version` + `cosign verify-blob` (private repo path), tick §6/§7 box 1, then dispatch `release-cut.sh --timeout 300 --version 0.3.99` and end the run.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 01:32 PT 0.3.99 — CI gate still compiling (verified live, not assumed); no box workable before the Windows artifact
 
 - **A0 CI:** main HEAD `64b6f20b` (docs/checklist commit) ⇒ `total_count: 0` Actions runs — expected, `paths-ignore` working. No `failure` conclusion anywhere ⇒ nothing to fix.
