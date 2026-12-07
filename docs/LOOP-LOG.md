@@ -1,3 +1,14 @@
+## 08:05 PT 0.3.100 box 6 — row 390 done: the Windows update pre-stages the download while the node runs
+
+- **Box ticked:** 0.3.100 §3b row 390 (`docs/releases/0.3.100.md`), evidence inline. All six 0.3.100 items (385-390) now ticked; the release moves to §3 bump / §4 push / §5 build next run.
+- **What was wrong (measured):** the wrapper stopped the node BEFORE `--apply`, so the whole 264 MB download+extract happened with the box offline (box 3, 0.3.99: stop 03:03:29, install 03:07:01).
+- **Fix (1) pre-stage:** new `gpn_update --prepare` downloads/verifies/unpacks into `versions/<new>` while the node runs and never touches `current`, the install dir or any process; `--apply` reuses the staged tree (verify-only, seconds). `install()`/`install_single()` gained a `stage_only` flag. The `update-and-restart.ps1` template runs `& $updater --prepare` before `Stop-NodeTree`; a failed prepare leaves the node running and retries next cycle.
+- **Fix (2) stop budget:** measured that `schtasks /End` does not stop the detached supervisor tree at all — box 3 `/End` returned 0 and all seven gpn* processes were alive with identical PIDs past a 150 s budget — so the old 60 s wait was pure outage. Main-stop grace 60 → 15 s (the force-kill is the real stop).
+- **Tests:** `cargo test --bin gpn_update` ⇒ 16 passed / 0 failed (new `prepare_is_a_recognised_action`, `prepare_refuses_an_unidentified_install`); `cargo fmt` clean; CI's exact clippy allow-list + `-D warnings` on `gpn-agent --bin gpn_update` ⇒ exit 0; `scripts/tests/test-update-shutdown.ps1` ⇒ RESULT PASS incl. new G2 pre-stage ordering checks; wrapper template parses and is pure ASCII.
+- **Live acceptance deferred** to the 0.3.100 build's apply on a Windows box (§9/§10): pre-stage can only be exercised against a NEWER release, which does not exist until this version is published (same deferral as 385/386/388/389).
+- **Box 3 left healthy** at 0.3.99 (`system_version` ⇒ 0.3.99, all 7 processes up) after the shutdown measurement; no second tree started.
+- **Pushed** `09bb9d74`, one release-own commit. No [TRIAGE], nothing needs Jeremy.
+
 ## 08:1x PT [TRIAGE] 0.3.100 box 5 — row 389 done: the seal right is a producer lease, so a partition can no longer make a second chain
 
 - **Box ticked:** 0.3.100 §3b row 389 (`docs/releases/0.3.100.md`), evidence inline.
