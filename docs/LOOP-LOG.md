@@ -1,3 +1,23 @@
+## 20:52 PT 0.3.98 — row-321 second-miner box TICKED on hardware (box 3, state `mining`); windows release run completed success with published asset (that box not ticked yet, one-box rule)
+
+- **A0:** HEAD `b81341fc` is docs-only -> `?head_sha=b81341fc` returns `total_count: 0` (paths-ignore
+  behaving). No CI-bearing sha this run.
+- **§5 row-321 box TICKED:** over SSH to box 3 (`DESKTOP-DPJR60M`, RTX 4060 8 GB, driver 621.14,
+  `gpn-node.exe 0.3.97`) — enabled card 0 (`alephium`, intensity 30) by writing
+  `%USERPROFILE%\.gpn\secondary.json`; supervisor picked it up with no restart and wrote
+  `state: mining`, wrapper pid 11924, child `lolMiner` pid 13824 started 20:49:54 PT. Same pid and
+  same `mining` state at +75 s and +165 s (not the row-364 flicker). Config restored to
+  `enabled:false` afterwards, `Get-Process lolMiner` empty — box 3 left as found.
+- **§5 windows box — ready, NOT ticked (one-box rule):** run **47745010541** on `head_sha 87b88a59`
+  is now **completed / success** (04:31:45Z, 42 min); `windows-latest` carries
+  `gpn-windows.zip` 264,240,657 B `sha256:17c4f68e69e08aeaf5d2c521053fa15e42391a2c7cc3cd8384ef0438fbad363f`
+  (created 04:30:55Z) + `gpn-windows.zip.bundle` 8,705 B `sha256:a1bcacc7…937`. **Steps 14-18
+  (ollama pre-flight, legacy task retire, hidden launcher, deploy to `C:\gpn\bin`, launcher verify)
+  were all `skipped`** — so this run published an artifact but did not deploy it to box 3; the
+  deploy-observation boxes are still open and must be worked next. Next run ticks the windows box
+  and the same-SHA box, then drives the deploy.
+- **No blockers, no [TRIAGE] items.**
+
 ## 20:28 PT 0.3.98 — windows release build still running (step 11 `build node`, 39 min); nothing dispatched, nothing waited on
 
 - **A0:** HEAD `1bfc03d4` is docs-only -> `?head_sha=1bfc03d4` returns `total_count: 0`
