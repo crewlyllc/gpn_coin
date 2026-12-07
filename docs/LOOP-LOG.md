@@ -1,3 +1,12 @@
+## 15:20 PT 0.3.100 §7 still gated on the release-run's two remaining jobs — nothing tickable, run ended
+
+- **A0 (CI):** HEAD `9004004f` is docs-only ⇒ no run for it (expected). Run `47901621966` (sha `febb6a87`) is **in_progress**, 35 min in: `windows, self-hosted` on `DESKTOP-DPJR60M-build` (runner online, busy — started 22:43:17Z) and `macos, manual` (continue-on-error); the five other jobs are `success`.
+- **§7 `release-cut` — not ticked, and cannot be yet.** `scripts/release-cut.sh` line 494 aborts on any verdict other than `completed:success`; with the run in progress it aborts by design. 35 min < the 90-minute stale threshold, so no cancel/redispatch — waiting is correct here.
+- **All remaining 0.3.100 boxes are §7/§8 publish steps** (release-cut, network.json, releases.json ×2, site/GitHub version surfaces, canary, --verify-published, self-update). Every one consumes the cut's artefacts, so none can be worked while the run is incomplete. No code/docs work is permitted mid-release.
+- **Box 1 runner `DESKTOP-USBUADL` still offline** (environment): runners API shows `offline`, and the old `scripts/box1.sh` helper is no longer in the tree. Not blocking this release — the windows build is on box 3's runner.
+- **Next run:** ask GitHub once for run `47901621966`; on `completed:success` run `scripts/release-cut.sh --version 0.3.100 --timeout 300` in the background and end the run; on `failure` read the failing job's log, quote the line, classify and fix.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 15:03 PT 0.3.100 §7 release-cut still gated on CI — re-run in flight, nothing to tick
 
 - **A0 (CI):** HEAD `9c8b612d` docs-only ⇒ no run for it (expected). The release build's run `47901621966` (sha `febb6a87`) is **in_progress**, 15 min in: `windows, self-hosted` re-run on `DESKTOP-DPJR60M-build` (started 22:43:17Z), `macos, manual` on a GitHub-hosted runner (continue-on-error); the other five jobs (fmt+clippy, secret-scan, linux, audit, GPU testnet) are already `success`.
