@@ -1,3 +1,22 @@
+## 06:0x PT AUDIT — fixed 6 (disk), needs-attention 1 (box 1 offline 35.7 h) [TRIAGE: none new]
+
+**Verdict: network healthy, disk cleaned +5 G, box 1 still down (already row 378b), one Windows build in flight on box 3.**
+
+- **Disk before → after:** `df -h /` ⇒ 439G, 317G used, **101G free (76%)** → 311G used, **106G free (75%)**. Free was 23% (< the 25% clean-now line), so the safe §3b list ran.
+- **Deleted (each measured first):** `/tmp` scratch dirs >3 d matching `gpn-*`/`*-target`/`verify*` (the accumulated row-352/update-CLI test trees, ~0.9 G across ~700 dirs) · `~/.cache/gpn-release-cut` 590 M (re-downloadable) · `~/tmp/rel082linux` 1.3 G (Nov-26 release-verification copy, re-downloadable) · `*/target/debug/incremental` 2.2 G + 412 M (no `cargo`/`rustc` running) · old `/tmp` verification tarballs `gpn-linux-097.tar.gz` 338 M, `gpn-windows-097.zip` 252 M, `gpn-win-0397.zip` 252 M, `gpn-verify-windows-latest` 335 M, `.bundle` files, `wintest`, `jn_c2708` (all >12 h, re-downloadable). **/tmp 3.9 G → 2.7 G.**
+- **Deliberately left:** `~/.ci-cache` 73 G (owner rule; 53 267 files newer than 3 d ⇒ hot, prune buys nothing), `~/.cache/huggingface` 53 G + `~/ollama` 8.1 G (models), `~/.openclaw/workspace/shared`, `gpn-loop/*/target/debug` rlib tree 21 G + 21 G (kept so the every-20-min loop does not pay a cold rebuild; only `incremental/` removed).
+- **Top five consumers (hidden space measured, §3c):** `~/.ci-cache` 73 G · `~/.cache/huggingface` 53 G · `~/gpn-loop/gpn-agent/target` 21 G (debug 7.8 G) · `~/gpn-loop/gpn-node/target` 21 G (debug 11 G) · `~/.openclaw` 17 G (`agents/main/sessions` 494 M, `cron/runs` 35 M) · `~/ollama` 8.1 G.
+- **Running vs expected:** all enabled `gpn*` user units active; `gpn-node.service` disabled/dead is correct (gpn-fleet supervises node+providers); `gpn-canary-auto`/`gpn-runner-watch` are oneshot (dead between timer ticks). `systemctl --user list-unit-files | grep gpn` shows no enabled-but-dead unit.
+- **Ports answered:** 9944 (405 on GET = RPC alive), 8092 `/v1/models` ⇒ 200 with 4 models, 8093 `/status` ⇒ 200 (`disk_free_pct 22`), 8099 ⇒ 200, 11434 ⇒ 200.
+- **Chain:** `system_version` ⇒ `0.3.99`; `system_health` ⇒ `{peers:1, isSyncing:false}`; journal 06:02:58→06:04:48 imported #429249→#429254 (5 blocks/110 s); peer `12D3KooW9w2…` anchor-match true, 1/8 slots.
+- **Journal (24 h, `grep -ciE 'panic|Reason:|restart loop|Incompatible pruning|taskkill|error'` = 4):** 2 × `💔 Error importing block … unknown parent` (12-06 12:22/12:24, orphan blocks), 1 × `revalidation_queue … Closed(..)` (12-06 15:25), 1 × `Unable to import mined block: … invalid seal` (12-07 04:14). All one-offs, no restart loop; fleet PID 3441709 stable since the 0.3.99 update.
+- **Updater:** `~/.gpn/update/update-attempts.json` last entry `0.3.99`, outcome `confirmed`, attempts 1, release `f0114ddc…` = the sha in `gpncoin.ai/releases.json`.
+- **Release record:** `0.3.99` in `docs/releases/INDEX.md` (1 row), `docs/releases/archive/0.3.99.md` present, 3 rows `COMPLETE 0.3.99` (382, 383, 384); site version 0.3.99 == running node 0.3.99. 0.3.100 rows 385–390 IN-PROGRESS with 385/386/387/390 worked. Consistent.
+- **Cron release loop:** last run `status: ok` (277 s, `0.3.100 §3b item 386`), next run scheduled — no timeouts/errors.
+- **Resources:** `free -h` ⇒ 24 Gi available; load 1.62; GPU `RTX 4060 1601/8188 MiB, 100% util` (provider work); no `cargo`/`rustc` running.
+- **Box 1 (row 378b, unchanged):** `scripts/box1.sh` ⇒ `ssh rc=255` / SOCKSv5 general failure; GitHub runner 21 `DESKTOP-USBUADL offline` (2141 min). **Box 3's `DESKTOP-DPJR60M-build` is online and `busy=True` ⇒ a Windows build is in flight** — audit touched nothing while it runs. No new decision needed; Plan-B remains the owner's call in 378b.
+- **Jobs:** last 30 `GET /jobs` ⇒ 23 Completed / 4 Failed / 3 Cancelled (87%, alarms at 07:45Z + 11:38Z). Sampled failure #6599 ⇒ `state: Failed, provider: null` (never leased by a provider) — an expiry/unmatched job, not a provider fault; AP journal's only error line is a 02:55 `[pricing] feed source: UNREADABLE` during the 0.3.99 restart, which kept last-good prices and recovered.
+
 ## 06:1x PT 0.3.100 box 2 — row 386 implemented: channel-settled jobs now appear in GET /jobs, canary proof accepts either lane
 
 - **A0 CI:** HEAD `bfb8e9f2` docs-only ⇒ no run (paths-ignore intact). CI `47832903605` on the bundle sha `0f38d637` is `pending` — noted, not waited on.
