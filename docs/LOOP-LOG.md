@@ -1,3 +1,27 @@
+## 18:05 PT 0.3.98 — stale CI unblocked: the release code's run was queued behind a 96-minute superseded run; cancelled it, real CI now running. §3 + §4 ticked with measured evidence
+
+- **A0:** HEAD `b81e1256` is docs-only ⇒ `total_count 0` (paths-ignore intact). The run that mattered,
+  `47728489225` on the release code `38a68edc`, was **pending since 01:21Z** behind CI run
+  `47722028621` on `ecce5a18` — an ancestor five commits behind HEAD, superseded by
+  `f0053c7d`/`38a68edc`, in progress **96 min** (only its Windows `Build + test gpn-agent` step left;
+  successful CI runs take ~103 min, so it was slow, not stuck).
+  - **Action:** cancelled `47722028621` (a >90-minute run whose conclusions cannot apply to the
+    shipped tree, blocking the single-slot Windows runner). `47728489225` started at **01:58Z** on both
+    runners — `secret-scan` green, `Build + unit tests (windows)` + `fmt + clippy` in progress,
+    linux job queued. Not waited on.
+- **Checklist §3 (Bump and record) ticked 4/4** — `bump-version.py --check` ⇒ `lockstep: 16
+  manifest(s) and 15 lockfile entr(ies) agree`, `gpn version: 0.3.98`, rc 0; CHANGELOG `[0.3.98]`
+  present with no `_TODO_`; `scripts/tests/test-seed-parity.py` ⇒ `seed parity: PASSED (7/7)`.
+- **Checklist §4 (Push) ticked 3/3** — docs-only SHA `b81e1256` ⇒ 0 runs, code SHA `38a68edc` ⇒ 1
+  run (full-40-char queries); one batched docs commit this run; CI observed, never waited on.
+- **§5 (Build both platforms): NOT dispatched yet, by design** — dispatching the release pair before
+  `47728489225` reports would spend 40-75 min of the same single-slot Windows runner on a tree CI may
+  reject, and row 382's 238-line `gpn_agent` change has never been through CI. The checklist now
+  carries the explicit next-run instruction: `success` ⇒ dispatch both release workflows once at
+  `38a68edc` and record the ids; `failure` ⇒ quote and fix the failing line first.
+- **State:** 382/383/384 stay IN-PROGRESS (all three code halves done; acceptance needs the published
+  build running). Nothing needs Jeremy; no [TRIAGE].
+
 ## 18:05 PT 0.3.98 — §3b box 383 ticked (code half): deep reorg is applied, not refused; 19 fork_choice + isolation_verdict tests green, fmt clean
 
 - **A0:** CI run `47728489225` on `38a68edc` is **pending** at 17:36 PT — noted, not waited on (no build/publish box worked this run).
