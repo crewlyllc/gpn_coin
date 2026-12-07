@@ -1,6 +1,6 @@
 # Design: deep-fork catch-up (converge two chains that diverged long ago)
 
-Status: proposed, row 387. Version target 0.3.99 (or 0.4.0 if the state machine
+Status: proposed, row 388. Version target 0.3.99 (or 0.4.0 if the state machine
 needs a new module).
 Owner decision needed: none for the mechanism; the *outcome* (which chain survives)
 is decided by cumulative work, as it has been since row 383.
@@ -140,11 +140,11 @@ dropping link still halves throughput, so this design also requires:
   path must refuse to cross a finalized block.
 - **Frequent forks.** Convergence is a repair. If the two authorities keep
   sealing independently whenever a link blinks, the repair runs constantly. The
-  structural answer stays slot-leader rotation (or a checkpoint), row 388.
+  structural answer stays slot-leader rotation (or a checkpoint), row 389.
 
 ## 6. Rollout
 
 1. Implement the state machine + retry budget behind `catch_up_v1` (default on).
-2. Ship in the next release with row 387; no version bump beyond the next one.
+2. Ship in the next release with row 388; no version bump beyond the next one.
 3. Deploy to both boxes (both run 0.3.98 today, so the difference is one build).
 4. Close the row only on the live acceptance in §4.4.
