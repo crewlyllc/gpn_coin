@@ -8,6 +8,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.98] - 2026-12-06
+
+Bumped from 0.3.97 (`scripts/bump-version.py patch`). A three-item batch opened immediately under the
+batch policy's "cut immediately" clause: rows 383 and 384 are in the critical class (a partitioned
+network could never heal, and a connected peer was counted as no peer, which paused block sealing
+network-wide).
+
+### Fixed
+- **A deep reorg is applied instead of refused** (row 383) — `evaluate()` returned
+  `Refused{DeepFork}` for any depth over 288 *before* comparing work, so two chains that split for
+  longer than the bound refused each other forever: measured 2026-12-05 20:26 PT → 2026-12-06
+  15:28 PT with Linux and box 3 on different chains for ~4,300 blocks. Depth is now a warning, not a
+  refusal: strictly greater cumulative work wins at any depth, the reorg is applied, and a
+  `deep-reorg` log line records the depth. Sealing pauses only while a reorg is pending, as for any
+  other reorg (`1967dc0c`).
+- **A live peer link counts as connected** (row 384) — `gpn-peer-watch` decided isolation from
+  `sync_num_connected()` alone, which reads 0 while a peer is connected but between sync sessions
+  (exactly the state a fork-tolerated peer sits in). Measured 2026-12-06 15:33:44–15:38:18 PT: the
+  only peer was connected and importing blocks while the counter read 0, `gpn-isolated` was written,
+  and every seal in a 274 s window was discarded — zero blocks network-wide. Isolation now requires
+  **both** the sync counter and the network service's own connection table to read zero, a
+  failed/late status call never pauses sealing, and `system_health` reports the live peer count.
+
+### Changed
+- **A Windows node can no longer start on the wrong data dir** (row 382) — the supervisor silently
+  fell back to the OS-default `AppData\Local\gpn-node.exe\data` (an ancient chain, height ~7,000 vs
+  421,000) when launched without `--config`, while the scheduled task returned `0x80070420` and
+  started nothing. The resolved base path is now authoritative and logged, a legacy OS-default tree
+  is refused with the reason rather than used, the scheduled task fails loudly, and `--stop` clears
+  the lock it owns.
+
 ## [0.3.97] - 2026-12-05
 
 Bumped from 0.3.96 (`scripts/bump-version.py patch`). A six-item batch opened early: rows 380/381
