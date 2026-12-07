@@ -1,3 +1,14 @@
+## 19:49 PT 0.3.98 — §5 gate CLEARED (CI 47728489225 success), both release builds dispatched once, run ended without waiting
+
+- **A0:** docs-only HEAD `87b88a59` ⇒ no CI runs for that sha (expected, `docs/**` paths-ignored). The gate, `CI 47728489225` on the release code `38a68edc`, is now **completed / success** (GitHub runs API, 2026-12-07T03:40:08Z): `secret-scan` success, `fmt + clippy` success (14 guards + `-D warnings` both crates), `Build + unit tests (linux)` 35/35, Windows self-hosted `Build + test gpn-node (release)` success + `Build + test gpn-agent (release)` success. Duration 2 h 19 m — inside this repo's normal ~103 min band once the cold Windows release build is counted.
+- **§5 prebuild box ticked on that evidence** (box 1 still off the tailnet: `box1.sh` ⇒ ssh rc=255, row 378b — the CI Windows job is the same SHA, same crates, same release flags, so it stands as the prebuild).
+- **Both release workflows dispatched exactly once**, at `main` = `87b88a59` (release code `38a68edc` + docs-only commits; release-cut's docs-only gap check covers the absent CI run — nearest CI-bearing ancestor is green):
+  - `release-linux-selfhosted.yml` → run **47744994367**
+  - `release-windows.yml` → run **47745010541**
+  Both `in_progress` at dispatch; ids recorded in the §5 boxes and the "same SHA" box.
+- **Dispatch-and-end rule followed:** nothing was polled; the run ended immediately after recording the handles. Next run reads the two conclusions — success ⇒ tick §5 linux/windows boxes with asset size + digest from `/releases/tags/*-latest` and proceed to §6; failure ⇒ quote the failing line and fix first.
+- Nothing needs Jeremy; no [TRIAGE].
+
 ## 19:3x PT 0.3.98 — gate still building at ~91 min and that IS normal (~103 min is this repo's full-CI duration); not cancelled, not waited, no dispatch
 
 - **A0:** docs-only HEAD `1aef4210` ⇒ **no workflow runs for that sha** (correct: `docs/**` paths-ignored). The run that matters is `47728489225` on the release code `38a68edc`: **in_progress**, execution started 01:58Z (record created 01:21Z, sat *pending* behind the 96-min stale run until it was cancelled), so ~91 min of execution at this tick. `secret-scan` success, `fmt + clippy` success (14 guards + `-D warnings` both crates, ~1 min), `Build + unit tests (linux)` **success 35/35**. Windows `Build + unit tests (windows, self-hosted)` in step 8 `Build + test gpn-agent (release)` since 02:44Z (~45 min); step 7 `Build + test gpn-node (release)` success at 02:44Z.
