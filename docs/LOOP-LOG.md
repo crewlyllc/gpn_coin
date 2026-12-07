@@ -1,3 +1,12 @@
+## 14:45 PT 0.3.100 §7 release-cut aborted on red CI — cause was box 1 offline; failed jobs re-run on box 3
+
+- **A0 (CI):** HEAD `72eaf3ad` docs-only ⇒ 0 runs (expected, no wait).
+- **§7 release-cut — aborted, not ticked.** `scripts/release-cut.sh --version 0.3.100 --timeout 300` got to 3/6 (version 0.3.100 from the linux stamp, both assets downloaded and sha256-verified) then: `ABORT: CI for febb6a8 is 'completed:failure' -- refusing to sign an unverified build` (correct gate behaviour).
+- **Diagnosis (environment, not our code):** run `47901621966` (CI, sha `febb6a87`), job `Build + unit tests (windows, self-hosted)` = failure; step 7 `Build + test gpn-node (release)` succeeded 20:46→21:27Z, step 8 `Build + test gpn-agent (release)` started 21:27:10Z and the job ended `failure` at 21:38:47Z mid-step with no log blob. Runner was `DESKTOP-USBUADL` (box 1): the runners API shows it **offline**, `tailscale` does not list it, `box1.sh` ⇒ `ssh rc=255`, and its public IP `23.241.109.255` gives no route on :22 ⇒ box 1 went down mid-job. All other CI jobs on that sha were green (linux, fmt+clippy, audit, GPU testnet, secret-scan).
+- **Fix:** re-ran the failed jobs of run `47901621966` (same sha) — the job now runs on `DESKTOP-DPJR60M-build` (online, matches `[self-hosted, Windows]`), started 22:43:17Z, in_progress. (The manual macOS job restarted on a GitHub-hosted runner, continue-on-error; cancel returned 404 and was left.)
+- **Next run:** ask GitHub for run `47901621966`'s conclusion; if success, re-run `scripts/release-cut.sh --version 0.3.100 --timeout 300` and continue §7/§7b/§7c. If box 1 stays offline, note it to Jeremy separately.
+- No [TRIAGE], nothing needs Jeremy.
+
 ## 14:26 PT 0.3.100 §0e stranger-lifecycle gate ticked (venue n/a, re-measured)
 
 - **A0 (CI):** HEAD `1ecd43a4` docs-only ⇒ 0 runs (expected, no wait).
