@@ -34,6 +34,18 @@
   automatically). §8 (`--verify-published`) is correctly **refused** until that proof exists. §10's
   fork-heal box needs box 3 on 0.3.98 and same-hash convergence — next run's first job.
 - **No blockers, no [TRIAGE] items.**
+- **Addendum 22:00 PT (canary):** `canary-auto.sh` still refuses — `no loopback provider has a job
+  Completed after #6624`, because our 0.3.98 work went down the **channel lane**
+  (`payment: channel`, job `1796621120300`, 2 completion tokens, answered in 1.0 s) and
+  `canary-report.py --auto` only scans on-chain ids in `GET :8092/jobs`. Filed as **row 386**
+  (canary proof is unreachable from channel-lane work ⇒ the bridge waits on third-party traffic).
+  The proof will land from the next on-chain job — the 10-min timer publishes it unattended — so
+  0.3.98 is not blocked, only delayed. Box 3 stays on 0.3.97 until then, because its own updater
+  correctly refuses to install without a canary proof (the gate working as designed).
+- **Website note:** `download.html` / `docs/run-a-node` still served 0.3.97 a minute after the
+  stamp commit `37d4aeb0` (Cloudflare build lag); re-check next run — the source of truth is the
+  commit, and `docs/downloads.html` carries the same stamp.
+
 
 ## 20:52 PT 0.3.98 — row-321 second-miner box TICKED on hardware (box 3, state `mining`); windows release run completed success with published asset (that box not ticked yet, one-box rule)
 
