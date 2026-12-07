@@ -1,3 +1,26 @@
+## 23:15 PT 0.3.98 §10 box 4 — fork-heal acceptance FAILED on the live fleet; root cause fixed (unreleased)
+
+- **A0:** HEAD `bdb09d1b` (0.3.98 filing, docs-only) ⇒ `?head_sha=bdb09d1b…` `total_count: 0`. Nothing to wait on.
+- **First unticked box:** §10 box 4 (mark the task rows DONE). Its precondition — the §10 order to observe
+  "same block hash at the same height on both nodes" — is NOT met, so rows 382/383/384 stay IN-PROGRESS.
+- **Measured 22:43–23:10 PT, both nodes on 0.3.98:** local `#427535 0xee81…` vs box 3 `#427549 0x55cc…`;
+  `@427530` is `0x8bb6…` here and `0x0338…` there. `fork-choice: … reorg=accepted depth=25..2` eleven
+  times 22:43:43→22:49:13 with our head frozen at `#427504 0xcc2d…` (decision taken, branch never
+  imported); after box 3's branch became the taller one, no accepted line at all — only
+  `chain-state: … is ahead at #427536 (ours #427525) — syncing from it` every 30 s.
+- **Cause:** `fork_choice::evaluate` treats ANY taller tip as forward sync (`Keep(PeerAhead)`) and defers to
+  the height-based sync engine — which counts sync-session peers only (`conn: connected peers = 1 (sync 0)`
+  flapping every second while `system_health` reads `peers: 0`, row 385). A taller fork was therefore neither
+  followed nor requested.
+- **Fix (unreleased, rides 0.3.99):** `fork_choice::evaluate_with_hold(ours, theirs, theirs_held)` — a taller
+  tip we do not hold, carrying strictly more work, is `Reorg`, so `service.rs` issues
+  `sync.set_sync_fork_request`. Tests: `cargo test --release -p gpn-node --bin gpn-node -- fork_choice`
+  ⇒ 18 passed; the new `a_taller_heavier_branch_we_do_not_hold_is_adopted` fails with the branch disabled
+  (`left: Keep(PeerAhead), right: Reorg { depth: 0 }`); full bin suite 342 passed / 0 failed; fmt clean.
+- **§10 box 4** ticked `blocked — fork-heal acceptance not met on 0.3.98; cause measured and fixed this run,
+  owed on 0.3.99`, per the checklist's own rule that a red box must not hold the pipeline hostage.
+- Batch now counts five (382/383/384 residual, 385, 386) ⇒ next run opens 0.3.99. No [TRIAGE].
+
 ## 22:45 PT 0.3.98 §0b filing ticked (2/2) — checklist archived, INDEX row added
 
 - **A0:** HEAD `ce3428ce` is docs-only ⇒ `?head_sha=ce3428ce` `total_count: 0`. No CI to act on.

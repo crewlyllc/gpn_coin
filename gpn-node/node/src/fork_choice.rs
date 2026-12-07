@@ -238,6 +238,42 @@ pub fn evaluate(ours: &Tip, theirs: &Tip) -> Decision {
     Decision::Reorg { depth }
 }
 
+/// The whole decision, plus the one fact the numbers cannot carry: whether the
+/// peer's announced tip is a block we already hold.
+///
+/// Row 383 residual, measured live 2026-12-06 22:43–23:10 PT: the Linux node and
+/// box 3 diverged at #427515 while both kept sealing, and every 30 s the log said
+/// `chain-state: peer … is ahead at #427536 (ours #427525) — syncing from it` and
+/// nothing happened, for as long as the peer stayed taller. `evaluate` answered
+/// `Keep(PeerAhead)` there because a taller tip was assumed to be ordinary
+/// forward sync, which the height-based sync engine performs. That assumption is
+/// false for a peer on a different branch: the sync engine only counts
+/// sync-session peers (rows 384/385 — `system_health` read `peers: 0` on that
+/// connected node the whole time), so a fork that is *taller* than ours was
+/// neither followed by the sync engine nor requested by fork choice. The fork
+/// only healed when the peer's tip happened to be caught up by a burst
+/// (`22:52:43 reorg=accepted depth=0`) or by a restart.
+///
+/// So: a tip we hold is forward sync, and stays `Keep(PeerAhead)`. A tip we do
+/// not hold, carrying strictly more work, is a fork — decided by work like every
+/// other fork, which makes the caller issue the sanctioned fork request. The
+/// depth is not guessed: the provable floor of reverted blocks is 0, because the
+/// common ancestor is somewhere at or below our tip and one claim cannot say
+/// where.
+///
+/// `theirs_held == None` (hash did not decode, lookup failed) is never evidence
+/// and keeps the old behaviour.
+pub fn evaluate_with_hold(ours: &Tip, theirs: &Tip, theirs_held: Option<bool>) -> Decision {
+    let decision = evaluate(ours, theirs);
+    if theirs_held == Some(false)
+        && theirs.height > ours.height
+        && matches!(decision, Decision::Keep(KeepReason::PeerAhead))
+    {
+        return Decision::Reorg { depth: 0 };
+    }
+    decision
+}
+
 /// The work we are allowed to announce (and to compare with) for a given tip.
 ///
 /// The cumulative-work index is recomputed every 30 s, while a node that is
@@ -492,6 +528,51 @@ mod tests {
         assert_eq!(
             evaluate(&ours, &theirs),
             Decision::Keep(KeepReason::PeerAhead)
+        );
+    }
+
+    #[test]
+    fn a_taller_heavier_branch_we_do_not_hold_is_adopted() {
+        // Row 383 residual (live, 2026-12-06 22:43–23:10 PT): both nodes sealing
+        // on divergent branches; the peer taller at every tick, so `evaluate`
+        // said PeerAhead and the branch was never requested — 10+ blocks apart
+        // for as long as the gap stayed positive. A tip we do not hold is not
+        // forward sync: it is the heavier branch, and it must be adopted.
+        let ours = tip(GENESIS, 427_525, H1, Some(52_062_317_079));
+        let theirs = tip(GENESIS, 427_536, H2, Some(52_673_230_549));
+        let d = evaluate_with_hold(&ours, &theirs, Some(false));
+        assert_eq!(d, Decision::Reorg { depth: 0 });
+        assert!(d.pauses_sealing(), "adopting a branch must pause sealing");
+        assert!(line(&ours, &theirs, "peer-box3", d).contains("reorg=accepted depth=0"));
+    }
+
+    #[test]
+    fn a_taller_branch_we_already_hold_is_forward_sync() {
+        // Ordinary catch-up: the peer's tip is our own block, so the height-based
+        // engine owns it and nothing reorgs.
+        let ours = tip(GENESIS, 100, H1, Some(1_000));
+        let theirs = tip(GENESIS, 120, H1, Some(2_000));
+        assert_eq!(
+            evaluate_with_hold(&ours, &theirs, Some(true)),
+            Decision::Keep(KeepReason::PeerAhead)
+        );
+    }
+
+    #[test]
+    fn an_unknown_hold_never_turns_ahead_into_a_reorg() {
+        // An undecodable hash or a failed lookup is not evidence (owner rule):
+        // the old behaviour stands.
+        let ours = tip(GENESIS, 100, H1, Some(1_000));
+        let theirs = tip(GENESIS, 120, H2, Some(2_000));
+        assert_eq!(
+            evaluate_with_hold(&ours, &theirs, None),
+            Decision::Keep(KeepReason::PeerAhead)
+        );
+        // And a taller claim that is NOT heavier stays ours whatever the hold.
+        let lighter = tip(GENESIS, 120, H2, Some(500));
+        assert_eq!(
+            evaluate_with_hold(&ours, &lighter, Some(false)),
+            Decision::Keep(KeepReason::NotHeavier)
         );
     }
 

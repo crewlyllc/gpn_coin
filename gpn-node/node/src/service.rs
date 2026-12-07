@@ -2807,7 +2807,9 @@ pub async fn new_full<
                                             hash: remote.best_hash.clone(),
                                             work: remote.work,
                                         };
-                                        let decision = fc::evaluate(&ours, &theirs);
+                                        // Row 383 residual: `held` is what tells a
+                                        // taller-but-divergent tip from forward sync.
+                                        let decision = fc::evaluate_with_hold(&ours, &theirs, held);
                                         // Row 228: an accepted heavier branch makes
                                         // this peer the one source that can give us
                                         // that branch. The download gate and the
