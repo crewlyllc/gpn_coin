@@ -1,4 +1,26 @@
-## 12:36 PT 0.3.103 §5 — CI green on release SHA; both release builds dispatched once (handles recorded)
+## 13:08 PT 0.3.103 §5 — linux asset published (run success); windows build 30 min in; row-321 re-measured on box 3
+
+- **A0 CI**: HEAD `94ded068` is docs-only ⇒ no run (expected). Release code SHA CI `48125215696`
+  already `success` (20:28:51Z).
+- **Linux binaries run `48155524419` on `6cf925e0` ⇒ completed success 20:49:11Z**; `linux-latest`
+  now carries `gpn-linux.tar.gz` 355,582,551 B (20:49:03Z) + `.bundle` 8,881 B (20:49:06Z). §5 linux
+  box ticked with that evidence.
+- **Windows binaries run `48155528381`** on the same SHA: `in_progress` (created 20:35:34Z, 30 min at
+  check), steps 1–10 green, step 11 `build node` running. Within the 40–75 min cold-build budget ⇒
+  no cancel, no re-dispatch. Handle recorded in the checklist box; run ended without polling.
+- **§5 per-item Windows evidence box ticked** — collected over SSH on **box 3** (`scripts/box3.sh`),
+  zero dispatches for item evidence. Box 1 remains unreachable (ssh rc=255, SOCKSv5 failure).
+- **§5 second-miner box ticked** — row-321 re-measure 13:01 PT on box 3 (`gpn-node.exe 0.3.102`):
+  `POST :8099/api/secondary` with an alephium card ⇒ `C:\Users\iqneg\.gpn\secondary-status.json`
+  `state: "mining"`, pid 5352, lolMiner child pid 9560 at intensity 30 %; off switch ⇒ `cards: []`,
+  lolMiner count 0, node still 0.3.102. Box left clean. (Note: the status file lives under the
+  *node user's* profile `C:\Users\iqneg\.gpn\`, not `C:\gpn\state\` — the old path in earlier
+  checklists was wrong for this box.)
+- **Next run**: read run `48155528381` once; `success` ⇒ tick the windows box + same-SHA box, then §6
+  artifact scan/`--version`, §5 attestation checks, §7 cut. `failure` ⇒ quote the failing step.
+- No new [TRIAGE]; `389-lease-liveness` remains the open owner question.
+
+
 
 - **A0 CI**: HEAD `6cf925e0` is docs-only ⇒ no run (expected). Release code SHA `594fc4ec` → CI
   `48125215696` **completed success** 20:28:51Z (windows self-hosted job incl. `Build + test gpn-agent
