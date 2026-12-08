@@ -280,3 +280,22 @@
   window to ~2 block times, C B + no lease for ejected providers (recommended), D stop the ejected box's node.
   Row 389 stays IN-PROGRESS/AWAITING-OWNER; the 10-min partition rig is written (`/tmp/row389-rig.sh`) but not
   run — a third authority holds the lease, so it would measure nothing.
+
+## 00:2x PT A0 + status — 0.3.101 filed, nothing to tick; stall re-measured; tree busy elsewhere
+- **A0 (CI):** HEAD `ae2ce3a8` is docs-only ⇒ `total_count 0` runs (expected, no wait).
+- **0.3.101:** `docs/releases/archive/0.3.101.md` has **0 unticked boxes**, `releases.json` serves
+  `0.3.101` (published 2026-12-08T05:44:08Z), host `system_version` ⇒ `0.3.101`. Section A has no
+  box to work; section B's items were already marked COMPLETE.
+- **389 (IN-PROGRESS, AWAITING-OWNER `389-lease-liveness`):** re-measured live, still stalling —
+  head froze at `432952`→`432953` for >3 min (0 blocks in a 90 s probe at 08:18–08:20Z);
+  `journalctl --user -u gpn-fleet` shows **25** `[slot] height 43295x: the lease is held by
+  0x8afdd4ed… (parent author); not sealing this height` lines in 25 min. Holder is still the
+  ejected 0.3.99 box. No live change made (the safety/liveness trade is the open question).
+- **Batch:** 3 NEW rows (391, 392, 396) < 5 ⇒ no version opened, per the five-fix policy.
+- **Tree note (not mine):** `gpn-node/node/src/{service,seal_slot}.rs`, `docs/NEEDS-TRIAGE.md`,
+  `docs/pools.json` are dirty in `~/gpn-loop` from a **concurrent writer** (a `cargo check` under
+  pid 115917, parent = openclaw-gateway, started 00:19:50) implementing the lease takeover
+  (`LEASE_TAKEOVER_FLOOR_PER_HOUR` / `LEASE_STALL_SECS`). Nothing committed or reset this run, so
+  that work is intact — next run must NOT `git reset --hard` without checking `git status` first,
+  and must not commit someone else's half-finished tree.
+- No new [TRIAGE]; `389-lease-liveness` (raised 06:1xZ) remains the open question.
