@@ -174,3 +174,10 @@
 - **Next run:** `scripts/release-cut.sh --timeout 300` (budget 15 min; run in background and end the run if it does not finish), then `network.json`/`releases.json` ×2, then §7b/§7c.
 - No [TRIAGE], nothing needs Jeremy.
 
+## 21:3x PT 0.3.101 §7 attestation hand-check green; release-cut dispatched (detached)
+- §7 box 1 ticked: cosign verify-blob `Verified OK` on both cached assets against the API digests
+  (`windows cb070c50…`, `linux cd467698…`); CI `47964172178` on build sha `5e57125c210d` success.
+- `scripts/release-cut.sh` launched detached (`/tmp/release-cut-0.3.101.log`, rc file
+  `/tmp/release-cut-0.3.101.rc`). Not waited on: next run reads the result and ticks §7/§7b.
+- Next: 0.3.101 published ⇒ deploy both boxes ⇒ tick §3b 389 (10-min partition), 390 (Windows
+  updater restart), 394 (one author per height), then §8–§10.
