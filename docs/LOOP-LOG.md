@@ -1,3 +1,16 @@
+## 22:3x PT 0.3.101 publication record reconciled — §5/§7/§10/§10b ticks; row 321 enable deferred (runner busy); 389-lease triage stands
+
+- **A0 (CI):** origin/main HEAD `70a852f1` (docs) ⇒ no run for that SHA (paths-ignore). A newer run `5a6c35fae` is `pending` and box 3's runner `DESKTOP-DPJR60M-build` is `busy=True` (mid-build) — noted, not waited on; it is not the box I worked.
+- **0.3.101 is published + deployed** (`releases.json` 0.3.101, node `system_version` ⇒ `"0.3.101"`, fleet up since 21:47:48 PT). This run **reconciled boxes that had completed evidence recorded inline but were still unticked**:
+  - **§5 — attestation exists for the published digest** (ticked; windows `cb070c50…` == verified bundle, private-repo cosign path).
+  - **§7 — refuse-to-cut attestation gate** and **`release-cut.sh` rc 0** (both ticked; cut log `/tmp/release-cut-0.3.101.log` rc 0, signed manifest 0.3.101, anonymous re-download 206 matched).
+  - **§10 — peers hold >5 min, no bans, no isolated/forked**: verified now — `system_health` peers 2, `system_peers` 2 AUTHORITY peers, journal grep `Reason:|ban|gpn-isolated|gpn-forked|Reorg` over 12 min ⇒ 0 hits, no `~/.gpn/gpn-forked*`; fleet up ~37 min. Ticked.
+  - **§10b — timing**: `scripts/release-timing.py 0.3.101` ⇒ 55/66 boxes, total 4h32m; wrote `docs/releases/timing/0.3.101.{json,md}`; slowest step named (1h11m §3b row 388, machine-bound). Both §10b boxes ticked.
+- **Row 321 (second miner starts on Windows) — NOT ticked, deferred by the §5 yield rule.** Box 3 is the Windows runner and is `busy=True` building (`cargo` pid 6520 live); a mutating GPU-enable now would race the build. Recipe is ready (0.3.98 precedent: write `%USERPROFILE%\.gpn\secondary.json` with card 0 alephium `eu.alph.k1pool.com:1220` intensity 30, read `secondary-status.json` for `state:"mining"`, restore `enabled:false`). Next run, when the runner is idle: enable → confirm `mining` + a live `lolMiner` child → restore.
+- **Row 389 lease liveness** stays AWAITING-OWNER (`NEEDS-TRIAGE` `389-lease-liveness`); chain still slow (head 432908 on both peers), not re-filed.
+- **Remaining to file 0.3.101:** §5 row-321 (above), §3b 389 (owner), §10 `Mark the task row DONE`, then §0b filing (archive + INDEX).
+- No blockers needing Jeremy; **[TRIAGE]** already stands for 389-lease-liveness.
+
 ## 22:1x PT 0.3.101 §5 TICKED — per-item Windows evidence collected over SSH to box 3; chain alive but slow (389-lease triage stands)
 
 - **A0 (CI):** origin/main HEAD `dbf48b6b` (GPN-LIST row-396 docs commit) ⇒ **no workflow run for this SHA** — a docs-only push, expected per paths-ignore. Nothing to wait on.
