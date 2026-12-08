@@ -274,9 +274,18 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
         st["baseline_at"] = ts
         baseline = st["baseline_ids"]
     baseline = set(baseline)
+    # 2026-12-07 20:10: pruning below drops events older than two windows, and the
+    # AP keeps serving its whole history — so a failure pruned at T+2h came back
+    # at T+3h looking NEW and was stamped with a fresh timestamp (measured: 6610
+    # stamped 19:52, 6625 at 20:02 and 6627 at 19:15, each hours after they
+    # settled, re-raising the same alarm). A job id, once dated, is dated
+    # forever: `job_known_ids` remembers membership even after the event row is
+    # pruned, so a re-observation is never new evidence.
+    known = list(st.get("job_known_ids") or [])
+    known_set = set(known)
     for job in seen:
         jid = str(job.get("id"))
-        if jid in baseline:
+        if jid in baseline or jid in known_set:
             continue
         if jid not in events:
             # WRITE-ONCE (2026-11-28): the first terminal observation fixes the
@@ -291,6 +300,13 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
     cutoff = ts - j["window_s"] * 2
     st["job_events"] = {k: v for k, v in events.items()
                         if float(v.get("at", 0)) >= cutoff}
+    for k in st["job_events"]:
+        if k not in known_set:
+            known.append(k)
+            known_set.add(k)
+    if len(known) > 5000:  # a busy month cannot grow the state file forever
+        known = known[-5000:]
+    st["job_known_ids"] = known
     if len(st["job_events"]) > 5000:  # a busy hour cannot grow the state file forever
         keep = sorted(st["job_events"].items(), key=lambda kv: kv[1].get("at", 0))[-5000:]
         st["job_events"] = dict(keep)
@@ -334,8 +350,9 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
                     "no new traffic")
             st["job_alerted_ids"] = sorted(alerted.union(bad_ids))[-500:]
         else:
+            # Recovered: retire the standing alarm and forget the paged ids.
             st.pop("job_alerted_ids", None)
-        clear("jobs", f"job success back to {rate * 100:.0f}% ({done}/{n})")
+            clear("jobs", f"job success back to {rate * 100:.0f}% ({done}/{n})")
 
     # ---- GPU present but the miner is not using it -------------------------
     # Row 337: an unattended driver upgrade left the loaded kernel module behind,

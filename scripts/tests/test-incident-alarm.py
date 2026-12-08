@@ -278,11 +278,6 @@ for mins, h in [(0, 1000), (30, 1010), (60, 1020)]:
 ok(any(a.get("condition") == "slow_chain" for a in res[-1]),
    f"20 blocks/hour with 3 peers: alarms (the chain really is slow): {res[-1]}")
 
-print(f"{checks} checks run, {len(fails)} failed")
-for f in fails:
-    print(f)
-sys.exit(1 if fails else 0)
-
 # 2026-12-08: the same failing batch must page once, not every cooldown.
 def _twice(jobs1, jobs2, gap_min=31):
     _, st, _ = ia.evaluate(T0, {"peers": 3, "height": 400000, "jobs": [],
@@ -290,7 +285,9 @@ def _twice(jobs1, jobs2, gap_min=31):
     a1, st, _ = ia.evaluate(T0 + timedelta(minutes=1), sample(mins=1, jobs=jobs1), st)
     a2, st, _ = ia.evaluate(T0 + timedelta(minutes=1 + gap_min),
                             sample(mins=1 + gap_min, jobs=jobs2), st)
-    return a1, a2
+    # Only the jobs condition is under test: a fixed height also trips the stall alarm.
+    return ([a for a in a1 if a.get("key") == "jobs"],
+            [a for a in a2 if a.get("key") == "jobs"])
 
 
 a1, a2 = _twice(jobs(5, 5, start_id=8000), jobs(5, 5, start_id=8000))
@@ -301,3 +298,19 @@ a1, a2 = _twice(jobs(5, 5, start_id=8100),
                 jobs(5, 5, start_id=8100) + [{"id": 8199, "state": "Failed"}])
 eq(len(a1), 1, "first evaluation pages")
 eq(len(a2), 1, "a NEW failing id pages again")
+
+# 2026-12-07 20:10: a pruned event must not come back as new evidence.
+_, st, _ = ia.evaluate(T0, {"peers": 3, "height": 400000, "jobs": [],
+                            "miner_backend": "gpu"}, {})
+early = jobs(8, 2, start_id=9000)
+a1, st, _ = ia.evaluate(T0 + timedelta(minutes=1), sample(mins=1, jobs=early), st)
+eq(len([a for a in a1 if a.get("key") == "jobs"]), 1, "the first bad job pages")
+# 3 hours later the event rows are pruned, but the AP still serves the same ids.
+a2, st, _ = ia.evaluate(T0 + timedelta(hours=3), sample(mins=180, jobs=early), st)
+eq(len([a for a in a2 if a.get("key") == "jobs"]), 0, "a job pruned from the window must not be re-stamped and paged again")
+
+for f in fails:
+    print(f)
+
+print(f"{checks} checks run, {len(fails)} failed")
+sys.exit(1 if fails else 0)
