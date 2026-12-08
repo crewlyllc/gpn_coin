@@ -1,3 +1,28 @@
+## 05:5x PT 0.3.102 PUBLISHED + deployed to canary; checklist 50/63
+
+- **A0 (CI):** HEAD was docs-only ⇒ no CI run (expected, paths-ignore).
+- **§5 Windows build:** run **48064938768** concluded `success` 13:36:00Z; `windows-latest` serves
+  `gpn-windows.zip` 264,584,624 B + `.bundle`. Both release runs on `c6eaae63` ⇒ §5 boxes ticked.
+- **§5 attestation:** private repo ⇒ cosign path. `cosign verify-blob` ⇒ `Verified OK` on both the
+  published windows zip (`d7ff1c23…`) and linux tarball. Boxes ticked.
+- **§6 scan + version:** row-397 literals (`not sealing this height`, `taking the lease`, `does not
+  implement the lease; taking it`) present in `gpn-node`; row-396 `wrapper: re-derived from the
+  bundle` present in `gpn_update`; `gpn-node --version` = `gpn_update --version` = 0.3.102.
+- **§7 PUBLISHED:** `release-cut.sh --version 0.3.102 --yes` ⇒ exit 0; mirrored to `crewlyllc/gpn_coin`,
+  signed manifest (key 78015fab…), commit `1e7cc356`, live 0.3.102, stranger check green.
+  `network.json latest_version=0.3.102`; releases.json serves 0.3.102 twice 10 s apart.
+- **§7b surfaces:** site==GitHub==binary all 0.3.102; `download.html` dynamic; run-a-node/downloads
+  stamps updated to 0.3.102 @ block 433,182. Capability box n/a (no user-facing feature this bundle).
+- **§7c canary:** canary node (openclawassist) self-updated to 0.3.102 (`confirm: process=up rpc=yes
+  22s version=0.3.102`); sent a channel chat (job 1796737964866, provider 5ENqSp…, Completed);
+  `canary-auto.sh` published proof commit `c500f83e`; live canary.json serves 0.3.102.
+- **§8 stranger:** `--verify-published` ⇒ **PASS** (both assets anonymous, sha256/size match).
+- **§9 deploy:** node self-updated, running process reports 0.3.102, previous version 0.3.101
+  retained, node never down. Boxes ticked.
+- **Owed (NOT ticked):** §10 behaviour — row 397 done-when needs the SECOND live authority on 0.3.102
+  and a measured rate ≥200 blocks/h; §5 per-item Windows SSH evidence for row 396 (needs a Windows
+  0.3.102 apply); §7c non-canary unattended update. §0b filing + §10b timing after §10 closes.
+- Committed docs `f7256ddd`. TOTAL 50/63.
 ## 05:2x PT linux artifact landed; windows release build still in flight
 
 - **A0 (CI):** HEAD `7480794d` is docs-only ⇒ no CI run (paths-ignore, expected).
