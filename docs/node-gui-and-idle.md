@@ -465,3 +465,10 @@ All of this is unit/integration tested without a chain, GPU or ollama:
 | Idle "does nothing" (`mining` still on) | you are running an older binary; the miner gate needs this release |
 | Countdown is wrong after a long suspend | the file stores absolute `until`; the page re-syncs every 3 s |
 | Node still warm while idle | idle stops the *miner*; ollama may keep a model resident — `ollama stop <model>` if it matters |
+
+## Related
+
+- [Updates](updates) — auto-update, minimum version and the `update.log` lines the dashboard shows.
+- [Run a node](run-a-node) — install, ports and dialability.
+- [Provider address and models](provider-address-and-models) — the address and models the
+  dashboard reports, and why they matter for leasing.

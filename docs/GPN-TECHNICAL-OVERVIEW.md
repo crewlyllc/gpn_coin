@@ -132,3 +132,10 @@ Permissionless, redundant **access points**; **Bitcoin-style peer discovery** (p
 
 ---
 *Status (2026-11-20, spec 52 / 0.3.62):* live on a public testnet — chain, LLM/image/fine-tune marketplace, payment channels, shielded spends, on-chain discovery, public HTTPS API, node GUI + Idle, signed auto-update. *Next:* result verification, public CRS ceremony, mainnet (3-day governance timelock), bridge.
+
+## Related
+
+- [Provider address and models](provider-address-and-models) — how a provider becomes dialable
+  and which models it advertises.
+- [Second-coin mining](second-coin-mining) — the second card workload and how a job preempts it.
+- [Updates](updates) — version floor, auto-update and what a failed update rolls back to.

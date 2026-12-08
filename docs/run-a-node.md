@@ -2627,3 +2627,12 @@ The supervisor deliberately keeps one process per part: an ollama/diffusion
 crash, an OOM in the AI stack, or a wedged inference never takes the chain node
 down — the supervisor restarts just that child. Folding everything into one
 binary is tracked separately (task #26, deferred).
+
+## Related
+
+- [Updates](updates) — how a node updates itself, the minimum version, release signing, and
+  what the updater writes to `update.log`.
+- [Node dashboard and Idle mode](node-gui-and-idle) — the local dashboard, and pausing the GPU
+  without leaving the network.
+- [Provider address and models](provider-address-and-models) — the dialable address other nodes
+  lease work to, VRAM gating, and the model catalogue.

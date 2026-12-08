@@ -1279,3 +1279,10 @@ the same on disk.
 | `scripts/gpn-release-key.sh` | create/inspect the release key |
 | `worker/worker.js` | `GET /releases.json` (headers, 503 when unpublished) |
 | `docs/design/design-min-node-version.md` | the staged on-chain cutoff proposal |
+
+## Related
+
+- [Node dashboard and Idle mode](node-gui-and-idle) — the local view of the version a node is running.
+- [Downloads](downloads) — the release artifacts these updates install.
+- [Provider address and models](provider-address-and-models) — what an updated provider has to
+  keep advertising to stay leaseable.

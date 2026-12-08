@@ -92,3 +92,9 @@ The staking path is exercised end to end against a local `solana-test-validator`
 | `1` | usage error (missing subcommand or argument) |
 | `2` | refused before signing — validation, minimum delegation, no keypair |
 | `3` | the chain rejected the transaction, or it did not land |
+
+## Related
+
+- [Wallet](wallet) — the node-free wallet whose sr25519/ML-DSA keys this page builds on.
+- [Second-coin mining](second-coin-mining) — the other way the card earns when idle.
+- [Provider address and models](provider-address-and-models) — being leaseable as a provider.

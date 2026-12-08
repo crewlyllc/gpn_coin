@@ -74,3 +74,8 @@ Check the manifest's `genesis_hash` (`0xb8e4…9a5c` = canonical GPN Public
 Testnet) and `best_block_number` before trusting it. The snapshot is exported
 from an **archive**-pruned node so it is compatible with the node's default
 `--state-pruning archive` (a legacy `256` snapshot would hard-fail).
+
+## Related
+
+- [Updates](updates) — how a running node updates itself, and how to pin or roll back a version.
+- [Node dashboard and Idle mode](node-gui-and-idle) — what to check after a fresh install.

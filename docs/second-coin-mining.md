@@ -165,3 +165,10 @@ ls "$(dirname "$(command -v gpn_node)")/scripts/second-miner-lolminer.sh"
 | No coins offered (`"vram_gb":0.0`) | this node's status does not report `gpu_vram_gb` — the fit rule cannot run, so nothing is offered. Fixed on `main` (0.3.85's fleet dashboard omitted the field); use a build that carries the fix. |
 | Second miner keeps stopping | that is the AI-job pause or Idle mode. Both log the transition (`paused (ai-job)` / `paused (idle)`); a job always wins. |
 | "device N is configured twice" | each card may appear once. Select one second coin per device. |
+
+## Related
+
+- [Provider address and models](provider-address-and-models) — the VRAM and model gating that
+  decides when a mining pause happens.
+- [GPU mining](../gpu-mining) — the GPN side of the same card.
+- [Node dashboard and Idle mode](node-gui-and-idle) — pausing the GPU by hand.

@@ -113,3 +113,7 @@ seed **is** the private key, exactly like the mnemonic above.
 - `USE-GPN.md` §2.1 — the short how-to.
 - `gpn_send` — the older ops-only transfer tool (takes a signer URI); `gpn_wallet` is the
   user-facing, node-free replacement that also does keygen and offline signing.
+- [Solana staking](solana-staking) — delegate your own SOL from the node's own keypair;
+  keys stay local and nothing is staked by default.
+- [Second-coin mining](second-coin-mining) — what the same card does when no AI job is
+  assigned, and why mining pauses for a job.

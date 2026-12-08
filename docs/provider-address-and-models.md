@@ -257,3 +257,9 @@ Consequences, now logged instead of silent:
 Jobs with `min_gflops = 0` (open market) are still claimable, and LLM jobs
 delivered through the access point's pull path are unaffected — this gate is the
 on-chain marketplace only.
+
+## Related
+
+- [Second-coin mining](second-coin-mining) — the fallback GPU workload when no job is assigned.
+- [Run a node](run-a-node) — install, port-forwarding and dialability.
+- [Access the AI](../ai) — the caller side: what a requester sends to the access point.

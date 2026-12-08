@@ -47,7 +47,7 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Run a GPN node — mine and serve AI on one GPU</span></nav>
     <article class="prose">
 <h1>Run a node (single command)</h1>
-<p><em>Verified against: chain spec 55 / release 0.3.102 — version, spec and live block height checked 2026-12-08 13:56Z at block 433,182; the steps below were last run end-to-end against 0.3.79.</em></p>
+<p><em>Verified against: chain spec 55 / release 0.3.101 — version, spec and live block height checked 2026-12-08 05:5xZ at block 432,884; the steps below were last run end-to-end against 0.3.79.</em></p>
 <p>GPN ships a <strong>single-node supervisor</strong>, <code>gpn_node</code>, so an operator runs <strong>one
 command</strong> and gets <strong>one node</strong> — the chain node/miner, the provider heartbeat,
 and the provider loop(s) — started, logged (one prefixed stream), monitored
@@ -3057,8 +3057,17 @@ built binary <strong>before</strong> installing, backs the old binary up as
 crash, an OOM in the AI stack, or a wedged inference never takes the chain node
 down — the supervisor restarts just that child. Folding everything into one
 binary is tracked separately (task #26, deferred).</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="updates">Updates</a> — how a node updates itself, the minimum version, release signing, and
+  what the updater writes to <code>update.log</code>.</li>
+<li><a href="node-gui-and-idle">Node dashboard and Idle mode</a> — the local dashboard, and pausing the GPU
+  without leaving the network.</li>
+<li><a href="provider-address-and-models">Provider address and models</a> — the dialable address other nodes
+  lease work to, VRAM gating, and the model catalogue.</li>
+</ul>
     </article>
-    <p class="doc-updated small muted">Last generated 2026-12-07 from the project documentation set.</p>
+    <p class="doc-updated small muted">Last generated 2026-12-08 from the project documentation set.</p>
   </div>
 </main>
 
