@@ -1,3 +1,70 @@
+## 06:07 PT AUDIT — fixed 1 (disk), chain slow (known 389-liveness), no unit down
+
+**Units** — `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`: every enabled
+service is `active (running)` (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive,
+fleet, oracle, provider-heartbeat, provider); all 12 timers `waiting/running`; `gpn-node.service`
+disabled+dead by design (gpn-fleet runs the node). No enabled-but-dead unit, nothing to restart.
+
+**Ports** — 9944/8092/8093/8099/11434 all connect. `:8092/v1/models` serves 3 models;
+`:8099` ⇒ HTTP 200; `:11434/api/tags` ⇒ qwen2.5:14b etc.; `:8093/status` ⇒ `version 0.3.102`,
+`git_sha c6eaae63…`, `peers 1`, `disk_free_pct 23`.
+
+**Chain** — `chain_getHeader` 06:05:24 ⇒ `0x69c29` (433193), 06:06:24 ⇒ `0x69c2c` (433196): +3
+blocks/min, advancing. `system_health` ⇒ `{"peers":1,"isSyncing":false}`; `system_version` ⇒
+`0.3.102`. Rate over the last hour is 25–27 blocks/h (`ALARM-2026-12-08T07:0xZ … per_hour 25.4`),
+below the 48/h floor: the known 389-lease-liveness cause, not a new fault.
+
+**Known-defect lines still present** (row 398, expected on a lease-deferring node; not new):
+`[slot] height 433197: the lease is held by 0x8afdd4ed… (parent author); not sealing this height`
+paired with `sealer: still searching template 0xce716886… after 60.0s (0 nonce window(s) searched,
+NO batch returned …)`.
+
+**Logs** — `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines, 0 matching
+panic|Reason:|Incompatible pruning|update fail|taskkill|error. `gpn-provider -n 200`: one transient
+`[assign] pull failed (attempt 1)` at 05:50:21Z to :8092, then `startup adoption … 0 non-terminal`
+after its 05:51 restart — recovered, no repeat. `gpn-accesspoint -n 200`: no errors, only the
+`[ap] handlers=7/512 … stuck=0` beat. Updater: `~/.gpn/update/update-attempts.json` last entry
+`version 0.3.102, outcome confirmed, attempts 1, reason ""`. Release loop cron
+`feff1358…`: last run `status ok`, published 0.3.102, next run scheduled.
+
+**DISK — measured first, cleaned (free was 23 % < 25 % → clean immediately)**
+- before: `/dev/sdb3 439G 315G 102G 76%`; after: `439G 314G 104G 76%` (+2.0 G, 23 % → 24 %).
+- removed (all `lsof +D` clean, all older than 12 h):
+  `/tmp/w101` 782 M (Dec 7 18:59, stale verification copy of the 0.3.101 assets),
+  `/tmp/a101` 443 M (Dec 7 19:18, same for 0.3.100),
+  `/tmp/row388` 57 M (Dec 7 20:58 scratch), `/tmp/gpn-linux.tar.gz.bundle` 12 K (Dec 7 21:37).
+- kept: `/tmp/rel102` 1.6 G — today's 0.3.102 verification tree, 25 min old (< 12 h) and the
+  release assets are still being read by the publish path.
+- **Deliberately not touched:** `~/.ci-cache` 62 G (gpn-agent-target 46 G + gpn-node-target 17 G,
+  owner decision 2026-11-20: keep, report growth), `~/.cache/huggingface` 53 G, `~/ollama` 8.1 G,
+  `~/.gpn` 24 G.
+
+**Top five consumers (hidden space included)**
+`~/.ci-cache` 62 G (agent-target 46 G, node-target 17 G, win-target 12 M) · `~/.cache` 54 G
+(huggingface 53 G + release-cut 592 M) · `~/.gpn` 24 G · `~/.openclaw` 17 G (workspace 15 G,
+plugin-runtime-deps 1.5 G, agents/main/sessions 493 M) · `~/ollama` 8.1 G. `/tmp` now 1.8 G.
+Reclaimable-but-blocked this run: `~/gpn-loop/gpn-node/target/debug` 17 G and
+`gpn-agent/target/debug` 12 G — a `cargo test --release` is live (pid 277779, runner work tree),
+so the "no cargo/rustc running" precondition fails; deferred to the next audit after it finishes.
+`~/.openclaw/agents/*/sessions`: 225 `.jsonl` older than 30 d (493 M total) — reported, not deleted
+(owner decision). `state/bin-snapshots` is 0 B.
+
+**Resources** — load 2.65/2.63/2.17 on 31 Gi (available 22 Gi), swap 1.9 G/2.0 G used,
+GPU 3120/8188 MiB, 0 % util.
+
+**Release record** — site `releases.json version 0.3.102` == running node `0.3.102` == network.json.
+`docs/releases/0.3.102.md` exists, but **`docs/releases/archive/0.3.102.md` and the INDEX.md row do
+not yet exist** — that is the filing step the loop does when the checklist closes (0.3.102 is 50/63,
+§10 behaviour open), so it is in-flight, not a defect. `grep -c 'COMPLETE 0.3.102' GPN-LIST.md` = 0,
+consistent with the unfinished checklist.
+
+**Box 1** — `scripts/box1.sh` ⇒ `ssh rc=255` (SOCKSv5 general failure, 2 attempts); GitHub runners:
+`DESKTOP-DPJR60M-build online busy=True`, `openclawassist online busy=True`, `DESKTOP-USBUADL offline`.
+Unchanged from 378b's note; runner-watch is firing as designed.
+
+**Remains** — 389-lease-liveness needs the owner's pick (queue already carries it); chain pace stays
+~26 blocks/h until row 397/398 ship in a release; ~29 G of debug targets wait for the CI run to end.
+
 ## 05:5x PT 0.3.102 PUBLISHED + deployed to canary; checklist 50/63
 
 - **A0 (CI):** HEAD was docs-only ⇒ no CI run (expected, paths-ignore).
