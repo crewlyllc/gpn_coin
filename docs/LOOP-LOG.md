@@ -1,3 +1,10 @@
+## 10:5x PT 0.3.103 §4 — CI-observed / docs-SHA / batch boxes ticked (4/4); §5 waits on the CI build of the release SHA
+
+- **A0 CI**: `git fetch` + reset to `1967fa68` (docs: §4 paths-ignore tick). `actions/runs?head_sha=1967fa68…` ⇒ `total_count: 0` (docs-only, expected). The release code SHA `594fc4ec` has `CI 48125215696` **in_progress** (~55 min, `updated_at 18:51:50Z`); jobs `fmt + clippy` and `secret-scan` **success**, `Build + unit tests (linux)` and `(windows, self-hosted)` **in_progress**. Not cancelled (under 90 min), not dispatched yet.
+- **§4 Push — all four boxes DONE (4/4)**: box 2 (one docs commit — this run's ticks + this log ship together), box 3 (CI observed-not-waited — run 48125215696 noted), box 4 (docs-SHA `1967fa68` ⇒ total_count 0; code SHA has a run). Box 1 was ticked last run.
+- **§5 not started by design**: the §5 prebuild gate is the CI `Build + unit tests (windows, self-hosted)` job on box 1 **for this exact SHA** (`prebuild-windows.ps1` still can't run standalone — 0.3.102 §5 note: it wants a root `Cargo.toml` and exits 2). That job is `in_progress`, and both single-slot runners are busy building the same SHA (CI), so a release dispatch now would only queue a duplicate build behind it. Per the 0.3.102 precedent (one dispatch per version, gate = CI windows job): **no dispatch until the CI job is `success`**.
+- **Next run**: read `48125215696`'s conclusion — `success` ⇒ tick the §5 prebuild gate with the windows-job proof, then dispatch `release-linux-selfhosted` + `release-windows` **once each on `main`** (a sha ref 422s), record both run ids as handles, and END (do not wait inside them). `failure` ⇒ read the failing job log, quote the line, fix, push once. No decision needed.
+
 ## 10:3x PT 0.3.103 §4 — `paths-ignore` verified (box 1/4)
 
 - **A0 CI**: `git fetch` + reset to `0f0ee9c5` (docs: §3 ticks). `actions/runs?head_sha=0f0ee9c5…` ⇒ `total_count: 0` (docs-only, expected). The code SHA `594fc4ec` has `CI 48125215696` **pending** — noted, not waited on (A0).
