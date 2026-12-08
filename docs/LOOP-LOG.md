@@ -1,3 +1,12 @@
+## 20:2x PT 0.3.101 §3b row 387 ticked — `--stop` with no lock refuses the name sweep (and an outage I caused proving it)
+
+- **A0 (CI):** HEAD `b81633ee` (docs) ⇒ 1 run `47983621608` `pending` — noted, not waited on; the box worked is §3b code, not a build/publish step.
+- **§3b box 387 ticked:** fix was already in the tree — `5281048d` adds `may_sweep_by_name`/`no_lock_refusal` and the early return in `run_stop`; `git merge-base --is-ancestor 5281048d 5e57125c210d` ⇒ true (in build sha). `cargo test --release --bin gpn_node -- row_387 stop_clears` ⇒ 2 passed/0 failed.
+- **Live proof + control:** real binary (`cargo build --release --bin gpn_node`, `strings` confirms the text), temp base with no lock ⇒ `[stop] no /tmp/row387-mumv/supervisor.lock — nothing recorded to stop; pass --force to sweep…`, **exit 2**, production untouched. Control on the pre-fix binary: same command swept **10 live processes** — defect reproduced verbatim.
+- **Incident (my error, repaired):** I first ran a STALE `target/release/gpn_node` because I had only run `cargo test --bin`, which per TOOLS.md builds the test harness, not the bin. That stale binary swept the production tree (10 procs). systemd `Restart=` restored all units in ~40 s — node 0.3.100, `:9944` importing, `:8092` 200, pids 4166314/4166200. Recorded in memory + TOOLS lesson.
+- Remaining: §3b rows 388/389/390/394, §5 attestation, §7 cut, §7b/§7c/§8/§9/§10. Next unticked box is **388** (deep fork accepted but never downloaded).
+- No blockers, no [TRIAGE].
+
 ## 20:05 PT 0.3.101 §3b row 386 ticked — the canary proof is now earned by a channel-lane job (proven live)
 
 - **A0 (CI):** HEAD `bdb8d725` (docs commit) ⇒ 0 runs (expected, paths-ignore). Code sha `5e57125c` run `47964172178` not re-checked this run — the box worked was §3b code, not a build/publish step.
