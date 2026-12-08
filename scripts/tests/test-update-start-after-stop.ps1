@@ -126,6 +126,33 @@ Reset-Log
 $r = Start-NodeAfterStop 'after apply'
 Check ((LogText) -match 'node pid 555 parent wscript\.exe') 'E: the new node pid and its parent are recorded'
 
+# -- F. the replacement is already running -> success, not FAILED (row 399) --
+# Box 3, 2026-12-08: apply's restart stage started the new tree, the wrapper's
+# own start saw `gpn processes are still present` and printed
+# `FAILED: start GPN-Node` one second before `CONFIRMED: 0.3.102 is running`.
+Reset-Log
+function global:Get-Process { [pscustomobject]@{ ProcessName = 'gpn_node'; Id = 16760 } }
+function global:Invoke-RestMethod { [pscustomobject]@{ result = '0.3.102' } }
+function global:schtasks { $global:StartCalled = $true; $global:LASTEXITCODE = 0 }
+$global:StartCalled = $false
+$r = Start-NodeAfterStop 'after apply' 1 '0.3.102'
+$log = LogText
+Check ($r -eq $true) 'F: an already-running replacement returns true'
+Check ($global:StartCalled -eq $false) 'F: no second tree is started'
+Check ($log -match 'start not needed \(after apply\)') 'F: the log says the start was not needed'
+Check ($log -match 'pid 16760') 'F: the log names the pid it found'
+Check ($log -match 'answers RPC with 0\.3\.102') 'F: the log names the version it answers'
+Check ($log -notmatch 'start refused') 'F: no refusal is logged'
+
+# -- G. present but on the OLD version -> still a refusal (row 399) --------
+Reset-Log
+function global:Invoke-RestMethod { [pscustomobject]@{ result = '0.3.99' } }
+$global:StartCalled = $false
+$r = Start-NodeAfterStop 'after apply' 1 '0.3.102'
+Check ($r -eq $false) 'G: a leftover tree on the old version is still refused'
+Check ($global:StartCalled -eq $false) 'G: no start is attempted over it'
+Check ((LogText) -match 'they report 0\.3\.99, not 0\.3\.102') 'G: the log names both versions'
+
 Write-Host ''
 if ($script:fail -gt 0) { Write-Host "RESULT: FAIL ($script:fail)"; exit 1 }
 Write-Host 'RESULT: PASS (all checks)'

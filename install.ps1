@@ -1821,6 +1821,19 @@ function Wait-NodeExit {
   return $false
 }
 
+# Row 399 (box 3, 2026-12-08): the version the RUNNING process answers with.
+# `gpn_update --apply` has a restart stage of its own, so after an apply the
+# live gpn* tree is usually the REPLACEMENT, not a leftover. Reading what it
+# answers is what lets the caller tell those two apart instead of printing
+# `FAILED: start GPN-Node` one second before the confirm finds the new version.
+function Get-RunningNodeVersion {
+  $body = '{"jsonrpc":"2.0","id":1,"method":"system_version","params":[]}'
+  try {
+    $r = Invoke-RestMethod -Uri $RpcUrl -Method Post -Body $body -ContentType 'application/json' -TimeoutSec 3
+    return ([string]$r.result).Trim()
+  } catch { return '' }
+}
+
 # End the node AND its worker tree. `/End` alone only ends the task's own
 # process (wscript.exe); the node is a grandchild
 # (wscript -> cmd /c start-node.cmd -> gpn_node.exe -> children), so it survives.
@@ -1879,8 +1892,35 @@ function Stop-NodeTree {
 # update.log records the stop time, the start time and the new process's real
 # parent, so the ordering is checkable after the fact instead of inferred.
 function Start-NodeAfterStop {
-  param([string]$Why = 'update', [int]$WaitSeconds = 60)
+  param([string]$Why = 'update', [int]$WaitSeconds = 60, [string]$AcceptVersion = '')
   if (-not (Wait-NodeExit $WaitSeconds)) {
+    # Row 399 (box 3, 2026-12-08, real 0.3.101 -> 0.3.102 self-update):
+    # `taskkill` x7 -> `apply: copied 68 binaries` -> `start refused (after apply):
+    # gpn processes are still present after 60 s` -> `FAILED: start GPN-Node`
+    # ... and one second later `CONFIRMED: 0.3.102 is running`. The tree that
+    # was present was the replacement that apply's own restart stage had
+    # already started. When the live process answers RPC with the version just
+    # installed, the start is not needed - say what was found and succeed.
+    # Anything else (no answer, a different version) is still a genuine refusal.
+    if ($AcceptVersion) {
+      $live = ''
+      for ($i = 0; $i -lt 10; $i++) {
+        $live = Get-RunningNodeVersion
+        if ($live -and ($live -eq $AcceptVersion.Trim())) { break }
+        Start-Sleep -Seconds 2
+      }
+      if ($live -and ($live -eq $AcceptVersion.Trim())) {
+        $nodePid = 0
+        $p = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^gpn[-_]?node' } | Select-Object -First 1)
+        if ($p.Count -gt 0 -and $p[0]) { $nodePid = $p[0].Id }
+        Write-Log ('start not needed (' + $Why + '): the replacement is already running - pid ' + $nodePid + ' answers RPC with ' + $live + ', no second tree was started')
+        return $true
+      }
+      if ($live) {
+        Write-Log ('start refused (' + $Why + '): gpn processes are still present after ' + $WaitSeconds + ' s and they report ' + $live + ', not ' + $AcceptVersion + ' - a second tree would fight the first')
+        return $false
+      }
+    }
     Write-Log ('start refused (' + $Why + '): gpn processes are still present after ' + $WaitSeconds + ' s - a second tree would fight the first')
     return $false
   }
@@ -2115,8 +2155,11 @@ try {
   # ALWAYS start the node again -- even when the update failed. Restarting
   # before any dialog also means a modal message box can never keep it down.
   # #233: only after the old tree is provably gone, and detached from this
-  # wrapper's console.
-  if (-not (Start-NodeAfterStop 'after apply')) {
+  # wrapper's console. Row 399: apply's restart stage may have started the new
+  # tree already, so a live gpn* process answering the expected version counts
+  # as "up", never as a failed start.
+  $expect = Get-ExpectedVersion
+  if (-not (Start-NodeAfterStop 'after apply' 60 $expect)) {
     Write-Log 'could not start GPN-Node - start it by hand: schtasks /Run /TN GPN-Node'
     Show-UpdateFailure 1 'start GPN-Node' 'the node was stopped for the update but could not be started again'
   }

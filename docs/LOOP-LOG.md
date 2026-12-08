@@ -1,3 +1,9 @@
+## 09:5x PT 0.3.103 box 3 — row 399 fixed (a successful apply no longer prints `FAILED: start GPN-Node`)
+
+- **A0 CI**: `git fetch` + reset to `abfa2fa2` (docs/checklist commit) ⇒ `actions/runs?head_sha=abfa2fa2…` = `total_count: 0`, as expected for a docs SHA. `18d91d54` (row-398 code) has `CI 48119693447` queued and `7201fe8f` `CI 48112116550` in progress — noted, not waited on (A0 rule).
+- **Box 3 = row 399, code done**: `Start-NodeAfterStop` gained `-AcceptVersion` + `Get-RunningNodeVersion` — when a `gpn*` tree survives the stop grace, the wrapper reads `system_version` from it and, if it matches the version just installed, logs `start not needed (after apply): the replacement is already running - pid <pid> answers RPC with <version>` and succeeds instead of printing `FAILED: start GPN-Node`.  A tree on a *different* version is still refused, with both versions named. Tests F/G added to `test-update-start-after-stop.ps1` (24/24 PASS); five sibling update suites PASS; install.ps1 parse ok. Live proof rides the first 0.3.103 apply on box 3.
+- Stopped after the box; §3b box 4 (400) is next.
+
 ## 09:4x PT [TRIAGE] 0.3.103 box 2 — row 398 fixed (lease deferral no longer reads as a GPU fault); row 397 blocked on `389-lease-liveness` again
 
 - **A0 CI**: `git fetch` + reset to `7201fe8f`; `actions/runs?head_sha=7201fe8f…` ⇒ `CI 48112116550`, `in_progress`
