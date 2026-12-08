@@ -1,3 +1,18 @@
+## 18:1x PT AUDIT — fixed 1 (disk), 1 known-attention (box 1 offline)
+
+**Verdict: clean/fixed.** Everything that should run is running; chain advancing; disk cleaned 3 G. Box 1 offline is the known 378b condition, unchanged. 0.3.100 not yet filed is deliberate (its §10 rides 0.3.101), not a fault.
+
+- **Disk (measured first):** `/` **108 G free / 439 G (75 %) → 111 G free (74 %)** — cleaned 3.0 G. Removed `/tmp/gpn098` (1.4 G, 0.3.98 verification extraction, 22 h old, `lsof +D` empty), `/tmp/rel099` (1.1 G, 0.3.99 Windows artifacts, 15.5 h old, superseded by published 0.3.100, `lsof` empty), `~/.cache/gpn-release-cut` (592 M, re-downloadable). Deliberately kept: `/tmp/scan03100` (2.1 G), `/tmp/rel100` (1.6 G), `/tmp/cutcheck` (592 M), `/tmp/wv` (253 M) — all <12 h; `/tmp/a101` (443 M) is the **in-flight 0.3.101 build**. `~/.ci-cache` 61 G untouched (owner: keep). No `cargo`/`rustc` running; no `target/debug` touched (free was ≥20 %).
+- **Units:** 10 enabled GPN services all `active running` (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider). No enabled-but-dead unit. `gpn-node.service` disabled (expected).
+- **Ports:** 9944 / 8092 / 8093 / 8099 / 11434 all LISTEN; `:8093/status` and `/health` → 200; `:8099/` → 200; `:11434/api/version` → 0.34.3.
+- **Chain:** `system_chain`⇒"GPN Public Testnet", `system_version`⇒**0.3.100**, block **432001→432002→…→432011** advancing, **2 peers**, journal shows `Idle (2 peers)`, `Imported #432011`, sealer active (`Prepared block for proposing at 432012`).
+- **Logs:** `journalctl --user -u gpn-fleet -n 300` → 300 lines, 0 matches for panic/Reason:/banned/Incompatible pruning/taskkill/error/fail. `~/.gpn/update/update-attempts.json` last = **0.3.100 confirmed, 1 attempt, reason ""**. Release loop cron `feff1358…` last run **status ok**.
+- **Resources:** free mem 24 Gi (31 Gi total), load 1.89, GPU 1556/8188 MiB @ 100 % (providers working). No fault.
+- **Release record:** site `releases.json` 0.3.100 (published 00:32Z), running node 0.3.100, GPN-LIST has 7 `0.3.100` rows, `docs/releases/0.3.100.md` exists with **7 §10 boxes open**. 0.3.100 is **not** in INDEX/archive — expected: its §10 (388/389 proofs) rides 0.3.101, which is the live build now (`Cargo.toml` 0.3.101, Windows runner `busy=true`). Not filing a checklist with open boxes.
+- **Box 1 / runners:** `scripts/box1.sh` → `ssh rc=255` (SOCKSv5 general failure) — box 1 off the tailnet since 2026-12-06, known 378b, no change; `DESKTOP-USBUADL` offline, `DESKTOP-DPJR60M-build` online busy=true (0.3.101 build). Recorded, not re-filed.
+- **Top 5 hidden consumers (measured):** `~/.ci-cache` 61 G · `~/gpn-loop/gpn-node/target` 22 G (debug 12 G / release 11 G) · `~/gpn-loop/gpn-agent/target` 22 G (debug 8.8 G / release 13 G) · `~/.cache/huggingface/hub` 53 G (models, owner: keep) · `~/.openclaw/workspace/shared` 15 G. `agents/main/sessions` 491 M, `cron/runs` 35 M, `/tmp` 7.6 G→4.6 G. No decision needed — free is 25 %.
+- **Did not act:** release build in flight (Windows runner busy) ⇒ no service restart, no verification tarball a live job may read, no publish. No `[TRIAGE]`; box-1 outage already tracked in NEEDS-TRIAGE.
+
 ## 18:0x PT 0.3.101 §0e/§1/§2/§3/§4/§5(2)/§6 ticked — linux artifact verified, windows build still queued
 
 - **A0 (CI):** HEAD `9cd80979` is docs-only ⇒ **0 runs** (expected). Code sha `5e57125c` ⇒ CI `47964172178` **pending, 0 jobs** — queued behind box 3's single-slot runner, which is `busy=true` finishing CI `47954607010` (sha `1909c3b3`) job `147101235016` step 8 `Build + test gpn-agent (release)`, `in_progress` since 01:18:15Z and progressing. Contention, not a fault; not waited on, not cancelled.
