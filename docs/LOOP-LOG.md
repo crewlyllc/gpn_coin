@@ -1,3 +1,12 @@
+## 18:0x PT 0.3.101 §0e/§1/§2/§3/§4/§5(2)/§6 ticked — linux artifact verified, windows build still queued
+
+- **A0 (CI):** HEAD `9cd80979` is docs-only ⇒ **0 runs** (expected). Code sha `5e57125c` ⇒ CI `47964172178` **pending, 0 jobs** — queued behind box 3's single-slot runner, which is `busy=true` finishing CI `47954607010` (sha `1909c3b3`) job `147101235016` step 8 `Build + test gpn-agent (release)`, `in_progress` since 01:18:15Z and progressing. Contention, not a fault; not waited on, not cancelled.
+- **§0e (3/3), §1 (3/3), §2 (6/6), §3 (4/4), §4 (4/4) ticked** with evidence: stranger gate n/a (box 3 live on 0.3.100, box 1/box 4 off the tailnet — re-measured); `cargo test --release -p gpn-node --bin gpn-node -- seal_slot` ⇒ 7 passed; `cargo fmt --all -- --check` rc 0 both crates; `bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entries agree`; `test-seed-parity.py` ⇒ PASSED 7/7; both call sites grep as `seal_right_here(…, metadata.best_hash, …)` (`service.rs:4242`, `:4437`).
+- **§5:** linux build `47964312987` **completed success** (13m44s); `linux-latest` asset `gpn-linux.tar.gz` 355,662,355 B, sha256 `cd467698…b4288f7`. Windows `47964318852` **still queued** — box 1's runner `offline`, box 3's runner busy. No second dispatch.
+- **§6 (2/2):** extracted `gpn-node` from the published asset ⇒ `gpn-node 0.3.101`; contains `GPN_SEAL_LEASE` (×1) and `[slot] height `.
+- **Next run:** poll `47964318852` once; on success §5 remaining (same-SHA/attestation), then §7 cut, §7b/§7c/§8/§9/§10 (rows 385–390 + 394 live proofs ride §10).
+- No blockers, no [TRIAGE]. Checklist 25/66; docs-only commit, no CI run spent.
+
 ## 17:5x PT 0.3.101 CRITICAL cut — row 389's lease never held in the field; wiring fixed
 
 - **A0 (CI):** HEAD `71a6e587` (canary docs) ⇒ 0 runs. New code sha `5e57125c` has CI run `47964172178` **pending** (single-slot runner busy) — not waited on.
