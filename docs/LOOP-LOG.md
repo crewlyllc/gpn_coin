@@ -1,3 +1,9 @@
+## 07:20 PT 0.3.102 §5 attestation-ordering box ticked with run 48064938768 step evidence
+
+- **A0 CI**: no workflow run exists for `HEAD a62a9020` — docs-only (checklist) commit, `paths-ignore` working; the only check-run is Cloudflare "Workers Builds" `success`. Nothing to act on.
+- **Worked the first open §5 box: "attestation step runs BEFORE publish".** Repo is `visibility: private`, so the cosign path applies. `release-windows.yml` step order is (20) Check attestation availability → (22) Sign keyless → (23) Provenance gate (no `if:`, throws on missing/<200 B bundle or non-zero `cosign verify-blob`) → (24) publish. Observed in run **48064938768** job `windows`: 20 `success`, 21 skipped (public path), 22 `success`, 23 `success`, 24 `success`. Ticked with that evidence.
+- **Remaining open boxes**: §7c non-canary unattended update, §10 prove-behaviour (2), §10b timing, §0b filing. No [TRIAGE] raised this run.
+- **Next run**: §7c (non-canary unattended update), then §10/§10b, then file to archive + INDEX.
 ## 07:05 PT [TRIAGE] 0.3.102 row 397 box ticked `blocked — owner decision`; row 400 filed (dead takeover fast path)
 
 - **A0 CI**: no workflow run exists for `HEAD 96469a38` — docs/audit commit, `paths-ignore` working; nothing to act on.
