@@ -1,3 +1,11 @@
+## 03:4x PT 0.3.101 §3b row 385 ticked — operator `peers` reads the network table (code + tests + live surface)
+
+- **A0 (CI):** HEAD `a4685d0a` (docs commit) ⇒ 0 runs (expected, paths-ignore). Code sha `5e57125c` run `47964172178` still **in_progress** (started 01:37:55Z, updated 02:55:46Z — windows `Build + test gpn-node (release)`); ~2 h but the box worked this run is §3b code, not a build/publish step, so **not cancelled, not waited on**.
+- **§3b box 385 ticked:** `0f38d637` is an ancestor of build sha `5e57125c` (verify merge-base). `cargo test --lib -- nodestatus` ⇒ 7 passed/0 failed (incl. live-1-vs-sync-0); `scripts/tests/test-incident-alarm.py` ⇒ 57 checks/0 failed. Alarm exercised on the exact regression state via a fake RPC (`system_health peers:0`, `system_peers` 2) ⇒ `peers=2 … ok: no incident conditions`; negative control (`system_peers []`) ⇒ `ALARM peers … peers 0 < 2`. Live: `GET :8093/status` ⇒ `peers: 2` while height moved 432394→432396.
+- Checklist now 31/66; §5 (attestation-for-published-digest), §7 cut and §7b/§7c/§8/§9/§10 remain, plus §3b rows 386–390/394.
+- **Next run:** poll `47964172178` once — if `completed/success`, run `scripts/release-cut.sh`; else continue §3b (386 next).
+- No blockers, no [TRIAGE].
+
 ## 19:2x PT 0.3.101 §5 cosign verify ticked; cut attempted and correctly refused by the CI guard
 
 - **A0 (CI):** HEAD `274092b3` (docs commit) ⇒ 0 runs (expected, paths-ignore). Code sha `5e57125c` run `47964172178` is **in_progress**: job `147150126381` `Build + unit tests (windows, self-hosted)` started 02:55:45Z on `DESKTOP-DPJR60M-build`, step 7 `Build + test gpn-node (release)` in progress — **~30 min in, not stale** (<90 min), so not cancelled, not waited on. All other jobs of that run green (secret-scan, fmt+clippy, linux build+test 34 steps).
