@@ -1,3 +1,10 @@
+## 16:57 PT 0.3.100 §7c box 1 — canary proof generated from the RUNNING node, first channel-lane proof
+
+- **A0 (CI):** HEAD `229efb3d` (loop-log docs commit) is docs-only ⇒ 0 runs (expected).
+- **§7c box 1 ticked with evidence:** the canary node now runs `system_version` ⇒ `0.3.100` (self-updated since the 16:46 note). Sent a post-update **channel** job `POST :8092/v1/chat/completions {"model":"llama3.2:1b","mode":"channel","max_tokens":8}` ⇒ `{"gpn":{"payment":"channel","job_id":"1796691460010","channel_id":17}}`. `canary-report.py --auto --min-job-id 6628` ⇒ `canary proof: 0.3.100 confirmed by the running node (system_version)` + `job #1796691460010 is Completed for 5ENqSp5Q… (channel lane)`, wrote `{"version":"0.3.100","payment":"channel","job_id":1796691460010}`. This is the **first proof earned on the channel lane** — before it, `canary-auto.sh` logged `no Completed job after #6628`; the AP now merges `channel_jobs` rows into `GET /jobs` with `payment:channel` (row 386's fix, live on the 0.3.100 AP).
+- **Next:** §7c box 2 (`canary-publish.sh --report`, quote commit sha) — the `gpn-canary-auto.timer` (next tick 16:57/17:07) will publish it automatically now that a qualifying job exists; box 3 polls the live URL. Then §8 verify-published, §9 fleet self-update, §10 sign-off, §10b timing, §0b filing.
+- No blockers, no [TRIAGE], nothing needs Jeremy.
+
 ## 16:46 PT 0.3.100 §7b DONE — every version surface agrees on 0.3.100
 
 - **A0 (CI):** HEAD `8cc3b3b8` is docs-only ⇒ 0 runs (expected). Previous release run `47901621966` completed `success`.
