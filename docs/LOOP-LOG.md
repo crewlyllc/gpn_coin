@@ -1,3 +1,40 @@
+## 03:3x PT A0 — gate run `48046466468` still in flight at 32 min (not blocked, no dispatch); `prebuild-windows.ps1` rewritten and tested offline (2-workspace bug), parked for after the release
+
+- **A0 (CI):** run **48046466468** (`CI`, `6bb0614c`, started 11:06:37Z) at 11:38Z, i.e. **32 min in
+  progress** — under the 90-min ceiling, so neither cancelled nor re-dispatched (§5: one dispatch per
+  version). Job states from `GET /actions/runs/48046466468/jobs`: `fmt + clippy` **success** (14 steps,
+  both rustfmt + both clippy), `secret-scan` **success**, `Build + unit tests (linux)` **success**,
+  `Build + unit tests (windows, self-hosted)` **in_progress** on `DESKTOP-DPJR60M-build`. The windows job
+  is the §5 gate; macOS/GPU/audit jobs `skipped` as designed.
+- **Box worked: §5 gate — cannot be ticked this run** (its own words: "Next run reads 48046466468's
+  conclusion and, if `success`, dispatches …"). The two remaining §3b boxes (396, 397) both defer their
+  live half to §9, which needs a deployed 0.3.102 build. So nothing in the checklist is completable
+  while the windows build is in flight; nothing was dispatched.
+- **Productive work done instead (no repo commit, deliberately):** the §5 gate script has been broken
+  since 2026-12-04 — `scripts/prebuild-windows.ps1` requires a **root `Cargo.toml`** and `exit 2`s, but
+  this repo is two workspaces (`gpn-node/`, `gpn-agent/`) with no root manifest. Rewritten at
+  `~/.openclaw/workspace/scratch/prebuild-windows-fixed.ps1`: discovers both workspaces and runs CI's
+  exact command set per workspace (`fmt --all -- --check`; node `clippy --release --workspace
+  --all-targets`, `build --release --workspace`, `test --release --workspace`; agent `clippy --release
+  --all-targets`, `build --release`, `test --release -- --test-threads=1`, `test --test
+  gpn_update_cli`), with CI's `CLIPPY_ALLOWS` list copied verbatim, `-PreflightOnly` and `-SkipClippy`
+  switches, and pure-ASCII text (PS 5.1 ANSI-decode guard).
+- **Tested, not assumed:** (a) `[Parser]::ParseFile` on pwsh 7.4.6 ⇒ `PARSE_OK`; (b) `-PreflightOnly`
+  against the real tree ⇒ `environment: HEAD 7934001a workspaces gpn-node+gpn-agent dirty False` /
+  `PREFLIGHT OK`, exit 0; (c) nonexistent repo ⇒ exit **2**; (d) a synthetic two-workspace repo
+  (`/tmp/fk`, bare origin) ⇒ full run `EXIT=0` with every step `PASS ... RESULT: GREEN`; (e) same repo
+  with a dirty tree / unformatted source ⇒ `FAIL git state is clean and fetched: working tree is dirty:
+  ...` and `FAIL gpn-node : rustfmt --check: exit code 1`, `EXIT=1`, `RESULT: FAILED`. Red and green
+  paths both behave.
+- **Why it is not committed yet:** a `scripts/` commit is a code change (§0 of the checklist) and would
+  start a new CI run on a new SHA, superseding the very gate run this release waits on — exactly what
+  cost the last two runs (`48036452391` cancelled, then `c9425f2c` superseded). It goes in as the first
+  tooling commit after 0.3.102 ships; the path above is the source of truth until then.
+- **Next run:** read `48046466468`'s conclusion. `success` ⇒ tick the gate box with that evidence and
+  dispatch `release-linux-selfhosted` + `release-windows` once each, write both run ids into the boxes,
+  end the run. `failure` ⇒ read the failing job's exact line, classify, fix, one push.
+- **No new [TRIAGE]:** `389-lease-liveness` (row 397) remains the standing question.
+
 ## 03:2x PT A0 — HEAD `6bb0614c` CI run in flight; §5 gate note corrected (old gate was cancelled); no dispatch yet
 
 - **A0 (CI):** origin/main HEAD `6bb0614c` has one run — **48046466468** (`CI`, started 11:06:37Z,
