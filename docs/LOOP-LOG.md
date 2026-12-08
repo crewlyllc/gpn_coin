@@ -1,3 +1,15 @@
+## 05:2x PT linux artifact landed; windows release build still in flight
+
+- **A0 (CI):** HEAD `7480794d` is docs-only ⇒ no CI run (paths-ignore, expected).
+- **Linux release:** run **48064923118** concluded `success` 13:10:30Z; `linux-latest` now serves
+  `gpn-linux.tar.gz` (355,588,714 B) + `.bundle`, updated 13:10:23Z/13:10:25Z. §5 linux box ticked.
+- **One dispatch per version:** confirmed via `runs?head_sha=c6eaae63…` ⇒ exactly two runs (one per
+  platform), no re-dispatch. Box ticked.
+- **Windows release:** run **48064938768** still `in_progress` (started 12:57:13Z, 19 min at check).
+  Not waited on — §9/§3b 396/397 live halves and §6/§7 publish need this build.
+- **Next run:** check 48064938768 once; `success` ⇒ §6 scan/`--version` on both assets, §5 cosign
+  bundle verify, then §7 `release-cut.sh`; `failure` ⇒ read the failing step, fix, dispatch once.
+
 ## 04:5x PT §5 gate PASSED — release 0.3.102 dispatched once each (linux 48064923118, windows 48064938768)
 
 - **A0 (CI):** origin/main HEAD `c6eaae63` is docs-only ⇒ `total_count 0` (paths-ignore, expected).
