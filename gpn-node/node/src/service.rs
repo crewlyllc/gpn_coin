@@ -4077,6 +4077,23 @@ fn seal_right_here(
     false
 }
 
+/// Row 398 — what the sealer heartbeat is allowed to see for this height.
+///
+/// A node that is deferring to another author's lease searches **no** nonces, so
+/// feeding its template to [`SealWatch`] produced the exact line that sent an
+/// operator hunting a broken GPU (`NO batch returned in the last 20.0s — the GPU
+/// is not completing work`) while `nvidia-smi` read 0 % / 210 MHz on a card that
+/// was simply never asked to hash. The heartbeat only ever sees a template when
+/// this node may seal the height; the lease refusal is already logged by
+/// `seal_right_here` as `[slot] … not sealing this height`.
+fn watch_template_for(may_seal_here: bool, fp: Option<u128>) -> Option<u128> {
+    if may_seal_here {
+        fp
+    } else {
+        None
+    }
+}
+
 /// Blocks per hour over the last `n` parents, or `None` when the walk fails.
 ///
 /// Row 396: the takeover decision needs a rate, not a single age — a holder
@@ -4246,7 +4263,19 @@ fn spawn_gpu_miner(
                 // Attribute a long *search* the same way: one INFO line every
                 // SEAL_HEARTBEAT_MS while one template stays unsolved, so a
                 // 2.5-minute stop can never again be invisible (row 218).
-                let fp = metadata.as_ref().map(|m| template_fp(m.pre_hash.as_ref()));
+                //
+                // Row 398: but decide the slot FIRST. When this node is deferring
+                // to another author's lease it is not hashing at all, and the
+                // heartbeat must stay silent — a card that was never asked to work
+                // is not a card that failed to complete work.
+                let raw_fp = metadata.as_ref().map(|m| template_fp(m.pre_hash.as_ref()));
+                let may_seal_here = match (&metadata, raw_fp.is_some()) {
+                    (Some(m), true) => {
+                        seal_right_here(&client, author, m.best_hash, &mut slot_log)
+                    }
+                    _ => true,
+                };
+                let fp = watch_template_for(may_seal_here, raw_fp);
                 if fp != watch_fp {
                     watch_fp = fp;
                     batches = 0;
@@ -4271,11 +4300,11 @@ fn spawn_gpu_miner(
                     let target = metadata.difficulty;
 
                     // Row 389: only the height's leader may seal it. Checked
-                    // before any nonce is searched, so a node that does not own
-                    // the slot spends no GPU work on it. The parent is
+                    // above, before any nonce is searched, so a node that does
+                    // not own the slot spends no GPU work on it. The parent is
                     // `metadata.best_hash` — `pre_hash` is the hash of the
                     // block being proposed, not its parent.
-                    if !seal_right_here(&client, author, metadata.best_hash, &mut slot_log) {
+                    if !may_seal_here {
                         std::thread::sleep(std::time::Duration::from_millis(500));
                         continue;
                     }
@@ -4470,8 +4499,14 @@ fn spawn_cpu_miner(
                     // Row 389: refuse a height another authority owns, before
                     // searching a single nonce for it. Parent = the template's
                     // own parent (`best_hash`).
+                    //
+                    // Row 398: a hold is a refusal for THIS height, not the end of
+                    // the miner — `break` here killed the CPU miner thread on the
+                    // first height somebody else held, so a box that fell back to
+                    // CPU stopped sealing for good after one lease deferral.
                     if !seal_right_here(&client, author, metadata.best_hash, &mut slot_log) {
-                        break;
+                        std::thread::sleep(Duration::from_millis(500));
+                        continue;
                     }
                     let header_hash = ethereum_types::H256::from_slice(pre_hash.as_ref());
                     // Search a bounded window so we re-check for a new build.
@@ -5145,6 +5180,35 @@ mod seal_watch_tests {
     fn solve_for_an_unwatched_template_says_nothing() {
         let mut w = SealWatch::new(20_000);
         assert!(w.solved(Some(9), 100_000, None).is_none());
+    }
+
+    // ── row 398: a lease deferral is not a GPU fault ──────────────────────
+
+    /// The wiring, not only the watchdog: while the slot decision is `Follow`,
+    /// the heartbeat sees no template at all, so the 2026-12-08 line
+    /// `NO batch returned in the last 20.0s — the GPU is not completing work`
+    /// (0 % utilisation, 210 MHz on an idle card) cannot be produced.
+    #[test]
+    fn a_lease_deferral_never_reports_the_gpu_as_failing() {
+        let fp = Some(0x4c590370u128);
+        // Allowed to seal: the heartbeat gets the template as usual.
+        assert_eq!(watch_template_for(true, fp), fp);
+        // Deferring to the holder's lease: no template, so no beat.
+        assert_eq!(watch_template_for(false, fp), None);
+
+        let mut w = SealWatch::new(20_000);
+        // Two minutes of deferral, fed exactly as the miner loop feeds it.
+        for now in [0u128, 20_000, 40_000, 60_000, 120_000] {
+            assert!(
+                w.update(watch_template_for(false, fp), now, 0).is_none(),
+                "a leased-out height must stay silent at {now}ms"
+            );
+        }
+        // The same feed WITHOUT the row-398 gate is what the operator saw.
+        let mut bug = SealWatch::new(20_000);
+        bug.update(fp, 0, 0);
+        let line = bug.update(fp, 20_100, 0).expect("the old path logged");
+        assert!(line.contains("NO batch returned"), "line: {line}");
     }
 }
 
