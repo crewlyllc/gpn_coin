@@ -1,3 +1,24 @@
+## 07:05 PT [TRIAGE] 0.3.102 row 397 box ticked `blocked — owner decision`; row 400 filed (dead takeover fast path)
+
+- **A0 CI**: no workflow run exists for `HEAD 96469a38` — docs/audit commit, `paths-ignore` working; nothing to act on.
+- **Worked the first open §3b box: 397 (lease holder sets the chain pace).** Both live authorities are on
+  0.3.102 (`system_version` here ⇒ `0.3.102`; box 3's node 0.3.102), and `:8092/providers` lists three
+  providers: two 0.3.102 (`c6eaae63`, `ejected: false`) and box 2 at **0.3.99** (`ce7b6e48`, `ejected: true`,
+  `operator: out of service (denylist)`). Sampled every 5th block over heights 433190–433289 ⇒ **20/20
+  authored by `8afdd4ed…` (box 2)**; both 0.3.102 nodes log `[slot] … the lease is held by 0x8afdd4ed…; not
+  sealing this height` at every height. Last 100 imported blocks: mean gap 32.6 s, median 23.5 s, max 176 s
+  ⇒ **110.6 blocks/h** (26/100 gaps >45 s), against the ≥200/h acceptance.
+- **Ticked 397 `blocked — owner decision`** in `docs/releases/0.3.102.md` §3b with that evidence so the release
+  can file; row 397 stays IN-PROGRESS in GPN-LIST.
+- **Filed row 400 (NEW)**: the `holder_supports_lease == false` takeover branch is dead code — `service.rs:4062`
+  passes `None` because nothing computes holder lease support, so a pre-lease holder is only escaped by the
+  60/h floor, which a 110/h holder never trips. This is why 0.3.102 cannot reach row 397's done-when.
+- **[TRIAGE]** `389-lease-liveness` updated in `docs/NEEDS-TRIAGE.md` with today's numbers: the only path to
+  ≥200/h without perpetual forks is stopping box 2 (an owner machine behind a household NAT the loop cannot
+  reach); alternatives are accepting ~110/h or `GPN_SEAL_LEASE=0` (forks return). Recommendation: stop/suspend
+  box 2's node; if it stays up, wire the fast path and accept healable forks.
+- **Next run**: read the triage answer; then §5 attestation-ordering box, then §7c/§9/§10/§10b and §0b filing.
+
 ## 06:29 PT 0.3.102 box 396 proven live on box 3 (wrapper re-derived by the binary); row 399 filed
 
 - **A0 CI**: no workflow run exists for `HEAD c527ecda` — it is the docs/audit commit, `paths-ignore`
