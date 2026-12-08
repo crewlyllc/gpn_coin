@@ -62,6 +62,12 @@ consistent with the unfinished checklist.
 `DESKTOP-DPJR60M-build online busy=True`, `openclawassist online busy=True`, `DESKTOP-USBUADL offline`.
 Unchanged from 378b's note; runner-watch is firing as designed.
 
+**Alarm-noise check** — `journalctl --user -u gpn-incident-alarm --since today` shows the last
+alarms 30–50 min apart (01:23, 02:02, 02:35, 02:52, 03:02 PT), and a two-run probe through
+`evaluate()` at +70 s raises nothing on the persisted `fired` map — the per-minute repeats of
+yesterday 23:0xZ predate `b81633ee`/`8e91835f` and are not recurring. 06:04:56 run: `peers=1
+height=433193 jobs_seen=369` → `ok: no incident conditions`.
+
 **Remains** — 389-lease-liveness needs the owner's pick (queue already carries it); chain pace stays
 ~26 blocks/h until row 397/398 ship in a release; ~29 G of debug targets wait for the CI run to end.
 
