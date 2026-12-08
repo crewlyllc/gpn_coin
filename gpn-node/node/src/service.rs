@@ -4037,6 +4037,14 @@ fn seal_right_here(
         return true;
     }
 
+    // 2026-12-07 field defect: this used to receive the caller's
+    // `metadata.pre_hash` as the parent. That value is the hash of the block
+    // being *proposed* (it is the pre-image the miner hashes), so
+    // `header(pre_hash)` never resolved, the gate answered `Open`, and every
+    // authority kept sealing every height — the lease never held in the field
+    // (measured: authors 664c/f063/8afd alternating block by block after both
+    // nodes ran 0.3.100). `MiningMetadata` carries the real parent as
+    // `best_hash`; the call sites pass that.
     let Ok(Some(header)) = client.header(parent) else {
         return true;
     };
@@ -4228,8 +4236,10 @@ fn spawn_gpu_miner(
 
                     // Row 389: only the height's leader may seal it. Checked
                     // before any nonce is searched, so a node that does not own
-                    // the slot spends no GPU work on it.
-                    if !seal_right_here(&client, author, pre_hash, &mut slot_log) {
+                    // the slot spends no GPU work on it. The parent is
+                    // `metadata.best_hash` — `pre_hash` is the hash of the
+                    // block being proposed, not its parent.
+                    if !seal_right_here(&client, author, metadata.best_hash, &mut slot_log) {
                         std::thread::sleep(std::time::Duration::from_millis(500));
                         continue;
                     }
@@ -4422,8 +4432,9 @@ fn spawn_cpu_miner(
                     let pre_hash = metadata.pre_hash;
                     let target = metadata.difficulty;
                     // Row 389: refuse a height another authority owns, before
-                    // searching a single nonce for it.
-                    if !seal_right_here(&client, author, pre_hash, &mut slot_log) {
+                    // searching a single nonce for it. Parent = the template's
+                    // own parent (`best_hash`).
+                    if !seal_right_here(&client, author, metadata.best_hash, &mut slot_log) {
                         break;
                     }
                     let header_hash = ethereum_types::H256::from_slice(pre_hash.as_ref());

@@ -8,6 +8,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.101] - 2026-12-07
+
+Bumped from 0.3.100 (`scripts/bump-version.py patch`). A critical cut: 0.3.100's own live
+acceptance exposed that the row-389 producer lease never held in the field, so the chain could
+still fork on a link blink. This release fixes the wiring and ships nothing else.
+
+### Added
+- Nothing new.
+
+### Changed
+- Nothing else.
+
+### Fixed
+- **The producer lease actually holds now** (rows 389/394) — the lease gate was handed
+  `metadata.pre_hash`, which is the hash of the block being *proposed* (the pre-image the miner
+  hashes), not its parent. `client.header(pre_hash)` therefore never resolved, the gate answered
+  `Open` at every height, and every authority kept sealing every block: measured on 0.3.100, block
+  authors still alternated `664c6e12…` / `f063394e…` / `8afd…` block by block. The gate now takes
+  the real parent (sc-consensus-pow's `MiningMetadata::best_hash`) from both miner loops, so the
+  authority that authored the parent holds the height and the others refuse it until the parent is
+  900 s old. `GPN_SEAL_LEASE=0` remains the escape hatch.
+
 ## [0.3.100] - 2026-12-07
 
 Bumped from 0.3.99 (`scripts/bump-version.py patch`). Six rows, all opened by 0.3.99's own
