@@ -1,3 +1,25 @@
+## 04:1x PT A0 — §5 gate still not ticable: windows job in flight at 70 min (step 8, gpn-agent release build); chain re-measured **45.2 blocks/h** over 32 gaps; no dispatch, no code commit
+
+- **A0 (CI):** origin/main HEAD `5a12ee3d` (docs-only) has no runs ⇒ `total_count 0` (paths-ignore,
+  expected). The §5 gate is run **48046466468** (`CI`, head `6bb0614c`, started 11:06:37Z): at
+  12:16Z (70 min) `fmt + clippy` **success**, `secret-scan` **success**, `Build + unit tests (linux)`
+  **success** (11:34:47Z), `Build + unit tests (windows, self-hosted)` **in_progress** at step 8
+  `Build + test gpn-agent (release)`. Under the 90-min ceiling ⇒ not cancelled, not re-dispatched.
+- **Box worked: §5 gate — still not ticable.** Boxes 396 and 397 both defer their live half to
+  §9, which needs a deployed 0.3.102; 392's acceptance is a 28-day Search Console window. Nothing
+  else is completable until the windows gate concludes.
+- **Read-only evidence (no build on box 3 while the CI job owns that runner):** cadence over the
+  last 32 gaps, blocks #433046→#433078 (`journalctl --user -u gpn-fleet`) ⇒ **mean 79.6 s, median
+  66 s, max 295 s, min 3 s ⇒ 45.2 blocks/hour**, 21/32 gaps >45 s, 0 under 3 s. Faster than the
+  04:0x baseline (27.8/h, mean 129.3 s) but still far under row 397's ≥200/h done-when.
+- **Live node:** `system_version` ⇒ `0.3.101`; `GET :8092/providers` answers with one provider
+  (`5ENqSp5Q…`, gflops 916, git_sha `5e57125c…`); no `handler(s) stuck on POST /v1/chat/completions`
+  line in the last 60 min.
+- **Next run:** read 48046466468's conclusion. `success` ⇒ dispatch `release-linux-selfhosted` +
+  `release-windows` once each, record the handles, end the run. Still `in_progress` past 90 min ⇒
+  cancel and re-dispatch once, recording why here. `failure` ⇒ read the failing job's log, quote the
+  line, classify, fix, push once.
+
 ## 04:0x PT A0 — gate run `48046466468` still in flight at 51 min (windows job); chain measured at **27.8 blocks/h** as row-397's pre-release baseline; no dispatch, no code commit
 
 - **A0 (CI):** origin/main HEAD `caa150f7` (docs-only commit) has no runs ⇒ `total_count 0`
