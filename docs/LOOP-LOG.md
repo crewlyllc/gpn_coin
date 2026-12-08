@@ -181,3 +181,22 @@
   `/tmp/release-cut-0.3.101.rc`). Not waited on: next run reads the result and ticks §7/§7b.
 - Next: 0.3.101 published ⇒ deploy both boxes ⇒ tick §3b 389 (10-min partition), 390 (Windows
   updater restart), 394 (one author per height), then §8–§10.
+## 22:1x PT [TRIAGE] 0.3.101 published + deployed on both boxes; lease holds, but it stalls the chain
+- Published: `scripts/release-cut.sh --version 0.3.101` rc 0 — signed commit `37350857`, mirror verified
+  (linux 355,662,355 B `cd467698…`, windows 264,582,582 B `cb070c50…`). §7/§7b/§8 green
+  (`--verify-published` rc 0, site + GitHub + binaries agree 0.3.101).
+- Deployed: canary host updated itself 21:46→21:48 (`confirm: process=up rpc=yes 24s version=0.3.101`,
+  `confirmed 0.3.101 is running`); canary proof job #1796702523598 (channel) → `canary.json` 0.3.101
+  commit `5a6c35fa`; box 3 updated unattended 21:52→21:57 (`CONFIRMED: 0.3.101 is running … after 16 s`).
+- Ticked: §5 attestation box, §7 (4), §7b (4), §7c (4), §8 (4), §9 (4), §3b 394, §10 box 1.
+- Row 390 ticked: forced-stop→restart→CONFIRMED observed on box 3. Residual found + repaired:
+  `C:\gpn\update-and-restart.ps1` was dated 2026-11-20 (updates never rewrote it, so the `--prepare`
+  download-while-running fix never reached the box); ran `install.ps1 -UpdateTaskOnly` — wrapper now has
+  `$updater --prepare` before the stop. Follow-up row needed: the updater itself should refresh the wrapper.
+- **[TRIAGE] 389-lease-liveness**: the lease works (`[slot] height … the lease is held by 0x… (parent author);
+  not sealing this height` on BOTH boxes) but it is "parent author", so the chain runs at the holder's rate —
+  the holder is `5FCwsMfVbP…`/`0x8afdd4ed…`, the EJECTED out-of-service box on an old build. Measured import
+  gaps 406 s then 336 s, head 432905 frozen >10 min vs a 15 s target. Options: A keep (stalls), B bound the
+  window to ~2 block times, C B + no lease for ejected providers (recommended), D stop the ejected box's node.
+  Row 389 stays IN-PROGRESS/AWAITING-OWNER; the 10-min partition rig is written (`/tmp/row389-rig.sh`) but not
+  run — a third authority holds the lease, so it would measure nothing.
