@@ -1,4 +1,14 @@
-## 18:1x PT 0.3.101 windows build now RUNNING — polled once, dispatched state confirmed, ended
+## 18:5x PT 0.3.101 windows build COMPLETE — §5 build/attestation verified, ended before cut
+
+- **A0 (CI):** HEAD `8e91835f` — one run `47974215346` `pending` (docs-commit CI, single-slot). Not blocked on; per A0 note and continue.
+- **§5 windows build box ticked:** `release-windows.yml` run `47964318852` **completed success** (01:38:59Z→02:55:44Z). `windows-latest` `gpn-windows.zip` **264,582,582 B** (02:55:37Z) + `.bundle` 9,033 B; downloaded+hashed ⇒ sha256 `cb070c505159d33710b06d63d06…`; extracted `gpn-node.exe` 71,235,584 B carries `GPN_SEAL_LEASE` ×1, `[slot] height `, `0.3.101` ×5.
+- **Same-SHA box ticked:** linux `47964312987` and windows `47964318852` both `head_sha 5e57125c210d…075d`.
+- **Attestation-ordering box ticked:** repo `visibility=private` ⇒ cosign path; run steps 22 sign → **23 provenance gate** → 24 publish, gate precedes publish and is unconditional.
+- **cosign verify-blob against the published zip bundle ⇒ `Verified OK`** (rc 0, keyless/private path, `certificate-identity-regexp` on `release-windows.yml`).
+- **Not ticked yet (need §7 publish):** §5 attestation-exists/verify-against-`releases.json` boxes, and §7/§7b/§7c/§8/§9/§10. Checklist 28/66; §5 6/10.
+- **Ended before the cut** per stop-after-one-box + dispatch-and-end; **next run: §7 cut** (`release-cut.sh`), then §7b/§7c/§8/§9/§10 (rows 385–390 + 394 live proofs).
+- No blockers, no [TRIAGE]. Docs-only commit, no CI run spent (the pending run is the earlier docs commit).
+
 
 - **A0 (CI):** HEAD `d6d0ca61` is the audit docs commit ⇒ **0 runs** (expected). Code sha `5e57125c` CI `47964172178` — the single-slot runner was busy; the earlier CI `47954607010` (sha `1909c3b3`) **completed success at 02:13:28Z**, freeing it.
 - **§5 windows box:** `release-windows.yml` run `47964318852` is now **in_progress since 02:13:30Z** on `DESKTOP-DPJR60M-build` (online, busy=true). It was queued for 35 min behind box 3's CI, not stalled. Build takes 40–75 min ⇒ **not waited on** per the dispatch-and-end rule. Box 1 (`DESKTOP-USBUADL`) still `offline` (known 378b).
