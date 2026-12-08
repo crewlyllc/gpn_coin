@@ -1,3 +1,10 @@
+## 18:1x PT 0.3.101 windows build now RUNNING — polled once, dispatched state confirmed, ended
+
+- **A0 (CI):** HEAD `d6d0ca61` is the audit docs commit ⇒ **0 runs** (expected). Code sha `5e57125c` CI `47964172178` — the single-slot runner was busy; the earlier CI `47954607010` (sha `1909c3b3`) **completed success at 02:13:28Z**, freeing it.
+- **§5 windows box:** `release-windows.yml` run `47964318852` is now **in_progress since 02:13:30Z** on `DESKTOP-DPJR60M-build` (online, busy=true). It was queued for 35 min behind box 3's CI, not stalled. Build takes 40–75 min ⇒ **not waited on** per the dispatch-and-end rule. Box 1 (`DESKTOP-USBUADL`) still `offline` (known 378b).
+- **No tick, no dispatch, no cut this run** — the box being worked (windows build) started 4 min ago (<90 min, not stale), so no cancel/re-dispatch. Next run polls `47964318852` once; on success → §5 same-SHA/attestation, then §7 cut → §7b/§7c/§8/§9 → §3b/§10 live proofs (rows 385–390 + 394).
+- No blockers, no [TRIAGE]. Docs-only commit.
+
 ## 18:1x PT AUDIT — fixed 1 (disk), 1 known-attention (box 1 offline)
 
 **Verdict: clean/fixed.** Everything that should run is running; chain advancing; disk cleaned 3 G. Box 1 offline is the known 378b condition, unchanged. 0.3.100 not yet filed is deliberate (its §10 rides 0.3.101), not a fault.
