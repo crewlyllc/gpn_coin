@@ -1,3 +1,11 @@
+## 16:35 PT 0.3.100 §7 CUT AND PUBLISHED — releases.json serves 0.3.100
+
+- **A0 (CI):** HEAD `0cfafaf0` is docs-only ⇒ 0 runs (expected). Run `47901621966` (sha `febb6a87`) was `in_progress` at the start (windows job 75 min); runner `DESKTOP-DPJR60M-build` online+busy and box 3 SSH showed live `rustc` children at 16:19 PT ⇒ progressing, no cancel. It reached **`completed: success` at 00:26Z** (step 7 node 46 min, step 8 agent ~57 min).
+- **§7 — three boxes ticked with evidence:** `scripts/release-cut.sh --version 0.3.100 --timeout 300` exit 0, `released 0.3.100 — https://gpncoin.ai/releases.json`. Both assets mirrored to `crewlyllc/gpn_coin` with digests re-verified (`3a2fd6d3…` linux 355,484,390 B; `65655eaa…` windows 264,578,291 B), 4c anonymous GET 206 + sha256 match on both, signed manifest commit **`1909c3b3`** pushed. `network.json` line 25 ⇒ `0.3.100` in the pushed tree. `releases.json` polled 00:34:14Z and 00:34:24Z ⇒ `0.3.100` both times.
+- Checklist ticks committed as `9d95876d` (docs-only, no build).
+- **Next run:** §7b (site/GitHub version surfaces, capability discoverability), then §7c canary, §8 verify-published, §9 self-update, §10 sign-off.
+- No blockers, no [TRIAGE], nothing needs Jeremy.
+
 ## 15:38 PT 0.3.100 §7 still gated on CI — windows job healthy and mid-agent-build, nothing tickable
 
 - **A0 (CI):** HEAD `daab32f5` is docs-only ⇒ `total_count 0` runs (expected, no wait). Release run `47901621966` (sha `febb6a87`) is still **in_progress** at 23:38Z. Job detail from the API: `fmt + clippy`, `secret-scan`, `linux`, `audit`, `GPU testnet` all `success`; `Build + unit tests (macos, manual)` `success` 22:43:20Z→23:18:38Z; `Build + unit tests (windows, self-hosted)` id `147040309564` **in_progress** on `DESKTOP-DPJR60M-build` — step 7 `Build + test gpn-node (release)` **success** 22:44:23Z→23:30:04Z (46 min), step 8 `Build + test gpn-agent (release)` started 23:30:04Z, 8 min in. That is normal progress, not a stall (the first attempt's node step took 41 min, so 46 is in range).
