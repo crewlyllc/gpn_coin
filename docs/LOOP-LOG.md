@@ -1,3 +1,11 @@
+## 22:1x PT 0.3.101 §5 TICKED — per-item Windows evidence collected over SSH to box 3; chain alive but slow (389-lease triage stands)
+
+- **A0 (CI):** origin/main HEAD `dbf48b6b` (GPN-LIST row-396 docs commit) ⇒ **no workflow run for this SHA** — a docs-only push, expected per paths-ignore. Nothing to wait on.
+- **0.3.101 is published + deployed:** `releases.json` ⇒ `0.3.101 published 2026-12-08T05:44:08Z` (linux `cd467698…4288f7`, windows `cb070c50…4b3d9`); the running node `system_version` ⇒ `"0.3.101"`.
+- **§5 first open box TICKED — "per-item Windows evidence over SSH, not by runner dispatch".** Collected this run over SSH to box 3 (`DESKTOP-DPJR60M`, `scripts/box3.sh`): `& 'C:\gpn\bin\gpn-node.exe' --version` ⇒ `gpn-node.exe 0.3.101`; `(Get-ScheduledTask -TaskName GPN-Update).State` ⇒ `Ready`; row 390's forced-stop-restart proof (`schtasks /Run /TN GPN-Update` → `CONFIRMED: 0.3.101 is running after 16 s`) is the Windows evidence; row 394's mirror lease-refusal is live in the same box's log (`22:11:24 [slot] height 432908: the lease is held by 0x8afdd4ed… (parent author); not sealing this height`). No diagnostic went through a workflow.
+- **Chain alive but slow (the 389-lease consequence, already triaged).** Measured this run: height `432903 → 432907` over ~5 min (≈6-min blocks), `system_health` ⇒ `peers:2, isSyncing:false`. The `no_block` alarm (`432903` frozen 5.7 min) is explained by the lease holder being an ejected out-of-service box; the 900 s fallback is what advances the chain. This is the open owner question **389-lease-liveness** in `docs/NEEDS-TRIAGE.md` — bounded lease (option C) would restore ~15 s blocks. **[TRIAGE]** already filed; no new decision needed from this run.
+- **Next box:** §5 line 454 (row 321 second-miner on a Windows box — mutating, deferred to a run that can enable a card on a shipping box); then §5 line 505 (attestation digest), §7 552/567, §10 730/731, §10b 737/741, then §0b filing (archive + INDEX). Row 389's checklist box stays open pending the lease decision.
+
 ## 21:32 PT 0.3.101 §3b row 388 TICKED — depth-300 fork catch-up proven live (A converged in 20 s)
 
 - **A0 (CI):** origin/main HEAD `309eb376` ⇒ CI run `47990662669` `pending` — noted, not waited on (the box worked is §3b rig work, not a build/publish step).
