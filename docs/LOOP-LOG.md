@@ -1,3 +1,10 @@
+## 10:1x PT 0.3.103 §3 — bump/lockstep/seed parity ticked (all four boxes)
+
+- **A0 CI**: `git fetch` + reset to `594fc4e` (`row 400: derive holder_supports_lease…`). `actions/runs?head_sha=594fc4e…` ⇒ `CI 48125215696`, **pending** (created 18:01Z, 13 min old). Not a build/publish box and well under 90 min, so per A0 noted and not waited on / not cancelled.
+- **§3 Bump and record — done and ticked (4/4)**: `Cargo.toml` 0.3.103, `network.json` `latest_version` 0.3.103 (commit `7201fe8f`); CHANGELOG `## [0.3.103] - 2026-12-08` at line 11, 0 `_TODO_`; `/usr/bin/python3 scripts/bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`, exit 0; `/usr/bin/python3 scripts/tests/test-seed-parity.py` ⇒ `seed parity: PASSED (7/7 files match)`, exit 0.
+- **§3b** was already fully ticked in earlier runs (rows 397 blocked-owner, 398/399/400 done). Next box is **§5 Build both platforms** — dispatch the two release workflows, which the next run takes (dispatch-and-end, no waiting).
+- Stopped after §3; §4 push boxes stay open (the code-SHA CI conclusion is still `pending`).
+
 ## 09:5x–10:0x PT 0.3.103 box 4 — row 400 wired, `HolderWithoutLease` is reachable
 
 - **A0 CI**: `git fetch` + reset to `2b0d7693`; check-runs on that sha ⇒ `Workers Builds: gpn-coin completed success`. Nothing to act on.
