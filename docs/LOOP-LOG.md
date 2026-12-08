@@ -1,3 +1,26 @@
+## 08:5x PT row 392 — "thin content" was the wrong diagnosis; five docs pages were orphaned (2 inbound links each)
+
+- **A0 CI**: `git fetch` + reset to `f6902a2a`; `actions/runs?head_sha=f6902a2a…` ⇒ `total_count: 0` — docs-only
+  close-out commit, `paths-ignore` working, nothing to act on.
+- **No open release**: `docs/releases/archive/0.3.102.md` is fully ticked + archived, `INDEX.md` has the row, so there
+  are no checklist boxes to work. Rows 392 and 397 were stale `IN-PROGRESS` (their bundle is published); both corrected
+  to `NEW` with the reason in the evidence column.
+- **Worked the first such row, 392 (SEO, zero-impression sitemap URLs)** — and found the recorded premise wrong:
+  `docs/updates.html` is **9,099 words** and is still `Discovered - currently not indexed`, while `docs/wallet.html` is
+  **1,028 words** and is indexed. Content depth is not the differentiator. Internal links are: counting resolved inbound
+  internal links across all 32 site pages, every indexed page has **≥8** (`run-a-node` 27, `wallet` 25, `docs/index` 15,
+  `downloads` 12) and each of the five unindexed docs pages had exactly **2**.
+- **Fix shipped** (`d0cda696`): `## Related` clusters added to `docs/wallet.md`, `docs/run-a-node.md`,
+  `docs/GPN-TECHNICAL-OVERVIEW.md`, `docs/downloads.md`, cross-links between the five orphans, and a `Related docs` nav
+  on `ai.html`, `ai-inference.html`, `gpu-mining.html`, `earn-with-gpu.html`; site regenerated with
+  `build-site-docs.py --date 2026-12-08`. Inbound after: `provider-address-and-models` 2→11, `second-coin-mining` 2→9,
+  `updates` 2→5, `node-gui-and-idle` 2→5, `solana-staking` 2→3. All 9 `website/tests/*.test.js` PASS.
+- **Live check**: `https://gpncoin.ai/docs/solana-staking` now serves `<h2 id="related">` and `/gpu-mining` serves the
+  `Related docs` nav (Cloudflare Git deploy, ~2 min after push).
+- **Still open on 392**: the acceptance is a 28-day Search Console window — closed by the weekly
+  `scripts/sitemap-index-status.py` (exit 1 while any sitemap URL is unindexed). No decision needed from Jeremy.
+- Not touched this run: rows 398/399/400 (NEW code defects, 3 of the 5 the batch rule wants before the next version).
+
 ## 08:2x PT 0.3.102 closed out — peers held, timing recorded, filed, row 396 COMPLETE
 
 - **A0 CI**: no workflow run for `HEAD 0f48bb03` (docs-only checklist commit — `paths-ignore` working). The
