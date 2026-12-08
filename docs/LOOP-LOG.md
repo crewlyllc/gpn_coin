@@ -1,3 +1,14 @@
+## 17:5x PT 0.3.101 CRITICAL cut — row 389's lease never held in the field; wiring fixed
+
+- **A0 (CI):** HEAD `71a6e587` (canary docs) ⇒ 0 runs. New code sha `5e57125c` has CI run `47964172178` **pending** (single-slot runner busy) — not waited on.
+- **0.3.100 §7c boxes 2–3 ticked:** auto-timer published `website/canary.json` in commit `0ae55fde`; live URL returned `"version":"0.3.100"` twice, 10 s apart.
+- **0.3.100 §8 ticked (all 4):** `release-cut.sh --verify-published --version 0.3.100` exit 0 — linux 355,484,390 B `3a2fd6d3…f6ca06`, windows 264,578,291 B `65655eaa…f3b2da`, `PASS`. `download.html` live serves 0.3.100.
+- **0.3.100 §9 ticked (all 4):** box 3 (non-canary) self-updated 17:07→17:12 PT (`C:\gpn\update.log`: check → forced stop → install versions/0.3.100 → copied 68 binaries → `CONFIRMED 0.3.100 is running … after 18 s`); `(Get-Process gpn-node).Path` = update/current; RPC `system_version`⇒0.3.100; versions dir holds both 0.3.100 and 0.3.99.
+- **§10 live acceptance caught a real defect (row 389/394):** on 0.3.100, block authors still alternate `664c…`/`f063…`/`8afd…` block by block (heights 431836–431850; 431846 built on 8afd's 431845 by 664c). Cause from the node's own log: `metadata.pre_hash` = the **proposed block's own hash** (`GPU sealed block: pre_hash=0x7d7d7f87…` equals `Prepared block for proposing at 431672 hash: 0x7d7d7f87…`), so `client.header(pre_hash)` never resolved and `seal_right_here` always answered `Open`.
+- **Fix + critical cut 0.3.101 (commit `5e57125c`):** both miner loops now pass `MiningMetadata::best_hash` (the real parent). `cargo check` clean; seal_slot 7/7; CI-flag clippy exit 0. Bumped 0.3.100→0.3.101, CHANGELOG written, checklist generated, **build dispatched** (linux `47964312987`, unix `47964316043` skipped/macos, windows `47964318852`) — end of run, no waiting.
+- **Still open on 0.3.100:** §10 boxes 1–3 (they need 388 catch-up convergence and a 389 partition test, now only provable on 0.3.101) — 0.3.101 carries rows 385–390 + 394; its own checklist drives the remaining proofs.
+- No [TRIAGE]. Box 1 remains offline (tailnet + public IP unreachable); box 3's runner is the only Windows runner right now.
+
 ## 16:57 PT 0.3.100 §7c box 1 — canary proof generated from the RUNNING node, first channel-lane proof
 
 - **A0 (CI):** HEAD `229efb3d` (loop-log docs commit) is docs-only ⇒ 0 runs (expected).
