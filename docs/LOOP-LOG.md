@@ -1,4 +1,21 @@
-## 04:1x PT A0 — §5 gate still not ticable: windows job in flight at 70 min (step 8, gpn-agent release build); chain re-measured **45.2 blocks/h** over 32 gaps; no dispatch, no code commit
+## 04:3x PT A0 — §5 gate still in flight at **90 min** but NOT stale (rustc spawned seconds before the check); no cancel, no dispatch
+
+- **A0 (CI):** origin/main HEAD `40213a24` (docs-only checklist note) ⇒ `total_count 0` (paths-ignore,
+  expected; not a fault). The §5 gate is run **48046466468** (`CI`, head `6bb0614c`, started
+  11:06:37Z): `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` success
+  (11:34:47Z), `Build + unit tests (windows, self-hosted)` **in_progress** at step 8
+  `Build + test gpn-agent (release)` (started 11:50:26Z).
+- **Ceiling check:** the run crossed 90 min, so I tested staleness rather than cancelling blind. Over
+  SSH on the runner host (`scripts/box3.sh`): `cargo` pid 6872 (started 12:16:33Z) plus **two `rustc`
+  pids 5992/7188 started 12:37:26Z/12:37:31Z** ⇒ actively compiling. Not stale ⇒ **no cancel, no
+  dispatch.** Live log 404s (BlobNotFound) for in-progress jobs, so the process table is the proof.
+- **Boxes:** nothing new ticable — 396/397 defer their live half to §9 (needs a deployed 0.3.102);
+  392 is a 28-day Search Console window. All await the windows gate conclusion.
+- **Next run:** read 48046466468's conclusion. `success` ⇒ dispatch `release-linux-selfhosted` +
+  `release-windows` once each, record handles, end. `failure` ⇒ read the failing job's log and quote
+  the failed line. Still `in_progress` past 90 min **and** the runner shows no live cargo/rustc ⇒
+  cancel and re-dispatch once, recording why.
+
 
 - **A0 (CI):** origin/main HEAD `5a12ee3d` (docs-only) has no runs ⇒ `total_count 0` (paths-ignore,
   expected). The §5 gate is run **48046466468** (`CI`, head `6bb0614c`, started 11:06:37Z): at
