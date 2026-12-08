@@ -8,6 +8,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.102] - 2026-12-08
+
+Bumped from 0.3.101 (`scripts/bump-version.py patch`). A **critical** cut under the five-fix
+policy (`docs/UPDATE-CHECKLIST.md` §0f, "AI does not work"): measured 2026-12-08 01:4x PT, a
+`POST :8092/v1/chat/completions` returned nothing in 90 s (`[ap] 1 handler(s) stuck >63s`), the
+`open_channel` extrinsic it needs sat unconfirmed in the txpool, and the chain was running at
+**29 blocks/hour** (mean gap 126 s, max 558 s over the last 60 blocks) instead of ~240, because a
+lease-unaware authority sets the pace. The pace fix is already in the tree (`b5f98631`) and ships
+here; the four queued `NEW` items ride with it.
+
+### Added
+- Nothing new.
+
+### Changed
+- Nothing else.
+
+### Fixed
+- **A slow or lease-unaware holder no longer sets the pace of the chain** (row 397,
+  `seal_slot::decide_with`, `b5f98631`) — `LEASE_TAKEOVER_FLOOR_PER_HOUR = 60` hands the lease to
+  the deterministic successor below that rate, `LEASE_STALL_SECS = 300` frees any authority once the
+  parent is that stale, and a holder that does not support leases is taken over immediately. Tests:
+  `seal_slot` 12 passed (5 new).
+
+### Bundled but not yet implemented in the tree
+These three `NEW` rows are bundled by `docs/releases/0.3.102.md` §3b; each is ticked with evidence
+when it is worked, and the release is not published until that section is complete.
+- **391** — `GpnPowAuthor::find_author` reads the pre-runtime digest one byte out of alignment
+  (`data[..32]` over a SCALE-encoded 32-byte vector), so `BlocksAuthored` and the attestation payout
+  count a phantom account. Runtime change: the spec bump + WASM rebuild + enactment ride this release.
+- **396** — a Windows box never refreshes `update-and-restart.ps1`, so updater fixes do not reach it
+  (measured on box 3: wrapper dated 2026-11-20 while the box ran 0.3.100).
+- **392** — twelve sitemap URLs have had zero Search Console impressions for two 28-day windows;
+  `/chat` ranks but is not in the sitemap.
+
 ## [0.3.101] - 2026-12-07
 
 Bumped from 0.3.100 (`scripts/bump-version.py patch`). A critical cut: 0.3.100's own live

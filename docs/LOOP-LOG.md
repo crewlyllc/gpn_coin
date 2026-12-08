@@ -1,3 +1,15 @@
+## 01:5x PT [TRIAGE] 0.3.102 CUT — critical (§0f): chat hangs because the chain runs at 29 blocks/h; 4 NEW bundled
+
+- **A0 (CI):** origin/main HEAD `f17dd956` (row-392 list commit) ⇒ **no run for that SHA** (docs/list, paths-ignore). In flight, noted not waited on: `48020200869` `pending` (sha `b5f98631`), `48004289048` `in_progress` (`b75ae143`); last completed `47997244574` **success** (`5a6c35fa`). Box worked this run is not a build step.
+- **State:** no `IN-PROGRESS` row. `NEW` = 391, 392, 396, 397 (4). A previous run held the batch at "4 < 5, not critical"; **this run measured the critical class directly and it now applies**.
+- **Critical evidence (this run, 01:31–01:47 PT):**
+  - `curl -m 90 -X POST :8092/v1/chat/completions` ⇒ **empty body, killed at 90 s**; AP log `[ap] 1 handler(s) stuck >63s on POST /v1/chat/completions` — i.e. a chat request does not answer.
+  - The `open_channel` extrinsic it waits on was still in `author_pendingExtrinsics` five minutes later: it needs a block to include it, and blocks are minutes apart.
+  - Blocks 432937→432996 (last 60, timestamps decoded from each block's `Timestamp.set` extrinsic): **mean gap 126 s, max 558 s ⇒ 29 blocks/hour** vs ~240/h. Authors in that window: `8afdd4ed47f4` ×39, `f063394e1c8b` ×21.
+  - Cause is row 397's defect — a pre-lease (0.3.99) authority on the operator's out-of-service denylist authors every height it can, and the lease-aware nodes hold as designed. The fix (`b5f98631`, `holder_supports_lease == false` ⇒ take the lease immediately; floor 60/h; stall 300 s) needs **no access to that box**.
+- **Action taken:** bundled all four `NEW` rows → `IN-PROGRESS`, `bump-version.py patch` ⇒ **0.3.102** (16 manifests + `network.json` `latest_version`), CHANGELOG section written with the critical citation, checklist generated at `docs/releases/0.3.102.md` (4 in-progress). One commit, one push. §3b box 1 is row 391 (runtime author decode), box 2/3/4 are 392/396/397.
+- **No build dispatched this run** (the cut is the bump + checklist; the next run works box 1). Triage item `389-lease-liveness` updated: this cut is the B/C-over-A choice, and **STOP before the build drops the bump unbuilt** if A is preferred.
+- **Still true and not touched:** box 2 (`5FCwsMfVbP…`, 0.3.99) remains unreachable from this loop, so nothing on that machine changed.
 ## 01:1x PT row 392 DIAGNOSED — 7 of its 12 "zero-impression" URLs are indexed; sitemap re-submitted; no version opened (4 NEW < 5)
 
 - **A0 (CI):** origin/main HEAD `0272f56c` ("list: row 389 COMPLETE 0.3.101") ⇒ **no workflow run for that SHA** (list/docs commit, paths-ignore, expected). Runs in flight, noted not waited on: `48020200869` (`pending`, sha `b5f98631` — the row-397 lease fix) and `48004289048` (`in_progress`, `b75ae143`). No box worked this run is a build step.
