@@ -1,3 +1,26 @@
+## 12:1x PT 0.3.103 §5 — CI windows job CONFIRMED ALIVE (rustc burning CPU on box 3); not cancelled, no dispatch
+
+- **A0 CI**: HEAD `eb5b8ee5` (audit 12:04 PT) is docs-only ⇒ `total_count: 0` (expected, no wait).
+  Release code SHA `594fc4ec` → `CI 48125215696` **in_progress**, created 18:01:23Z ⇒ **133 min**;
+  `fmt + clippy` ✅, `secret-scan` ✅, `Build + unit tests (linux)` ✅ 19:20:02Z (36/36 steps),
+  `Build + unit tests (windows, self-hosted)` → step 7 `Build + test gpn-node (release)` ✅ 19:33:41Z
+  (44 min), step 8 `Build + test gpn-agent (release)` in_progress since 19:33:41Z (~41 min).
+- **Staleness measured, not assumed** (the >90-min cancel rule requires proof, and cancelling would
+  throw away a finished 44-min node build): over SSH to box 3 (`DESKTOP-DPJR60M`) —
+  `cargo` pid 15356 (started 11:59:38 local), `rustc` pid 5476 CPU **5.30s → 20.38s in 15 s**, a
+  third `rustc` pid 15504 spawned mid-probe, `Win32_Processor.LoadPercentage 44`. Runner API:
+  `DESKTOP-DPJR60M-build online busy=True`. **Actively compiling ⇒ NOT stale ⇒ cancel deliberately not
+  applied.**
+- **Nothing dispatched**: both single-slot Windows venues are accounted for (box 3 owns the CI job;
+  box 1 offline, `DESKTOP-USBUADL offline`, ssh rc 255). A release dispatch now would queue a duplicate
+  behind the same SHA's in-flight job — the 0.3.102 precedent is one dispatch per version.
+- **No box ticked** (§5 box 1 gate is this job's conclusion). No new [TRIAGE]; `389-lease-liveness`
+  remains the open owner question.
+- **Next run**: re-read `48125215696`. `success` ⇒ tick §5 box 1 citing both release builds, dispatch
+  `release-linux-selfhosted` + `release-windows` **once each on `main`**, record the run ids, END.
+  `failure` ⇒ quote the failing line, classify, fix, push once. If the agent step is still on the same
+  step **and** its rustc CPU has stopped advancing, then it is stale — cancel and dispatch fresh.
+
 ## 12:04 PT AUDIT — fixed 1 (disk), needs-attention (box1 offline) — every-6h run
 
 **Disk (measured first, per brief):** `/` 90% used, 45G free at start — below the 20% target, above the 10% fault. Cleaned the §3b/§3c safe list:
