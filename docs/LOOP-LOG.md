@@ -1,3 +1,30 @@
+## 03:0x PT 0.3.102 §3b 396 — the row-396 code was a silent no-op on the very box the row came from; fixed and proven live
+- **A0 (CI):** origin/main HEAD `b79fae11` is docs-only ⇒ `total_count 0` (paths-ignore, expected). The §5 gate run
+  **48036452391** (`c9425f2c`) is `in_progress` since 10:07Z: `fmt + clippy` **success** (all 14 steps incl. rustfmt and
+  both clippy runs), `secret-scan` success, `Build + unit tests (linux)` in progress at `cargo build gpn-agent`, and
+  `Build + unit tests (windows, self-hosted)` on `DESKTOP-DPJR60M-build` in progress (started 10:47Z). Not waited on.
+- **First unticked box = §3b 396.** Working it for real found a **defect in the code that was already ticked as landed**:
+  - Over SSH on box 3: `Test-Path C:\gpn\install.ps1` ⇒ **`False`** — the install dir carries `fix-firewall.ps1` but no
+    installer. The bundle's installer is at `C:\gpn\data\update\versions\0.3.101\install.ps1`.
+  - `refresh_update_wrapper(install)` keyed on `install.join("install.ps1")` ⇒ returned `None` on box 3, i.e. the
+    post-swap wrapper refresh logged **nothing** and did **nothing**. And on a box that does have the file, it is the
+    installer from the box's first setup, which writes the **old** wrapper straight back — the row unfixed in the shape
+    that matters.
+  - **Fix:** `refresh_update_wrapper(install, bundle)` prefers `<bundle>/install.ps1`, falls back to the install dir;
+    `run_apply` now passes the staged `source` tree it just installed from (`gpn-agent/src/bin/gpn_update.rs:1504`).
+  - **Red→green:** `the_wrapper_is_rederived_from_the_bundle_installer_not_the_stale_one_beside_the_install` ⇒
+    `FAILED. 0 passed; 1 failed` on the install-only lookup, `2 passed; 0 failed` after. `cargo fmt --check` rc 0 both
+    workspaces; clippy with CI's exact `CLIPPY_ALLOWS -D warnings` rc 0 for `gpn-agent --all-targets` (one
+    `question_mark` lint my first draft introduced was fixed before the clean run).
+- **Live half proven on box 3 (02:58 PT):** prepended `# ROW396-STALE-MARKER` to `C:\gpn\update-and-restart.ps1`, then ran
+  `powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn\data\update\versions\0.3.101\install.ps1 -UpdateTaskOnly
+  -InstallDir C:\gpn` — wrapper rewritten (mtime 12/07 21:59 → 12/08 02:58, 61,333 B), marker count **1 ⇒ 0**,
+  `--prepare` count 2, `schtasks /Query /TN GPN-Update` answers. Backup kept: `update-and-restart.ps1.row396bak`.
+- **Consequence for §5:** this is a **code** push, so gate run `48036452391` covers a superseded tree — the next run must
+  read the CI run for this SHA before dispatching release-linux-selfhosted / release-windows (one dispatch each), then
+  end the run. §9 still owes the observation that the *binary* logs `wrapper: re-derived …` on the 0.3.102 apply.
+- **No new [TRIAGE]:** `389-lease-liveness` (row 397) remains the standing question.
+
 ## 02:5x PT A0 — a REAL red found and already fixed: `rustfmt` failed on `b5f98631`; stale red run cancelled; 0.3.102 §5 gate now riding the `c9425f2c` CI run
 
 - **A0 (CI):** HEAD `f8182125` is docs-only ⇒ no run (paths-ignore, expected). But the older code SHA **`b5f98631` had a genuine red**: run **48020200869** job `fmt + clippy` ⇒ `rustfmt (check)` **failure**, `##[error]Process completed with exit code 1`, with `Diff in …/gpn-node/node/src/seal_slot.rs:106` — `TakeoverCause::SlowChain { per_hour } => format!(` on one line, rustfmt wanting the 3-line `{ format!(…) }` form (also :329, :347).

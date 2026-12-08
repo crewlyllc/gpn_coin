@@ -1498,8 +1498,10 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
         }
         // Row 396: the wrapper that runs this updater is part of the bundle too.
         // Re-derive it from what was just installed, or the next apply runs the
-        // old wrapper and the fix never reaches the box.
-        if let Some(line) = update::refresh_update_wrapper(install) {
+        // old wrapper and the fix never reaches the box. The installer must be
+        // the bundle's (`source`), not the copy beside the install dir: that one
+        // is from whenever the box was set up and writes the old wrapper back.
+        if let Some(line) = update::refresh_update_wrapper(install, &source) {
             progress(o, &line);
         }
     }

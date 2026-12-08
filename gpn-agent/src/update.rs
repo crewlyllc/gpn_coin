@@ -3439,11 +3439,18 @@ pub fn reassert_firewall_rules(install: &Path) -> Option<String> {
 /// The bundle ships `install.ps1`, so re-derive the wrapper from it — the same
 /// shape as `reassert_firewall_rules` (row 352): best effort, never a failed
 /// update over it, but never silent either.
-pub fn refresh_update_wrapper(install: &Path) -> Option<String> {
-    let installer = install.join("install.ps1");
-    if !installer.is_file() {
-        return None;
-    }
+///
+/// **`bundle` must win over `install`** (measured 2026-12-08 02:5x PT on box 3):
+/// the copy beside the install dir is the one from whenever the box was first
+/// set up, so re-running it writes the OLD wrapper straight back and the row is
+/// unfixed; and on box 3 `C:\gpn\install.ps1` does not exist at all
+/// (`Test-Path` ⇒ `False`), so keying on it made this a silent no-op. The
+/// installer that belongs to the build being applied is the one in the staged
+/// bundle.
+pub fn refresh_update_wrapper(install: &Path, bundle: &Path) -> Option<String> {
+    let installer = [bundle.join("install.ps1"), install.join("install.ps1")]
+        .into_iter()
+        .find(|p| p.is_file())?;
     match std::process::Command::new("powershell")
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&installer)
@@ -9028,13 +9035,31 @@ mod row352_tests {
         // reassert: nothing to do without the installer, and a reported line
         // (never None, never a panic) with it.
         let root = td("wrapper");
+        let bundle = td("wrapper-bundle");
         assert_eq!(
-            refresh_update_wrapper(&root),
+            refresh_update_wrapper(&root, &bundle),
             None,
-            "no installer means nothing to re-derive"
+            "no installer anywhere means nothing to re-derive"
         );
         std::fs::write(root.join("install.ps1"), "# stub").unwrap();
-        let line = refresh_update_wrapper(&root).expect("a present installer must be reported on");
+        let line = refresh_update_wrapper(&root, &bundle)
+            .expect("a present installer must be reported on");
+        assert!(line.starts_with("wrapper: "), "{line}");
+    }
+
+    #[test]
+    fn the_wrapper_is_rederived_from_the_bundle_installer_not_the_stale_one_beside_the_install() {
+        // Measured 2026-12-08 02:5x PT on box 3: `C:\gpn\install.ps1` did not
+        // exist at all, so keying the refresh on the install dir made row 396 a
+        // silent no-op on the very box the row came from; and where the file
+        // does exist it is the installer from the box's first setup, which
+        // writes the old wrapper straight back.
+        let root = td("wrapper-prefer-bundle");
+        let bundle = td("wrapper-prefer-bundle-b");
+        // Only the bundle carries an installer — the install dir has none.
+        std::fs::write(bundle.join("install.ps1"), "# stub").unwrap();
+        let line = refresh_update_wrapper(&root, &bundle)
+            .expect("the bundle's installer must be found without one beside the install");
         assert!(line.starts_with("wrapper: "), "{line}");
     }
 
