@@ -1,4 +1,11 @@
-## 20:58 PT 0.3.101 §3b row 388 — deep catch-up rig built, smoke-proven, real >288-depth run dispatched
+## 21:32 PT 0.3.101 §3b row 388 TICKED — depth-300 fork catch-up proven live (A converged in 20 s)
+
+- **A0 (CI):** origin/main HEAD `309eb376` ⇒ CI run `47990662669` `pending` — noted, not waited on (the box worked is §3b rig work, not a build/publish step).
+- **§3b row 388 (deep fork accepted but never downloaded) — TICKED with live verdict.** Read the rig dispatched last run: `gpn-node 0.3.101`, split A #40 (work 792,723,475) vs B #340 (work 6,237,199,570), **depth 300 (>=288 required)**, check height #337 hash `0xd11c8754…3ccd` on B's branch. A restarted in standby with B reserved ⇒ `catchup t=20s A=#346 | B=#346 | peers=1 | match@#337=YES`; verdict `converged within 1800s: YES at t=20s`, `peers-below-1 samples: 0`, `not asking again`: 0, A tip == B tip `0x908f7007…ac38a`, `RESULT: PASS`, rc=0, rig end 05:31:36Z. No `not asking again` line and no deadlock on the retry cap — the defect does not reproduce on the 0.3.101 catch-up path.
+- **Evidence filed:** `docs/releases/evidence/row388-0.3.101-2026-12-08.md` (verdict copied from the rig); checklist box notes carry the same numbers; row 388's GPN-LIST evidence appended. Row stays IN-PROGRESS until 0.3.101 is published and a node reports it.
+- **Rig cleaned up:** no `row388` process, no `gpn-node` left on 3078x; production :9944 untouched throughout.
+- **Next box:** 389 (two independent sealers fork on link blink) — notes field is still empty, so it starts with a design read of the producer lease.
+- No blockers, no [TRIAGE].
 
 - **A0 (CI):** HEAD `43d781fe` (docs) — CI run on origin/main HEAD `43d781fe` ⇒ `completed/success` (`Workers Builds: gpn-coin`). Continued.
 - **§3b row 388 (deep fork accepted but never downloaded) — box NOT ticked; live proof dispatched.** Wrote `scripts/row388-deep-catchup-rig.sh`: loopback-only 0.3.101 rig (ports 30780-30785, production :9944 untouched) that mines a shared prefix #24, then branch A to #40 and a real fork branch B (a second copy, own libp2p key) to #340 — B taller and strictly heavier — then restarts A in standby with B as reserved peer and asserts A imports B's branch (`catch-up: adopted`, same hash at the check height, `peers>=1`, zero `not asking again`).
