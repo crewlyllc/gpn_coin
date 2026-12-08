@@ -1,3 +1,27 @@
+## 09:4x PT [TRIAGE] 0.3.103 box 2 — row 398 fixed (lease deferral no longer reads as a GPU fault); row 397 blocked on `389-lease-liveness` again
+
+- **A0 CI**: `git fetch` + reset to `7201fe8f`; `actions/runs?head_sha=7201fe8f…` ⇒ `CI 48112116550`, `in_progress`
+  (the version-bump commit — a code change, so a run is expected). Not waited on; worked the checklist instead.
+- **Box 1 = row 397**: `blocked — owner decision`, ticked with the reason. The code half shipped in 0.3.102 and is live on both
+  authorities, but measured 07:0x PT the chain still runs at **110.6 blocks/h** (window 433190–433289, mean gap 32.6 s, 20/20
+  authors `8afdd4ed…` = box 2 on 0.3.99, `ejected: true`). ≥200/h with box 2 still up needs either that box stopped
+  (`142.129.54.88:30334`, household NAT — unreachable from here) or takeover from a node that ignores the lease (forks every
+  height until it is gone). **[TRIAGE] `389-lease-liveness` is open in `docs/NEEDS-TRIAGE.md` (options A–D, recommend D: stop
+  box 2), raised 06:1xZ, still unanswered** — this is the second release the same box has been blocked on, so it is called out
+  rather than silently re-ticked.
+- **Box 2 = row 398, done for real (`18d91d54`)**: the sealer heartbeat sat *before* the slot decision, so a node deferring to
+  another author's lease still fed its template to `SealWatch` and printed `NO batch returned in the last 20.0s — the GPU is not
+  completing work` while `nvidia-smi` read 0 % / 210 MHz (measured 01:56–02:11 PT). Now the slot decision runs first and
+  `watch_template_for(may_seal_here, fp)` hands the heartbeat a template only when this node may seal, so a held height emits the
+  existing `[slot] … not sealing this height` line and no sealer beat. Same bug class found in the CPU fallback: `break` on a hold
+  ended the CPU miner thread for good — now `continue`.
+- **Evidence**: `cargo test -p gpn-node --bin gpn-node seal_watch_tests` ⇒ 12 passed incl. the new
+  `a_lease_deferral_never_reports_the_gpu_as_failing` (unguarded feed reproduces the exact line, guarded feed silent over 2 min);
+  full bin suite ⇒ 365 passed / 0 failed / 3 ignored; `cargo fmt --all -- --check` exit 0; clippy with CI's allow-list and
+  `-D warnings` clean (a bare `-D warnings` fails on the pre-existing FRAME `let_unit_value` lint in `pallet-gpn-liveness`, which
+  CI explicitly allows).
+- Pushed once, `7201fe8f..18d91d54`. Stopped after the box; §3b boxes 3 (399) and 4 (400) are next.
+
 ## 09:0x PT opened 0.3.103 — five-fix batch (397, 398, 399, 400 bundled)
 
 - **A0 CI**: `git fetch` + reset to `04ef89e4`; `actions/runs?head_sha=04ef89e4…` ⇒ `total_count: 0` — the HEAD is
