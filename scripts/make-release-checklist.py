@@ -143,6 +143,20 @@ def main():
     # Match on a PREFIX, not the whole line: a ticked box usually has evidence
     # appended, so an exact-match compare loses every tick on regeneration.
     # (That bug wiped 0.3.60's progress on 2026-11-18.)
+    # Never regenerate a version that is already FILED (owner rule 2026-11-22, §0d of
+    # every checklist). Added 2026-12-08 after 0.3.101 was archived while row 389 was
+    # still IN-PROGRESS: the loop's step A2 looks for `docs/releases/<version>.md` and
+    # would have regenerated a fresh, all-unticked checklist for a published release —
+    # re-doing a whole release that already shipped. An archived checklist is the
+    # authority; a NEW batch means a NEW version.
+    archived = os.path.join(os.path.dirname(out_path), "archive", f"{version}.md")
+    if os.path.exists(archived) and not os.path.exists(out_path):
+        sys.exit(
+            f"make-release-checklist: {version} is already FILED at {archived} "
+            f"— refusing to regenerate a live checklist for a published release. "
+            f"Bump the version for a new batch (scripts/bump-version.py patch)."
+        )
+
     if os.path.exists(out_path):
         old = open(out_path).read()
         ticked = {}
