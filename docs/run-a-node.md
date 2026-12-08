@@ -1,6 +1,6 @@
 # Run a node (single command)
 
-*Verified against: chain spec 55 / release 0.3.99 — version, spec and live block height checked 2026-12-07 11:09Z at block 428,524; the steps below were last run end-to-end against 0.3.79.*
+*Verified against: chain spec 55 / release 0.3.100 — version, spec and live block height checked 2026-12-08 00:37Z at block 431,667; the steps below were last run end-to-end against 0.3.79.*
 
 GPN ships a **single-node supervisor**, `gpn_node`, so an operator runs **one
 command** and gets **one node** — the chain node/miner, the provider heartbeat,
