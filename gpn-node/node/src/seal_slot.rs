@@ -106,9 +106,9 @@ impl SealRight {
                 hex32(&holder)
             )),
             SealRight::Takeover { cause } => Some(match cause {
-                TakeoverCause::SlowChain { per_hour } => format!(
-                    "lease holder is slow ({per_hour} blocks/hour); taking the lease"
-                ),
+                TakeoverCause::SlowChain { per_hour } => {
+                    format!("lease holder is slow ({per_hour} blocks/hour); taking the lease")
+                }
                 TakeoverCause::HolderWithoutLease => {
                     "lease holder's node does not implement the lease; taking it".to_string()
                 }
@@ -128,15 +128,19 @@ fn hex32(a: &[u8; 32]) -> String {
 
 /// The author carried by a `PreRuntime(POW_ENGINE_ID, data)` digest item.
 ///
-/// Measured on the live chain 2026-12-07 (block 429539): `data` is 33 bytes —
-/// `0x80` (SCALE compact length = 32) followed by the raw 32-byte account, which
-/// is the same account that trails the block's seal. A bare 32-byte `data` is
-/// also accepted.
+/// Measured on the live chain 2026-12-08 (block 433003, re-checked after row 391
+/// claimed the opposite): the digest item's raw bytes are
+/// `0x06 || pow_ || 0x80 || author32` — `0x06` is the SCALE variant tag for
+/// `PreRuntime`, `0x80` is the SCALE **compact length** of the `Vec<u8>` (32), and
+/// the bytes the runtime actually receives are the trailing 32-byte account.
+/// So `GpnPowAuthor::find_author`'s `data[..32]` reads the correct author, and
+/// `BlocksAuthored` counts the real miner (`state_getKeys` over the storage
+/// prefix lists six real accounts, none prefixed `0x80`). Row 391's "33-byte
+/// data / phantom account" was a misread of that length prefix.
 ///
-/// Note for a later row: `GpnPowAuthor` in the runtime slices `data[..32]`
-/// unconditionally, i.e. it reads `0x80 || author[0..31]` — a one-byte misaligned
-/// account. This parser takes the correct tail so the lease compares like with
-/// like; the runtime's own read is filed separately rather than changed here.
+/// This parser still accepts a bare 32-byte item and, defensively, any longer
+/// item by taking its tail, so a future digest shape with a real leading tag
+/// would compare like with like.
 pub fn author_from_pow_pre_runtime(data: &[u8]) -> Option<[u8; 32]> {
     let bytes: &[u8] = match data.len() {
         32 => &data[..32],
@@ -329,7 +333,9 @@ mod tests {
         let d = decide_with(Some(LOW), Some(HIGH), 120, Some(17), None);
         assert_eq!(
             d,
-            SealRight::Takeover { cause: TakeoverCause::SlowChain { per_hour: 17 } }
+            SealRight::Takeover {
+                cause: TakeoverCause::SlowChain { per_hour: 17 }
+            }
         );
         assert!(d.may_seal());
         // Exactly one successor: the higher account still follows.
@@ -347,7 +353,12 @@ mod tests {
     #[test]
     fn a_holder_without_lease_code_is_taken_over() {
         let d = decide_with(Some(LOW), Some(HIGH), 5, Some(240), Some(false));
-        assert_eq!(d, SealRight::Takeover { cause: TakeoverCause::HolderWithoutLease });
+        assert_eq!(
+            d,
+            SealRight::Takeover {
+                cause: TakeoverCause::HolderWithoutLease
+            }
+        );
         let d = decide_with(Some(HIGH), Some(LOW), 5, Some(240), Some(false));
         assert_eq!(d, SealRight::Follow { holder: LOW });
     }

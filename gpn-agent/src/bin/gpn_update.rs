@@ -1496,6 +1496,12 @@ fn run_apply(o: &Options, report: &mut Report) -> u8 {
         if let Some(line) = update::reassert_firewall_rules(install) {
             progress(o, &line);
         }
+        // Row 396: the wrapper that runs this updater is part of the bundle too.
+        // Re-derive it from what was just installed, or the next apply runs the
+        // old wrapper and the fix never reaches the box.
+        if let Some(line) = update::refresh_update_wrapper(install) {
+            progress(o, &line);
+        }
     }
 
     // The install is done; from here on the only question that matters is

@@ -3425,6 +3425,53 @@ pub fn reassert_firewall_rules(install: &Path) -> Option<String> {
     }
 }
 
+/// Row 396: a Windows box that updates itself never refreshed
+/// `update-and-restart.ps1`, so the updater's own fixes never reached it.
+///
+/// Measured 2026-12-07 21:5x PT on box 3: the wrapper was dated 2026-11-20
+/// while the box ran 0.3.100, so row 390's `--prepare` (download while the node
+/// runs) was not active and the apply stopped the node first and downloaded for
+/// 3m28s with the box down. The wrapper is generated only by `install.ps1`
+/// (`-UpdateTaskOnly` regenerates it and touches no binaries and not the running
+/// node), and `--apply` replaced binaries and nothing else, so every box
+/// installed before 0.3.100 kept the old wrapper forever.
+///
+/// The bundle ships `install.ps1`, so re-derive the wrapper from it — the same
+/// shape as `reassert_firewall_rules` (row 352): best effort, never a failed
+/// update over it, but never silent either.
+pub fn refresh_update_wrapper(install: &Path) -> Option<String> {
+    let installer = install.join("install.ps1");
+    if !installer.is_file() {
+        return None;
+    }
+    match std::process::Command::new("powershell")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&installer)
+        .args(["-UpdateTaskOnly", "-InstallDir"])
+        .arg(install)
+        .output()
+    {
+        Ok(o) => {
+            let out = String::from_utf8_lossy(&o.stdout);
+            let wrote = out
+                .lines()
+                .any(|l| l.contains("update-and-restart.ps1") || l.contains("update task"));
+            Some(format!(
+                "wrapper: re-derived from the bundle (exit {}, {})",
+                o.status.code().unwrap_or(-1),
+                if wrote {
+                    "installer reported the wrapper"
+                } else {
+                    "installer said nothing about the wrapper"
+                }
+            ))
+        }
+        Err(e) => Some(format!(
+            "wrapper: could not re-derive update-and-restart.ps1 from the bundle: {e}"
+        )),
+    }
+}
+
 /// NTSTATUS `STATUS_ACCESS_DENIED` — the loader was refused permission to map
 /// the image. The signature of an antivirus/policy block.
 pub const STATUS_ACCESS_DENIED: u32 = 0xC000_0022;
@@ -8971,6 +9018,24 @@ mod row352_tests {
         // without it the answer is an error line, never a panic and never None.
         let line = reassert_firewall_rules(&root).expect("a present helper must be reported on");
         assert!(line.starts_with("firewall: "), "{line}");
+    }
+
+    #[test]
+    fn the_updater_refreshes_the_wrapper_from_the_bundle_it_just_installed() {
+        // Row 396: a box installed before the wrapper learned `--prepare` kept
+        // the old wrapper forever, because only install.ps1 writes it and
+        // `--apply` never re-ran it. Same plumbing shape as the firewall
+        // reassert: nothing to do without the installer, and a reported line
+        // (never None, never a panic) with it.
+        let root = td("wrapper");
+        assert_eq!(
+            refresh_update_wrapper(&root),
+            None,
+            "no installer means nothing to re-derive"
+        );
+        std::fs::write(root.join("install.ps1"), "# stub").unwrap();
+        let line = refresh_update_wrapper(&root).expect("a present installer must be reported on");
+        assert!(line.starts_with("wrapper: "), "{line}");
     }
 
     #[test]
