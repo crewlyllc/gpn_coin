@@ -282,3 +282,22 @@ print(f"{checks} checks run, {len(fails)} failed")
 for f in fails:
     print(f)
 sys.exit(1 if fails else 0)
+
+# 2026-12-08: the same failing batch must page once, not every cooldown.
+def _twice(jobs1, jobs2, gap_min=31):
+    _, st, _ = ia.evaluate(T0, {"peers": 3, "height": 400000, "jobs": [],
+                                "miner_backend": "gpu"}, {})
+    a1, st, _ = ia.evaluate(T0 + timedelta(minutes=1), sample(mins=1, jobs=jobs1), st)
+    a2, st, _ = ia.evaluate(T0 + timedelta(minutes=1 + gap_min),
+                            sample(mins=1 + gap_min, jobs=jobs2), st)
+    return a1, a2
+
+
+a1, a2 = _twice(jobs(5, 5, start_id=8000), jobs(5, 5, start_id=8000))
+eq(len(a1), 1, "first evaluation pages on 10/50%")
+eq(len(a2), 0, "same 10 job ids a cooldown later must NOT page again")
+
+a1, a2 = _twice(jobs(5, 5, start_id=8100),
+                jobs(5, 5, start_id=8100) + [{"id": 8199, "state": "Failed"}])
+eq(len(a1), 1, "first evaluation pages")
+eq(len(a2), 1, "a NEW failing id pages again")

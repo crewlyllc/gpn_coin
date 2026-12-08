@@ -294,10 +294,19 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
     if len(st["job_events"]) > 5000:  # a busy hour cannot grow the state file forever
         keep = sorted(st["job_events"].items(), key=lambda kv: kv[1].get("at", 0))[-5000:]
         st["job_events"] = dict(keep)
-    win = [v for v in st["job_events"].values()
+    win = [(k, v) for k, v in st["job_events"].items()
            if float(v.get("at", 0)) >= ts - j["window_s"]]
-    done = sum(1 for v in win if v["state"] == "Completed")
+    done = sum(1 for _k, v in win if v["state"] == "Completed")
     n = len(win)
+    # 2026-12-08: a sliding window over a batch that has stopped arriving
+    # re-raises the same alarm every cooldown (30 min) with identical evidence —
+    # measured 15:49, 16:19 and 18:25 PT with the same 14 job ids and no new
+    # submission in between. The failures were real once; the repeat was not new
+    # information, and an alarm that cries wolf hourly gets ignored.
+    # So a jobs alarm pages only when the window contains a job id it has not
+    # already paged about. The rate is still computed and still clears normally.
+    alerted = set(st.get("job_alerted_ids") or [])
+    bad_ids = sorted(k for k, v in win if v["state"] != "Completed")
     if n == 0:
         # Idle is not a 60 % success rate. With no terminal job in the window
         # there is no measurement to make, so there is nothing to alarm about.
@@ -305,14 +314,28 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
     elif n >= j["min_sample"]:
         rate = done / n
         if rate < j["min_success"]:
-            raise_alarm(
-                "jobs", "job_success_low",
-                f"job success {rate * 100:.0f}% over the last hour "
-                f"({done} Completed / {n - done} Failed or Cancelled of {n}, "
-                f"threshold {j['min_success'] * 100:.0f}%)",
-                {"rate": rate, "completed": done, "failed": n - done, "sample": n})
+            fresh = [i for i in bad_ids if i not in alerted]
+            already = "jobs" in fired
+            if fresh or not already:
+                raise_alarm(
+                    "jobs", "job_success_low",
+                    f"job success {rate * 100:.0f}% over the last hour "
+                    f"({done} Completed / {n - done} Failed or Cancelled of {n}, "
+                    f"threshold {j['min_success'] * 100:.0f}%)",
+                    {"rate": rate, "completed": done, "failed": n - done,
+                     "sample": n, "new_failures": fresh})
+            else:
+                # Same failing ids as last time: keep the alarm standing (so it
+                # still clears when the rate recovers) but do not page again.
+                fired["jobs"]["at"] = ts
+                fired["jobs"]["text"] = (
+                    f"job success {rate * 100:.0f}% over the last hour "
+                    f"({done}/{n}) — same {len(bad_ids)} failing job(s) as before, "
+                    "no new traffic")
+            st["job_alerted_ids"] = sorted(alerted.union(bad_ids))[-500:]
         else:
-            clear("jobs", f"job success back to {rate * 100:.0f}% ({done}/{n})")
+            st.pop("job_alerted_ids", None)
+        clear("jobs", f"job success back to {rate * 100:.0f}% ({done}/{n})")
 
     # ---- GPU present but the miner is not using it -------------------------
     # Row 337: an unattended driver upgrade left the loaded kernel module behind,
