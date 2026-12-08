@@ -1,3 +1,14 @@
+## 15:5x UTC 0.3.102 §10 first box ticked — row 396's wrapper refresh observed on box 3
+
+- **A0 CI**: no workflow run for `HEAD c8057796` (docs-only checklist commit, `paths-ignore` working) — nothing to act on.
+- **Worked the first unticked box, §10.1 "the change observed on a real machine".** Only observable change in
+  this bundle is row 396 (391 = no defect, 392 = content/28-day, 397 = blocked — owner). Re-derived over SSH on
+  box 3 with the published 0.3.102 binary: `update.log` 06:03:06 `check: current 0.3.101` → 06:11:35 `apply:
+  installed 0.3.102` → 06:12:37 `CONFIRMED: 0.3.102 is running … after 0 s` → 07:02:57 `check: current 0.3.102`;
+  wrapper `LastWriteTime` 2026-12-08 06:24:19, `ROW396-STALE-MARKER` 1 ⇒ 0, `--prepare` ×2; box 3 `system_version`
+  ⇒ `0.3.102`. Ticked with that evidence inline.
+- Remaining in 0.3.102: §10.2 (peers/bans), §10.3 (mark rows), §10b (timing), §0b filing. No blockers new this run.
+
 ## 07:4x PT 0.3.102 §7c non-canary unattended-update box ticked (box 3, live log)
 
 - **A0 CI**: no workflow run exists for `HEAD f28bd62d` — docs-only (loop-log/checklist) commit, `paths-ignore`
