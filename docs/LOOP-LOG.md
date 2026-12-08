@@ -1,3 +1,27 @@
+## 06:29 PT 0.3.102 box 396 proven live on box 3 (wrapper re-derived by the binary); row 399 filed
+
+- **A0 CI**: no workflow run exists for `HEAD c527ecda` — it is the docs/audit commit, `paths-ignore`
+  working as designed; nothing to act on.
+- **Working the first open §3b box, 396 (wrapper never refreshed on a self-updating Windows box).**
+  The 06:11 PT self-update on box 3 was applied by the box's *pre-396* `C:\gpn\bin\gpn_update.exe`,
+  so `update.log` rightly had no `wrapper:` line. Ran the 0.3.102 binary by hand with a scratch state
+  (`--state-dir C:\gpn\data\update-row396 --target-dir C:\gpn-row396\bin`, `versions`/`current`
+  junctions onto the real staged trees so the 264 MB asset was reused) after appending a
+  `# ROW396-STALE-MARKER` to `C:\gpn\update-and-restart.ps1`:
+  `wrapper: re-derived from the bundle (exit 0, installer reported the wrapper)`; wrapper mtime
+  06:18:29 → 06:24:19, 61,333 B, marker 1 ⇒ 0, `--prepare` count 2, `GPN-Update` still runs it.
+  Second clause: `gpn_update --prepare` staged 264.6 MB in 40 s with the node never stopped
+  (`pid=16760` unchanged, height 0x69c4e → 0x69c4f). Live node untouched at 0.3.102 throughout;
+  scratch dirs and junctions removed, `versions\0.3.101/0.3.102` + `current` intact.
+- **Ticked**: `docs/releases/0.3.102.md` §3b box 396 (evidence inline) and §9's "per-item Windows
+  evidence over SSH" box (same evidence, no runner dispatch).
+- **Filed row 399 (NEW)**: box 3's real 06:11 update printed `FAILED: start GPN-Node` (with
+  `start refused … gpn processes are still present after 60 s`) while the node was up on 0.3.102 —
+  `confirm: rpc port 9944 is already held by 0.3.102 (pid 16760)` one second later. 8 min down,
+  success reported as failure.
+- **Next run**: §3b box 397 (lease-holder pacing) — live half needs both authorities on 0.3.102;
+  cadence floor ≥200/h with the slow box still up. Baseline recorded in the checklist.
+
 ## 06:07 PT AUDIT — fixed 1 (disk), chain slow (known 389-liveness), no unit down
 
 **Units** — `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`: every enabled
