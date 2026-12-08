@@ -351,6 +351,11 @@ Two different jobs use Windows, and they must not be confused (owner question, 2
 - [ ] **gpncoin.ai serves the new version** — `releases.json` version equals the crate version, polled twice; `download.html`, `docs/run-a-node` and `seeds.json` show the same version. The site is the version a stranger sees first.
 - [ ] **GitHub carries the same version** — the `linux-latest` and `windows-latest` releases on `jeremyzguo/gpn_coin` hold the new assets, the mirror repo `crewlyllc/gpn_coin` holds the renamed copies the manifest points at, and `network.json`'s `latest_version` matches.
 - [ ] **Both surfaces agree with each other and with the binaries** — site version == GitHub release version == `gpn-node --version` of the built artifact. A mismatch here is how "0.3.52 is live" and "the fleet runs 0.3.50" both end up true.
+- [ ] **`sitemap.xml` lastmod is regenerated from git, not hand-edited** — `scripts/gen-sitemap-lastmod.py`,
+      then `scripts/gen-sitemap-lastmod.py --check` exits 0. lastmod is Google's re-crawl hint, and a
+      stale one says "nothing changed". (Added 2026-12-08, row 392: 25 of 26 entries were stale — five
+      docs pages edited that day still claimed 2026-11-24, and four of them were stuck in "Discovered
+      — currently not indexed".)
 
 - [ ] **Every capability added in this bundle is discoverable from gpncoin.ai.** For each item that
       adds or changes a capability (chat, image, video, audio, fine-tuning, ML), the page that
