@@ -1,3 +1,17 @@
+## 04:5x PT §5 gate PASSED — release 0.3.102 dispatched once each (linux 48064923118, windows 48064938768)
+
+- **A0 (CI):** origin/main HEAD `c6eaae63` is docs-only ⇒ `total_count 0` (paths-ignore, expected).
+- **Gate:** run **48046466468** (`CI`, `6bb0614c`) **concluded `success` 12:45:16Z** (99 min):
+  windows `Build + test gpn-agent (release)` success 11:50:26Z→12:45:11Z, linux job success
+  11:34:47Z, fmt+clippy + secret-scan success. §5 prebuild box ticked on that output.
+- **Dispatched** `release-linux-selfhosted` → run **48064923118** and `release-windows` → run
+  **48064938768**, both on `main` = `c6eaae63` (docs-only ahead of gate sha; code identical),
+  created 12:57:08Z / 12:57:13Z, `in_progress`. One dispatch per version holds. A 40-char sha is
+  rejected as a dispatch ref (422), hence `main`.
+- **Next run:** read both release runs' conclusions. `success` ⇒ §6 artifact scan + `--version`,
+  then §5 attestation (private repo ⇒ cosign bundle path), then §7 `release-cut.sh`. `failure` ⇒
+  quote the failing line, classify, fix.
+
 ## 04:3x PT A0 — §5 gate still in flight at **90 min** but NOT stale (rustc spawned seconds before the check); no cancel, no dispatch
 
 - **A0 (CI):** origin/main HEAD `40213a24` (docs-only checklist note) ⇒ `total_count 0` (paths-ignore,
