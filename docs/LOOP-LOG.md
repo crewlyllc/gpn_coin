@@ -1,3 +1,23 @@
+## 12:04 PT AUDIT — fixed 1 (disk), needs-attention (box1 offline) — every-6h run
+
+**Disk (measured first, per brief):** `/` 90% used, 45G free at start — below the 20% target, above the 10% fault. Cleaned the §3b/§3c safe list:
+- `~/gpn-loop/gpn-agent/target/debug` 12G + `~/gpn-loop/gpn-node/target/debug` 17G deleted (cargo/rustc both empty; local Linux runner idle; CI was on the Windows runner). Release targets **not touched**.
+- `/tmp/rel102` (1.6G re-downloadable Linux+Windows release tarballs, no open handles) deleted.
+- **Result: 45G → 75G free (90% → 83% used).** Freed 30G. Still <20% free by design: the remaining top consumers are owner-protected — `~/.ci-cache` **121G**, `~/.cache/huggingface` **53G**, `~/.gpn/models` **16G**, `~/ollama/models` 2.6G. Not deleting per owner rule 2026-11-20.
+
+**Hidden space (§3c, every run):** top five — `~/.ci-cache` 121G, `~/.cache/huggingface` 53G, `~/.gpn` 24G (models 16G, node 2.3G, update 2.0G), `~/gpn-loop` 54G (now 25G after debug prune; `gpn-agent/target/release` 13G + `gpn-node/target/release` 11G kept), `~/.openclaw` 17G (workspace 15G incl. `shared/artifacts` 15G data). `state/bin-snapshots` empty (0). Sessions >30d: **225 files / 210M** — reported, not deleted (owner decision).
+
+**Runtime:** all enabled gpn user units active (`gpn-fleet`, `gpn-accesspoint`, `gpn-diffusion`, `gpn-explorer`, `gpn-faucet`, `gpn-finetune`, `gpn-fleet-directive`, `gpn-oracle`, `gpn-provider`, `gpn-provider-heartbeat`). `gpn-node.service` disabled by design (fleet supervises the node). No enabled-but-dead unit.
+
+**Chain:** `system_chain` "GPN Public Testnet", `system_version` **0.3.102**, `system_health` peers **2**, `chain_getHeader` #434493→#434504 advancing during the audit. Ports: 9944 (405=up), 8092 /v1/models returns 4 models, 8093 (404=up), 8099 (200), 11434 (200). GPU RTX 4060 1.6G/8G, 0% util. Mem available 22G. Load 0.9.
+
+**Logs:** `gpn-fleet` last 300 lines — 0 panics / 0 `Reason:` bans / 0 pruning-mode errors / 0 taskkill; idle 2 peers, proposing blocks. `update-attempts.json` last entry **0.3.102 confirmed, attempts 1, reason ""**. `gpn-update` unit ran clean at 12:03. Release-loop cron `feff1358` last run **ok**, 64s.
+
+**Release record:** latest published **0.3.102** — site `releases.json` = 0.3.102, `docs/releases/archive/0.3.102.md` present, `INDEX.md` has 0.3.102, running node 0.3.102. **Consistent.** `0.3.103.md` exists as an unreleased draft (release loop §5 in flight, CI `48125215696` still building the Windows job) — not a fault, not touched.
+
+**NEEDS-ATTENTION — box 1 offline:** `desktop-usbuadl` (100.105.22.111) shows `offline, tx 13024 rx 0` in `tailscale status`; `box1.sh` ⇒ ssh rc=255, `SOCKSv5 error: General SOCKS server failure`. The machine is down/disconnected, not a local fault (proxy :1055 healthy, box 3 reachable). Its GitHub runner `DESKTOP-USBUADL` is offline as a consequence. No software-side fix here — the box must be powered/brought back onto the tailnet. Cross-referenced in the release loop's §5 gate; release has a venue on `DESKTOP-DPJR60M-build`, so this does not block publishing.
+
+**Remaining:** box 1 offline (owner/hardware); disk 17% free — fine for now, but `~/gpn-loop` debug targets will regrow on the next local build (release targets kept).
 ## 11:5x PT 0.3.103 §5 — CI windows job still building (gpn-node green, gpn-agent 21 min in); not stale, not cancelled
 
 - **A0 CI**: HEAD `e784c48` is docs-only (`LOOP-LOG`), `total_count: 0` (expected). Release code SHA `594fc4ec` → `CI 48125215696` still **in_progress** (created 18:01:23Z ⇒ 113 min). Job detail: `fmt + clippy` ✅ 18:49Z, `secret-scan` ✅ 18:50Z, `Build + unit tests (linux)` ✅ 19:20:02Z (28 min); `Build + unit tests (windows, self-hosted)` in_progress — step 7 `Build + test gpn-node (release)` **completed success 19:33:41Z** (44 min), step 8 `Build + test gpn-agent (release)` **started 19:33:41Z**, running 21 min. **Actively progressing ⇒ not a stale run; the >90-min cancel is deliberately not applied** (would discard a finished node build + in-flight agent build).
