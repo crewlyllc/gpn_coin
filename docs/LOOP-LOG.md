@@ -1,3 +1,38 @@
+## 08:2x PT 0.3.102 closed out — peers held, timing recorded, filed, row 396 COMPLETE
+
+- **A0 CI**: no workflow run for `HEAD 0f48bb03` (docs-only checklist commit — `paths-ignore` working). The
+  only in-flight run (`CI 48075734953`, `f7256ddd`) is for another SHA; not blocking.
+- **§10.2 peers**: `system_health` on `:9944` polled 6× at 60 s spacing (08:15:10→08:20:10 PT) ⇒ `peers: 2,
+  isSyncing: false` every sample; zero `Reason:`/ban lines in `journalctl --user` over 60 min; zero
+  `gpn-isolated`/`gpn-forked` lines in `gpn-fleet` over 90 min and no such file in `~/.gpn`. Ticked.
+- **§10b timing**: `release-timing.py 0.3.102 --json docs/releases/timing/0.3.102.json` + `timing/0.3.102.md`;
+  57/63 boxes at generation, 6h19m to the §10 tick, slowest single step **2h40m** = §5 local prebuild on
+  box 1 (a machine wait — shortened only by a warm target dir or reusing runner artifacts, not by process).
+- **§0b filing**: checklist moved to `docs/releases/archive/0.3.102.md`; `INDEX.md` row added (391, 392, 396, 397).
+- **Row 396 ⇒ COMPLETE 0.3.102 (2026-12-08)**: the 0.3.102 binary re-derived the wrapper from the bundle on box 3
+  (`wrapper: re-derived from the bundle (exit 0, …)`, marker 1⇒0, `--prepare` ×2) and `--prepare` staged 264.6 MB
+  with the node never stopped (pid 16760 throughout).
+- Rows 392 and 397 remain IN-PROGRESS with blocked reasons in §3b: 392's acceptance is a 28-day Search Console
+  window (content work; 20/26 sitemap URLs already indexed); 397's live half is the open owner decision
+  `389-lease-liveness` (`[TRIAGE]`, NEEDS-TRIAGE.md) — box 2 (ejected, 0.3.99, unreachable) sets the pace at ~110/h.
+
+
+## 09:36 PT 0.3.100 §5 gate still building (step 7 green, step 8 running) — noted, ended run
+
+- **CI (A0):** no run for docs HEAD `5ef45c2f` (`total_count: 0`, docs-only — expected; paths-ignore intact).
+- **Gate run `47862123136`** (release sha `09bb9d74`) `in_progress`, 16:37:14Z start (~59 min):
+  `fmt + clippy` ✓, `secret-scan` ✓, `Build + unit tests (linux)` ✓ (finished 17:02:48Z).
+  Windows job `146801905389` on `DESKTOP-DPJR60M-build`: steps 1–6 setup green, **step 7
+  `Build + test gpn-node (release)` ✓**, **step 8 `Build + test gpn-agent (release)` in_progress**,
+  post-checkout pending. This is exactly the prebuild content (node + agent release builds + tests).
+  Runner 23 `DESKTOP-DPJR60M-build` online/busy=True. A Windows build is 40–75 min; 59 min in, not stale.
+- **First unticked box §5 prebuild gate** stays open — needs that windows job green. Not waited on
+  (dispatch-and-rule); next run reads the conclusion and, if green, ticks §5 box 1 then dispatches
+  `release-linux-selfhosted.yml` + `release-windows.yml`.
+- Box 1 `DESKTOP-USBUADL` still offline (runners API `offline`); venue remains box 3's runner, as recorded.
+- Nothing else to work: §3b items (385–390) all ticked; all remaining boxes are §5+ build/publish steps
+  that wait on this run. No [TRIAGE], nothing needs Jeremy.
+
 ## 15:5x UTC 0.3.102 §10 first box ticked — row 396's wrapper refresh observed on box 3
 
 - **A0 CI**: no workflow run for `HEAD c8057796` (docs-only checklist commit, `paths-ignore` working) — nothing to act on.
