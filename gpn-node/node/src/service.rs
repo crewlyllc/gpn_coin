@@ -19,7 +19,7 @@ use sc_service::{error::Error as ServiceError, Configuration, TaskManager};
 use sc_telemetry::{Telemetry, TelemetryWorker};
 use sc_transaction_pool_api::OffchainTransactionPoolFactory;
 use sp_blockchain::HeaderBackend;
-use sp_consensus_pow::{Seal, POW_ENGINE_ID};
+use sp_consensus_pow::Seal;
 use sp_core::storage::StorageKey;
 use sp_core::U256;
 use sp_io::hashing::twox_128;
@@ -3119,8 +3119,11 @@ pub async fn new_full<
             sync_service,
             // The node's payout account goes in the block's PRE-runtime digest, so
             // it's known deterministically at execution time → the block producer
-            // is paid (Bitcoin-style coinbase), gated by attestation.
-            mining_account(keystore_container.keystore().as_ref()).map(|a| a.to_vec()),
+            // is paid (Bitcoin-style coinbase), gated by attestation. Row 400: the
+            // payload also carries the lease-support marker, so other nodes can
+            // tell a lease-aware holder from a pre-lease one.
+            mining_account(keystore_container.keystore().as_ref())
+                .map(crate::seal_slot::lease_digest_payload),
             create_inherent_data_providers(),
             Duration::from_secs(2),
             Duration::from_secs(1),
@@ -3992,17 +3995,17 @@ fn spawn_miner(
     }
 }
 
-/// Row 389: the author stamped into a block's pre-runtime digest. The parsing
-/// (and its live-chain evidence) lives in `seal_slot` so it is unit-tested.
-fn header_author(header: &<Block as BlockT>::Header) -> Option<[u8; 32]> {
-    for d in header.digest().logs() {
-        if let Some((id, data)) = d.as_pre_runtime() {
-            if id == POW_ENGINE_ID {
-                return crate::seal_slot::author_from_pow_pre_runtime(data);
-            }
-        }
-    }
-    None
+/// Row 389: the author stamped into a block's pre-runtime digest, and (row 400)
+/// whether that author's node honours the lease. The parsing lives in
+/// `seal_slot` so it is unit-tested; both values come from one digest item.
+fn header_lease_view(header: &<Block as BlockT>::Header) -> (Option<[u8; 32]>, Option<bool>) {
+    crate::seal_slot::lease_view_from_digests(
+        header
+            .digest()
+            .logs()
+            .iter()
+            .filter_map(|d| d.as_pre_runtime()),
+    )
 }
 
 /// The `Timestamp::Now` value at one block, in seconds. The timestamp is a
@@ -4049,7 +4052,7 @@ fn seal_right_here(
         return true;
     };
     let height = u64::from(*header.number()) + 1;
-    let parent_author = header_author(&header);
+    let (parent_author, holder_supports_lease) = header_lease_view(&header);
     let age = block_timestamp_secs(client, parent)
         .map(|t| now_unix().saturating_sub(t))
         .unwrap_or(0);
@@ -4059,7 +4062,19 @@ fn seal_right_here(
     // node's pace. Measure the recent rate and let the deterministic successor
     // take the lease.
     let recent_per_hour = recent_block_rate_per_hour(client, parent, 10);
-    let right = seal_slot::decide_with(me, parent_author, age, recent_per_hour, None);
+    // Row 400: `holder_supports_lease` is read off the parent's own digest
+    // (`gpnlease` marker after the author) instead of the hard-coded `None` that
+    // made `HolderWithoutLease` unreachable. A pre-lease holder stamps a bare
+    // 32-byte author, so the deterministic successor can take a lease that would
+    // otherwise only be broken by the 60 blocks/hour floor — a floor a 110/h
+    // holder never trips.
+    let right = seal_slot::decide_with(
+        me,
+        parent_author,
+        age,
+        recent_per_hour,
+        holder_supports_lease,
+    );
     if right.may_seal() {
         return true;
     }

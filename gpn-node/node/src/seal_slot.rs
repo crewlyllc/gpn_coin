@@ -126,6 +126,71 @@ fn hex32(a: &[u8; 32]) -> String {
     s
 }
 
+/// Row 400 — the marker a lease-aware node appends to the pre-runtime digest
+/// payload, right after its 32-byte payout account.
+///
+/// Without it the seal gate cannot tell a holder that honours the lease from one
+/// whose node predates it: both stamp a bare 32-byte author, and a pre-lease
+/// holder seals every height at its own pace (measured: box 2 on 0.3.99 authored
+/// 110 blocks/hour while both 0.3.102 authorities held), so
+/// [`TakeoverCause::HolderWithoutLease`] was dead code — `decide_with` was only
+/// ever called with `None`.
+///
+/// The marker rides *inside* the existing digest payload rather than in a new
+/// digest item, so a reader that only wants the author keeps reading the first
+/// 32 bytes unchanged (the runtime's `GpnPowAuthor::find_author` does exactly
+/// that, and needs no rebuild or spec bump).
+pub const LEASE_MARKER: &[u8; 8] = b"gpnlease";
+
+/// 32-byte author + [`LEASE_MARKER`].
+pub const LEASE_DIGEST_LEN: usize = 32 + LEASE_MARKER.len();
+
+/// The pre-runtime payload a lease-aware node stamps into every block it authors.
+pub fn lease_digest_payload(author: [u8; 32]) -> Vec<u8> {
+    let mut v = Vec::with_capacity(LEASE_DIGEST_LEN);
+    v.extend_from_slice(&author);
+    v.extend_from_slice(LEASE_MARKER);
+    v
+}
+
+/// Row 400 — does the node that authored this block honour the lease?
+///
+/// * `Some(true)` — the payload carries [`LEASE_MARKER`].
+/// * `Some(false)` — a bare 32-byte payload: the holder predates the lease and
+///   seals regardless of it.
+/// * `None` — an unexpected shape (e.g. the 33-byte form seen on the live chain
+///   in 2026-12-08's raw SCALE read). Nothing is taken over on a shape we do not
+///   understand; the 900 s silence window still frees the lease.
+pub fn lease_support_from_pow_pre_runtime(data: &[u8]) -> Option<bool> {
+    if data.len() == LEASE_DIGEST_LEN && &data[32..] == LEASE_MARKER {
+        return Some(true);
+    }
+    if data.len() == 32 {
+        return Some(false);
+    }
+    None
+}
+
+/// Row 400 — the lease view of one header: `(holder, holder_supports_lease)`.
+///
+/// This is the *wiring*: both `header_author` (who holds the lease) and the
+/// gate's `holder_supports_lease` argument come from here, over the same digest
+/// item, so the value `decide_with` sees is derived from the chain and not a
+/// hard-coded `None`.
+pub fn lease_view_from_digests<'a, I>(digests: I) -> (Option<[u8; 32]>, Option<bool>)
+where
+    I: IntoIterator<Item = (sp_runtime::ConsensusEngineId, &'a [u8])>,
+{
+    for (id, data) in digests {
+        if id == sp_consensus_pow::POW_ENGINE_ID {
+            let holder = author_from_pow_pre_runtime(data);
+            let supports = lease_support_from_pow_pre_runtime(data);
+            return (holder, supports);
+        }
+    }
+    (None, None)
+}
+
 /// The author carried by a `PreRuntime(POW_ENGINE_ID, data)` digest item.
 ///
 /// Measured on the live chain 2026-12-08 (block 433003, re-checked after row 391
@@ -143,6 +208,9 @@ fn hex32(a: &[u8; 32]) -> String {
 /// would compare like with like.
 pub fn author_from_pow_pre_runtime(data: &[u8]) -> Option<[u8; 32]> {
     let bytes: &[u8] = match data.len() {
+        // Row 400: a lease-aware payload is author + marker; the author is the
+        // head, not the tail (the tail is the marker).
+        LEASE_DIGEST_LEN if &data[32..] == LEASE_MARKER => &data[..32],
         32 => &data[..32],
         n if n > 32 => &data[n - 32..],
         _ => return None,
@@ -378,5 +446,118 @@ mod tests {
                 SealRight::Leader
             );
         }
+    }
+
+    // ── row 400: the wiring that makes HolderWithoutLease reachable ────────
+
+    #[test]
+    fn a_lease_aware_block_carries_the_marker_and_still_names_its_author() {
+        let me = a(7);
+        let payload = lease_digest_payload(me);
+        assert_eq!(payload.len(), LEASE_DIGEST_LEN);
+        // The author is the head of the payload …
+        assert_eq!(author_from_pow_pre_runtime(&payload).unwrap(), me);
+        // … and the marker is readable, distinguishing it from a pre-lease node.
+        assert_eq!(lease_support_from_pow_pre_runtime(&payload), Some(true));
+    }
+
+    #[test]
+    fn a_pre_lease_block_is_read_as_not_supporting_the_lease() {
+        let bare = a(7);
+        assert_eq!(author_from_pow_pre_runtime(&bare).unwrap(), a(7));
+        assert_eq!(lease_support_from_pow_pre_runtime(&bare), Some(false));
+        // An unknown shape is not guessed at: nothing is taken over on it.
+        assert_eq!(lease_support_from_pow_pre_runtime(&bare[..20]), None);
+    }
+
+    /// The wiring itself: a real header, through the same `as_pre_runtime()`
+    /// walk the seal gate and the reward path use, into `decide_with`. Before
+    /// row 400 this path passed `None` and the branch was unreachable; the two
+    /// cases below are the same chain seen from a lease-aware and a pre-lease
+    /// holder, and they must decide differently.
+    #[test]
+    fn a_real_header_wires_the_lease_support_value_into_the_gate() {
+        use sp_runtime::generic::Digest;
+        use sp_runtime::traits::Header as _;
+        use sp_runtime::DigestItem;
+
+        fn header_with(
+            payload: Vec<u8>,
+        ) -> sp_runtime::generic::Header<u32, sp_runtime::traits::BlakeTwo256> {
+            let mut digest = Digest::default();
+            digest.push(DigestItem::PreRuntime(
+                sp_consensus_pow::POW_ENGINE_ID,
+                payload,
+            ));
+            sp_runtime::generic::Header::new(
+                1,
+                Default::default(),
+                Default::default(),
+                Default::default(),
+                digest,
+            )
+        }
+
+        let view = |h: &sp_runtime::generic::Header<u32, sp_runtime::traits::BlakeTwo256>| {
+            lease_view_from_digests(h.digest().logs().iter().filter_map(|d| d.as_pre_runtime()))
+        };
+
+        // Holder is HIGH, we are LOW — the deterministic successor.
+        let aware = header_with(lease_digest_payload(HIGH));
+        let (holder, supports) = view(&aware);
+        assert_eq!(holder, Some(HIGH));
+        assert_eq!(supports, Some(true));
+        assert_eq!(
+            decide_with(Some(LOW), holder, 5, Some(240), supports),
+            SealRight::Follow { holder: HIGH },
+            "a lease-aware holder at a healthy rate keeps the lease"
+        );
+
+        // Same holder, pre-lease node: bare 32-byte payload.
+        let unaware = header_with(HIGH.to_vec());
+        let (holder, supports) = view(&unaware);
+        assert_eq!(holder, Some(HIGH));
+        assert_eq!(supports, Some(false));
+        let d = decide_with(Some(LOW), holder, 5, Some(240), supports);
+        // The pre-fix wiring: the same header with the hard-coded `None` that
+        // `seal_right_here` used to pass — the branch below could never fire.
+        assert_eq!(
+            decide_with(Some(LOW), holder, 5, Some(240), None),
+            SealRight::Follow { holder: HIGH },
+            "control: with the old hard-coded None the takeover branch is dead"
+        );
+        assert_eq!(
+            d,
+            SealRight::Takeover {
+                cause: TakeoverCause::HolderWithoutLease
+            }
+        );
+        assert!(d.hold_reason().unwrap().contains("does not implement"));
+
+        // … and any account above the holder still follows, so exactly one
+        // successor takes the lease.
+        let higher = a(200);
+        assert_eq!(
+            decide_with(Some(higher), holder, 5, Some(240), supports),
+            SealRight::Follow { holder: HIGH }
+        );
+
+        // A header with no PoW digest names no holder and no opinion.
+        assert_eq!(
+            lease_view_from_digests(
+                sp_runtime::generic::Header::<u32, sp_runtime::traits::BlakeTwo256>::new(
+                    1,
+                    Default::default(),
+                    Default::default(),
+                    Default::default(),
+                    Digest::default(),
+                )
+                .digest()
+                .logs()
+                .iter()
+                .filter_map(|d| d.as_pre_runtime())
+            ),
+            (None, None)
+        );
     }
 }

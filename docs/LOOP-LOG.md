@@ -1,3 +1,24 @@
+## 09:5x–10:0x PT 0.3.103 box 4 — row 400 wired, `HolderWithoutLease` is reachable
+
+- **A0 CI**: `git fetch` + reset to `2b0d7693`; check-runs on that sha ⇒ `Workers Builds: gpn-coin completed success`. Nothing to act on.
+- **Box 4 = row 400, done for real**: the seal gate was calling `decide_with(…, None)`, so the `HolderWithoutLease` branch
+  could never fire in a shipped binary — measured today the head block's digest is a bare 32-byte author from box 2 (0.3.99),
+  i.e. exactly the case the branch exists for, while the chain runs at ~110 blocks/h (above the 60/h floor).
+  - Lease-aware nodes now stamp `author32 || b"gpnlease"` (40 B) in the pre-runtime digest (`lease_digest_payload`, applied at
+    the single `start_mining_worker` call site); the gate reads the parent's digest via `lease_view_from_digests` and passes the
+    derived value through. 32 B ⇒ `Some(false)`, 40 B + marker ⇒ `Some(true)`, any other shape ⇒ `None` (no takeover on a
+    shape we do not understand). No runtime change, no spec bump — `GpnPowAuthor::find_author` reads `data[..32]` and the author
+    is the head of the new payload.
+  - Evidence: `cargo test --release -p gpn-node --bin gpn-node -- seal_slot` ⇒ **15 passed** incl.
+    `a_real_header_wires_the_lease_support_value_into_the_gate` (real `Header` → `as_pre_runtime()` → `decide_with`:
+    lease-aware holder ⇒ `Follow`, pre-lease holder ⇒ `Takeover{HolderWithoutLease}`, plus an inline control showing the old
+    hard-coded `None` leaves the branch dead); full bin suite ⇒ **368 passed / 0 failed / 3 ignored**; `cargo fmt --all -- --check`
+    exit 0; `cargo clippy --release --workspace --all-targets` with CI's allow-list and `-D warnings` ⇒ Finished.
+- **Residual, named**: takeover is deterministic (only the lower-sorted account takes over), so if the pre-lease holder is the
+  *lowest* account nothing changes for it — that case still needs box 2 stopped or upgraded (row 397 / triage `389-lease-liveness`).
+  The live half of row 400 rides §9's deploy of 0.3.103.
+- Stopped after the box; §3 (bump record) and §4 (push) are next.
+
 ## 09:5x PT 0.3.103 box 3 — row 399 fixed (a successful apply no longer prints `FAILED: start GPN-Node`)
 
 - **A0 CI**: `git fetch` + reset to `abfa2fa2` (docs/checklist commit) ⇒ `actions/runs?head_sha=abfa2fa2…` = `total_count: 0`, as expected for a docs SHA. `18d91d54` (row-398 code) has `CI 48119693447` queued and `7201fe8f` `CI 48112116550` in progress — noted, not waited on (A0 rule).
