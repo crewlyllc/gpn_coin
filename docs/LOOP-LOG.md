@@ -1,3 +1,11 @@
+## 19:2x PT 0.3.101 §5 cosign verify ticked; cut attempted and correctly refused by the CI guard
+
+- **A0 (CI):** HEAD `274092b3` (docs commit) ⇒ 0 runs (expected, paths-ignore). Code sha `5e57125c` run `47964172178` is **in_progress**: job `147150126381` `Build + unit tests (windows, self-hosted)` started 02:55:45Z on `DESKTOP-DPJR60M-build`, step 7 `Build + test gpn-node (release)` in progress — **~30 min in, not stale** (<90 min), so not cancelled, not waited on. All other jobs of that run green (secret-scan, fmt+clippy, linux build+test 34 steps).
+- **§5 box ticked — cosign `verify-blob` both assets:** windows zip sha256 `cb070c50…fb3d9` ⇒ `Verified OK`; linux tar.gz sha256 `cd467698…b4288f7` ⇒ `Verified OK` (keyless, private-repo path, workflow-identity regexp). Checklist now 30/66.
+- **§7 cut attempted:** `scripts/release-cut.sh --version 0.3.101 --timeout 300 --yes` ran steps 1–3 (both assets downloaded and sha256-matched the API digests, version read from the bundle stamp = 0.3.101) and then **aborted by design**: `ABORT: CI for 5e57125 is 'in_progress:None' -- refusing to sign an unverified build` (rc 1; lock released). That is the guard doing its job, not a failure — the cut waits for the windows CI job.
+- **Next run:** poll `47964172178` once; when `completed/success` re-run the cut, then §5 attestation-for-published-digest, §7b/§7c/§8 (`--verify-published`), §9, §10 + §3b live proofs (rows 385–390, 394).
+- No blockers, no [TRIAGE].
+
 ## 18:5x PT 0.3.101 windows build COMPLETE — §5 build/attestation verified, ended before cut
 
 - **A0 (CI):** HEAD `8e91835f` — one run `47974215346` `pending` (docs-commit CI, single-slot). Not blocked on; per A0 note and continue.
