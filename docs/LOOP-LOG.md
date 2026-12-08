@@ -1,3 +1,9 @@
+## 10:3x PT 0.3.103 §4 — `paths-ignore` verified (box 1/4)
+
+- **A0 CI**: `git fetch` + reset to `0f0ee9c5` (docs: §3 ticks). `actions/runs?head_sha=0f0ee9c5…` ⇒ `total_count: 0` (docs-only, expected). The code SHA `594fc4ec` has `CI 48125215696` **pending** — noted, not waited on (A0).
+- **§4 box 1 ticked**: last three docs-only SHAs `0f0ee9c5` / `2b0d7693` / `abfa2fa2` ⇒ `total_count: 0` each; the code SHAs around them each have 1 run (`594fc4ec`→48125215696, `27f0cce2`→1, `18d91d54`→48119693447). `ci.yml` `paths-ignore` still works.
+- Stopped after the box; §4 boxes 2–4 and §5 (dispatch the two release workflows) are next. No decision needed.
+
 ## 10:1x PT 0.3.103 §3 — bump/lockstep/seed parity ticked (all four boxes)
 
 - **A0 CI**: `git fetch` + reset to `594fc4e` (`row 400: derive holder_supports_lease…`). `actions/runs?head_sha=594fc4e…` ⇒ `CI 48125215696`, **pending** (created 18:01Z, 13 min old). Not a build/publish box and well under 90 min, so per A0 noted and not waited on / not cancelled.
