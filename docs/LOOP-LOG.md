@@ -1,3 +1,16 @@
+## 12:36 PT 0.3.103 §5 — CI green on release SHA; both release builds dispatched once (handles recorded)
+
+- **A0 CI**: HEAD `6cf925e0` is docs-only ⇒ no run (expected). Release code SHA `594fc4ec` → CI
+  `48125215696` **completed success** 20:28:51Z (windows self-hosted job incl. `Build + test gpn-agent
+  (release)` passed).
+- **§5 box 1 ticked** on that CI gate (box 1 still unreachable; the box's own note names this gate as
+  the equivalent). **§5 box 2 ticked**: exactly one dispatch per workflow, same SHA.
+- **Dispatched** on `main`/`6cf925e0`: Linux binaries `48155524419`, Windows binaries `48155528381`
+  (20:35:33Z / 20:35:34Z). Runners: openclawassist online/idle, DESKTOP-DPJR60M-build online/idle.
+- **Run ended immediately** per the dispatch-and-end rule — next run reads those run ids and ticks §5
+  build boxes (§6 verify, §7 cut) as their conclusions land.
+- No new [TRIAGE]; `389-lease-liveness` remains the open owner question.
+
 ## 12:1x PT 0.3.103 §5 — CI windows job CONFIRMED ALIVE (rustc burning CPU on box 3); not cancelled, no dispatch
 
 - **A0 CI**: HEAD `eb5b8ee5` (audit 12:04 PT) is docs-only ⇒ `total_count: 0` (expected, no wait).
