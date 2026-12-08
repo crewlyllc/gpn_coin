@@ -1,9 +1,11 @@
 {
-  "version": "0.3.99",
+  "version": "0.3.100",
   "ok": true,
   "job_served": true,
-  "job_id": 6628,
-  "confirmed_at": 1796641203,
+  "job_id": 1796691460010,
+  "payment": "channel",
+  "confirmed_at": 1796691467,
   "failed_at": 0,
-  "reason": ""
+  "reason": "",
+  "channel_id": 17
 }
