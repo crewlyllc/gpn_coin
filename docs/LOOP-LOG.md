@@ -1,3 +1,23 @@
+## 03:2x PT A0 — HEAD `6bb0614c` CI run in flight; §5 gate note corrected (old gate was cancelled); no dispatch yet
+
+- **A0 (CI):** origin/main HEAD `6bb0614c` has one run — **48046466468** (`CI`, started 11:06:37Z,
+  `in_progress`). Job breakdown: `fmt + clippy` **success**, `secret-scan` **success**,
+  `Build + unit tests (linux)` and `Build + unit tests (windows, self-hosted)` both `in_progress`
+  on `DESKTOP-DPJR60M-build`. In progress ~14 min ⇒ <90 min, so neither cancelled nor re-dispatched.
+  Not waited on.
+- **First unticked box stays §3b 396/397**; both defer their live half to §9, which needs a deployed
+  0.3.102 build. The release is at §5 (build both platforms), gated on the CI run above.
+- **Corrected a stale note in §5:** the previous run logged run **48036452391** (`c9425f2c`) as "the
+  gate this run waits on", but it is now `conclusion=cancelled` (superseded — the tree advanced to
+  `6bb0614c` with the row-396 bundle fix). §5 box now names **48046466468** as the live gate.
+- **§0e self-check (re-ran previous tick's evidence on this tree):**
+  `cargo test --release --lib -p gpn-agent -- the_wrapper_is_rederived_from_the_bundle_installer` ⇒
+  `1 passed; 0 failed` — the row-396 fix is present at `6bb0614c` as recorded.
+- **Next run:** read 48046466468's `conclusion`; if `success`, dispatch `release-linux-selfhosted` +
+  `release-windows` once each and end (one dispatch/version, §5); if `failure`, read the failing job's
+  line and fix it.
+- **No new [TRIAGE]:** `389-lease-liveness` (row 397) remains the standing question.
+
 ## 03:0x PT 0.3.102 §3b 396 — the row-396 code was a silent no-op on the very box the row came from; fixed and proven live
 - **A0 (CI):** origin/main HEAD `b79fae11` is docs-only ⇒ `total_count 0` (paths-ignore, expected). The §5 gate run
   **48036452391** (`c9425f2c`) is `in_progress` since 10:07Z: `fmt + clippy` **success** (all 14 steps incl. rustfmt and
