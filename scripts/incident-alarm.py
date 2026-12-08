@@ -165,7 +165,15 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
     fired = st.setdefault("fired", {})
     alarms, recovered = [], []
 
+    muted = {c.strip() for c in os.environ.get("GPN_ALARM_MUTE", "").split(",") if c.strip()}
+
     def raise_alarm(key, condition, text, measurement):
+        if condition in muted:
+            # Owner pause (2026-12-07): evaluate and record the measurement, but
+            # do not page. Used while a known cause is being fixed, so a real
+            # second failure is not buried under a known one.
+            print(f"muted: {condition} — {text}")
+            return
         prev = fired.get(key)
         if prev and (ts - float(prev.get("at", 0))) < cooldown_s:
             return

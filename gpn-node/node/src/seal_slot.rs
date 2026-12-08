@@ -47,6 +47,20 @@
 /// row exists to remove.
 pub const LEASE_SILENCE_SECS: u64 = 900;
 
+/// Below this recent rate the lease is treated as *slow*, not merely held
+/// (row 396, 2026-12-08).
+///
+/// The 900 s silence window covers a holder that dies; it does not cover a
+/// holder that is alive and sealing badly. Measured live: box 2 on 0.3.99 (no
+/// lease code) authored every height it could, one block every 2–3 minutes, so
+/// the parent was never 900 s old and the fallback never fired — the chain ran
+/// at 17–27 blocks/hour instead of ~240 for as long as that box stayed up.
+pub const LEASE_TAKEOVER_FLOOR_PER_HOUR: u32 = 60;
+
+/// Past this parent age any authority may seal: a stall is worse than a fork,
+/// and forks heal (rows 383/388).
+pub const LEASE_STALL_SECS: u64 = 300;
+
 /// What this node is allowed to do with the height on top of the parent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SealRight {
@@ -58,13 +72,28 @@ pub enum SealRight {
     Open,
     /// The holder has been silent past the lease window: any authority may seal.
     Fallback { stale_secs: u64 },
+    /// The holder is alive but the chain is crawling, or the holder's node does
+    /// not implement the lease at all: the deterministic successor takes over.
+    Takeover { cause: TakeoverCause },
+}
+
+/// Why a healthy-looking lease was taken away (row 396).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TakeoverCause {
+    /// Recent block rate below [`LEASE_TAKEOVER_FLOOR_PER_HOUR`].
+    SlowChain { per_hour: u32 },
+    /// The holder's node predates the lease and seals regardless of it.
+    HolderWithoutLease,
 }
 
 impl SealRight {
     /// May this node seal under this right?
     pub fn may_seal(self) -> bool {
         match self {
-            SealRight::Leader | SealRight::Open | SealRight::Fallback { .. } => true,
+            SealRight::Leader
+            | SealRight::Open
+            | SealRight::Fallback { .. }
+            | SealRight::Takeover { .. } => true,
             SealRight::Follow { .. } => false,
         }
     }
@@ -76,6 +105,14 @@ impl SealRight {
                 "the lease is held by 0x{} (parent author); not sealing this height",
                 hex32(&holder)
             )),
+            SealRight::Takeover { cause } => Some(match cause {
+                TakeoverCause::SlowChain { per_hour } => format!(
+                    "lease holder is slow ({per_hour} blocks/hour); taking the lease"
+                ),
+                TakeoverCause::HolderWithoutLease => {
+                    "lease holder's node does not implement the lease; taking it".to_string()
+                }
+            }),
             _ => None,
         }
     }
@@ -137,6 +174,55 @@ pub fn decide(
         };
     }
     SealRight::Follow { holder }
+}
+
+/// Row 396: the decision also sees how fast the chain is moving and whether the
+/// holder's node can honour a lease at all.
+///
+/// Takeover is **deterministic**: only the lower-sorted account takes a slow
+/// lease, so the fleet agrees on the successor without a vote and cannot produce
+/// two blocks at one height by all taking over at once. If that account is down
+/// the parent keeps ageing and [`LEASE_SILENCE_SECS`] frees everyone; a real
+/// stall past [`LEASE_STALL_SECS`] frees everyone earlier, because a stalled
+/// chain is worse than a fork that rows 383/388 heal.
+pub fn decide_with(
+    me: Option<[u8; 32]>,
+    parent_author: Option<[u8; 32]>,
+    parent_age_secs: u64,
+    recent_per_hour: Option<u32>,
+    holder_supports_lease: Option<bool>,
+) -> SealRight {
+    let base = decide(me, parent_author, parent_age_secs);
+    if !matches!(base, SealRight::Follow { .. }) {
+        return base;
+    }
+    let (Some(me), Some(holder)) = (me, parent_author) else {
+        return base;
+    };
+    if holder_supports_lease == Some(false) {
+        return if me < holder {
+            SealRight::Takeover {
+                cause: TakeoverCause::HolderWithoutLease,
+            }
+        } else {
+            base
+        };
+    }
+    if let Some(per_hour) = recent_per_hour {
+        if per_hour < LEASE_TAKEOVER_FLOOR_PER_HOUR {
+            if me < holder {
+                return SealRight::Takeover {
+                    cause: TakeoverCause::SlowChain { per_hour },
+                };
+            }
+            if parent_age_secs >= LEASE_STALL_SECS {
+                return SealRight::Fallback {
+                    stale_secs: parent_age_secs,
+                };
+            }
+        }
+    }
+    base
 }
 
 #[cfg(test)]
@@ -232,5 +318,54 @@ mod tests {
         assert_eq!(author_from_pow_pre_runtime(&data[1..]).unwrap(), author);
         // A short item names no author rather than reading out of bounds.
         assert_eq!(author_from_pow_pre_runtime(&data[..8]), None);
+    }
+
+    // ── row 396: a lease held by a slow or lease-unaware node ──────────────
+    const LOW: [u8; 32] = [1u8; 32];
+    const HIGH: [u8; 32] = [9u8; 32];
+
+    #[test]
+    fn a_slow_chain_lets_the_lower_account_take_the_lease() {
+        let d = decide_with(Some(LOW), Some(HIGH), 120, Some(17), None);
+        assert_eq!(
+            d,
+            SealRight::Takeover { cause: TakeoverCause::SlowChain { per_hour: 17 } }
+        );
+        assert!(d.may_seal());
+        // Exactly one successor: the higher account still follows.
+        let d = decide_with(Some(HIGH), Some(LOW), 120, Some(17), None);
+        assert_eq!(d, SealRight::Follow { holder: LOW });
+    }
+
+    #[test]
+    fn a_healthy_rate_keeps_the_lease() {
+        let d = decide_with(Some(LOW), Some(HIGH), 16, Some(240), None);
+        assert_eq!(d, SealRight::Follow { holder: HIGH });
+        assert!(!d.may_seal());
+    }
+
+    #[test]
+    fn a_holder_without_lease_code_is_taken_over() {
+        let d = decide_with(Some(LOW), Some(HIGH), 5, Some(240), Some(false));
+        assert_eq!(d, SealRight::Takeover { cause: TakeoverCause::HolderWithoutLease });
+        let d = decide_with(Some(HIGH), Some(LOW), 5, Some(240), Some(false));
+        assert_eq!(d, SealRight::Follow { holder: LOW });
+    }
+
+    #[test]
+    fn a_stall_frees_every_account_even_the_higher_one() {
+        let d = decide_with(Some(HIGH), Some(LOW), 301, Some(11), None);
+        assert!(matches!(d, SealRight::Fallback { .. }));
+        assert!(d.may_seal());
+    }
+
+    #[test]
+    fn the_leader_always_seals_its_own_parent() {
+        for rate in [Some(1u32), Some(240), None] {
+            assert_eq!(
+                decide_with(Some(LOW), Some(LOW), 600, rate, Some(false)),
+                SealRight::Leader
+            );
+        }
     }
 }

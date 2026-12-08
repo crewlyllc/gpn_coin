@@ -4054,7 +4054,12 @@ fn seal_right_here(
         .map(|t| now_unix().saturating_sub(t))
         .unwrap_or(0);
 
-    let right = seal_slot::decide(me, parent_author, age);
+    // Row 396: a lease held by a node that is alive but crawling (or that has no
+    // lease code) never trips the 900 s silence window, so the chain runs at that
+    // node's pace. Measure the recent rate and let the deterministic successor
+    // take the lease.
+    let recent_per_hour = recent_block_rate_per_hour(client, parent, 10);
+    let right = seal_slot::decide_with(me, parent_author, age, recent_per_hour, None);
     if right.may_seal() {
         return true;
     }
@@ -4070,6 +4075,37 @@ fn seal_right_here(
         log::debug!("{line}");
     }
     false
+}
+
+/// Blocks per hour over the last `n` parents, or `None` when the walk fails.
+///
+/// Row 396: the takeover decision needs a rate, not a single age — a holder
+/// producing one block every two minutes resets the silence timer forever.
+fn recent_block_rate_per_hour(
+    client: &FullClient,
+    parent: <Block as BlockT>::Hash,
+    n: usize,
+) -> Option<u32> {
+    let mut hash = parent;
+    let mut newest: Option<u64> = None;
+    let mut oldest: Option<u64> = None;
+    for i in 0..=n {
+        let header = client.header(hash).ok().flatten()?;
+        let t = block_timestamp_secs(client, hash)?;
+        if i == 0 {
+            newest = Some(t);
+        }
+        oldest = Some(t);
+        if i == n {
+            break;
+        }
+        hash = *header.parent_hash();
+    }
+    let span = newest?.saturating_sub(oldest?);
+    if span == 0 {
+        return None;
+    }
+    Some(((n as u64).saturating_mul(3600) / span).min(u32::MAX as u64) as u32)
 }
 
 /// Append the miner's account to a legacy (40-byte) seal so the runtime can
