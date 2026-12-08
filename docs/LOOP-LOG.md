@@ -1,3 +1,9 @@
+## 11:14 PT 0.3.103 §5 — CI build of the release SHA still in progress (73 min), noted not waited
+
+- **A0 CI**: `git fetch` + reset to `e596fa28` (docs: §4 ticks). `head_sha=e596fa28…` ⇒ `total_count: 0` (docs-only, expected). Release code SHA `594fc4ec` → `CI 48125215696` **in_progress**, created 18:01:23Z, `updated_at 18:51:50Z` ⇒ **73 min** at 19:14Z. Jobs: `fmt + clippy` success, `secret-scan` success, `Build + unit tests (linux)` in_progress (step 8/34 `Test gpn_update CLI`), `Build + unit tests (windows, self-hosted)` in_progress (step 7/17 `Build + test gpn-node (release)`).
+- **§5 Build**: this is a build/publish box, and the run is under the 90-min ceiling ⇒ no cancel, no dispatch (a second dispatch would queue a duplicate build behind the same single-slot runners). The CI windows job IS the §5 prebuild gate, so §5 box 1 stays open until it concludes `success`.
+- **Next run** (or any run after 19:31Z): still `in_progress` past 90 min ⇒ cancel 48125215696 and dispatch fresh, recording why. `success` ⇒ tick the prebuild gate, dispatch `release-linux-selfhosted` + `release-windows` once each on `main`, record the run ids, END. `failure` ⇒ quote the failing line, fix, push once. No decision needed.
+
 ## 10:5x PT 0.3.103 §4 — CI-observed / docs-SHA / batch boxes ticked (4/4); §5 waits on the CI build of the release SHA
 
 - **A0 CI**: `git fetch` + reset to `1967fa68` (docs: §4 paths-ignore tick). `actions/runs?head_sha=1967fa68…` ⇒ `total_count: 0` (docs-only, expected). The release code SHA `594fc4ec` has `CI 48125215696` **in_progress** (~55 min, `updated_at 18:51:50Z`); jobs `fmt + clippy` and `secret-scan` **success**, `Build + unit tests (linux)` and `(windows, self-hosted)` **in_progress**. Not cancelled (under 90 min), not dispatched yet.
