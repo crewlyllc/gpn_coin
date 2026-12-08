@@ -1,3 +1,11 @@
+## 20:05 PT 0.3.101 §3b row 386 ticked — the canary proof is now earned by a channel-lane job (proven live)
+
+- **A0 (CI):** HEAD `bdb8d725` (docs commit) ⇒ 0 runs (expected, paths-ignore). Code sha `5e57125c` run `47964172178` not re-checked this run — the box worked was §3b code, not a build/publish step.
+- **§3b box 386 ticked:** the live proof exists and is itself the fix — `https://gpncoin.ai/canary.json` ⇒ `{"version":"0.3.100","payment":"channel","channel_id":17,"job_id":1796691460010}`, published with no human step by `gpn-canary-auto.timer` (commit `0ae55fde`, author `gpn-canary`). The old refusal (`no loopback provider has a job Completed after #6624`) is gone from the timer journal. AP (0.3.100) on this host: `GET :8092/jobs` merges `payment:"channel"` rows beside `payment:"onchain"` chain rows; `~/.gpn/channel-jobs.json` 13,951 B. Code-in-tree: `850e895d` ancestor of build sha `5e57125c210d`.
+- Checklist 32/66. Remaining: §3b rows 387/388/389/390/394, §5 attestation-for-published-digest, §7 cut, §7b/§7c/§8/§9/§10.
+- **Next run:** first unticked box is 387 (`--stop` with no lock file must refuse the name sweep).
+- No blockers, no [TRIAGE].
+
 ## 03:4x PT 0.3.101 §3b row 385 ticked — operator `peers` reads the network table (code + tests + live surface)
 
 - **A0 (CI):** HEAD `a4685d0a` (docs commit) ⇒ 0 runs (expected, paths-ignore). Code sha `5e57125c` run `47964172178` still **in_progress** (started 01:37:55Z, updated 02:55:46Z — windows `Build + test gpn-node (release)`); ~2 h but the box worked this run is §3b code, not a build/publish step, so **not cancelled, not waited on**.
