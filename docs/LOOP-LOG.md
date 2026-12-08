@@ -1,3 +1,22 @@
+## 07:4x PT 0.3.102 §7c non-canary unattended-update box ticked (box 3, live log)
+
+- **A0 CI**: no workflow run exists for `HEAD f28bd62d` — docs-only (loop-log/checklist) commit, `paths-ignore`
+  working; nothing to act on.
+- **Worked §7c's last open box: "a non-canary node now updates unattended".** Box 3 (non-canary Windows,
+  `C:\gpn`) over SSH, `C:\gpn\update.log`, today 06:03–06:12 PT: `06:03:06 check: latest 0.3.102` →
+  `-> update available: 0.3.102` → `06:03:41 prepare: staged 0.3.102 … the node was NOT stopped` →
+  `06:11:35 apply: installed 0.3.102` / `current -> versions/0.3.102 previous: 0.3.101` →
+  `06:12:37 CONFIRMED: 0.3.102 is running (rpc http://127.0.0.1:9944) after 0 s`, and the 07:02 cycle reports
+  `current 0.3.102 -> up to date`. **No `HELD here` line** — the canary gate opened and the node installed by
+  itself. Ticked with that evidence inline.
+- Note on the same cycle: `FAILED: start GPN-Node (exit 1)` printed one second *before* the CONFIRMED — the node
+  was already up on 0.3.102, so it is a wrapper reporting defect, not a failed update. Already filed as row 399
+  (NEW); not fixed here, per one-box-per-run.
+- **Remaining open boxes in 0.3.102**: §10 prove-behaviour (2), §10b timing (2), §0b filing (2). No new
+  [TRIAGE] this run; `389-lease-liveness` / row 397 owner question remains open.
+- **Next run**: §10 prove-behaviour (row 391 runtime alignment / chain pace on a real machine), then §10b, then
+  file to `archive/0.3.102.md` + INDEX row.
+
 ## 07:20 PT 0.3.102 §5 attestation-ordering box ticked with run 48064938768 step evidence
 
 - **A0 CI**: no workflow run exists for `HEAD a62a9020` — docs-only (checklist) commit, `paths-ignore` working; the only check-run is Cloudflare "Workers Builds" `success`. Nothing to act on.
