@@ -1,3 +1,12 @@
+## 20:58 PT 0.3.101 §3b row 388 — deep catch-up rig built, smoke-proven, real >288-depth run dispatched
+
+- **A0 (CI):** HEAD `43d781fe` (docs) — CI run on origin/main HEAD `43d781fe` ⇒ `completed/success` (`Workers Builds: gpn-coin`). Continued.
+- **§3b row 388 (deep fork accepted but never downloaded) — box NOT ticked; live proof dispatched.** Wrote `scripts/row388-deep-catchup-rig.sh`: loopback-only 0.3.101 rig (ports 30780-30785, production :9944 untouched) that mines a shared prefix #24, then branch A to #40 and a real fork branch B (a second copy, own libp2p key) to #340 — B taller and strictly heavier — then restarts A in standby with B as reserved peer and asserts A imports B's branch (`catch-up: adopted`, same hash at the check height, `peers>=1`, zero `not asking again`).
+- **Harness pre-validated at smoke scale** (PREFIX 8 / A 14 / B 26) end-to-end on the 0.3.101 binary: `converged: YES at t=20s`, `catch-up: adopted` ×1, `not asking again` ×0, peers never 0 — so the mechanics are sound before the long run. Found + fixed two rig bugs on the way (sealing pauses with 0 peers ⇒ each mining branch needs a witness; `chain-work.json` height lags one block ⇒ guard on the RPC height).
+- **Real run dispatched and the run ended:** `setsid scripts/row388-deep-catchup-rig.sh` started 04:58Z; verdict at `/tmp/row388/rig/ROW388-VERDICT.md`, status `/tmp/row388/rig/status`. Mining ~316 blocks at the 15 s target is 60-80 min, so per the dispatch-and-end rule this run did not wait.
+- **Next run:** read `/tmp/row388/rig/status` + `ROW388-VERDICT.md`; PASS ⇒ tick 388 with the verdict; FAILED-* ⇒ read `rig.log`'s last phase and fix. Then rows 389/390/394.
+- No blockers, no [TRIAGE].
+
 ## 20:2x PT 0.3.101 §3b row 387 ticked — `--stop` with no lock refuses the name sweep (and an outage I caused proving it)
 
 - **A0 (CI):** HEAD `b81633ee` (docs) ⇒ 1 run `47983621608` `pending` — noted, not waited on; the box worked is §3b code, not a build/publish step.
