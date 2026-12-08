@@ -1,3 +1,15 @@
+## 16:46 PT 0.3.100 §7b DONE — every version surface agrees on 0.3.100
+
+- **A0 (CI):** HEAD `8cc3b3b8` is docs-only ⇒ 0 runs (expected). Previous release run `47901621966` completed `success`.
+- **§7b, four boxes ticked with evidence (commit `111b1325`, docs-only):**
+  - `releases.json` ⇒ `0.3.100` polled twice 10 s apart; `download.html` static fallback bumped 0.3.99→0.3.100; `docs/run-a-node` + `docs/downloads` stamps moved to release 0.3.100 / spec 55 / block 431,667 (2026-12-08 00:37Z) and regenerated with `scripts/build-site-docs.py` (diff = the two stamp lines only); `seeds.json` has no version field (n/a).
+  - GitHub: `jeremyzguo` and mirror `crewlyllc` both serve `gpn-linux.tar.gz` 355,484,390 B `3a2fd6d3…` and `gpn-windows.zip` 264,578,291 B `65655eaa…`; `network.json` `latest_version` = 0.3.100.
+  - Surfaces agree with the binary: the asset extracted from the manifest's own bytes reports `gpn-node 0.3.100`.
+  - No capability in this bundle (rows 385–390 are all fixes) ⇒ discoverability box n/a.
+  - Live re-poll after the Cloudflare deploy: `download.html` ⇒ `0.3.100`, `docs/run-a-node` ⇒ `release 0.3.100`.
+- **Next run:** §7c canary proof. `canary.json` still names `0.3.99` (job 6628) and the canary host's node runs 0.3.99, so `canary-auto.sh` cannot publish 0.3.100 until the canary node itself updates — that is §9's first instance. Then §8 verify-published, §9 fleet self-update, §10 sign-off, §10b timing, §0b filing.
+- No blockers, no [TRIAGE], nothing needs Jeremy.
+
 ## 16:35 PT 0.3.100 §7 CUT AND PUBLISHED — releases.json serves 0.3.100
 
 - **A0 (CI):** HEAD `0cfafaf0` is docs-only ⇒ 0 runs (expected). Run `47901621966` (sha `febb6a87`) was `in_progress` at the start (windows job 75 min); runner `DESKTOP-DPJR60M-build` online+busy and box 3 SSH showed live `rustc` children at 16:19 PT ⇒ progressing, no cancel. It reached **`completed: success` at 00:26Z** (step 7 node 46 min, step 8 agent ~57 min).
