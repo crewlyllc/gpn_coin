@@ -1,3 +1,30 @@
+## 04:0x PT A0 — gate run `48046466468` still in flight at 51 min (windows job); chain measured at **27.8 blocks/h** as row-397's pre-release baseline; no dispatch, no code commit
+
+- **A0 (CI):** origin/main HEAD `caa150f7` (docs-only commit) has no runs ⇒ `total_count 0`
+  (paths-ignore, expected). The §5 gate is run **48046466468** (`CI`, head `6bb0614c`, started
+  11:06:37Z): at 11:57Z (51 min) `fmt + clippy` **success**, `secret-scan` **success**,
+  `Build + unit tests (linux)` **success**, `Build + unit tests (windows, self-hosted)`
+  **still in_progress** on `DESKTOP-DPJR60M-build`. Under the 90-min ceiling ⇒ not cancelled,
+  not re-dispatched (one dispatch per version).
+- **Box worked: §5 gate — still not ticable.** The two remaining §3b boxes (396, 397) both defer
+  their live half to §9, which needs a deployed 0.3.102. Nothing else in the checklist is
+  completable while the windows gate runs.
+- **Read-only evidence collected instead (no build on box 3 while the CI job owns that runner):**
+  the row-397 pre-release baseline re-measured from the live authority — `journalctl --user -u
+  gpn-fleet` imports #433034…#433063 (30 gaps): **mean 129.3 s, median 86.0 s, max 679 s ⇒
+  27.8 blocks/hour**, 22 of 30 gaps >45 s, 0 under 3 s. That is the same failure the 0.3.102 §0f
+  critical cut cites (29 blocks/h, mean 126 s) — so the chain condition persists and the release
+  is still the fix, not a stale measurement.
+- **AP health:** `GET :8092/providers` answers (provider `5ENqSp5Q…`, gflops 916, git_sha
+  `5e57125c…`); no `handler(s) stuck on POST /v1/chat/completions` line in the last hour (the
+  last is 01:37 PT). Not evidence the chat path is fixed — nobody requested one — only that the
+  directory itself is healthy.
+- **Next run:** read `48046466468`'s conclusion. `success` ⇒ tick the §5 gate box with the run id
+  and its job states, dispatch `release-linux-selfhosted` + `release-windows` once each, write both
+  run ids into the boxes, end. `failure` ⇒ quote the failing job's exact line, classify, fix, one
+  push. At >90 min in progress, cancel and dispatch fresh instead.
+- **No new [TRIAGE]:** `389-lease-liveness` (row 397) remains the standing question.
+
 ## 03:3x PT A0 — gate run `48046466468` still in flight at 32 min (not blocked, no dispatch); `prebuild-windows.ps1` rewritten and tested offline (2-workspace bug), parked for after the release
 
 - **A0 (CI):** run **48046466468** (`CI`, `6bb0614c`, started 11:06:37Z) at 11:38Z, i.e. **32 min in
