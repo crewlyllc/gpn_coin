@@ -8,6 +8,47 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.103] - 2026-12-08
+
+Bumped from 0.3.102 (`scripts/bump-version.py patch`). This is the five-fix batch cut: four queued
+`NEW` node rows (397, 398, 399, 400) plus nothing else, and the chain-pace acceptance that 0.3.102
+left unmet. Not an alarm cut — the `slow_chain` alarms filed while 0.3.102 was in flight are the
+`389-lease-liveness` owner question (box 2 sets the pace at ~110 blocks/h; it is unreachable from
+this host), not a new defect.
+
+### Added
+- Nothing new.
+
+### Changed
+- **The lease gate learns whether the holder actually implements the lease** (row 400,
+  `service.rs:4062` passed `None`, so `HolderWithoutLease` was unreachable in every shipped build).
+  The fast path now fires against a pre-lease holder instead of waiting for the 60-blocks/hour floor,
+  which a ~110/h holder never trips (row 397).
+- **A node that is deferring to another author's lease no longer runs the sealer watchdog** (row 398)
+  — no more `NO batch returned … the GPU is not completing work` for a card that is simply not being
+  asked to hash; the beat either stops under `Follow`/`Leader-wait` or names the lease as the reason.
+
+### Fixed
+- **The Windows wrapper no longer prints `FAILED: start GPN-Node` for an update that succeeded**
+  (row 399) — the stop/start bookkeeping could not tell the tree it had just started from a leftover
+  one, so a successful 0.3.101→0.3.102 apply on box 3 reported FAILED and then CONFIRMED one second
+  later.
+- **A slow or lease-unaware holder no longer sets the pace of the chain** (row 397) — carried from
+  0.3.102's `b5f98631` (`LEASE_TAKEOVER_FLOOR_PER_HOUR`, `LEASE_STALL_SECS`), now reachable.
+
+### Bundled but not yet implemented in the tree
+These four `IN-PROGRESS` rows are bundled by `docs/releases/0.3.103.md` §3b; each is ticked with
+evidence when it is worked, and the release is not published until that section is complete.
+- **397** — lease takeover for a slow or lease-unaware holder (code in tree, live half needs the
+  `389-lease-liveness` owner decision: stopping box 2).
+- **398** — the sealer watchdog must not report a GPU fault while the node is deferring to a lease.
+- **399** — the Windows wrapper reports FAILED for a successful update.
+- **400** — `holder_supports_lease` is never computed, so the takeover fast path is dead code.
+
+Row 392 (sitemap/index status) is deliberately **not** bundled: it is website work that deploys on
+push to `main` and closes on a 28-day Search Console window, so it needs neither a version nor a
+restart.
+
 ## [0.3.102] - 2026-12-08
 
 Bumped from 0.3.101 (`scripts/bump-version.py patch`). A **critical** cut under the five-fix

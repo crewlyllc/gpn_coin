@@ -1,3 +1,24 @@
+## 09:0x PT opened 0.3.103 — five-fix batch (397, 398, 399, 400 bundled)
+
+- **A0 CI**: `git fetch` + reset to `04ef89e4`; `actions/runs?head_sha=04ef89e4…` ⇒ `total_count: 0` — the HEAD is
+  the docs-only loop-log/row-392 commit, `paths-ignore` working, nothing to act on.
+- **No IN-PROGRESS row** (`grep -E '^\| [0-9]+ \| IN-PROGRESS'` ⇒ none) and 0.3.102 is published/archived/filed, so
+  this run is the bundle step (§C), and the batch rule (§0f) is now satisfied: five `NEW` rows were waiting.
+- **0.3.103 opened** (`scripts/bump-version.py patch` → 16 manifests + 15 lockfile entries + `network.json`
+  latest_version; `CHANGELOG.md` section written; `docs/releases/0.3.103.md` generated ⇒ 4 in-progress, 8 blocked).
+- **Bundled 397, 398, 399, 400** (state `NEW` → `IN-PROGRESS`, "BUNDLED 0.3.103" note in the evidence cell):
+  397 lease takeover (live half still needs the `389-lease-liveness` decision), 398 sealer watchdog under a
+  lease deferral, 399 Windows wrapper reporting FAILED for a successful update, 400 `holder_supports_lease` never
+  computed (`service.rs:4062` passes `None`, so `HolderWithoutLease` was dead code in every shipped build).
+- **Row 397's table row was malformed** (state cell `NEW`, item cell literally `IN-PROGRESS`, description in the
+  evidence column — left by the previous run's IN-PROGRESS→NEW correction). Repaired to `| 397 | IN-PROGRESS | text | evidence |`
+  so the generated §3b box carries the title instead of the word "IN-PROGRESS".
+- **392 deliberately NOT bundled**: it is website work that deploys on push to `main`; its fix shipped in `d0cda696` and it
+  closes on the weekly `scripts/sitemap-index-status.py` (28-day Search Console window). A node restart buys it nothing.
+- Not a critical cut: the `slow_chain` alarms filed 06:56–07:06Z are the open `389-lease-liveness` question (box 2, 0.3.99,
+  unreachable, sets ~110 blocks/h), and the durable half of that answer is row 400, which is now queued.
+- Stopped after generating the checklist (§C.3). Next run works §3b box 1 (row 397).
+
 ## 08:5x PT row 392 — "thin content" was the wrong diagnosis; five docs pages were orphaned (2 inbound links each)
 
 - **A0 CI**: `git fetch` + reset to `f6902a2a`; `actions/runs?head_sha=f6902a2a…` ⇒ `total_count: 0` — docs-only
