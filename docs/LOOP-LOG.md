@@ -1,3 +1,22 @@
+## 14:44 PT row 392 — sitemap lastmod was stale on 25/26 URLs; regenerated from git + re-submitted
+
+- **A0 CI**: HEAD `d669a9c1` (docs-only release commit) has run `48175835701`
+  `pending` since 22:23Z — not blocked on it, per the no-wait rule. 0.3.103 is
+  published, archived, and served by `releases.json`; no release work outstanding.
+- **Bundle state**: 0 IN-PROGRESS, 1 NEW (row 392), 9 BLOCKED ⇒ nothing to
+  bundle under the five-fix rule. Row 392 worked as the queued row.
+- **Row 392**: `sitemap-index-status.py` still 20/26 indexed (same six URLs as
+  yesterday, 4 h after the first re-submission). Root cause of the useless
+  re-submission: `sitemap.xml` lastmod was hand-maintained and **25 of 26
+  entries were stale** — five docs pages edited that day (`d0cda696`) still said
+  `2026-11-24`. New `scripts/gen-sitemap-lastmod.py` derives every `<lastmod>`
+  from git (`--check` fails on drift) and `UPDATE-CHECKLIST.md` §7b gained the
+  box; sitemap regenerated, audit 0 problems, website tests pass, commit
+  `a3a8f3f0`, sitemap re-submitted (HTTP 204). Row stays NEW: acceptance is the
+  28-day window plus content depth on four thin pages.
+- **Open**: `389-lease-liveness` [TRIAGE] (row 397 BLOCKED) — unchanged,
+  still awaiting an answer; nothing else needs Jeremy.
+
 ## 14:45 PT 0.3.103 RELEASED — all 63 boxes ticked, box 3 + this host on 0.3.103, canary published
 
 - **A0 CI**: HEAD `aab876ed` = "Workers Builds: gpn-coin" `completed / success`. Windows release
