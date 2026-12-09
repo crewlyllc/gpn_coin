@@ -136,3 +136,20 @@
 - **§5 windows box untouched** — pending the run id, per the no-wait rule.
 - No new [TRIAGE]; `389-lease-liveness` remains the open question (row 397's box already carries it).
 
+
+## 16:58 PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 = website/SEO awaiting the 28-day GSC window); 0.3.103 healthy; CI run on a3a8f3f0 still in_progress (2 h 17 m, normal)
+
+- **A0 CI**: `origin/main` HEAD `f1db34d5` is docs-only (loop log) ⇒ 0 runs (`head_sha=` total_count 0,
+  paths-ignore, expected). Newest main run `48178999479` (`a3a8f3f0`, sitemap lastmod regeneration) is
+  still **in_progress** since 22:41Z (~2 h 17 m); today's successful siblings took 1 h 41 m–2 h 27 m on
+  the single-slot Windows build, so this is normal, not a hang. No failure to read; not a §5–7 box ⇒
+  do not block, do not cancel.
+- **Bundle state**: 0 IN-PROGRESS, 1 NEW (row 392), 9 BLOCKED ⇒ five-fix rule (0.3.79+): nothing to cut.
+  Row 392 deploys on push (no release box); its remaining lever is content depth on the four
+  `Discovered — currently not indexed` docs pages plus Google's re-crawl, measured by the weekly
+  28-day GSC window — not a bundle candidate, and no website push this run (would supersede the
+  in-flight CI run on the single-slot runner).
+- **Release state**: 0.3.103 published `2026-12-08T21:45:43Z`, served by `releases.json`
+  (linux `1f4d3258…`); running node `system_version` ⇒ `0.3.103`, `system_health` peers 3 /
+  `isSyncing:false`; head #435932 (advanced from #435932→ measured during run, chain live).
+- Row 397 remains BLOCKED/AWAITING-OWNER in `docs/NEEDS-TRIAGE.md`; no new [TRIAGE] item.
