@@ -1,3 +1,10 @@
+## 16:37 PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 website/SEO); 0.3.103 healthy; CI run on a3a8f3f0 still in flight
+
+- **A0 CI**: `origin/main` HEAD `5e743a78` is docs-only (loop log) ⇒ no run (`head_sha=` total_count 0, paths-ignore, expected). Newest main run `48178999479` (`a3a8f3f0`, row-392 lastmod fix) **in_progress** since 22:41Z (~2 h). Siblings took 1.5–2.5 h on the single-slot Windows build; no failure to read, do not block, do not cancel (not a §5-7 build/publish box).
+- **Bundle state**: 0 IN-PROGRESS, 1 NEW (row 392 — website/SEO, acceptance = 28-day Search Console window, deploys on push, needs no release box) ⇒ five-fix rule: nothing to cut.
+- **Release state**: 0.3.103 published `2026-12-08T21:45:43Z`, served by `releases.json` (linux `1f4d3258…`, windows `b22fda3d…`); checklist archived `archive/0.3.103.md`; running node `system_version` ⇒ `0.3.103`, `system_health` peers 3 / isSyncing false; chain #435861→#435863 during the run, 59 blocks in 15 min (≈236/h vs 200 floor).
+- Row 397 still BLOCKED on owner decision `389-lease-liveness` (AWAITING-OWNER, already in NEEDS-TRIAGE); no new [TRIAGE] item.
+
 ## 16:16 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392); 0.3.103 healthy, row-392 CI run in flight normal
 
 - **A0 CI**: `origin/main` HEAD `4d62f48d` is docs-only (previous loop log) ⇒ no run (paths-ignore,
