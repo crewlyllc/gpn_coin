@@ -1,3 +1,21 @@
+## 07:58 PT 0 IN-PROGRESS, 2 NEW — nothing to cut; row-402 CI windows job still in flight; 0.3.103 healthy
+
+- **A0 CI**: HEAD `5245e135` (loop docs) ⇒ 0 runs — paths-ignore, expected. Row-402 run `48320981715`
+  (`50d655a9`) still **in_progress** at 1 h 46 min: secret-scan **success**, `fmt + clippy` **success 16/16**,
+  `Build + unit tests (linux)` **success 36/36**, `Build + unit tests (windows, self-hosted)` **in_progress**,
+  macos/audit/two-node **skipped** (manual). Under the 90-min stale threshold when first noted and **not** a
+  §5–7 build/publish box ⇒ **not cancelled, not waited on** (A0: do not block). Next run reads its conclusion;
+  if `failure`, that is that run's box.
+- **Release state**: 0 IN-PROGRESS ⇒ no checklist exists for any open version. 2 NEW — row 392 (sitemap/indexing,
+  GSC 28-day window) and row 402 (`/status` blocks 3.01 s; fix `50d655a9` under CI) ⇒ **2 < 5**, neither
+  CRITICAL (no peering/AI outage) ⇒ batch rule (owner policy 2026-11-25): no bump, no checklist. Nothing cut.
+- **Queued-row evidence**: row 392 not re-measured this run (last reading 06:2x PT at 20/26, all six URLs 200 with
+  correct canonicals; cause is Google's crawl queue, acceptance waits on the 28-day window). Row 402's narrow test
+  (`cargo test --bin gpn_provider_status`, 76 passed incl. 2 new) is what run `48320981715` is computing — not
+  re-run locally to avoid competing with the single-slot linux runner on this host.
+- **Live health**: `system_version` (:9944) ⇒ `0.3.103`, `:8093/status` 200 in 0.025 s, disk 112 G free (74% used).
+- **Nothing ticked, nothing bumped.** Only this log appended.
+
 ## 07:39 PT 0 IN-PROGRESS, 2 NEW — nothing to cut; row-402 CI still in flight (linux green, windows building); 0.3.103 healthy
 
 - **A0 CI**: HEAD `a17f0dd2` (loop docs) ⇒ 0 runs — paths-ignore, expected. Row-402 run `48320981715`
