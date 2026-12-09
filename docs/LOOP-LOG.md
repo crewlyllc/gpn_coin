@@ -1,3 +1,24 @@
+## 06:22 PT 0 IN-PROGRESS, 2 NEW — nothing to cut; CI green-in-flight; row 392 re-measured (still 20/26)
+
+- **A0 CI**: HEAD `b7bc3a80` (audit/docs) ⇒ 0 runs — paths-ignore, expected. `48294618169` (`68b44f0e`,
+  row-392 site push) is **running normally**, not stuck: linux job all 34 steps `success` (13:39Z), windows
+  job at `Build + test gpn-agent (release)` since 13:57Z, secret-scan + fmt/clippy green. Queued behind it is
+  `48320981715` (`50d655a9`, the row-402 fix) — `pending`, waiting on the single runner. No cancel (not a §5–7 box).
+- **Release state**: 0 IN-PROGRESS ⇒ **no checklist box to work**. 2 NEW (392 SEO, 402 /status) ⇒ **2 < 5**, and
+  neither is CRITICAL (no peering/AI outage) ⇒ batch rule says do **not** open a version. No bump, no checklist.
+- **Live health**: `system_version` ⇒ `0.3.103`, `system_health` peers 2 / isSyncing false, `:8092/providers` 200,
+  `:8093/status` 200.
+- **Evidence for queued row 392** (re-measured this run, GSC URL Inspection API + live HTTP):
+  still **20/26 sitemap URLs indexed** — same six as 12-08 (`/docs/updates`, `/docs/node-gui-and-idle`,
+  `/docs/provider-address-and-models`, `/docs/second-coin-mining`, `/docs/solana-staking`, `/abuse`).
+  Cause is NOT server-side any more: all six return **HTTP 200** with correct self-canonicals
+  (`docs/node-gui-and-idle` 33,084 B, `docs/provider-address-and-models` 20,368 B, `docs/second-coin-mining`
+  20,916 B, `docs/solana-staking` 15,094 B, `docs/updates` 83,895 B, `abuse` 12,597 B), and
+  `scripts/gen-sitemap-lastmod.py --check` ⇒ **all 26 entries current**. So the remaining delay is Google's
+  crawl queue / index-quality signal after the 12-08 link+lastmod fix; acceptance still waits on the 28-day window.
+  Row stays NEW (recorded in the row's evidence column).
+- **Nothing ticked, nothing pushed except this log + row-392 note.**
+
 ## 06:14 PT AUDIT — fixed 2 (disk) — clean otherwise
 
 - **Disk (was the only issue)**: free **105 G → 112 G** (24% → 25.5%, 74% used of 439 G). Cleaned, no cargo/rustc
