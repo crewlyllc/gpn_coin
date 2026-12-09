@@ -1,3 +1,24 @@
+## 02:0x PT row 392 — content depth on `/docs/solana-staking` (+ a factual error fixed); 20/26 indexed unchanged; CI green, 0.3.103 healthy
+
+- **A0 CI**: `origin/main` HEAD `a233b182` is docs-only (loop log) ⇒ 0 runs (paths-ignore, expected).
+  Newest main code run `48178999479` (`a3a8f3f0`) **completed / success** 01:57Z; the two
+  `cancelled` runs are superseded pushes. Nothing to fix.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392) ⇒ five-fix rule: nothing to cut.
+- **Row 392 re-measured**: still **20/26** (`scripts/sitemap-index-status.py`). Caveat recorded in the
+  row: per-URL inspection answers are **not stable between readings** — `/abuse` read `Discovered` at
+  01:4x and `URL is unknown` at 02:0x — so the count + crawl dates are the metric, not one URL.
+- **Row 392 work — content depth, the lever the 12-08 diagnosis named**: `/docs/solana-staking`
+  (thinnest page, 100 lines) gained **§5 Deactivating, and getting the SOL back** — the three stock
+  Solana CLI commands, the plain statement that `gpn_stake --help` has no `deactivate` subcommand, the
+  64-byte-JSON keypair compatibility, rent `0.00228288 SOL` refunded on withdraw, and that the
+  dashboard's countdown comes from the chain's `deactivation epoch`. §4 **corrected a factual error**:
+  it said "We do not rank or recommend validators", contradicting the shipped curated shortlist
+  (`solana_stake::curated_validators`: not delinquent, commission ≤ 5 %, top 5 by activated stake).
+- **Regenerated the site** with `scripts/build-site-docs.py` (rc=0). Note: regeneration is not a
+  no-op beyond the intended page — it also moves the "Last generated" date on the other 15 docs
+  pages, which is why the diff is 16 files, not 1. Sections render 1–7 + Related; live page 200.
+- No [TRIAGE]; row 397 / `389-lease-liveness` remains the only open question for Jeremy.
+
 ## 01:4x PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 — first index movement in the row); CI green, 0.3.103 healthy, cadence PASS
 
 - **A0 CI**: `origin/main` HEAD `98d7c7ae` ⇒ check-runs total 1, "Workers Builds: gpn-coin"
