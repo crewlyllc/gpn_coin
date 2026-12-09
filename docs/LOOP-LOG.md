@@ -1,3 +1,10 @@
+## 12:17 PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5); CI green, evidence gathered for rows 392/402
+
+- **A0 CI**: HEAD after reset `6f5cedd9` (12:07 audit, docs-only) ⇒ no Actions run for that sha (paths-ignore, expected). Latest CI runs on `main` all **completed success** (last `16:59Z`, prior 14:12Z/11:45Z). Nothing in flight, nothing red.
+- **State**: 0 IN-PROGRESS, 2 NEW (392, 402) — below the five-fix threshold, neither critical ⇒ **no bump**, no version opened.
+- **Row 402** (`/status` blocks on node RPC): fix is on `main` (`50d655a9`) — `/status` reads `cached_p2p_info`/`cached_peer_count` through a `FieldCache` (5 s TTL, stale-while-revalidate, cold→`None`). Re-ran the two row-402 tests this run: `a_stalled_rpc_field_read_never_blocks_the_status_request` + `a_failed_rpc_field_refresh_keeps_the_last_good_value` ⇒ **2 passed, 0 failed**. Held `NEW` for the batch.
+- **Row 392** (sitemap impressions): `/chat` is now listed — commit `949a4c76`, live `sitemap.xml` shows 27 URLs incl `/chat`. Remaining half (12 zero-impression URLs) still open; disposition needs the next GSC 28-day window (~2026-12-16). No sitemap edit made.
+- No `[TRIAGE]` item; nothing needs Jeremy this run.
 ## 12:07 PT AUDIT — host clean (fixed 0); box 1 offline over the tailnet (recurring, row 378b)
 
 - **Disk first**: `/` 439G, 305G used, **112G free = 25.5%** (above the 20% floor). No deletion made. `/tmp` 204M; no scratch dir >3 d worth removing (largest `/tmp/node-compile-cache` 9.1M). Top five consumers: `~/.ci-cache` **83G** (69,895 files <3 d — hot, owner says keep), `~/.cache/huggingface` **53G** (models, protected), `~/.openclaw/workspace/shared` **15G** (data, protected), `~/ollama` **8.1G**, `~/.cache/gpn-release-cut` **592M** (re-downloadable, left: gain is <0.2%). No `target/debug` in any worktree; no cargo/rustc running.
