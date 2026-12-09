@@ -17,6 +17,11 @@
 - **Regenerated the site** with `scripts/build-site-docs.py` (rc=0). Note: regeneration is not a
   no-op beyond the intended page — it also moves the "Last generated" date on the other 15 docs
   pages, which is why the diff is 16 files, not 1. Sections render 1–7 + Related; live page 200.
+- **CI handle**: the site change is code by `ci.yml`'s definition (only `docs/**` is ignored), so
+  `35694b98` started run `48277925359` — **queued**, not waited on (dispatch-and-end rule). Next run
+  reads its conclusion.
+- **Deployed check**: `https://gpncoin.ai/docs/solana-staking` ⇒ 200 and serves the new section
+  (`Deactivating, and getting the SOL back`, `solana deactivate-stake`) ~100 s after the push.
 - No [TRIAGE]; row 397 / `389-lease-liveness` remains the only open question for Jeremy.
 
 ## 01:4x PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 — first index movement in the row); CI green, 0.3.103 healthy, cadence PASS
