@@ -1,3 +1,18 @@
+## 20:16 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, 0.3.103 healthy at #436,731
+
+- **A0 CI**: HEAD `08118ad3` is the 19:56 loop log (docs-only) ⇒ 0 runs (`head_sha` total_count 0, paths-ignore, expected).
+  Newest main run `48178999479` (`a3a8f3f0`) **completed success**; the two `cancelled` runs (`d669a9c1`, `1e5bf9e5`) were
+  superseded by later pushes — concurrency, not a fault.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392 web/SEO), 9 BLOCKED (owner/genesis/design/venue, unchanged) ⇒ five-fix rule:
+  no version opened.
+- **Release health**: `releases.json` serves 0.3.103 (`2026-12-08T21:45:43Z`); running node `system_version` ⇒ `0.3.103`,
+  `isSyncing:false`, `shouldHavePeers:true`, peers 2, head **#436,731** (up from #436,648 at 19:56 ≈ 83 blocks/20 min, same rate).
+- **Row 392 re-measured**: 20/26 indexed, same six. One signal moved the right way — `/abuse` `unknown to Google` →
+  `Discovered - currently not indexed`; `/docs/updates` moved the other way (`Discovered` → `unknown`). Verified all six serve
+  HTTP 200 with no `noindex`, correct canonical, in the 26-URL sitemap, robots.txt `User-agent: * Allow: /`; GSC
+  `lastDownloaded 2026-12-08T22:41Z`, errors 0. No software lever left — waits on Google's 28-day window.
+- No new [TRIAGE]; `389-lease-liveness` (row 397) still the only open owner question.
+
 ## 19:56 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, 0.3.103 healthy, peers 2/2 behind
 
 - **A0 CI**: HEAD `660a51ef` is the 19:36 loop log (docs-only) ⇒ 0 runs (`head_sha` total_count 0, paths-ignore, expected).
