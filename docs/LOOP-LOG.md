@@ -1,3 +1,11 @@
+## 11:37 PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5); CI green, fleet 0.3.103 healthy; both NEW rows fully evidenced, awaiting batch/window
+
+- **A0 CI**: HEAD after mandatory reset is `ad2dff6a` (11:2x loop-log commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected). Last code run `48355978266` **completed success**; prior `48320981715`/`48294618169`/`48290916498` all success. Nothing in flight, nothing red.
+- **State**: 0 IN-PROGRESS, 2 NEW (392, 402) — below the five-fix batch threshold, neither critical ⇒ **no bump**, no checklist work.
+- **Row 402** (provider `/status` blocking): code done + CI-green (`48320981715`), baseline recorded (17 occurrences Dec 2–9). Waits on batch (2 < 5, non-critical). Nothing to advance.
+- **Row 392** (sitemap impressions): diagnosed — 7/12 are indexed (demand problem), 4 thin-content, 1 404 from 11-21 crawl; acceptance is a 28-day Search Console window. Cannot shortcut.
+- **Fleet**: `system_version` 0.3.103, peers 2, `isSyncing:false`, head #440352, `gpn-provider`/`-heartbeat`/`gpn-accesspoint` all active. releases.json serves 0.3.103.
+
 ## 11:2x PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5); CI all-green + 3 runners online; chat end-to-end 6 s; cadence 251 blocks/h; row 397 live clause re-confirmed
 
 - **A0 CI**: `origin/main` HEAD after the mandatory reset is `46d142b5` (the 10:57 loop-log commit) ⇒ Actions
