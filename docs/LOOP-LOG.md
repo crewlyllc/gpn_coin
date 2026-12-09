@@ -1,3 +1,31 @@
+## 02:2x PT row 392 — content depth on `/docs/second-coin-mining` (measured DAG + pool-credit facts); 20/26 unchanged; CI dispatched, not waited on
+
+- **A0 CI**: `origin/main` HEAD `6215b353` is docs-only (loop log) ⇒ 0 runs (paths-ignore, expected).
+  Last run's site change `35694b98` (run `48277925359`) was still **in_progress** at 10:19Z — noted,
+  not blocked on (dispatch-and-end rule). Nothing failing to fix.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392, website/SEO) ⇒ five-fix rule: nothing to cut.
+- **Row 392 re-measured** (`sitemap-index-status.py`): still **20/26** indexed, same six URLs.
+  Per-URL answers again moved between readings (`/docs/updates` + `/docs/provider-address-and-models`
+  now `URL is unknown`, `/abuse` moved to `Discovered`), reconfirming the 12-08 caveat: the count and
+  crawl dates are the metric, not one URL's status. `robots.txt` allows Googlebot, page 200, sitemap
+  re-checked — nothing site-side left but content depth and Google's crawl schedule.
+- **Row 392 work — content depth on `/docs/second-coin-mining`** (1603 words, one of the four
+  `Discovered — not indexed` pages): new **§4b "What each coin actually costs your card"** with the
+  *measured* numbers from `gpn-agent/src/secondary.rs`: Ergo DAG **6.5 GB** (height 1,926,374,
+  lolMiner 1.98a OOM with 5.91 GiB free on an RTX 4060 — why 8 GB cards get Alephium), Alephium 0.4 GB,
+  Ravencoin 4.0 GB + the fit rule; the pool-credit measurement (woolypooly 4/4 shares in 11 min at
+  ~710 Mh/s vs k1pool 123 min / 0 credited at ~732 Mh/s, `workersTotal:0`) and why woolypooly leads
+  the curated list; and how the 5–50 % duty cycle reads as hashrate.
+- **Verified**: `scripts/build-site-docs.py --date 2026-12-09` rc=0; 9/9 `website/tests/*.test.js` PASS;
+  `gen-sitemap-lastmod.py` rewrote **12 stale lastmods** (the previous run's 16-page regeneration left
+  them at 12-08) and `--check` now "all 26 entries current"; `sitemap-canonical-audit.py` 0 problems;
+  rendered page contains the new section.
+- **Deployed check**: `https://gpncoin.ai/docs/second-coin-mining` serves "Hashrate is not the same as
+  credit" ~2 min after the push.
+- **CI handle**: commit `d51e0607` ⇒ run **48280716293** (pending at 10:24Z). Next run reads its
+  conclusion.
+- No [TRIAGE]; row 397 / `389-lease-liveness` remains the only open question for Jeremy.
+
 ## 02:0x PT row 392 — content depth on `/docs/solana-staking` (+ a factual error fixed); 20/26 indexed unchanged; CI green, 0.3.103 healthy
 
 - **A0 CI**: `origin/main` HEAD `a233b182` is docs-only (loop log) ⇒ 0 runs (paths-ignore, expected).
