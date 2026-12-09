@@ -1,3 +1,24 @@
+## 23:20 PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 unchanged at 20/26 indexed); 0.3.103 healthy; CI last run success, docs HEAD unbuilt as expected
+
+- **A0 CI**: `origin/main` HEAD `f17c906b` (22:56 loop log, docs-only) ⇒ 0 runs on that sha
+  (paths-ignore, expected). Newest main run `48178999479` (`a3a8f3f0`) **success**. Nothing red.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392) ⇒ five-fix rule (0.3.79+): nothing to cut. Row 397 is
+  BLOCKED on the owner decision `389-lease-liveness` (unchanged in `docs/NEEDS-TRIAGE.md`).
+- **Row 392 evidence, refreshed this run**: `scripts/sitemap-index-status.py` ⇒ **20/26 indexed,
+  same six unindexed** — `/docs/updates`, `/docs/provider-address-and-models`, `/docs/second-coin-mining`,
+  `/docs/solana-staking` (`Discovered - currently not indexed`), `/docs/node-gui-and-idle`
+  (`Not found (404)` from the 2026-11-21 crawl, page returns 200 now), `/abuse` (`URL is unknown to
+  Google`). Live measurement is unchanged ~8 h after the `a3a8f3f0` lastmod regeneration +
+  resubmission ⇒ the 28-day GSC window has not moved yet; remaining lever is content depth on the
+  four thin docs pages, not a sitemap change.
+- **Health, measured now**: `scripts/check-block-cadence.py --journal-unit gpn-fleet` window
+  437347..437446 ⇒ mean 15.74 s, median 10.06 s, max 72.22 s, clause 1 0 violations, 2 suspect /
+  0 unexplained (both `sealer: still searching template`) ⇒ **RESULT: PASS**. `system_health` ⇒
+  peers 2, isSyncing false; head advanced 437443→437444 in a 20 s probe (chain live).
+  `:8093/status` ⇒ version `0.3.103`, git `6cf925e0`; `releases.json` serves 0.3.103
+  (published 2026-12-08T21:45:43Z, linux `1f4d3258…`).
+- No new [TRIAGE]; nothing needs Jeremy.
+
 ## 22:56 PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 still in its 28-day window); 0.3.103 healthy, CI success
 
 - **A0 CI**: `origin/main` HEAD `82aeebb0` is docs-only ⇒ 0 runs on that sha (paths-ignore, expected).
