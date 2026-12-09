@@ -1,3 +1,21 @@
+## 08:17 PT 0 IN-PROGRESS, 2 NEW — row-402 CI run GREEN (both platforms); nothing to cut; 0.3.103 healthy
+
+- **A0 CI**: HEAD `7e28be22` (loop docs) ⇒ 0 runs — paths-ignore, expected. Row-402 fix run `48320981715`
+  (`50d655a9`) **completed success at 16:15:48Z**: secret-scan success, `fmt + clippy` success 16/16,
+  `Build + unit tests (linux)` success 36/36, `Build + unit tests (windows, self-hosted)` success 10/10
+  (macos/audit/two-node skipped, manual). The two new `FieldCache` tests therefore pass on both platforms;
+  recorded in row 402's evidence column. Not a §5–7 box, nothing to cancel.
+- **Release state**: 0 IN-PROGRESS ⇒ no checklist exists for any open version. 2 NEW — row 392 (sitemap/indexing,
+  GSC 28-day window; last reading 06:2x at 20/26, all six sampled URLs 200 with correct canonicals, waiting on
+  Google's crawl queue) and row 402 (`/status` 3.01 s → 0.00–0.05 s, fix now CI-green) ⇒ **2 < 5**, neither
+  CRITICAL ⇒ batch rule (owner policy 2026-11-25): no bump, no checklist, nothing cut.
+- **Queued-row evidence**: row 392's acceptance is a 28-day GSC window, not re-measurable hourly; row 402's local
+  measurement already stands (3.01 s shipped vs 0.00–0.05 s patched against a never-answering socket) and its CI
+  half is now green, so both rows are evidence-complete pending the batch.
+- **Live health**: `system_version` (:9944) ⇒ `0.3.103`; `:8093/status` 200 in 0.016 s; disk 112 G free (74% used);
+  `releases.json` serves 0.3.103 (published 2026-12-08T21:45:43Z).
+- **Nothing ticked, nothing bumped.** One docs commit (GPN-LIST row 402 evidence + this log).
+
 ## 07:58 PT 0 IN-PROGRESS, 2 NEW — nothing to cut; row-402 CI windows job still in flight; 0.3.103 healthy
 
 - **A0 CI**: HEAD `5245e135` (loop docs) ⇒ 0 runs — paths-ignore, expected. Row-402 run `48320981715`
