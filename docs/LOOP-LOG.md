@@ -14,7 +14,8 @@
   Proof: `gen-sitemap-lastmod.py --check` ⇒ `all 27 entries current`; `node website/tests/chat.test.js` ⇒ 45
   passed; abuse-policy 8/8, join 10/10, referral 13/13, docs-clean-urls 3/3; live `curl /chat` ⇒ 200 6,259 B
   with `<link rel="canonical" href="https://gpncoin.ai/chat">`, `/chat.html` ⇒ 301 to `/chat`. Cloudflare
-  Pages deploys `website/` from `main`, so it goes live on this push.
+  Pages deploys `website/` from `main`, so it goes live on this push — **verified live 09:04 PT**: `curl
+  https://gpncoin.ai/sitemap.xml` ⇒ 27 `<loc>` with `<loc>https://gpncoin.ai/chat</loc>` present.
 - **Row 392 remaining clause**: the 12 zero-impression URLs still wait on the 28-day GSC window (next reading
   due ~2026-12-16); row stays NEW. Row 402 stays evidence-complete pending the batch.
 - **Live health**: `system_version` ⇒ `0.3.103`; `system_health` peers 2, isSyncing false; head **#439,719**
