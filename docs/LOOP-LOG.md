@@ -1,3 +1,21 @@
+## 20:36 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, 0.3.103 on all 3 providers, cadence PASS
+
+- **A0 CI**: `origin/main` HEAD `05dca72e` is the 20:16 loop log (docs-only) ⇒ 0 runs (`head_sha` total_count 0, paths-ignore,
+  expected). Newest main run `48178999479` (`a3a8f3f0`) **completed success** at 01:57:18Z — the sitemap-lastmod run that was
+  still `in_progress` at 16:58 finished green, so main has no red waiting.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392 web/SEO), 9 BLOCKED ⇒ five-fix rule: no version opened.
+- **Release health**: running node `system_version` ⇒ `0.3.103`; `system_health` peers 2 / `isSyncing:false`; head **#436,810**
+  (from #436,731 at 20:16 ⇒ 79 blocks / 20 min, ~237/h). `GET :8092/providers` ⇒ **3 rows, all `0.3.103`, `healthy:true`,
+  `ejected:false`** — the ejected `5FCwsMfV…` / `0x8afdd4ed…` pre-lease sealer is still absent (confirms the 17:16 note).
+- **Cadence re-measured this run**: `check-block-cadence.py --journal-unit gpn-fleet` window 436711..436810 ⇒ 100 blocks,
+  mean gap **15.89 s**, median 11.96 s, max 63.46 s, clause 1 **0 violations**, clause 2 5 suspect / 0 must-explain (all five
+  `sealer: still searching template`), clause 3 observed 0 vs 0.67 expected ⇒ **RESULT: PASS**.
+- **Row 392**: unchanged since the 20:16 reading (lastmod current, sitemap correct, GSC downloaded 22:41Z errors 0); remaining
+  lever is Google's re-crawl inside the 28-day window — re-checking 20 min later would be noise, so not re-queried.
+- No new [TRIAGE]. `389-lease-liveness` (row 397) remains the only open owner question, and measured data this run keeps
+  pointing the same way: the acute outage is gone, so what is left is the durable policy (bound the lease / refuse it to
+  non-service builds), which row 397's unreleased `b5f98631` already implements.
+
 ## 20:16 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, 0.3.103 healthy at #436,731
 
 - **A0 CI**: HEAD `08118ad3` is the 19:56 loop log (docs-only) ⇒ 0 runs (`head_sha` total_count 0, paths-ignore, expected).
