@@ -1,4 +1,20 @@
-## 06:57 PT 0 IN-PROGRESS, 2 NEW — no box to work; row-402 CI run in flight (45 min, normal)
+## 07:17 PT 0 IN-PROGRESS, 2 NEW — no box to work; row-402 CI builds now running (linux+windows); 0.3.103 healthy
+
+- **A0 CI**: HEAD `69d8cf13` (loop docs) ⇒ 0 runs — paths-ignore, expected. The row-402 fix run `48320981715`
+  (`50d655a9`, "never block /status on the node RPC") was **queued 14:12Z → build jobs started 14:52Z**;
+  at 15:17Z both `Build + unit tests (linux)` and `(windows, self-hosted)` are **in_progress** (25 min in),
+  secret-scan + fmt/clippy **success**. Under the 90-min stale threshold and **not** a §5–7 build/publish box ⇒
+  **not cancelled, not waited on** (A0: do not block). Next run reads its conclusion; if `failure`, that is that run's box.
+- **Release state**: 0 IN-PROGRESS ⇒ no checklist exists for any open version. 2 NEW — row 392 (sitemap/indexing,
+  GSC-window bound) and row 402 (`/status` blocks 3.01 s; fix written `50d655a9`, under CI) ⇒ **2 < 5**, neither
+  CRITICAL ⇒ batch rule (owner policy 2026-11-25): no bump, no checklist. Nothing cut.
+- **Queued-row evidence**: row 392 not re-measured this run (cause unchanged: Google crawl queue, server side clean,
+  20/26, acceptance waits on the 28-day window). Row 402's narrow test (`cargo test --bin gpn_provider_status`,
+  76 passed incl. 2 new) is what run `48320981715` is executing — not re-run locally to avoid competing with the
+  single-slot runner build.
+- **Live health**: `system_version` (:9944) ⇒ `0.3.103`, `:8093/status` 200 in 0.016 s, `:8092/providers` 200,
+  disk 112 G free (74% used).
+- **Nothing ticked, nothing bumped.** Only this log appended.
 
 - **A0 CI**: HEAD `354d774e` (loop docs) ⇒ 0 runs — paths-ignore, expected. The row-402 code run
   `48320981715` (`50d655a9`, `:8092`/`:8093` never block) is **in_progress since 14:12Z** = 45 min, under the
