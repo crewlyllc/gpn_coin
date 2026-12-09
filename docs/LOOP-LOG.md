@@ -1,3 +1,37 @@
+## 21:22 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — **Windows runner was DOWN 5 h; repaired + watcher now self-heals**; cadence PASS
+
+- **A0 CI**: `origin/main` HEAD `efbfe6d4` is the 20:56 loop log (docs-only) ⇒ 0 runs for that
+  sha (`head_sha` returns empty, paths-ignore, expected). Newest main run `a3a8f3f0` completed success.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392 web/SEO, waiting on Google's 28-day window), 9 BLOCKED ⇒
+  five-fix rule: no version opened.
+- **Found and fixed a real outage this run (nothing in any row had it):** box 1's Windows runner
+  `DESKTOP-USBUADL` had been **offline since 13:39 PT** — `schtasks /Query /V /TN gpn-actions-runner`
+  ⇒ `Last Result: -1073741510` (= `0xC000013A`, STATUS_CONTROL_C_EXIT), and
+  `C:\actions-runner\runner-task.log` ends `2026-12-08 21:41:26Z: Listening for Jobs` then
+  `^CTerminate batch job (Y/N)?`. Box 1 itself is reachable (`scripts/box1.sh "echo alive"` ⇒ alive);
+  only the listener was dead, so every Windows release step would have queued forever.
+  Fix 1: `schtasks /Run /TN gpn-actions-runner` ⇒ listener pid 3404 ⇒ API `DESKTOP-USBUADL online`.
+- **Fix 2 (the class, per the Fix Gate):** `~/.openclaw/workspace/scripts/runner-watch.sh` only
+  *wrote an alert*; it now **starts the task itself**, polls the API up to `RUNNER_WATCH_REPAIR_WAIT`
+  (default 45 s), and clears the alert when GitHub agrees — alerting only if the repair fails.
+  Tested on the running system (deployed-behaviour test, not a unit test):
+  (a) fake runner ⇒ `repair output: … SUCCESS …` → `repair did not bring DESKTOP-NOTEXIST online` →
+  alert written with the `Self-heal:` line, rc 1; (b) real break — `Stop-Process Runner.Listener` ⇒
+  API `DESKTOP-USBUADL=offline` ⇒ watcher ⇒ `REPAIRED — DESKTOP-USBUADL is online after 5s`, rc 0,
+  `RUNNER-OFFLINE.md` deleted, state `{"status":"online","repaired":true}`; (c) online path rc 0.
+- **Residual hazard noted, not fixed:** `Stop-ScheduledTask` leaves `Runner.Listener` orphaned and the
+  task at `Ready`, so Task Scheduler no longer supervises it (`runner-task.cmd` does guard against a
+  second listener by waiting for the first). The 10-min watcher now covers that window.
+- **Release health**: node `system_version` ⇒ `0.3.103`, `system_health` peers 2 / `isSyncing:false`;
+  `GET :8092/providers` ⇒ 3 rows, all `0.3.103`, `healthy:true`, `ejected:false`; head **#436,964**
+  (from #436,883 at 20:56 ⇒ 81 blocks / 26 min ≈ 187–243/h).
+- **Cadence**: `check-block-cadence.py --journal-unit gpn-fleet` window 436863..436962 ⇒ 100 blocks,
+  mean **16.03 s**, median 11.14 s, max 118.12 s, clause 1 0 violations, clause 2 6 suspect / 0
+  unexplained (all `sealer: still searching template`), **RESULT: PASS**. Disk 75% (106 G free).
+  No error/panic line in `journalctl --user -u gpn-fleet` for 60 min.
+- **Row 392**: not re-queried (measured 20:16 PT, 1 h ago, unchanged; the lever is Google's re-crawl).
+- No new [TRIAGE]. `389-lease-liveness` (row 397) remains the only open owner question.
+
 ## 20:56 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, 0.3.103 healthy on all 3 providers
 
 - **A0 CI**: `origin/main` HEAD `9a00665d` is the 20:36 loop log (docs-only) ⇒ 0 runs (`head_sha` total_count 0,
