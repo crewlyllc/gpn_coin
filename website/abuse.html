@@ -101,6 +101,51 @@
 
   <section>
     <div class="wrap">
+      <h2 id="verify">Check an artifact yourself, before filing a report</h2>
+      <p class="muted">Every access point exposes two anonymous, read-only verifier routes — no token,
+        no account, and no record of who asked:</p>
+      <pre class="code"><code>POST https://&lt;access-point&gt;/v1/provenance/image   { "image": &lt;base64&gt; }
+POST https://&lt;access-point&gt;/v1/provenance/audio   { "audio": &lt;base64&gt; }
+
+→ { "verified": true, "job_id": "7f3a91c2", "gpn_version": "0.3.103", "created_at": … }
+→ { "verified": false }</code></pre>
+      <p class="small muted">A response carries a <b>job id</b>, never an address: the mark says which job
+        produced the file, and only the private registry can say who asked for that job. If the route is
+        unavailable it answers <b>503 with a reason</b> (the verifier helper is not installed on that
+        host) — it never answers <code>verified:false</code>, because a reader would take that as evidence
+        about the file. Files are capped at 8 MiB, and at most two verifications run at once (429 beyond
+        that), so an anonymous route is not a free CPU sink.</p>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>What the mark survives <span class="small muted">(measured)</span></h3>
+          <ul class="muted">
+            <li><b>Images</b> — a 48-bit mark (version | job id | CRC) in the green channel reads back after
+              a crop to 70%, a resize and a JPEG Q80 re-encode; PSNR 49.0–49.5 dB.</li>
+            <li><b>Audio</b> — a 16-bit tag at about −20 dB in the 2.5–5.5 kHz band reads back after a
+              128 kbps MP3 re-encode and after a further 10% tail cut.</li>
+            <li><b>Screenshots and social re-uploads</b> usually keep the pixel/sample mark even when the
+              signed metadata is stripped.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>What it does not survive</h3>
+          <ul class="muted">
+            <li>Regenerating the image with another model, heavy editing, or a deliberate removal attempt.</li>
+            <li>A large flat or near-black region at 512 px can defeat the image mark — the provider then
+              <b>refuses to publish</b> that render (it refunds the job) rather than publish it unmarked.</li>
+            <li>An unreadable mark is not proof the file is not ours: it may simply have been cropped,
+              re-encoded or screenshotted.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="small muted">This is the honest version: a mark gives <b>attribution against the casual
+        case</b> — someone reposting a GPN artifact as their own — and the <b>registry is the real
+        control</b>. Attribution is after the fact; nothing here prevents misuse.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
       <div class="callout warn">
         <span class="ct">What a provider is not</span>
         <p class="">A provider runs the job it is handed. It does not see who asked, cannot refuse an
