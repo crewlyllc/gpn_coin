@@ -1,3 +1,35 @@
+## 18:19 PT AUDIT — clean (0 faults, 0 restarts, routine /tmp cleanup ~0.1 G); chain 0.3.103 on both boxes, peers 2, blocks ~10–30 s apart
+
+- **Units vs runbook**: `systemctl --user list-unit-files 'gpn*'` ⇒ 38 unit files; every **enabled** service is `active running`
+  (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider);
+  `list-units --state=failed` ⇒ **0 loaded units**. `gpn-node.service` disabled/dead by design (the fleet supervisor owns the node).
+  `gpn-incident-alarm.service` oneshot ran at 18:04:58 ⇒ `peers=2 height=436207 jobs_seen=441` / `ok: no incident conditions`.
+- **Ports**: 9944, 8092, 8093, 8099, 11434 each 1 listener (`ss -ltnp`).
+- **Chain**: `system_version` ⇒ `0.3.103`; `system_health` ⇒ `{"peers":2,"isSyncing":false,"shouldHavePeers":true}`; `system_chain` ⇒ `GPN Public Testnet`.
+  Imported-blocks in `journalctl --user -u gpn-fleet`: #436204 18:03:41 → #436205 18:03:50 → #436206 18:04:12 → #436207 18:04:41 → #436208 18:05:00
+  ⇒ gaps 9 s / 22 s / 29 s / 19 s ≈ **~180 blocks/h**, i.e. no longer the 110/h pace measured at 07:0x PT. `NRestarts=0`, last start 13:51:14.
+  Last 300 journal lines contain **0** `panic` / `Reason:` ban / `Incompatible pruning` / `taskkill` matches.
+- **Box 1 (SSH)**: `Get-Process gpn-node` ⇒ pid 31320, `C:\gpn\data\update\current\gpn-node.exe`; RPC ⇒ `version=0.3.103`,
+  `health={"peers":2,"isSyncing":false,"shouldHavePeers":true}`.
+- **Updater ledger** `~/.gpn/update/update-attempts.json`: last six attempts (0.3.98→0.3.103) all `outcome: "confirmed"`, `attempts: 1`, `reason: ""`;
+  newest is 0.3.103, `at` 1796766678 (13:51 PT today), release_id `1f4d3258…2442` = the linux artifact in `releases.json`. No failed/retrying entry.
+- **Release loop** (`openclaw cron runs --id feff1358…`): last run 17:56 ended `status: error` — `⚠️ 📝 Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed`.
+  Checked rather than assumed: the 17:56 entry **is** in HEAD `6cf77cec` and pushed, so the run's content landed and the error was on a duplicate/late edit — no lost work.
+  The 19 preceding runs are `ok`; one transient edit collision in ~20 runs, not a loop fault. Nothing re-dispatched (no workflow involved).
+- **Release record consistency**: `site releases.json version` = `0.3.103` = running node on this host = running node on box 1 = newest `INDEX.md` row (`| 0.3.103 | 2026-12-08 |`);
+  `docs/releases/archive/0.3.103.md` exists; `GPN-LIST.md` carries 3 `COMPLETE 0.3.103` rows (398, 399, 400). No version missing any of the three legs.
+- **Disk (measured first)**: `/` **106 G free of 439 G (24 %)**, above the 20 % floor, below the 25 % clean-now trigger.
+  Cleanup done: `find /tmp -maxdepth 1 -type d -mtime +3` + name filter (gpn-*, pm07-*, scan*, verify*, jn_c27*, p256/p360, tmp*) ⇒ **~1,250 stale scratch dirs removed, ~0.1 G** (`/tmp` 2.4 G → 2.3 G); 25 dirs left are `systemd-private-*` (root-owned).
+  `gpn-ci-cache-prune` ran 04:20 and reclaimed 2880 MiB; 2894 files (>2.9 GiB) are still >7 d but the script keeps `build/*/out` by design and the owner decision says leave `~/.ci-cache` alone ⇒ not pruned.
+- **Hidden space, top five tenants** (owner rule: review every run): `~/.ci-cache` **88 G** (gpn-agent-target 71 G, gpn-node-target 18 G) ·
+  `~/.cache/huggingface` **53 G** (XTTS-v2 / sd / sdxl / LTX models — owner: keep) · `~/.openclaw` **17 G** (workspace 15 G, plugin-runtime-deps 1.5 G, agents 493 M of which `agents/main/sessions` 492 M with **225** `.jsonl` older than 30 d) ·
+  `~/ollama` **8.1 G** (provider models — keep) · `/tmp` **2.3 G**, of which **`/tmp/verify103` 2.1 G** (extracted 0.3.103 verification copy, 13:37 today, `lsof +D` empty).
+  `/tmp/verify103` is only 4.5 h old, under the 12 h rule ⇒ deliberately kept; **delete it on the 06:04 run**. No `*/target/debug` or `incremental` reappeared (only 4 K `release/incremental` stubs); `state/bin-snapshots` absent.
+- **Resources**: `free -h` ⇒ 23 Gi available (fault is <4 Gi); swap 2.0 Gi/2.0 Gi used (no OOM in journal); load 2.01/1.78/1.82;
+  GPU 0 RTX 4060 ⇒ 1557/8188 MiB, 100 % util, 62 °C (miner sealing — expected while blocks are being authored).
+- **What remains / triage**: row 397 + triage `389-lease-liveness` (stop the ejected 0.3.99 box 2 or accept its pace) is still AWAITING-OWNER in `docs/NEEDS-TRIAGE.md`; no new [TRIAGE] item this run.
+  `docs/pools.json` is dirty in the worktree from the 12:26 `gpn-pools-refresh` run — left uncommitted (release-loop's file, not the audit's).
+
 ## 17:56 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392); 0.3.103 healthy 3/3, cadence PASS 16.04 s mean
 
 - **A0 CI**: `origin/main` HEAD `e7ace978` (loop log) is docs-only ⇒ no run (`head_sha=` total_count 0).
