@@ -1,3 +1,29 @@
+## 21:4x PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, 0.3.103 healthy, AI e2e 200, cadence PASS; row 392 re-measured (20/26, unchanged)
+
+- **A0 CI**: `origin/main` HEAD `24082a12` is the 21:22 loop log (docs-only) => 0 runs for that sha
+  (`head_sha` total_count 0, paths-ignore, expected). Newest main run `a3a8f3f0` **completed success**;
+  the two `cancelled` ones were superseded by later pushes. Nothing red on main.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392 web/SEO), 9 BLOCKED => five-fix rule: no version opened.
+- **Row 392 re-measured** (the previous three runs logged "not re-queried"):
+  `scripts/sitemap-index-status.py` => **20/26 indexed**, the same six not indexed — `/docs/updates`
+  (URL unknown to Google), `/docs/node-gui-and-idle` (stale `Not found (404)` from the 11-21 crawl),
+  `/docs/provider-address-and-models`, `/docs/second-coin-mining`, `/docs/solana-staking` and `/abuse`
+  (`Discovered - currently not indexed`). Live-checked all six this run: **all answer HTTP 200** with the
+  correct `<title>` and canonical, each is linked from at least one indexed page, `gen-sitemap-lastmod.py`
+  reports every entry current. No site-side lever left — the block is Google's crawl/index budget. Row
+  evidence updated, stays NEW for the weekly window.
+- **Release health**: `system_version` => `0.3.103`, `system_health` peers 2 / `isSyncing:false`;
+  head **#437,045** (#436,964 at 21:22 => +81 blocks / ~22 min); `GET :8092/providers` => 3 rows, all
+  `0.3.103`, `healthy:true`, `ejected:false`.
+- **AI end to end**: `POST :8092/v1/chat/completions {"model":"llama3.2:1b"}` => 200 in **6.8 s**,
+  job `1796794815618`, `payment: channel`, charge 18,713,026 of a 35,403,046 ceiling.
+- **Cadence**: window 436960..437059 => mean **14.34 s**, median 10.33 s, max 67.44 s, clause 1 **0
+  violations**, clause 2 3 suspect / 0 must-explain (all attributed: `sealer: still searching template`,
+  one divergence self-heal), clause 3 observed 0 => **RESULT: PASS**.
+- Disk 75 % (106 G free); no error/panic line in `journalctl --user -u gpn-fleet` for 60 min;
+  `gpn-provider` 0 error lines in the same window.
+- No new [TRIAGE]. Row 397 (`389-lease-liveness`) remains the only open owner question.
+
 ## 21:22 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — **Windows runner was DOWN 5 h; repaired + watcher now self-heals**; cadence PASS
 
 - **A0 CI**: `origin/main` HEAD `efbfe6d4` is the 20:56 loop log (docs-only) ⇒ 0 runs for that
