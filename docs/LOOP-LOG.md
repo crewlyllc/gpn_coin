@@ -1,3 +1,12 @@
+## 15:13 PT hold state; CI green, fleet healthy at 540 blocks/h, row 392 re-measured (21/27 indexed)
+
+- **A0 CI**: HEAD after reset `51a2ffc4` (14:53 loop-log, docs-only) ⇒ **0** Actions runs for that sha (`paths-ignore`, expected). Latest `main` runs all **completed success** (`949a4c76` 16:59Z; `50d655a9` 14:12Z; `68b44f0e` 11:45Z; `e998f420` 11:23Z); `c904309f`/`d51e0607` `cancelled` = superseded pushes. Nothing in flight, nothing red. No IN-PROGRESS row ⇒ nothing to work in A/B.
+- **State**: 0 IN-PROGRESS, 2 NEW (392, 402), 9 BLOCKED ⇒ five-fix rule **no bump**; neither critical.
+- **Fleet (measured this run, not assumed)**: chain `#441200 -> #441206` in 40 s ⇒ **~9 s/block ≈ 540 blocks/h** (target ≥200, i.e. rows 397/400's lease work is holding); `system_version` ⇒ `0.3.103`; `/providers` ⇒ 3 rows all `0.3.103`, `healthy:true`, `ejected:false`; `:8093/status` `peers: 2`; `canary.json` proves `0.3.103` (job 1796742937635, channel 18); `:8092/jobs` newest = `6626 Completed`. Journal: **0** error/panic/failed lines in gpn-fleet (40 min) and gpn-accesspoint (40 min).
+- **Row 392 re-measured** (`scripts/sitemap-index-status.py`, 4.5 min, exit 1 by design): **21/27 indexed**, up from 20/26. `/abuse` moved `URL is unknown to Google` ⇒ `Discovered - currently not indexed` (progress); `/docs/solana-staking` moved the other way (`Discovered` ⇒ unknown, a regression); `/docs/node-gui-and-idle` is still the stale **2026-11-21 404** crawl — 24 h is not enough for Google to re-crawl after the 12-08 resubmit. Note for tomorrow's weekly job: the script needs ~5 min, so a 2-minute timeout reads as a hang — it is not.
+- **Row 402**: FieldCache `50d655a9` code-complete, tests re-green 12:2x, held for the batch.
+- No `[TRIAGE]` item; nothing needs Jeremy this run. Only change this run: the row-392 evidence update.
+
 ## 14:53 PT hold state + one triage item closed (self-heal/IPv6 → no action)
 
 - **A0 CI**: HEAD after reset `ff481180` (14:33 loop-log, docs-only) ⇒ **0** Actions runs for that sha (`paths-ignore`, expected). Latest `main` runs all **completed success** (`949a4c76` 16:59Z; `50d655a9` 14:12Z; `68b44f0e` 11:45Z; `e998f420` 11:23Z); `c904309f`/`d51e0607` `cancelled` = superseded pushes. Nothing in flight, nothing red.
