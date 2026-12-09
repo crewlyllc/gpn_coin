@@ -126,6 +126,49 @@ a 60-second window (30 % = 18 s mining, 42 s off) rather than trusted from a min
 because the failure mode of dual mining is an AI job arriving at a busy card. Raising it above
 50 is refused with the reason, and the AI-job pause is not configurable: a job always wins.
 
+## 4b. What each coin actually costs your card (measured, not estimated)
+
+Before you enable anything, know what the coin does to the card. Every number below was
+measured on real hardware with the shipped wrapper, not copied from a vendor table.
+
+| Coin | DAG on disk | Measured on | Consequence |
+|---|---|---|---|
+| `ergo` | **6.5 GB** (Autolykos v2, height 1,926,374, 2026-11-28) | RTX 4060 8 GB | Does **not** fit beside a GPN node on 8 GB anymore. lolMiner 1.98a failed to allocate with 5.91 GiB free (`error in allocating memory 0`); 1.88 said `Unrecoverable memory error`. The DAG only grows, so this number will not come back down. |
+| `alephium` | 0.4 GB | RTX 4060 8 GB | Fits comfortably; the default coin offered on an 8 GB card. |
+| `ravencoin` | 4.0 GB | — | Needs a 12 GB card once GPN's own 2 GB allowance is counted; the fit rule (0.95 × VRAM ≥ 2 GB + DAG + 2 GB) decides. |
+
+### Hashrate is not the same as credit — check the pool, not the miner
+
+Two pools accepting the same shares is not the same as two pools *paying* for them. Measured
+on box 3 (RTX 4060, lolMiner 1.98a, same Alephium payout address, 2026-11-30):
+
+- **woolypooly** (`pool.woolypooly.com:3106`) — 4 shares found, **4 accepted in 11 minutes** at
+  ~710 Mh/s, vardiff stepping `00000000fb512335` → `0000000001c25c26` → `00000000001203af`.
+- **k1pool** (`eu.alph.k1pool.com:1220`) — 123 minutes at ~732 Mh/s and 10,060 jobs, but
+  `share_lines=0` and k1pool's own API still reported `workersTotal:0, lastShare:0` for the
+  address.
+
+Both miners looked healthy from the outside; only the pool's own accounting separated them.
+That measurement is why woolypooly is first in the curated list for Alephium — the first entry
+is the one the dashboard offers by default, so it must be the pool that credits work.
+
+**Rule of thumb:** after enabling a coin, wait ten minutes and then check the pool's dashboard
+for a credited share before you leave it running overnight. A stratum session that stays up
+and a pool that credits nothing look identical in the node's log.
+
+### The duty cycle is already in your hashrate
+
+`intensity_percent` 30 means 18 seconds of mining per minute, not 30 % of the clock and not a
+reduced miner flag. Over an hour that is roughly a third of the shares a dedicated run would
+find, spread out so an AI job never waits on a busy card. Raise it only after you have watched
+one AI job land while the miner runs.
+
+### What it does not change
+
+Your GPN mining, GPN rewards, registration and airdrop position are untouched: coin B is paid
+by the pool to the address you typed, and GPN never sees it. The only interaction is the pause
+direction — an AI job always wins, and both miners resume when it finishes.
+
 ## 5. The miner contract (bring your own miner)
 
 The supervisor starts one child per enabled card with this argv, and nothing else:
