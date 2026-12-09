@@ -1,3 +1,10 @@
+## 21:56 PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 = SEO waiting on Google's 28-day window); 0.3.103 healthy; CI green
+
+- **A0 CI**: `origin/main` HEAD `4cebbe21` is docs-only (GPN-LIST row + loop log) ⇒ 0 runs (`head_sha=` total 0, paths-ignore, expected). Newest main run `48178999479` (`a3a8f3f0`) = **success** (the 2 h 17 m sitemap run from 16:58 finished green; the two cancelled runs before it were superseded dispatches). Nothing red to fix.
+- **Bundle state**: 0 IN-PROGRESS, 1 NEW (row 392), 9 BLOCKED ⇒ five-fix rule: nothing to cut. Row 392 is website/SEO — deploys on push, needs no release bundle, and its only lever is Google's crawl/index budget on the 28-day window; re-measured 20 min ago at 20/26, no site-side change left.
+- **Release state**: `releases.json` serves `0.3.103` (published 2026-12-08T21:45:43Z); this host's RPC `system_version` ⇒ `0.3.103`; `system_health` peers 2 / `isSyncing:false`; head #437138 (advanced from #435932 four hours ago — chain live). Provider `:8093` healthy: `can_pull:true`, all 6 capabilities, disk 107 GB free (23%).
+- No new [TRIAGE]; `389-lease-liveness` remains the open question in `docs/NEEDS-TRIAGE.md`.
+
 ## 21:4x PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, 0.3.103 healthy, AI e2e 200, cadence PASS; row 392 re-measured (20/26, unchanged)
 
 - **A0 CI**: `origin/main` HEAD `24082a12` is the 21:22 loop log (docs-only) => 0 runs for that sha
