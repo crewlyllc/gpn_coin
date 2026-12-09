@@ -1,3 +1,11 @@
+## 22:4x PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 = SEO on Google's 28-day window; unchanged 20/26); 0.3.103 healthy; CI: no run for docs HEAD
+
+- **A0 CI**: `origin/main` HEAD `93f31c5b` (22:16 loop log, docs-only) ⇒ `head_sha=` total_count **0**, paths-ignore as expected. Nothing red to act on.
+- **Bundle state**: 0 IN-PROGRESS, 1 NEW (row 392), 9 BLOCKED ⇒ five-fix rule: nothing to cut. Row 392 is website/SEO, deploys on push, needs no release bundle.
+- **Row 392 re-measured**: `sitemap-index-status.py` ⇒ **20/26 indexed**, the same six not indexed (`/docs/updates`, `/docs/provider-address-and-models`, `/docs/second-coin-mining`, `/docs/solana-staking`, `/abuse` = Discovered-not-indexed; `/docs/node-gui-and-idle` = stale 404 crawl of 2026-11-21). No site-side change; block is Google's crawl/index budget. Stays NEW for the weekly window.
+- **Release health**: `system_version` ⇒ `0.3.103`; `system_health` peers 2 / `isSyncing:false`; head #437,269 (was #437,045 at 21:4x — chain advancing). Provider `:8093` healthy: `can_pull:true`, all 6 capabilities, disk 108 GB free (24%).
+- No new [TRIAGE]; `389-lease-liveness` remains the open question in `docs/NEEDS-TRIAGE.md`.
+
 ## 22:16 PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 = SEO on Google's 28-day window); 0.3.103 healthy; CI green
 
 - **A0 CI**: `origin/main` HEAD `77a4db14` is docs-only (prior loop-log header) ⇒ 0 runs (paths-ignore, expected). Branch `main` newest run `48178999479` (`a3a8f3f0`) = **success**; the two earlier `cancelled` runs (`d669a9c1`, `1e5bf9e5`) were superseded dispatches, not failures. Nothing red to fix.
