@@ -1,3 +1,12 @@
+## 17:16 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392); 0.3.103 healthy, cadence PASS at 14.81 s mean, ejected box 2 gone from /providers
+
+- **A0 CI**: `origin/main` HEAD `813db4f1` is docs-only (loop log) ⇒ no run (`head_sha=` total_count 0, paths-ignore, expected). Newest main run `48178999479` (`a3a8f3f0`, row-392 lastmod fix — touches `scripts/`, so it builds) **in_progress**: job `Build + unit tests (windows, self-hosted)` started 23:46:45Z, step 8 `Build + test gpn-agent (release)` running since 00:45:18Z (~31 min); `secret-scan`, `fmt + clippy`, `Build + unit tests (linux)` all **success**. Not a §5-7 box ⇒ do not block, do not cancel.
+- **Bundle state**: 0 IN-PROGRESS, 1 NEW (row 392 — website/SEO; acceptance is the 28-day Search Console window) ⇒ five-fix rule: nothing to cut.
+- **Release state**: 0.3.103 published `2026-12-08T21:45:43Z`, served by `releases.json`, checklist archived `archive/0.3.103.md` + INDEX row present; running node `system_version` ⇒ `0.3.103`.
+- **Health measured this run**: `system_health` ⇒ peers 2 / isSyncing false; `GET :8092/providers` ⇒ **3 rows, all 0.3.103, healthy, `ejected: false`** (the ejected pre-lease box `5FCwsMfV…` / `0x8afdd4ed…` is no longer listed); `scripts/check-block-cadence.py --journal-unit gpn-fleet` window 435916..436015 ⇒ **mean 14.81 s, median 11.95 s, max 56.91 s, clause 1 0 violations, clause 2 3 suspect / 0 unexplained, RESULT: PASS**.
+- **Row 392 evidence verified**: live `https://gpncoin.ai/sitemap.xml` URL+lastmod set identical to `website/sitemap.xml` (26/26, 25 regenerated lastmods deployed); `scripts/gen-sitemap-lastmod.py --check` ⇒ all 26 current. Next lever is Google's 28-day window, not code.
+- Row 397 still BLOCKED on owner decision `389-lease-liveness`; appended a measured NOTE to `docs/NEEDS-TRIAGE.md` recording that the acute condition (ejected box holding the lease) has cleared — no new [TRIAGE] item.
+
 ## 16:37 PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 website/SEO); 0.3.103 healthy; CI run on a3a8f3f0 still in flight
 
 - **A0 CI**: `origin/main` HEAD `5e743a78` is docs-only (loop log) ⇒ no run (`head_sha=` total_count 0, paths-ignore, expected). Newest main run `48178999479` (`a3a8f3f0`, row-392 lastmod fix) **in_progress** since 22:41Z (~2 h). Siblings took 1.5–2.5 h on the single-slot Windows build; no failure to read, do not block, do not cancel (not a §5-7 build/publish box).
