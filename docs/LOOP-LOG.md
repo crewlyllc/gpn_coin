@@ -1,3 +1,23 @@
+## 02:4x PT row 397 — chain 225 blocks/h, 0 slot holds, ejected box gone; rate acceptance met, durable policy still the owner question
+
+- **A0 CI**: `origin/main` HEAD `f3c30109` is docs-only (loop log) ⇒ 0 runs (paths-ignore, expected).
+  Last site change `d51e0607` ⇒ run `48280716293` was pending at 10:24Z — noted, not waited on.
+- **Release state (rule B)**: 0.3.103 is published (`releases.json` `published_at 2026-12-08T21:45:43Z`),
+  `docs/releases/archive/0.3.103.md` has **63/63 boxes ticked**, the INDEX row exists, and the live node
+  answers `system_version` ⇒ `0.3.103`. Bundled items 398/399/400 are `COMPLETE 0.3.103`; 397 carries a
+  legitimate owner decision, so nothing to re-file.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392, website/SEO) ⇒ five-fix rule: nothing to cut.
+- **Row 397 measured** (the row's own acceptance): `check-block-cadence.py` window 438137..438236 ⇒
+  **100 blocks / 1600.5 s = 225 blocks/h**, mean 16.17 s, median 9.82 s, max 98.88 s, clause 1 0 violations,
+  clause 2 5 suspect / 0 unexplained, `RESULT: PASS`; **0** `not sealing` holds in 60 min; digest decode ⇒
+  **100/100 authors `0x664c6e12…` (this host) with the `gpnlease` marker**; `:8092/providers` 3 rows all
+  0.3.103 healthy, the ejected `0x8afdd4ed…` box absent from directory and `system_peers`; peers 2 both at
+  #438236 (in sync). So the rate clause passes and the operational half (D) has happened; the
+  `slow box still up` clause is untestable, and the durable rule (C) is still the open question.
+- **Written**: row 397 evidence appended in `GPN-LIST.md`; `docs/NEEDS-TRIAGE.md` §389-lease-liveness has
+  the 02:40 PT confirmation. State kept BLOCKED (owner decision), not COMPLETE.
+- No live node changed. No [TRIAGE] newly opened; `389-lease-liveness` remains the only open question.
+
 ## 02:2x PT row 392 — content depth on `/docs/second-coin-mining` (measured DAG + pool-credit facts); 20/26 unchanged; CI dispatched, not waited on
 
 - **A0 CI**: `origin/main` HEAD `6215b353` is docs-only (loop log) ⇒ 0 runs (paths-ignore, expected).
