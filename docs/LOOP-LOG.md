@@ -1,3 +1,16 @@
+## 18:56 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, row 392 still 20/26
+
+- **A0 CI**: HEAD `30fde702` is the 18:26 loop log (docs-only) ⇒ no run (`head_sha=` total_count 0, expected by paths-ignore).
+  Newest main run `48178999479` (`a3a8f3f0`) **completed success**; the two `cancelled` runs (`d669a9c1`, `1e5bf9e5`) were
+  superseded by later pushes — normal concurrency cancellation, not a runner fault.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392 web/SEO). Batch rule (five fixes or one critical) ⇒ no version opened.
+- **Row 392 re-measured**: `scripts/sitemap-index-status.py` ⇒ **20/26** indexed (unchanged); `/docs/updates` now reports
+  `URL is unknown to Google` (was `Discovered — currently not indexed`), `/docs/node-gui-and-idle` still `Not found (404)`
+  crawled 2026-11-21. GSC `/sitemaps` API ⇒ `lastDownloaded 2026-12-08T22:41:13Z`, **errors 0, warnings 0**, 26 submitted —
+  Google is reading a correct sitemap, so the remaining six are a crawl/ranking outcome, not a submission fault.
+  `gen-sitemap-lastmod.py --check` ⇒ all 26 entries current (exit 0). No site change made; row stays NEW for the window roll-over.
+- Nothing needs a decision; no [TRIAGE] item this run.
+
 ## 18:26 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, no work available
 
 - **A0 CI**: HEAD `81dd3592` is the 18:19 audit (docs-only) ⇒ `head_sha=` total_count 0 (expected, paths-ignore).
