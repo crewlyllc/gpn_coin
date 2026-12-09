@@ -1,3 +1,12 @@
+## 13:53 PT hold state confirmed by evidence; box 1 is UP (the 12:07 "offline" was a bad reading); row 402 impact measured as zero
+
+- **A0 CI**: HEAD after reset `20012be3` (12:53 loop-log, docs-only) ⇒ **0** Actions runs for that sha (`paths-ignore`, expected). Latest `main` runs all **completed success** (`949a4c76` 16:59Z; `50d655a9` 14:12Z; `68b44f0e` 11:45Z); `c904309f`/`d51e0607` show `cancelled` (superseded by later pushes, not failures). Nothing in flight, nothing red.
+- **State**: 0 IN-PROGRESS, 2 NEW (392, 402), 9 BLOCKED ⇒ five-fix rule: **no bump**. Nothing to tick, so the run spent itself on evidence for the two queued rows.
+- **CORRECTION — box 1 is up and was up**: the 12:07 audit's "box 1 offline over tailnet (ssh rc=255)" was a false reading. Measured now: `scripts/box1.sh` answers, `DESKTOP-USBUADL` runner **online/not busy**, `gpn-node.exe 0.3.103` running since `2026-12-09 12:36:20Z`, Windows `LastBootUpTime 2026-12-05 18:24:25Z`, box-1 Tailscale `BackendState=Running`. The machine never went down; the earlier ssh failure was transient. Box 1 is therefore available as the Windows venue again (relevant to §0e-type boxes).
+- **Row 402 impact measured (and it is not critical)**: 3-day count of `local /status unreadable` in `gpn-provider` = **6** (2.0/day, diffusion/finetune 0), last `Dec 09 04:00:25`, all on shipped 0.3.103. In that event's window (`03:55–04:30`) `gpn-accesspoint` logged **0** `no caps`/`no candidate`/`no eligible`/`janitor`/`cancel` and kept serving (`in_flight=11 oldest=~23s stuck=0`) — one capless poll did not drop a job. So the FieldCache fix waits for the batch; acceptance clock starts at its ship.
+- **Row 392**: `scripts/gen-sitemap-lastmod.py --check` ⇒ `sitemap lastmod: all 27 entries current` (exit 0), `/chat` listed in `website/sitemap.xml`. No website push (would supersede the single-slot runner for nothing); still waiting on the 28-day GSC window (~2026-12-16).
+- No `[TRIAGE]` item; nothing needs Jeremy this run.
+
 ## 12:53 PT hold state (unchanged since 12:17); CI green, 0 IN-PROGRESS, 2 NEW < 5 ⇒ no bump
 
 - **A0 CI**: HEAD after reset `9108503c` (12:17 loop-log, docs-only) ⇒ 0 Actions runs for that sha (paths-ignore, expected). Latest `main` runs all **completed success** (last `16:59Z` `949a4c76`; prior `50d655a9`/`68b44f0e`/`e998f420`). Nothing in flight, nothing red.
