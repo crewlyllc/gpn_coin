@@ -1,3 +1,23 @@
+## 09:20 PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5, non-critical); row-392 `/chat` clause verified live; 0.3.103 healthy
+
+- **A0 CI**: `origin/main` HEAD `d045b5c3` is a loop-log docs commit ⇒ Actions `total_count 0` (paths-ignore,
+  expected); check-runs for that sha ⇒ `Workers Builds: gpn-coin` **completed success**. Latest code run
+  `48320981715` (`50d655a9`, row-402 FieldCache fix) completed success at 08:15 PT — no failure to read.
+- **Bundle state**: 0 IN-PROGRESS, 2 NEW (row 392 website/SEO, row 402 FieldCache fix unreleased),
+  9 BLOCKED (all owner decisions: mainnet/bridge/ceremony/single-binary/streaming/clean-Windows-venue/
+  staking funding/genesis keys/lease-liveness). Five-fix rule 0.3.79+: nothing to cut, no bump.
+- **Evidence added, no code change**:
+  - row 392 — live `https://gpncoin.ai/sitemap.xml` ⇒ **27 `<loc>`** incl. `<loc>https://gpncoin.ai/chat</loc>`,
+    same count as `website/sitemap.xml`: the Pages deploy from `949a4c76` is serving the file, so the `/chat`
+    clause is closed on production evidence. Remaining clause is the 28-day impression window (~2026-12-16).
+  - row 402 — pre-fix baseline for its 30-day acceptance: `journalctl --user -u gpn-provider --since '7 days ago'`
+    ⇒ **17** `local /status unreadable` in Dec 2–9 (last `Dec 09 04:00:25`), ~2.4/day on shipped 0.3.103.
+- **Fleet**: node `system_version` ⇒ `0.3.103`, `system_health` peers 2 / `isSyncing:false`; gpn-fleet,
+  accesspoint, provider, provider-heartbeat, diffusion, finetune, explorer, faucet, oracle all active;
+  root FS 74 % (112 G free). No new [TRIAGE]; row 397 remains the open AWAITING-OWNER question.
+
+
+
 ## 08:57 PT 0 IN-PROGRESS, 2 NEW — row-392 `/chat` sitemap clause DONE; nothing to cut; 0.3.103 healthy
 
 - **A0 CI**: HEAD `0fad5a91` (loop-log docs) ⇒ 0 runs, paths-ignore as expected. Latest code run
