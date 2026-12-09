@@ -11,6 +11,8 @@
   not the other docs. Fixed the template (`scripts/build-site-docs.py`) and regenerated 17 pages; after:
   `/docs/updates` 15, `/docs/node-gui-and-idle` 15, `/docs/solana-staking` 16, `/docs/second-coin-mining` 19,
   `/docs/provider-address-and-models` 19, `/abuse` 18. 9/9 website tests PASS, `gen-sitemap-lastmod --check` clean.
+- **CI for this push**: `website/` is not in `ci.yml` paths-ignore, so `c904309f` started run
+  `48288020885` (queued 11:06:40Z) — dispatched, not waited on; the next run reads its conclusion.
 - **Measured, unchanged**: 20/26 sitemap URLs indexed; `/docs/updates` and `/docs/provider-address-and-models`
   now answer `URL is unknown to Google`, `/abuse` `Discovered`. Acceptance waits on a re-crawl.
 
