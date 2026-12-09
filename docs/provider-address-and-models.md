@@ -1,6 +1,6 @@
 # Provider address publication, VRAM gating and the public model catalogue
 
-*Verified against: chain spec 52 / release 0.3.64 — checked 2026-11-20 at block 337,469.*
+*Verified against: chain spec 55 / release 0.3.103 — re-checked 2026-12-09 at block 438,491. Re-checked this run: the `/status` publication fields (`peer_id`, `multiaddrs`, `listen_addrs`, `address_source`) against the live heartbeat (`address_source: "GPN_PUBLIC_ADDR"`, `listen_addrs` non-routable while a public `multiaddrs` is published), the model VRAM table and `DEFAULT_VRAM_HEADROOM = 1.15` in `gpn_agent::models`, the `/v1/models` allowlist and hard exclusions, and every environment variable named below — all unchanged in 0.3.103. The original end-to-end run was 2026-11-20 at block 337,469.*
 
 Operator-facing reference for three things a provider publishes:
 

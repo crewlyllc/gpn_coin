@@ -47,7 +47,7 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Provider address and models</span></nav>
     <article class="prose">
 <h1>Provider address publication, VRAM gating and the public model catalogue</h1>
-<p><em>Verified against: chain spec 52 / release 0.3.64 — checked 2026-11-20 at block 337,469.</em></p>
+<p><em>Verified against: chain spec 55 / release 0.3.103 — re-checked 2026-12-09 at block 438,491. Re-checked this run: the <code>/status</code> publication fields (<code>peer_id</code>, <code>multiaddrs</code>, <code>listen_addrs</code>, <code>address_source</code>) against the live heartbeat (<code>address_source: "GPN_PUBLIC_ADDR"</code>, <code>listen_addrs</code> non-routable while a public <code>multiaddrs</code> is published), the model VRAM table and <code>DEFAULT_VRAM_HEADROOM = 1.15</code> in <code>gpn_agent::models</code>, the <code>/v1/models</code> allowlist and hard exclusions, and every environment variable named below — all unchanged in 0.3.103. The original end-to-end run was 2026-11-20 at block 337,469.</em></p>
 <p>Operator-facing reference for three things a provider publishes:</p>
 <ul>
 <li><code>multiaddrs</code> / <code>listen_addrs</code> — how peers dial it (<code>gpn_provider_status</code>, <code>GET /status</code>)</li>
