@@ -1,3 +1,25 @@
+## 08:57 PT 0 IN-PROGRESS, 2 NEW — row-392 `/chat` sitemap clause DONE; nothing to cut; 0.3.103 healthy
+
+- **A0 CI**: HEAD `0fad5a91` (loop-log docs) ⇒ 0 runs, paths-ignore as expected. Latest code run
+  `48320981715` (`50d655a9`, row-402 FieldCache fix) **completed success** — linux 36/36, windows
+  self-hosted 10/10. No failure to diagnose, nothing queued to cancel.
+- **Release state**: 0 IN-PROGRESS ⇒ no open checklist. 2 NEW — row 392 and row 402 ⇒ **2 < 5**, neither
+  CRITICAL ⇒ batch rule (owner policy 2026-11-25): no bump, no checklist, nothing cut.
+- **Work done on a queued row (row 392, the `/chat` clause — it was not a "wait on Google" item)**:
+  `website/sitemap.xml` carried a header comment "`/chat` is deliberately absent: it is an interactive app
+  shell, not content" and `website/tests/chat.test.js` asserted `/chat` must NOT be in the sitemap — while
+  GSC shows /chat is the site's best-ranked page (14 imp pos 7.1; "gpn chat" 5 imp pos 6.2). Added
+  `<loc>https://gpncoin.ai/chat</loc>` (lastmod 2026-11-22 = chat.html's git date), rewrote the comment to
+  record the ranking evidence, and flipped the test to require the canonical entry and forbid `/chat.html`.
+  Proof: `gen-sitemap-lastmod.py --check` ⇒ `all 27 entries current`; `node website/tests/chat.test.js` ⇒ 45
+  passed; abuse-policy 8/8, join 10/10, referral 13/13, docs-clean-urls 3/3; live `curl /chat` ⇒ 200 6,259 B
+  with `<link rel="canonical" href="https://gpncoin.ai/chat">`, `/chat.html` ⇒ 301 to `/chat`. Cloudflare
+  Pages deploys `website/` from `main`, so it goes live on this push.
+- **Row 392 remaining clause**: the 12 zero-impression URLs still wait on the 28-day GSC window (next reading
+  due ~2026-12-16); row stays NEW. Row 402 stays evidence-complete pending the batch.
+- **Live health**: `system_version` ⇒ `0.3.103`; `system_health` peers 2, isSyncing false; head **#439,719**
+  (was #439,376 at 08:37, ~343 blocks/hr); `:8093/status` 200 in 0.016 s.
+- **Nothing ticked in a checklist, nothing bumped.** This commit is website + list + log.
 ## 08:37 PT 0 IN-PROGRESS, 2 NEW — nothing to cut; row-402 CI green (run 48320981715); 0.3.103 healthy
 
 - **A0 CI**: HEAD `d67b0914` (loop-log docs) ⇒ 0 runs, paths-ignore as expected. Latest code run

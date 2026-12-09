@@ -383,16 +383,19 @@ test("the AI page points at the full chat", () => {
   assert.ok(/full chat/i.test(html));
 });
 
-// 2026-11-07 (SEO): /chat is an interactive app shell (≈6 KB of markup around a
-// JS client) with no indexable content, so it is deliberately NOT in the
-// sitemap — but it is still linked from the nav of every page and reachable.
-// The assertion is therefore about the page existing and being linked, not
-// about it being advertised for crawling.
-test("the chat page exists but is not advertised in the sitemap", () => {
+// 2026-11-07 (SEO) put /chat OUT of the sitemap as "an app shell with no
+// indexable content". 2026-12-09 (row 392): Search Console disagrees with that
+// call — /chat is the site's best-ranked page ("gpn chat" 5 imp pos 6.2, "chat
+// gpn" 6 imp pos 8.5, /chat itself 14 imp pos 7.1) while 12 sitemap URLs got
+// zero impressions in two 28-day windows. The page is now advertised, as its
+// canonical clean URL only (never `/chat.html`, which 301s).
+test("the chat page exists and is advertised in the sitemap by its canonical URL", () => {
   assert.ok(fs.existsSync(path.join(SITE, "chat.html")), "chat page must exist");
   const xml = fs.readFileSync(path.join(SITE, "sitemap.xml"), "utf8");
-  assert.ok(!xml.includes("https://gpncoin.ai/chat"),
-    "an app shell with no indexable content must not be in the sitemap");
+  assert.ok(xml.includes("<loc>https://gpncoin.ai/chat</loc>"),
+    "row 392: /chat ranks, so it must be in the sitemap");
+  assert.ok(!xml.includes("https://gpncoin.ai/chat.html"),
+    "the sitemap must carry the canonical /chat, never the .html path");
 });
 
 console.log("\n" + passed + " tests passed");
