@@ -1,3 +1,33 @@
+## 11:2x PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5); CI all-green + 3 runners online; chat end-to-end 6 s; cadence 251 blocks/h; row 397 live clause re-confirmed
+
+- **A0 CI**: `origin/main` HEAD after the mandatory reset is `46d142b5` (the 10:57 loop-log commit) ⇒ Actions
+  `total_count` for that sha = **0** (paths-ignore, expected — DOCS COMMITS DO NOT BUILD). Last four code runs all
+  **completed success** (`48355978266`/`949a4c76`, `48320981715`, `48294618169`, `48290916498`); nothing in flight,
+  nothing red to classify.
+- **Runners**: `DESKTOP-USBUADL` online/idle, `openclawassist` online/idle, `DESKTOP-DPJR60M-build` offline (box 3's
+  voluntary runner, expected). No dispatch needed.
+- **Bundle state**: 0 IN-PROGRESS, 2 NEW (row 392 SEO measurement — next reading ~12-16; row 402 FieldCache fix
+  code-complete + CI green, unreleased) ⇒ 2 < 5, neither CRITICAL ⇒ §0f five-fix rule: no bump, no checklist.
+- **End-to-end AI probe (new evidence this run)**: `POST :8092/v1/chat/completions` with `llama3.2:1b` ⇒
+  `LOOP PROBE OK` in **6 s**, paid over channel 19 (`job_id 1796843913219`, charge 27,058,029 µ, ceiling 58,162,147).
+  Also confirmed the AP rejects an unknown model with the allowlist (`unknown model 'gpn'; available: [...]`) instead
+  of hanging — routing to a provider works today.
+- **Chain cadence**: `check-block-cadence.py --journal-unit gpn-fleet` window 440182..440281 ⇒ 100 blocks /
+  1431.1 s = **251 blocks/h**, mean 14.45 s, median 10.08 s, max 60.91 s; clause 1 **0 violations**, clause 2 4
+  suspect all explained (`sealer: still searching template`), clause 3 0 vs 0.67 expected ⇒ **RESULT: PASS**.
+- **Row 397 live clause re-confirmed (evidence for the pending `389-lease-liveness` decision)**: decoded the
+  pre-runtime digest of the last 30 blocks (440252..440281) — **30/30 author `0x664c6e12…` (this host) and 30/30
+  carry the 40-byte `author32||gpnlease` marker**, i.e. no pre-lease sealer is participating; the remaining
+  question is durability policy only, no live symptom. No new [TRIAGE].
+- **Row 402 baseline (still shipped 0.3.103)**: `local /status unreadable` last 24 h ⇒ **2**, last 7 days ⇒ **17**
+  (unchanged from the 09:5x/10:57 readings); 30-day zero-occurrence clock still starts when FieldCache ships.
+- **AP liveness line read, not a defect**: `GET /assignments oldest=13-25 s in_flight=11 stuck=0` every minute is
+  the **25 s long-poll by design** (`gpn_scheduler.rs:5704` — `STUCK_AFTER 35 s` is deliberately above it); verified
+  in source before treating it as a stall.
+- **Fleet**: `system_version` 0.3.103, peers 2, `isSyncing:false`, `:8093/status` immediate with full capability
+  set, `canary.json` 0.3.103 `ok:true job_served:true` (200 in 0.16 s), disk 114 GB free (25 %).
+- **No boxes ticked (no checklist open), no blockers, no [TRIAGE].**
+
 ## 10:57 PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5, non-critical); cadence PASS; fleet 0.3.103 + canary served; row-392 "thin content" hypothesis refuted by measurement
 
 - **A0 CI**: `origin/main` HEAD `783dbefd` is a loop-log/docs commit ⇒ Actions `total_count` for that sha = **0**
