@@ -1,3 +1,27 @@
+## 06:11 PT 0 IN-PROGRESS, 2 NEW — found + fixed the row-175 recurrence (row 402), nothing cut
+
+- **A0 CI**: HEAD `b9324e25` (loop-log commit ⇒ docs-only, 0 runs for the sha — expected). Latest main run
+  `48294618169` (`68b44f0e`, row-392 site push) `in_progress` since 11:45Z — not a §5–7 build box, so no
+  cancel/block. Previous runs `success`/`cancelled`-superseded.
+- **Release state**: live node `system_version` ⇒ **0.3.103**, `releases.json` ⇒ 0.3.103, peers 2,
+  `:8092`/`:8093` answering, all `gpn*` units active. Nothing to tick.
+- **Work done — row 402 (NEW, fixed in code, unreleased)**: `local /status unreadable` fired **6× in 3 days**
+  and on 2026-12-09 04:00:2x **all three** local providers logged it within 24 s — row 175's exact
+  signature, recurring after that row was closed COMPLETE. Cause: the shared `:8093` status server is a
+  **single-threaded** loop and did two blocking node-RPC calls (`p2p_info`, `live_peer_count`, 1500 ms
+  each) **inline** per request. Same window: fleet `self-heal: local unreadable @ #?` (04:00:41),
+  heartbeat `node RPC unreachable` (04:00:31), and the chain stalled #438552 (04:00:22) → next seal
+  04:01:35. Ollama excluded by measurement (`/api/tags` 3–4 ms, `/api/ps` ~27 µs through 04:00:16–45).
+- **Fix**: new `FieldCache<T>` (stale-while-revalidate, background single-flighted refresh, the
+  `ModelsCache::answer_opt` shape) backs both RPC-derived `/status` fields; cold ⇒ field absent, no wait.
+  Before/after with a socket that accepts and never replies: **shipped 0.3.103 = 3.01 s per request**;
+  **patched = 0.00–0.05 s**; against the live node the fields reappear within ~2 s (`peer_id=12D3KooWAF…`,
+  `peers=2`, 1 multiaddr). `cargo test --bin gpn_provider_status` ⇒ **76 passed** (2 new).
+- **Bundle**: 0 IN-PROGRESS, 2 NEW (392 website/SEO window, 402 code). Fixes are ready but the batch rule
+  says five-or-critical: `/status` blindness is not CRITICAL (the AP keeps its last record, no user impact)
+  ⇒ **no version cut**, no `Cargo.toml` bump. 402's code rides the next batch.
+- **No decisions needed; no [TRIAGE] items.**
+
 ## 05:39 PT 0 IN-PROGRESS, 1 NEW (392, GSC-window bound) — nothing to cut; 0.3.103 healthy
 
 - **A0 CI**: reset to `origin/main` HEAD `17bede2a` (loop-log commit ⇒ docs-only, paths-ignore, `head_sha`

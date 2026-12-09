@@ -2365,6 +2365,141 @@ impl ModelsCache {
     }
 }
 
+/// Stale-while-revalidate cache for a field that is read **from the node's RPC**
+/// on the `/status` path (row 402).
+///
+/// Why: `/status` is served from a single-threaded loop, and `p2p_info` plus
+/// `live_peer_count` each issue blocking loopback JSON-RPC calls with a 1500 ms
+/// timeout — up to three calls, i.e. up to 4.5 s, on a route the provider polls
+/// with a 1500 ms budget. When the node's RPC stalls (block import, a sync
+/// burst, a GC pause) every provider publishing in that window logs
+/// `local /status unreadable` and the marketplace goes blind exactly while the
+/// chain is unwell. Measured 2026-12-09 04:00:2x PT: the fleet logged
+/// `self-heal: local unreadable @ #?` and the heartbeat logged `node RPC
+/// unreachable` in the same 20 s window in which all three local providers
+/// published no caps.
+///
+/// Semantics match [`ModelsCache::answer_opt`]: a fresh value is served, a stale
+/// value is served while a refresh runs on its own thread, and a cold cache
+/// answers `None` ("unknown") instead of making the request wait. `None` is
+/// already the honest value for every caller here — an unread identity is
+/// published as absent, never as a stale or invented one.
+#[derive(Clone)]
+pub(crate) struct FieldCache<T> {
+    inner: std::sync::Arc<std::sync::Mutex<FieldInner<T>>>,
+    /// `true`: a failed refresh keeps the last good value. `false`: it blanks
+    /// the field (the platform rule for the peer identity).
+    keep_on_failure: bool,
+}
+
+struct FieldInner<T> {
+    last: Option<(T, Instant)>,
+    refreshing_since: Option<Instant>,
+}
+
+impl<T: Clone + Send + 'static> FieldCache<T> {
+    pub(crate) fn new() -> Self {
+        Self::with_failure_policy(true)
+    }
+
+    pub(crate) fn with_failure_policy(keep_on_failure: bool) -> Self {
+        Self {
+            inner: std::sync::Arc::new(std::sync::Mutex::new(FieldInner {
+                last: None,
+                refreshing_since: None,
+            })),
+            keep_on_failure,
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, FieldInner<T>> {
+        match self.inner.lock() {
+            Ok(g) => g,
+            Err(p) => p.into_inner(),
+        }
+    }
+
+    /// Never blocks on `fetch`: fresh is served, stale is served while a
+    /// background refresh runs, cold starts the refresh and answers `None`.
+    pub(crate) fn get<F>(&self, now: Instant, ttl: Duration, fetch: F) -> Option<T>
+    where
+        F: FnOnce() -> Option<T> + Send + 'static,
+    {
+        let (serve, need_refresh) = {
+            let g = self.lock();
+            match g.last.as_ref() {
+                Some((v, at)) if gpn_agent::llm::infer::cache_is_fresh(*at, now, ttl) => {
+                    (Some(v.clone()), false)
+                }
+                Some((v, _)) => (Some(v.clone()), true),
+                None => (None, true),
+            }
+        };
+        if need_refresh && self.begin_refresh(now, ttl) {
+            let me = self.clone();
+            std::thread::spawn(move || {
+                let got = fetch();
+                let mut g = me.lock();
+                g.refreshing_since = None;
+                // A failed refresh keeps the last good value: the fields are
+                // descriptive, and a momentarily unreachable RPC is not
+                // evidence that the identity or peer count changed.
+                if let Some(v) = got {
+                    g.last = Some((v, Instant::now()));
+                } else if !me.keep_on_failure {
+                    // The existing rule for the identity: a failed read
+                    // publishes no id at all, so a node whose key was replaced
+                    // cannot be advertised with the old one. Peer count is
+                    // descriptive, so it keeps its last value instead.
+                    g.last = None;
+                }
+            });
+        }
+        serve
+    }
+
+    fn begin_refresh(&self, now: Instant, ttl: Duration) -> bool {
+        let mut g = self.lock();
+        match g.refreshing_since {
+            Some(t) if gpn_agent::llm::infer::cache_is_fresh(t, now, ttl) => false,
+            _ => {
+                g.refreshing_since = Some(now);
+                true
+            }
+        }
+    }
+}
+
+/// How long a `/status` field read from the node's RPC is reused (row 402).
+/// Short enough that a peer that just connected is published promptly, long
+/// enough that a 2 s poll loop does not issue three RPC calls per request.
+const RPC_FIELD_TTL: Duration = Duration::from_secs(5);
+
+fn p2p_field_cache() -> &'static FieldCache<P2pInfo> {
+    static C: std::sync::OnceLock<FieldCache<P2pInfo>> = std::sync::OnceLock::new();
+    C.get_or_init(|| FieldCache::with_failure_policy(false))
+}
+
+fn peers_cache() -> &'static FieldCache<u64> {
+    static C: std::sync::OnceLock<FieldCache<u64>> = std::sync::OnceLock::new();
+    C.get_or_init(FieldCache::new)
+}
+
+fn cached_p2p_info(endpoint: &str, public_addr: Option<&str>) -> Option<P2pInfo> {
+    let ep = endpoint.to_string();
+    let pa = public_addr.map(str::to_string);
+    p2p_field_cache().get(Instant::now(), RPC_FIELD_TTL, move || {
+        p2p_info(&ep, pa.as_deref())
+    })
+}
+
+fn cached_peer_count(endpoint: &str) -> Option<u64> {
+    let ep = endpoint.to_string();
+    peers_cache().get(Instant::now(), RPC_FIELD_TTL, move || {
+        live_peer_count(&|method| rpc_call(&ep, method, json!([])))
+    })
+}
+
 fn models_cache() -> &'static ModelsCache {
     static C: std::sync::OnceLock<ModelsCache> = std::sync::OnceLock::new();
     C.get_or_init(ModelsCache::new)
@@ -3238,19 +3373,18 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                     body["chain_attestation"] = json!("unknown");
                     body["chain_read_error"] = json!(reason);
                 }
-                // Peer-id publication: always read live from THIS box's node.
-                // On failure the fields are published empty (null / []) — never
-                // a cached id, which would advertise an undialable identity.
+                // Peer-id publication: read from THIS box's node, through the
+                // RPC field cache (row 402). On a cold cache or a failed read
+                // the fields are published empty (null / []) — never a cached
+                // value from a different identity.
                 attach_p2p(
                     &mut body,
-                    p2p_info(&node_endpoint, public_addr.as_deref()).as_ref(),
+                    cached_p2p_info(&node_endpoint, public_addr.as_deref()).as_ref(),
                 );
-                // #W78: this node's own peer count, read live (uncached — the
-                // number moves as peers come and go, and the read is loopback).
-                attach_peers(
-                    &mut body,
-                    live_peer_count(&|method| rpc_call(&node_endpoint, method, json!([]))),
-                );
+                // #W78: this node's own peer count, via the RPC field cache
+                // (row 402): a stalled node RPC must not block `/status`, and
+                // the number still refreshes every 5 s.
+                attach_peers(&mut body, cached_peer_count(&node_endpoint));
                 // Referral attribution: the AP records this once, per provider
                 // address. Omitted (not null) when unset — an old node's
                 // `/status` must stay byte-identical.
@@ -3337,9 +3471,55 @@ mod tests {
         );
     }
 
-    /// #175: a first-ever read that fails publishes the configured models with
-    /// `can_pull: false` — a statement about our inability to confirm, never a
-    /// silent claim that the box serves them.
+    /// Row 402: `/status` must not wait on a stalled node RPC. A cold cache
+    /// answers `None` immediately (the caller publishes the field as absent)
+    /// and the read happens on a background thread; a warm cache keeps serving
+    /// through a failed refresh rather than blanking the field.
+    #[test]
+    fn a_stalled_rpc_field_read_never_blocks_the_status_request() {
+        let cache: FieldCache<u64> = FieldCache::new();
+        let t0 = Instant::now();
+        let first = cache.get(t0, RPC_FIELD_TTL, || {
+            std::thread::sleep(Duration::from_millis(2000));
+            Some(7)
+        });
+        assert_eq!(first, None, "a cold read answers 'unknown', never waits");
+        assert!(
+            t0.elapsed() < Duration::from_millis(200),
+            "the request path returned before the fetch could finish"
+        );
+        // The background thread stores when it eventually answers.
+        let deadline = Instant::now() + Duration::from_secs(4);
+        loop {
+            let now = Instant::now();
+            if let Some(n) = cache.get(now, RPC_FIELD_TTL, || unreachable!()) {
+                assert_eq!(n, 7);
+                break;
+            }
+            assert!(Instant::now() < deadline, "background refresh never stored");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// Row 402: a refresh that fails keeps the last good value — an unreachable
+    /// RPC is not evidence that the identity or peer count changed.
+    #[test]
+    fn a_failed_rpc_field_refresh_keeps_the_last_good_value() {
+        let cache: FieldCache<u64> = FieldCache::new();
+        let t0 = Instant::now();
+        // Cold: the read runs behind the request.
+        assert_eq!(cache.get(t0, RPC_FIELD_TTL, || Some(3)), None);
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while cache.get(t0, RPC_FIELD_TTL, || unreachable!()) != Some(3) {
+            assert!(Instant::now() < deadline, "warm read never stored");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // Let it go stale, then serve through a refresh that fails.
+        let later = t0 + RPC_FIELD_TTL + Duration::from_secs(1);
+        assert_eq!(cache.get(later, RPC_FIELD_TTL, || None), Some(3));
+    }
+
+    /// #175: a cold read failure is honest and not repeated on the next request.
     #[test]
     fn a_cold_read_failure_is_honest_and_not_repeated_on_the_next_request() {
         let cache = ModelsCache::new();
