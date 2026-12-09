@@ -1,3 +1,30 @@
+## 06:14 PT AUDIT — fixed 2 (disk) — clean otherwise
+
+- **Disk (was the only issue)**: free **105 G → 112 G** (24% → 25.5%, 74% used of 439 G). Cleaned, no cargo/rustc
+  running, no open handles (`lsof +D` empty on each):
+  - `gpn-agent/target/debug` **5.0 G** (incl. 841 M `incremental`) — deleted; release artefacts untouched.
+  - `/tmp/verify103` **2.1 G** — 16.5 h-old verification copy of 0.3.103 tarballs (gpn-linux.tar.gz 355 M,
+    gpn-windows.zip 264 M), no writes in 12 h, re-downloadable from GitHub, no release build in flight
+    (release loop: 0 IN-PROGRESS). Deleted per the 12 h-verification rule.
+  - Left and why: `.ci-cache` **83 G** (owner: do not delete — reported only), `huggingface` **53 G** (models,
+    never), `workspace/shared` **15 G** (data), `gpn-node/target/release` **11 G** (artefacts), `ollama/models`
+    **2.6 G** (served). `.ci-cache` has only **113 of 104 953** files >7 d — pruning buys little, skipped. `/tmp`
+    rest is small (2.1 G was verify103; node-compile-cache 9 M).
+- **Biggest remaining consumers** (all protected): `.ci-cache` 83 G, `huggingface` 53 G, `shared` 15 G,
+  `gpn-node/target/release` 11 G, `ollama/models` 2.6 G.
+- **Units**: all enabled services active; `gpn-node` dead by design (fleet supervisor runs the node).
+  All timers `success`/0. Ports 9944/8092/8093/8099/11434 all OPEN.
+- **Chain**: `system_version` 0.3.103, `system_chain` "GPN Public Testnet", **2 peers**, not syncing, block
+  advancing 0x6b31b→0x6b31c during audit; fleet mining #439070→#439071 live. Incident alarm: `peers=2
+  height=439069 jobs_seen=473, no incident conditions`.
+- **Release record**: `website/releases.json` 0.3.103 == INDEX 0.3.103 == archive 0.3.103 == GPN-LIST
+  COMPLETE 0.3.103 == running node 0.3.103 == box 1 node 0.3.103 (`C:\gpn\data\update\current\gpn-node.exe`,
+  pid 31320). All three artefacts present.
+- **Updater**: last attempts `confirmed`; `gpn-update.timer` firing hourly, no failures.
+- **Release loop** `feff1358`: last 10 runs all `finished`/`ok`.
+- **Resources**: mem avail 26 Gi, load 6.12 (busy miners, fine), GPU 1.5 GiB/8 GiB.
+- **Remains**: nothing. Finalized #0 is a devnet display artefact (blocks mine/import/finalize-by-work fine).
+
 ## 06:11 PT 0 IN-PROGRESS, 2 NEW — found + fixed the row-175 recurrence (row 402), nothing cut
 
 - **A0 CI**: HEAD `b9324e25` (loop-log commit ⇒ docs-only, 0 runs for the sha — expected). Latest main run
