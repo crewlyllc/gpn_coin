@@ -1,3 +1,19 @@
+## 03:1x PT row 392 — footer internal links for the six unindexed pages (3–11 inbound ⇒ 15–19 measured)
+
+- **A0 CI**: `origin/main` HEAD `4ba6ec02` is docs-only ⇒ 0 runs (paths-ignore, expected). Two
+  earlier site runs (`d51e0607` pending, `35694b98` in_progress) — noted, not waited on, nothing failing.
+- **Release state (rule B)**: 0.3.103 published (`releases.json` 2026-12-08T21:45:43Z),
+  `archive/0.3.103.md` 63/63, node answers `system_version` ⇒ `0.3.103`; nothing to re-file.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (392) ⇒ five-fix rule: nothing to cut.
+- **Row 392 work**: new `scripts/internal-link-graph.py` (resolved inbound links, exit 1 under `--min 8`).
+  Measured: indexed pages ≥14 inbound, the five unindexed docs pages 3–11, `/abuse` 2 — they were the
+  only sitemap URLs under 8. Cause: the generated footer lists whitepaper/one-pager/technical-overview but
+  not the other docs. Fixed the template (`scripts/build-site-docs.py`) and regenerated 17 pages; after:
+  `/docs/updates` 15, `/docs/node-gui-and-idle` 15, `/docs/solana-staking` 16, `/docs/second-coin-mining` 19,
+  `/docs/provider-address-and-models` 19, `/abuse` 18. 9/9 website tests PASS, `gen-sitemap-lastmod --check` clean.
+- **Measured, unchanged**: 20/26 sitemap URLs indexed; `/docs/updates` and `/docs/provider-address-and-models`
+  now answer `URL is unknown to Google`, `/abuse` `Discovered`. Acceptance waits on a re-crawl.
+
 ## 02:4x PT row 397 — chain 225 blocks/h, 0 slot holds, ejected box gone; rate acceptance met, durable policy still the owner question
 
 - **A0 CI**: `origin/main` HEAD `f3c30109` is docs-only (loop log) ⇒ 0 runs (paths-ignore, expected).
