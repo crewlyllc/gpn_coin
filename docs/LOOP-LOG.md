@@ -1,3 +1,20 @@
+## 18:26 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, no work available
+
+- **A0 CI**: HEAD `81dd3592` is the 18:19 audit (docs-only) ⇒ `head_sha=` total_count 0 (expected, paths-ignore).
+  Newest main run `48178999479` (`a3a8f3f0`, row-392 lastmod) now **completed success** (it was `in_progress` at 17:56).
+  Two `cancelled` runs (`1e5bf9e5` canary, `d669a9c1` 0.3.103 release) were superseded by the later push — normal
+  concurrency cancellation, not a runner fault; `pgrep -c -x Runner.Listener` ⇒ 1.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392 web/SEO). Batch rule (five fixes or one critical) ⇒ no version opened.
+  Row 392 is not a bundle candidate: it deploys on push and closes on Google's 28-day window.
+- **Row 392 re-verified (no new lever today)**: `scripts/gen-sitemap-lastmod.py --check` ⇒ `all 26 entries current` (exit 0);
+  live `https://gpncoin.ai/sitemap.xml` still 26 URLs and `/chat` still deliberately excluded — the measured decision in
+  the row stands (it is indexed and ranks at pos 7.1 with 14 impressions *without* sitemap membership, and
+  `website/tests/chat.test.js` asserts the exclusion). GSC `pages` window 2026-11-11..12-08 ⇒ still 15 URLs, so the four
+  `Discovered — currently not indexed` docs pages have not flipped; outcome waits on the window roll-over.
+- **Release record**: `releases.json` 0.3.103 (`2026-12-08T21:45:43Z`) = node `system_version` `0.3.103`; 0.3.103
+  checklist archived at `docs/releases/archive/0.3.103.md` (63/63 ticked per the release commit). No version missing a leg.
+- Nothing needs a decision; no [TRIAGE] item this run.
+
 ## 18:19 PT AUDIT — clean (0 faults, 0 restarts, routine /tmp cleanup ~0.1 G); chain 0.3.103 on both boxes, peers 2, blocks ~10–30 s apart
 
 - **Units vs runbook**: `systemctl --user list-unit-files 'gpn*'` ⇒ 38 unit files; every **enabled** service is `active running`
