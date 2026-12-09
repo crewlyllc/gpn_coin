@@ -1,3 +1,27 @@
+## 15:15 PT nothing to bundle (1 NEW, 0 IN-PROGRESS); chain cadence PASS, chat 2.1 s — 389 acute condition cleared
+
+- **A0 CI**: `origin/main` HEAD `b5bd66da` is docs-only ⇒ no run (paths-ignore, expected).
+  The earlier run on `d669a9c1` (`48175835701`) completed **`cancelled`** at 22:41Z, not
+  `failure` — no failing job to read. 0.3.103 remains published/archived/served; no release work.
+- **Bundle state**: 0 IN-PROGRESS, 1 NEW (392), 9 BLOCKED ⇒ per the five-fix rule (0.3.79+)
+  there is nothing to cut. Chain health was therefore the productive work this run.
+- **Chain / 389-lease-liveness**: cadence **PASS** — window 435380..435479, mean 19.11 s
+  (~188 blocks/h), median 11.61 s, max 124.65 s, 6 gaps >3× mean / 0 unexplained. Last 60
+  block authors: 54 this host (`0x664c6e12…`, 0.3.103) / 6 the ejected 0.3.99 box
+  (`0x8afdd4ed…`) — the lease is now being taken from the pre-lease holder in practice.
+  Chat end-to-end: `POST :8092/v1/chat/completions` ⇒ answer in **2.1 s**, `channel_id 18`,
+  `job_id 1796770862953`, `payment: channel` (the path that returned no body at 01:47 PT).
+  Consistent with 0.3.103's row-400 fast path (`594fc4ec`); box 2 going quiet would look the
+  same, so causality is unproven. No live node touched.
+- **Row 392 (sitemap/indexing)**: still 20/26 indexed, same six — 5.5 h after the lastmod
+  regeneration Google has not re-crawled, so nothing is decidable yet. Two things now proven:
+  `gen-sitemap-lastmod.py --check` ⇒ all 26 current (exit 0), and live `sitemap.xml` URL/lastmod
+  set is identical to `website/sitemap.xml` (26/26). All four thin pages are linked from
+  `/docs/`; the remaining lever is content depth.
+- **[TRIAGE]** `389-lease-liveness` (row 397 BLOCKED) — still unanswered, but its
+  `NEEDS-TRIAGE.md` entry now carries today's measurement: it is a durability decision, not an
+  outage, and **D** (stop box 2) is no longer a rescue. Nothing else needs Jeremy.
+
 ## 17:16 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392); 0.3.103 healthy, cadence PASS at 14.81 s mean, ejected box 2 gone from /providers
 
 - **A0 CI**: `origin/main` HEAD `813db4f1` is docs-only (loop log) ⇒ no run (`head_sha=` total_count 0, paths-ignore, expected). Newest main run `48178999479` (`a3a8f3f0`, row-392 lastmod fix — touches `scripts/`, so it builds) **in_progress**: job `Build + unit tests (windows, self-hosted)` started 23:46:45Z, step 8 `Build + test gpn-agent (release)` running since 00:45:18Z (~31 min); `secret-scan`, `fmt + clippy`, `Build + unit tests (linux)` all **success**. Not a §5-7 box ⇒ do not block, do not cancel.
