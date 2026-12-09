@@ -1,3 +1,25 @@
+## 01:0x PT nothing to do (0 IN-PROGRESS, 1 NEW row 392); CI green, 0.3.103 healthy, cadence PASS
+
+- **A0 CI**: `origin/main` HEAD `3fb05514` (00:16 loop log, docs-only) ⇒ 0 runs on that sha
+  (paths-ignore, expected). Newest main run `48178999479` (`a3a8f3f0`, sitemap lastmod) **completed
+  success** 01:57Z after 3 h 16 m on the single-slot Windows build; earlier `48175835701`/`48170349577`
+  were **cancelled** by their successors (superseded pushes, not failures), `48168840240` success.
+  Nothing red.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392) ⇒ five-fix rule (0.3.79+): nothing to cut; row 392 is
+  website/SEO and deploys on push, not a release candidate.
+- **Row 392 re-measured** (evidence appended to the row): still **20/26**, same six verdicts. New this
+  run — the last server-side suspicion is ruled out: `sitemaps.get` ⇒ `lastDownloaded 2026-12-08T22:41:13Z`,
+  `isPending false`, `errors 0`, `warnings 0`, 26 submitted (Google fetched the file cleanly after the
+  12-08 regeneration); all six URLs 200 + correct canonical + **no robots meta**; internal-link graph over
+  `website/**/*.html` shows inbound 7/13/11/7/4/4 ⇒ not orphans. Residual is Google's crawl decision on
+  11-18..11-24-era URLs. No site push (nothing left to change that is not manufactured content).
+- **Health, measured now**: `system_version` ⇒ `0.3.103`, `system_health` peers 2 / `isSyncing false`;
+  `releases.json` serves `0.3.103` (linux `1f4d3258…`). `check-block-cadence.py` window
+  437759..437858 ⇒ mean 15.22 s, median 10.62 s, max 93.81 s, 0 clause-1 violations, 2 suspect / 0
+  must-explain / 0 unexplained — **PASS** (both suspect gaps carry a `sealer: still searching template`
+  line from run-fleet.sh at 00:59:06 and 01:00:59).
+- No new [TRIAGE]; `389-lease-liveness` (row 397) remains the open owner question.
+
 ## 00:16 PT nothing to do (0 IN-PROGRESS, 1 NEW row 392 unchanged); 0.3.103 healthy, cadence PASS
 
 - **A0 CI**: `origin/main` HEAD `40e62df3` (23:56 loop log, docs-only) ⇒ 0 runs on that sha
