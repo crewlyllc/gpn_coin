@@ -1,3 +1,9 @@
+## 12:53 PT hold state (unchanged since 12:17); CI green, 0 IN-PROGRESS, 2 NEW < 5 ⇒ no bump
+
+- **A0 CI**: HEAD after reset `9108503c` (12:17 loop-log, docs-only) ⇒ 0 Actions runs for that sha (paths-ignore, expected). Latest `main` runs all **completed success** (last `16:59Z` `949a4c76`; prior `50d655a9`/`68b44f0e`/`e998f420`). Nothing in flight, nothing red.
+- **State**: 0 IN-PROGRESS, 2 NEW (392, 402) — below the five-fix threshold, neither critical ⇒ **no bump**. Both are time-gated: 402 waits on the batch (needs ≥3 more NEW), 392 waits on the GSC 28-day window (~2026-12-16). No code, no checklist work this run.
+- **Loop is in a legitimate hold state** — subsequent runs should log only on a state change or new CI failure to avoid duplicate "nothing to bundle" entries.
+
 ## 12:17 PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5); CI green, evidence gathered for rows 392/402
 
 - **A0 CI**: HEAD after reset `6f5cedd9` (12:07 audit, docs-only) ⇒ no Actions run for that sha (paths-ignore, expected). Latest CI runs on `main` all **completed success** (last `16:59Z`, prior 14:12Z/11:45Z). Nothing in flight, nothing red.
