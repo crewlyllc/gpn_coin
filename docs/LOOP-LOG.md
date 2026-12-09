@@ -1,3 +1,12 @@
+## 15:45 PT hold state unchanged; CI green, cadence re-measured properly at 280 blocks/h (540 was a 40 s sample)
+
+- **A0 CI**: HEAD after reset `b60d0d78` (15:13 loop-log, docs-only) ⇒ **0** Actions runs for that sha (`paths-ignore`, expected). Authenticated runs list: `949a4c76` 16:59Z success, `50d655a9` 14:12Z success, `68b44f0e` 11:45Z success, `e998f420` 11:23Z success; `c904309f`/`d51e0607` cancelled = superseded. Nothing in flight, nothing red. (Note: the unauthenticated API returns `404 Not Found` on this private repo, so a bare `count 0` is not evidence — the list above is from the PAT-authenticated call.)
+- **State**: 0 IN-PROGRESS, 2 NEW (392, 402), 9 BLOCKED ⇒ five-fix rule **no bump**; neither critical. Nothing to tick in A/B.
+- **Fleet**: `system_version` ⇒ `0.3.103`; `/providers` ⇒ 3 rows all `0.3.103`, `healthy:true`, `ejected:false`; `system_health` peers 2, `isSyncing:false`, head `#441284`. Journal (30 min, gpn-node/provider/accesspoint/fleet): **0** error/panic/failed lines.
+- **Cadence — prior figure corrected**: earlier entries quote "540 blocks/h" from a 40 s window (`#441200→#441206`). Measured over 180 s this run: `#441270→#441284` = 14 blocks ⇒ **12.9 s/block ≈ 280 blocks/h**, above the ≥200 target but not 540. A 40 s window on Poisson traffic swings wildly (a separate 40 s sample this run read 2 blocks ⇒ 180/h); the metric needs ≥3 min to mean anything.
+- **Rows**: 392 waits on the 28-day GSC window (~2026-12-16); 402 FieldCache `50d655a9` code-complete + CI green, held for the batch (acceptance clock starts at ship). No code or checklist work warranted.
+- No `[TRIAGE]` item; nothing needs Jeremy this run.
+
 ## 15:13 PT hold state; CI green, fleet healthy at 540 blocks/h, row 392 re-measured (21/27 indexed)
 
 - **A0 CI**: HEAD after reset `51a2ffc4` (14:53 loop-log, docs-only) ⇒ **0** Actions runs for that sha (`paths-ignore`, expected). Latest `main` runs all **completed success** (`949a4c76` 16:59Z; `50d655a9` 14:12Z; `68b44f0e` 11:45Z; `e998f420` 11:23Z); `c904309f`/`d51e0607` `cancelled` = superseded pushes. Nothing in flight, nothing red. No IN-PROGRESS row ⇒ nothing to work in A/B.
