@@ -1,3 +1,21 @@
+## 09:55 PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5); row-392 GSC sweep re-run 21/27; row-402 baseline +2/day
+
+- **A0 CI**: `origin/main` HEAD `a72509cd` is a loop-log/docs commit ⇒ Actions `total_count 0` (paths-ignore,
+  expected); check-runs for that sha ⇒ `Workers Builds: gpn-coin` **completed success**. Run `48355978266`
+  (`949a4c76`, the row-392 sitemap code commit) is **in_progress** since 09:01 PT (~55 min) — noted, not waited on;
+  latest finished code run `48320981715` (`50d655a9`) completed success, nothing red to diagnose.
+- **Bundle state**: 0 IN-PROGRESS, 2 NEW (row 392 SEO, row 402 FieldCache fix unreleased) ⇒ 2 < 5, neither CRITICAL
+  ⇒ five-fix rule: no bump, no checklist, nothing cut.
+- **Evidence added (no code change)**:
+  - row 392 — full URL Inspection sweep `sitemap-index-status.py` ⇒ **21/27 indexed** (20/26 on 12-08; delta = `/chat`,
+    now in the sitemap and `INDEXED`, crawled 11-25). Same six unindexed; `/abuse` improved `unknown → Discovered`,
+    `provider-address-and-models` + `second-coin-mining` regressed `Discovered → unknown`; `node-gui-and-idle` still the
+    stale 11-21 404. All six answer 200, all six in the live sitemap with 12-09 lastmods, `robots.txt` open to `*`,
+    unindexed vs indexed headers byte-identical ⇒ the gap is crawl scheduling, not markup/serving. Next reading ~12-16.
+  - row 402 — `local /status unreadable` in the last 24 h ⇒ **2** (17 over the 7-day baseline recorded at 09:20);
+    still live on shipped 0.3.103, so the 30-day clock still starts only when the FieldCache build ships.
+- **Fleet**: `system_version` 0.3.103, `system_health` peers 2 / `isSyncing:false`. No new [TRIAGE].
+
 ## 09:20 PT nothing to bundle (0 IN-PROGRESS, 2 NEW < 5, non-critical); row-392 `/chat` clause verified live; 0.3.103 healthy
 
 - **A0 CI**: `origin/main` HEAD `d045b5c3` is a loop-log docs commit ⇒ Actions `total_count 0` (paths-ignore,
