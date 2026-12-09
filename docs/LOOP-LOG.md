@@ -1,3 +1,12 @@
+## 14:53 PT hold state + one triage item closed (self-heal/IPv6 → no action)
+
+- **A0 CI**: HEAD after reset `ff481180` (14:33 loop-log, docs-only) ⇒ **0** Actions runs for that sha (`paths-ignore`, expected). Latest `main` runs all **completed success** (`949a4c76` 16:59Z; `50d655a9` 14:12Z; `68b44f0e` 11:45Z; `e998f420` 11:23Z); `c904309f`/`d51e0607` `cancelled` = superseded pushes. Nothing in flight, nothing red.
+- **State**: 0 IN-PROGRESS, 2 NEW (392, 402), 9 BLOCKED ⇒ five-fix rule **no bump**; neither critical. Version `0.3.103` published (`releases.json`, 2026-12-08T21:45:43Z) and canary-proven (`canary.json` 0.3.103 ok/job_served job 1796742937635); RPC `system_version` ⇒ `0.3.103`; `/providers` ⇒ 3 rows all `0.3.103`, `healthy:true`, `ejected:false`. Node/provider journal (3 h): zero error/panic/failed lines on gpn-node, gpn-provider, gpn-fleet, gpn-accesspoint, gpn-provider-heartbeat.
+- **TRIAGE CLOSED — `self-heal/IPv6` (open since 2026-11-21): resolved, no owner action.** The IPv4 path is healthy and the guard runs: checkpoint URL ⇒ **302 in 0.17 s**, plain `curl https://github.com/` ⇒ **200 in 0.41 s** with no `-4`; `resolvectl query github.com` returns an A record only (no AAAA to trip the fallback); `gpn-fleet` logs `self-heal: divergence check: local 0x07a09aaf @ #441034 vs signed checkpoint 0x07a09aaf @ #438552` → `verdict: match` at 14:36/14:41/14:46/14:51 (151 anchors). No `gai.conf`/NetworkManager change made. Also ticked the two already-resolved triage boxes (`249`, `BOX1-PS-2026-11-28`) whose resolutions were already written in their text.
+- **Snapshot freshness** (checked while there): `snapshot-latest` rebuilt 2026-12-09T12:05Z at block 438552, 151 checkpoints — the #438552 vs local #441098 gap is the daily snapshot cadence, not a stall.
+- **Rows**: 392 still waits on the 28-day GSC window (~2026-12-16); 402 FieldCache `50d655a9` code-complete + CI green, held for the batch.
+- No `[TRIAGE]` item; nothing needs Jeremy this run.
+
 ## 14:33 PT hold state (unchanged since 14:13); CI green, 0 IN-PROGRESS, 2 NEW < 5 ⇒ no bump
 
 - **A0 CI**: HEAD after reset `ac5bc75a` (14:13 loop-log, docs-only) ⇒ **0** Actions runs for that sha (`paths-ignore`, expected). Latest `main` runs all **completed success** (`949a4c76` 16:59Z; `50d655a9` 14:12Z; `68b44f0e` 11:45Z; `e998f420` 11:23Z); `c904309f`/`d51e0607` `cancelled` = superseded pushes, not failures. Nothing in flight, nothing red.
