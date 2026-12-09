@@ -1,3 +1,18 @@
+## 06:57 PT 0 IN-PROGRESS, 2 NEW — no box to work; row-402 CI run in flight (45 min, normal)
+
+- **A0 CI**: HEAD `354d774e` (loop docs) ⇒ 0 runs — paths-ignore, expected. The row-402 code run
+  `48320981715` (`50d655a9`, `:8092`/`:8093` never block) is **in_progress since 14:12Z** = 45 min, under the
+  90-min stale threshold and not a §5–7 build/publish box ⇒ **not cancelled, not waited on** (A0: do not block).
+- **Release state**: 0 IN-PROGRESS ⇒ no checklist exists for any open version. 2 NEW — row 392 (sitemap/indexing)
+  and row 402 (`/status` blocks 3.01 s, fix written unreleased) ⇒ **2 < 5**, neither CRITICAL ⇒ batch rule: no bump,
+  no checklist. Nothing cut.
+- **Queued-row evidence**: row 392 re-measured 35 min ago at 20/26 indexed (cause now Google crawl queue, server side
+  clean); row 402 fix is the commit under test in the run above, live binary still 0.3.103 (unpatched by design).
+  No new measurement this run.
+- **Live health**: `system_version` ⇒ `0.3.103`, `system_health` peers 2 / isSyncing false, `system_chain` "GPN Public
+  Testnet", `:8092/providers` 200, `:8093/status` 200 in 0.017 s.
+- **Nothing ticked, nothing bumped.** Only this log appended.
+
 ## 06:22 PT 0 IN-PROGRESS, 2 NEW — nothing to cut; CI green-in-flight; row 392 re-measured (still 20/26)
 
 - **A0 CI**: HEAD `b7bc3a80` (audit/docs) ⇒ 0 runs — paths-ignore, expected. `48294618169` (`68b44f0e`,
