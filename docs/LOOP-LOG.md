@@ -151,5 +151,5 @@
   in-flight CI run on the single-slot runner).
 - **Release state**: 0.3.103 published `2026-12-08T21:45:43Z`, served by `releases.json`
   (linux `1f4d3258…`); running node `system_version` ⇒ `0.3.103`, `system_health` peers 3 /
-  `isSyncing:false`; head #435932 (advanced from #435932→ measured during run, chain live).
+  `isSyncing:false`; head #435932 (advanced from #435863 at 16:37 PT — chain live).
 - Row 397 remains BLOCKED/AWAITING-OWNER in `docs/NEEDS-TRIAGE.md`; no new [TRIAGE] item.
