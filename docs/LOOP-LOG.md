@@ -1,3 +1,15 @@
+## 19:36 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, 0.3.103 healthy, peers 2/2 behind
+
+- **A0 CI**: HEAD `7beaa330` is the 19:16 loop log (docs-only) ⇒ 0 runs (`head_sha` total_count 0,
+  paths-ignore, expected). Newest main run `a3a8f3f0` (sitemap lastmod) **completed success**.
+- **Bundle**: 0 IN-PROGRESS, 1 NEW (row 392 web/SEO, awaiting the 28-day GSC window), 9 BLOCKED
+  (all owner/genesis/design or venue, unchanged) ⇒ five-fix rule: no version opened.
+- **Release health**: `releases.json` serves 0.3.103 (`2026-12-08T21:45:43Z`); running node
+  `system_version` ⇒ 0.3.103, `isSyncing:false`, head #436,565 (up from #435,932 at 16:58 PT ≈ 244 blocks/h).
+  Peers 2 (was 3): `12D3KooWP1JAF…` + `12D3KooW9w2nz…`, both at #435,749 and catching up — we are ahead,
+  so this is a restarting follower, not a partition. `shouldHavePeers:true`, no bans.
+- No new [TRIAGE]; `389-lease-liveness` (row 397) still the only open owner question.
+
 ## 19:16 PT nothing to bundle (0 IN-PROGRESS, 1 NEW row 392) — CI green, row 392 still 20/26
 
 - **A0 CI**: HEAD `2927aeed` is the 18:56 loop log (docs-only) ⇒ no run expected (paths-ignore). Newest main run
