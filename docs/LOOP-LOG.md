@@ -1,3 +1,19 @@
+## 07:39 PT 0 IN-PROGRESS, 2 NEW — nothing to cut; row-402 CI still in flight (linux green, windows building); 0.3.103 healthy
+
+- **A0 CI**: HEAD `a17f0dd2` (loop docs) ⇒ 0 runs — paths-ignore, expected. Row-402 run `48320981715`
+  (`50d655a9`) still **in_progress** (created 14:12Z, 87 min): `Build + unit tests (linux)` **success 36/36**,
+  `fmt + clippy` success 16/16, `secret-scan` success, `Build + unit tests (windows, self-hosted)` in_progress
+  at step `Build + test gpn-agent (release)` 6/9. Not a §5–7 build/publish box ⇒ **not cancelled, not waited on**
+  (A0: do not block). Next run reads its conclusion; if `failure`, that is that run's box.
+- **Release state**: 0 IN-PROGRESS ⇒ no checklist exists for any open version. 2 NEW — row 392 (sitemap/indexing,
+  GSC 28-day window) and row 402 (`/status` blocks 3.01 s; fix `50d655a9` under CI) ⇒ **2 < 5**, neither CRITICAL
+  (no peering/AI outage) ⇒ batch rule: no bump, no checklist. Nothing cut.
+- **Queued-row evidence**: row 392 last re-measured 35 min ago at 20/26 indexed and unchanged (Google crawl
+  queue; all six URLs 200 with correct canonicals). Row 402's narrow local test was **not re-run** this run to
+  avoid competing with the single-slot runner build — its conclusion is what the CI run is computing.
+- **Live health**: `system_version` (:9944) ⇒ `0.3.103`, `:8093/status` 200 in 0.026 s, disk 112 G free (74% used).
+- **Nothing ticked, nothing bumped.** Only this log appended.
+
 ## 07:17 PT 0 IN-PROGRESS, 2 NEW — no box to work; row-402 CI builds now running (linux+windows); 0.3.103 healthy
 
 - **A0 CI**: HEAD `69d8cf13` (loop docs) ⇒ 0 runs — paths-ignore, expected. The row-402 fix run `48320981715`
