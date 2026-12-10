@@ -1,3 +1,13 @@
+## 17:45 PT — hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI green; stale peers alarm closed
+
+- A0: origin/main HEAD `6617f4b3` is a docs/loop-log commit → no CI run (paths-ignore, expected). Newest real runs: `48355978266` (949a4c76) `success`, `48320981715` (50d655a9) `success`, `48294618169` (68b44f0e) `success`, `48290916498` (e998f420) `success`. No failure to read.
+- No IN-PROGRESS rows. Two NEW: 392 (GSC/sitemap SEO, deploys on push, needs the 28-day GSC window) and 402 (`/status` FieldCache fix `50d655a9` on main, green CI, unreleased). Neither is CRITICAL and 2 < 5 ⇒ batch not opened (owner policy 2026-11-25).
+- Fleet: releases.json serves `0.3.103`; node `system_version` ⇒ 0.3.103; `system_health` ⇒ peers 2 / isSyncing false; 3 providers all 0.3.103 healthy, none ejected; head 441752.
+- Cadence: window 441653..441752 ⇒ mean gap 13.43 s, median 8.99 s, max 104.92 s, 0 clause-1 violations, 0 unexplained, RESULT PASS.
+- **Closed the open `peers_below_min` alarm** (`ALARM-2026-12-09T19:59Z`, peers 1 for 630 s) with measured recovery — peers 2, isSyncing false, 3 healthy providers, cadence PASS. Same signature as box 1 (row 378b) dropping off the tailnet, not a chain fault. NOTE appended to docs/NEEDS-TRIAGE.md.
+- Row 402 baseline continued: 1 `local /status unreadable` in the provider journal today (04:00:25 PT, the already-recorded incident), 0 since.
+- No new [TRIAGE]; row 397 (`389-lease-liveness`) remains the open owner question.
+
 ## 17:13 PT — hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI green, fleet 0.3.103
 
 - A0: origin/main HEAD `efe002fb` is a docs/loop-log commit → no CI run (paths-ignore, expected). Newest real run `48355978266` (949a4c76) `success`; 50d655a9 / 68b44f0e / e998f420 all `success`. No failure to read.
