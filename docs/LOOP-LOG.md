@@ -1,3 +1,13 @@
+## 12:53 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103 head #446263; cadence PASS; row 402 3/24h; no new work (both NEW rows already have complete evidence)
+
+- **A0 CI:** `origin/main` HEAD `417a4576` is the 12:33 loop-log commit (`docs/**` only) ⇒ GitHub `runs?head_sha=417a4576` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code run on `main` **48543376268** (`d3591d27`) `completed/success` 2026-12-10T13:37:58Z. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap — waiting on ~2026-12-16 GSC window + [TRIAGE] filed 12:33; 402 `/status` FieldCache `50d655a9` — fix on main, CI green, live A/B proof done, unreleased), 9 `BLOCKED` (12/13/17/26/153/256/295/361/397). Neither NEW is critical ⇒ **no bump** (5-fix batch policy 2026-11-25; batch 2/5). No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` 0.3.103 == `gpn-agent/Cargo.toml` 0.3.103; `system_health` ⇒ peers 2, `isSyncing:false`; head **#446263** (advanced from #446215 at 12:33); `:8092/providers` ⇒ 3 rows, all 0.3.103, all `healthy:true`; disk **108 G free of 439 G (75 %)**.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T20:31:47Z, exit 0, violations 0, must_explain 0, unexplained 0`, blocks 446108..446207, mean 11.20 s / median 6.77 s / max 68.82 s (tail P 0.487) ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` last 24 h ⇒ **3** (provider 1 / diffusion 1 / finetune 1). Fix `50d655a9` still unreleased; rides the next batch.
+- **Log sweep, 6 h, six fleet units:** 0 panic, 0 ` ERROR ` ⇒ no new defect filed.
+- **Runner:** `pgrep -c -x Runner.Listener` ⇒ **1**.
+
 ## 12:3x PT hold + row-392 evidence (0 IN-PROGRESS, 2 NEW < 5) [TRIAGE] sitemap disposition; CI green; fleet 0.3.103 head #446215; cadence PASS; row 402 3/24h
 
 - **A0 CI:** `origin/main` HEAD `bdfafcb4` is the 12:13 loop-log commit (`docs/**` only) ⇒ GitHub `runs?head_sha=bdfafcb4` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code run on `main` **48543376268** (`d3591d27`) `completed/success` 2026-12-10T13:37:58Z; the two `cancelled` runs are 2026-12-09 10:2x/11:0x superseded duplicates. Nothing red, nothing in flight.
