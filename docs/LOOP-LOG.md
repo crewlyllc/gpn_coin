@@ -1,3 +1,11 @@
+## 04:5x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI run 48543376268 still in_progress on d3591d27 (41 min, scripts, non-blocking); fleet 0.3.103 head #444387
+
+- **A0 CI:** the only open run is **48543376268** for `d3591d27` (snapshot-weekly stream upload): runs API at this reading (`updated_at 12:14:43Z`) ⇒ `status in_progress, conclusion null`. Started 12:13:39Z = 41 min. Per A0, in-progress does not block and no IN-PROGRESS box is a build step; under the 90-min stale rule. `origin/main` HEAD `1155f45a` is the 04:3x loop-log commit (docs ⇒ 0 runs, expected).
+- **State:** **0 `IN-PROGRESS`**, **2 `NEW`** (392 GSC window; 402 FieldCache `50d655a9` done+CI-green, unreleased) ⇒ no bump (5-fix batch policy).
+- **Chain/fleet:** running node `system_version` **0.3.103**; head **#444387** (advanced from #444326); `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all `active`. Cadence gate last result 12:31:07Z `exit 0, violations 0` (PASS, unchanged since 04:3x).
+- **Log sweep:** `journalctl --user` over the three fleet units, 6 h ⇒ 0 `panic`/`ERROR`. `~/.gpn/pools-refresh.log` flags 4 alephium pool URLs `gaierror` — confirmed dead DNS from this host **and** from `1.1.1.1` (github.com resolves fine via the same resolver), and `docs/pools.json` already records them as down with the file's own "measurement, not a promise" caveat ⇒ honest state, no row invented.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI in progress not red, fleet clean. Row 397 (`389-lease-liveness`) remains the one open owner question, already published in 0.3.103.
+
 ## 04:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI run 48543376268 now in_progress on d3591d27 (scripts, non-blocking); fleet 0.3.103 head #444326; cadence PASS; row 402 5/24h
 
 - **A0 CI:** `origin/main` HEAD `175d0448` is the 04:1x loop-log commit (docs-only ⇒ 0 runs, expected). The one open run is **48543376268** for `d3591d27` (snapshot-weekly stream upload): runs API at this reading ⇒ `status in_progress, conclusion null`. Per A0 a run in progress does not block, and the box this run would have worked is not a build/publish step (nothing IN-PROGRESS). Handle for the next run: ask once for 48543376268's conclusion.
