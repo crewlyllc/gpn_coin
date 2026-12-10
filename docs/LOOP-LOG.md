@@ -1,3 +1,13 @@
+## 11:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green (HEAD docs-only, last code run 48543376268 success); fleet 0.3.103 head #445965; cadence PASS; row 402 3/24h
+
+- **A0 CI (`gh` absent ⇒ GitHub API via curl+PAT):** `origin/main` HEAD `ef4e8a7b` is the 11:1x loop-log commit (docs-only ⇒ `docs/**`/`**/*.md` paths-ignored, 0 workflow runs expected). Latest code runs on `main` all `completed/success`: **48543376268** (`d3591d27`, 2026-12-10T12:13:39Z), 48355978266, 48320981715, 48294618169, 48290916498. Nothing red, nothing in flight ⇒ continue.
+- **State (column-2 row parse)** — **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — next reading ≥2026-12-16; 402 `/status` FieldCache `50d655a9`, code on main + CI green + live pre/post proof 10:1x, unreleased), 9 `BLOCKED` ⇒ **no bump** (5-fix batch policy 2026-11-25; 3 more real fixes needed). Neither NEW is critical.
+- **Chain/fleet:** `releases.json` 0.3.103 (2026-12-08T21:45:43Z) == `gpn-agent/Cargo.toml` 0.3.103; `system_health` ⇒ peers 2, `isSyncing:false`; spec 55; head **#445965** (advanced from #445903 at 11:1x — chain live); `GET :8092/providers` ⇒ **3 rows, all healthy, all 0.3.103, none ejected**; disk **108 G free of 439 G (75 %)**; GitHub linux runner `pgrep -c -x Runner.Listener` ⇒ **1**.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T19:31:47Z, exit 0, violations 0, must_explain 0`, blocks 445856..445955, mean 15.85 s / median 11.70 s, max gap 78.42 s (5 suspect, all explained `sealer: still searching template`), tail 0 vs expected 0.67 ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` across the three provider units last 24 h ⇒ **3**; defect live until the FieldCache build ships in the next batch.
+- **Log sweep, 6 h, five user units:** 0 `panic`, 0 `ERROR` ⇒ no new defect filed.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI green, fleet clean, cadence PASS, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 11:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103 head #445903; cadence PASS; row 402 1/24h
 
 - **A0 CI (`gh` absent ⇒ GitHub API via curl+PAT):** `origin/main` HEAD `d3eaf253` is the 10:5x loop-log commit (docs-only ⇒ paths-ignored, 0 workflow runs expected; its only check-run is the external `Workers Builds: gpn-coin` = `completed/success`). Latest `main` code runs all `completed/success`: **48543376268** (`d3591d27`, 2026-12-10T12:13:39Z), 48355978266, 48320981715, 48294618169, 48290916498. Nothing red, nothing in flight ⇒ continue.
