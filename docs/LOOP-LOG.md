@@ -1,3 +1,12 @@
+## 18:14 PT hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI n/a for docs HEAD; 0.3.103 live and consistent
+
+- **A0 CI:** HEAD `45816996` (audit commit) has **no workflow runs** — expected, `ci.yml` paths-ignore covers `docs/**` and `*.md`. No red to diagnose.
+- **Checklist state:** 0 rows `IN-PROGRESS`; `docs/releases/archive/0.3.103.md` fully ticked (the only `[ ]` in it is prose describing a past template-overwrite bug). Cargo `version = "0.3.103"`, no release open.
+- **Batch rule:** `NEW` = 2 (392 sitemap impressions, 402 `/status` FieldCache) — 2 < 5 and neither is critical, so **no version bump**. Job is evidence for queued rows only.
+- **Queued-row evidence:** 402 still `NEW`-held; its fix is on main (`50d655a9`, CI green run `48320981715`) and its 30-day zero-occurrence clock starts on ship, so nothing to measure yet. 392's acceptance is the 28-day GSC window (next reading ~2026-12-16); last sweep 15:2x PT = 21/27 indexed, no site-side lever left.
+- **Fleet:** `system_version` 0.3.103, `system_health` peers 2 / `isSyncing:false`, head #441872 at the 18:10 audit.
+- No commit pushed this run (nothing to change); no decision needed.
+
 ## 18:10 PT AUDIT — clean (0 dead units, chain healthy, disk 24% free, release record consistent)
 
 - **Disk:** `/` 108 GiB free / 439 GiB (75% used, 24.6% free) — above the 20% floor, so no deletions; §3b safe list was already empty (`/tmp` = 216 M total; `pgrep -x cargo/rustc` empty). Top five consumers: `~/.ci-cache` 83 G (owner-protected), `~/.cache/huggingface/hub` 53 G (XTTS-V2 + diffusion models, owner-protected), `~/.openclaw/workspace/shared` 15 G (data, never delete), `~/ollama/models` 8.1 G (provider weights), `~/gpn-loop/gpn-agent/target/debug` 3.5 G (deferred — free >20%, no build running). Deliberately left `~/.cache/gpn-release-cut` 592 M (0.3.103 bundle cache, yesterday). **Mem:** 25 GiB available, swap 87 M free; load 1.99. **GPU:** RTX 4060 1611/8188 MiB, 100% util (mining).
