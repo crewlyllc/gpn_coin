@@ -1,3 +1,13 @@
+## 14:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103 head #446587; cadence PASS; row 402 1/24h; no new work
+
+- **A0 CI:** `origin/main` HEAD `9a1221ce` is the 13:5x loop-log commit (`docs/**` only) ⇒ no run for that SHA, expected under `ci.yml` paths-ignore. Latest code run on `main` remains **48543376268** (`d3591d27`, 2026-12-10T12:13:39Z) = `completed/success`. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — [TRIAGE] filed 12:3x, next 28-day window ~2026-12-16; 402 `/status` FieldCache `50d655a9` — fix on main, live pre/post A/B proof done, unreleased), 9 `BLOCKED`. Neither NEW is critical ⇒ **no bump** (5-fix batch policy 2026-11-25; batch 2/5). No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `gpn-agent/Cargo.toml` 0.3.103; `system_health` ⇒ peers 2, `isSyncing:false`; head `0x6d07b` = **#446587** (advanced from #446501 at 13:5x); `:8092/providers` ⇒ 3 rows, all 0.3.103, all `healthy:true`, `ejected:false`; disk **108 G free of 439 G (75 %)**; no `~/.gpn/release-in-flight`.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T22:01:17Z, exit 0, violations 0, must_explain 0, unexplained 0`, blocks 446433..446532, mean 14.22 s / median 10.05 s / max 65.96 s, 3 suspect gaps all attributed (`sealer: still searching template` ×2 / `self-heal divergence check`) ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` last 24 h ⇒ **1** per provider unit (provider 1 / diffusion 1 / finetune 1, total 3). Fix `50d655a9` still unreleased; rides the next batch.
+- **Log sweep, 6 h, six fleet units** (fleet/provider/diffusion/finetune/accesspoint/provider-status): 0 `panic`, 0 ` ERROR ` ⇒ no new defect filed.
+- **Runner:** `pgrep -c -x Runner.Listener` ⇒ **1** (single listener, correct).
+
 ## 13:5x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103 head #446501; cadence PASS; row 402 1/24h; no new work
 
 - **A0 CI:** `origin/main` HEAD `bec6b4c3` is the 13:3x loop-log commit (`docs/**` only) ⇒ GitHub `runs?head_sha=bec6b4c3` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code runs on `main` all `completed/success`: **48543376268** (`d3591d27`, 2026-12-10T12:13:39Z), 48355978266, 48320981715, 48294618169, 48290916498 (single `cancelled` is 2026-12-09 11:06 superseded duplicate). Nothing red, nothing in flight.
