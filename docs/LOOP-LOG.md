@@ -1,3 +1,11 @@
+## 17:13 PT — hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI green, fleet 0.3.103
+
+- A0: origin/main HEAD `efe002fb` is a docs/loop-log commit → no CI run (paths-ignore, expected). Newest real run `48355978266` (949a4c76) `success`; 50d655a9 / 68b44f0e / e998f420 all `success`. No failure to read.
+- No IN-PROGRESS rows. Two NEW: 392 (GSC/sitemap SEO, awaiting 28-day window + content depth, deploys on push), 402 (`/status` FieldCache fix `50d655a9` green on main, unreleased). Neither is CRITICAL and 2 < 5 ⇒ batch not opened (owner policy 2026-11-25).
+- Fleet: releases.json serves 0.3.103 (published 2026-12-08T21:45:43Z); node `system_version` ⇒ 0.3.103, `system_health` peers 2 / isSyncing false, head #441656 (advanced from #441507 at 16:34 PT).
+- `/status` quiet: 0 `local /status unreadable` in the provider journal over the last 30 min.
+- No [TRIAGE] item; row 397 (`389-lease-liveness`) remains the open owner question in docs/NEEDS-TRIAGE.md.
+
 ## 16:55 PT — hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI green, fleet 0.3.103
 
 - A0: origin/main HEAD `1096fe1b` is a docs/loop-log commit → no CI run (paths-ignore, expected). Last four real runs (949a4c76, 50d655a9, 68b44f0e, e998f420) all `success`.
