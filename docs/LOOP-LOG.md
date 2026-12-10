@@ -1692,3 +1692,14 @@
 - **Release record:** running node `system_version` ⇒ **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#443563** (advanced from #443475 at the previous run — chain live).
 - **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T09:00:47Z, exit 0, violations 0, must_explain 0, max_gap 72.66 s` ⇒ **PASS**.
 - **No work to take this run:** empty `IN-PROGRESS`, batch 2/5, CI clean, no new defect, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
+## 07:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs on docs-only HEAD, last code run 48543376268 success; fleet 0.3.103 head #444952; cadence PASS; row 402 4/24h
+
+- **A0 CI:** `origin/main` HEAD `f0fa5098` is the 06:5x loop-log commit (docs-only) — API `head_sha=` ⇒ **0 runs**, expected. Most recent code runs on `main` all success, latest **48543376268** (`d3591d27`, snapshot-weekly) `completed/success` 2026-12-10T13:37Z. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — remaining half waits on the next 28-day window ~2026-12-16; 402 `/status` FieldCache `50d655a9`, code on main + CI green, unreleased), 9 `BLOCKED` (12/13/17/26/153/256/295/361/397), 361 `COMPLETE` rows ⇒ **no bump** (5-fix batch policy 2026-11-25; needs 3 more real fixes). Neither NEW is critical (no connect/AI outage). No row invented.
+- **Chain/fleet:** `releases.json` 0.3.103 (published 2026-12-08T21:45:43Z) == `gpn-agent/Cargo.toml` 0.3.103 == running node `system_version` **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#444952** (`0x6ca18`); `GET :8092/providers` ⇒ **3 rows, all healthy**, all `git_sha 6cf925e0` (0.3.103 build). Eleven `gpn*` units active + access point; ollama up. Disk 108 G free of 439 G (75 %).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T15:00:37Z, exit 0, violations 0, must_explain 0`, blocks 444807..444906, mean 12.54 s / median 10.19 s, max gap 52.55 s (4 suspect gaps, all `sealer: still searching template`, 0 unexplained) ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` last 24 h ⇒ **4** (provider 1 / diffusion 1 / finetune 2); unchanged from the 06:5x reading — defect live until the FieldCache build ships.
+- **Log sweep, 6 h, six fleet units:** 0 `panic`, 0 `ERROR` ⇒ no new defect filed, no row invented.
+- **GitHub runner:** `pgrep -c -x Runner.Listener` ⇒ **1** (single listener, correct).
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI green, fleet clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
