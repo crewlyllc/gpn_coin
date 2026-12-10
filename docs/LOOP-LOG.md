@@ -1,3 +1,13 @@
+## 08:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green (last code run 48543376268 success); fleet 0.3.103 head #445281; cadence PASS; row 402 0/24h
+
+- **A0 CI (`gh` absent ⇒ GitHub API via curl+PAT):** `origin/main` HEAD `fd7f6a96` is the 08:1x loop-log commit (docs-only ⇒ 0 runs, expected — `docs/**`/`**/*.md` are paths-ignored). Latest runs on `main`: **48543376268** (`d3591d27`, CI) `completed/success` 2026-12-10T12:13:39Z; before it 48355978266, 48320981715, 48294618169, 48290916498 all `success` (two older `cancelled` 48288020885/48280716293). Nothing red, nothing in flight.
+- **State (`awk -F'|'` state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — remaining half waits on the next 28-day window ~2026-12-16; 402 `/status` FieldCache `50d655a9`, code on main + CI green, unreleased), 9 `BLOCKED` ⇒ **no bump** (5-fix batch policy 2026-11-25; 3 more real fixes needed). Neither NEW is critical.
+- **Chain/fleet:** `releases.json` ⇒ 0.3.103 (2026-12-08T21:45:43Z) == `gpn-agent/Cargo.toml` 0.3.103 == node `system_version` **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#445281** (`0x6cb61`); `GET :8092/providers` ⇒ 3 rows (`5ENqSp5Q…`, `5HVtpozG…`, `5HgbpiTY…`), all `0.3.103`, healthy, not ejected, `git_sha 6cf925e0`. Disk 108 G free of 439 G (75 %); GitHub linux runner `pgrep -c -x Runner.Listener` ⇒ **1** (correct).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T16:30:47Z, exit 0, violations 0, must_explain 1, 0 unexplained`, blocks 445165..445264, mean 16.05 s / median 7.87 s, max gap 131.84 s (the 1 must-explain attributed to `sealer: still searching template`), tail observed 1 vs expected 0.67 (p 0.487) ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` across the four provider units in last 24 h ⇒ **0**; defect stays live until the FieldCache build ships in the next batch.
+- **Log sweep, 6 h, six fleet units:** 0 `panic`, 0 `ERROR` ⇒ no new defect filed, no row invented.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI green, fleet clean, cadence PASS, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 08:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green (last code run 48543376268 success); fleet 0.3.103 head #445196; cadence PASS; row 402 1/24h
 
 - **A0 CI:** `origin/main` HEAD `dfe8c8f9` is the 07:5x loop-log commit (docs-only ⇒ 0 runs, expected — `docs/**`/`**/*.md` are paths-ignored). Latest runs on `main`: **48543376268** (`d3591d27`, CI) `completed/success` 2026-12-10T13:37:58Z; before it 48355978266, 48320981715, 48294618169, 48290916498 all `success` (one older cancelled 48288020885). Nothing red, nothing in flight.
