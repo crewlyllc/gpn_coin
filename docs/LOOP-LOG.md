@@ -1487,4 +1487,13 @@
 - **Release state**: 0.3.103 published `2026-12-08T21:45:43Z`, served by `releases.json`
   (linux `1f4d3258…`); running node `system_version` ⇒ `0.3.103`, `system_health` peers 3 /
   `isSyncing:false`; head #435932 (advanced from #435863 at 16:37 PT — chain live).
-- Row 397 remains BLOCKED/AWAITING-OWNER in `docs/NEEDS-TRIAGE.md`; no new [TRIAGE] item.
+- Row 397 remains BLOCKED/AWAITING-OWNER in `docs/NEEDS-TRIAGE.md`; no new [TRIAGE] item.## 00:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: no run for HEAD (docs-only), last code run success; fleet 0.3.103 healthy, head #443321, cadence PASS
+
+- **A0 CI:** HEAD `67b2f2b2` ⇒ `runs?head_sha=67b2f2b2` = **0** (the 00:06 audit's docs commit, `docs/**` paths-ignore — expected). Latest code runs on `main` (`949a4c76`, `50d655a9`) all **success**; nothing red, nothing in flight.
+- **State:** 0 `IN-PROGRESS`, 2 `NEW` (392 sitemap/GSC 28-day window; 402 `/status` FieldCache `50d655a9` unreleased), 9 `BLOCKED`. Neither NEW critical ⇒ **no bump** (5-fix batch policy 2026-11-25). Batch needs 3 more real fixes.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head `0x6c3b6` = **#443321**; `releases.json` ⇒ 0.3.103; `:8092/providers` ⇒ 3 rows, `git_sha 6cf925e0`, 0.3.103. 11 GPN services active + 12 timers. Disk **109 G free (26 %)**.
+- **Box 1:** `gpn_node` pid 31472, `C:\gpn\data\update\current\gpn_node.exe`; runner `DESKTOP-USBUADL` **online, busy=false**.
+- **Cadence gate:** `checked_at 2026-12-10T08:01:47Z, exit 0, violations 0, must_explain 1 (142.6 s, attributed to "sealer: still searching template"), mean gap 15.21 s` ⇒ **PASS** (blocks 443172..443271).
+- **Row 402 baseline (unchanged):** `local /status unreadable` ⇒ **7 over 24 h** (provider 1 / diffusion 2 / finetune 4), 56 over 7 d; defect still live on 0.3.103, fix `50d655a9` unreleased.
+- **No new defect filed:** the `Timeout while trying to acquire a write lock for the shared trie cache` line recurred 129× in the last 30 h (chronic since Dec 03: 212/72/159/72/0/129 per day) — it is upstream `sp-trie 26.0.0` `SharedTrieCache::write_lock_inner` (100 ms `try_write_for`, row 336's documented symptom), emits at consensus-session start, and **0 `WEDGED` lines in 7 d** ⇒ no freeze behind it. Recording it here so the next run does not re-open it as a new row.
+- **No work to take:** empty `IN-PROGRESS`, batch not full, CI clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
