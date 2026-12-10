@@ -1,3 +1,13 @@
+## 19:5x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; 213 blocks/h, cadence gate PASS, `/status` 15 ms, no `/status unreadable` for 10 h
+
+- **A0 CI:** no run exists for HEAD `470001df` (`runs?head_sha=` ⇒ `total_count 0`; HEAD is a loop-log-only commit ⇒ `docs/**` paths-ignore, expected). Newest real main runs: `949a4c76` ⇒ **completed success** (16:59Z), `50d655a9` ⇒ **completed success** (14:12Z). Nothing red, nothing in flight.
+- **State:** `awk` over the state column ⇒ **0 rows `IN-PROGRESS`**, **2 `NEW`** (392 sitemap, 402 `/status` FieldCache), cargo `version = "0.3.103"`. Neither critical ⇒ **no bump** (batch policy 2026-11-25).
+- **Chain/fleet:** `system_version` ⇒ `0.3.103`; head **#442298**; own 80-block measurement off `Timestamp::set` per block hash ⇒ mean **16.93 s**, **212.6 blocks/h**, 6/79 gaps >45 s (max 83.1 s), 11/79 <3 s. The gate's own verdict is the authority and it agrees: `~/.gpn/cadence-gate.state` ⇒ `03:30:37Z exit 0, violations 0, must_explain 0, max_gap 75.02 s, tail_observed 1 vs expected 0.67 (P=0.487)` ⇒ **PASS**; all 4 suspect gaps attributed to `sealer: still searching template`. So the tail is memoryless-Poisson, not a regression — no row reopened.
+- **`/status`:** `:8093/status` answers in **0.0153 s** with `peers 2`, `peer_id 12D3KooWAFt…`, `active 0`, `capacity 1` — i.e. the 3.01 s stall signature is absent right now (row 402's defect only shows while the RPC is unwell). `local /status unreadable`: **0** in 6 h on `gpn-provider`; 7 lines in 24 h across llm/diffusion/finetune, last at **09:23**, so the fix `50d655a9` still has nothing to prove until it ships.
+- **New evidence filed on row 402 (no state change):** the same 04:00 RPC stall also killed an unrelated client — `gpn-cadence-gate.service` exited 2 at `04:00:37` with `could not collect blocks from http://127.0.0.1:9944: timed out`. Recorded in the row: the stall's blast radius is wider than `/status` pollers.
+- **Serving:** 4 jobs served in the last 24 h (last `Dec 09 11:18`, 6.2 s accept→done) — low demand on a weekday evening, no failure line.
+- No version bump, no build dispatched; one docs commit pushed (row 402 evidence + this log). No decision needed; no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 19:33 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103 all healthy, cadence 217 blocks/h
 
 - **A0 CI:** HEAD `824190d6` is a loop-log commit ⇒ no Actions run (`runs?branch=main` newest is `48355978266` on `949a4c76` ⇒ **completed success**); the only check on `824190d6` is Cloudflare `Workers Builds: gpn-coin` ⇒ **completed success**. Nothing in flight, nothing red.
