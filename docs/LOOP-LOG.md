@@ -1,3 +1,13 @@
+## 22:4x PT hold (0 IN-PROGRESS, 2 NEW < 5); no CI run for HEAD (docs-only); fleet 0.3.103 healthy 3/3, head #442929; cadence PASS
+
+- **A0 CI:** `runs?head_sha=eb7bfc6c` ⇒ `total_count 0` — HEAD is the 22:1x loop-log commit (`docs/**` paths-ignore), expected. Nothing red, nothing in flight.
+- **State:** state-column scan ⇒ **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC 28-day window; 402 `/status` FieldCache, code on main `50d655a9`, unreleased). Neither critical ⇒ **no bump** (5-fix batch policy 2026-11-25).
+- **Chain/fleet:** `system_version` ⇒ `0.3.103`; `system_health` ⇒ `peers 2, isSyncing false`; head **#442929** (from #442846 at 22:1x). `releases.json` ⇒ 0.3.103; `:8092/providers` ⇒ 3 rows all `0.3.103`, healthy true, `git_sha 6cf925e0`.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T06:31:47Z, exit 0, violations 0, must_explain 0, mean gap 17.32 s, max 94.23 s`; all 5 suspect gaps attributed to `sealer: still searching template` ⇒ **PASS**.
+- **Row 392 (evidence, no tick):** fresh Search Console URL Inspection ⇒ **21/27 indexed** (was 20/26). `/docs/` indexed (crawled 11-18) and links all four unindexed docs pages ⇒ not orphans. Each returns 200, self-referential canonical, no `meta robots`/`X-Robots-Tag` ⇒ no mechanical defect; the four `Discovered - currently not indexed` pages are a crawl-priority judgment. Remaining test is the row's own 28-day impression window.
+- **Row 402 (baseline corrected):** `local /status unreadable` ⇒ **56 over 7 days** across all three units (provider 14 / diffusion 19 / finetune 23), **7 today**, last `Dec 09 09:23:43 PT`. The earlier 14/7d figure counted only `gpn-provider`, so the defect is ~4x more frequent than recorded and still live on 0.3.103; fix `50d655a9` remains unreleased. Not critical ⇒ stays `NEW` for the batch.
+- **No work to take:** empty `IN-PROGRESS`, batch not full (2 < 5), CI clean, no new defect, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 22:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); no CI run for HEAD (docs-only); fleet 0.3.103 healthy 3/3, head #442846; cadence PASS
 
 - **A0 CI:** `runs?head_sha=b3ff3002` ⇒ `total_count 0` — HEAD is the 21:53 loop-log commit (`docs/**` paths-ignore), expected. No red, nothing in flight.
