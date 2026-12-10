@@ -1,3 +1,12 @@
+## 00:4x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: no run for HEAD 57ea19ef (docs-only), last code run success; fleet 0.3.103 healthy, head #443409; cadence PASS
+
+- **A0 CI:** `origin/main` HEAD `57ea19ef` (= the 00:1x loop-log commit) ⇒ `runs?head_sha=` **total_count 0**, expected: `docs/**` + `**/*.md` are in `ci.yml` paths-ignore. Last code runs on `main` (`949a4c76` 48355978266, `50d655a9` 48320981715) both **success**. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC 28-day window; 402 `/status` FieldCache `50d655a9`, code done + CI green, unreleased), **9 `BLOCKED`**, 207 `COMPLETE`. Neither NEW is critical (402 degrades only during an RPC stall; routing recovers) ⇒ **no bump** under the 5-fix batch policy (2026-11-25). Batch needs 3 more real fixes.
+- **Release record:** `releases.json` ⇒ `0.3.103` published `2026-12-08T21:45:43Z`; `gpn-node/Cargo.toml` ⇒ `0.3.103`; running node `system_version` ⇒ **0.3.103** (pid 558357, `/home/jeremyg/.local/bin/gpn-node`, under `run-fleet.sh`; `gpn-node.service` disabled by design). Nothing to mark COMPLETE.
+- **Chain/fleet:** `system_health` ⇒ peers 2, `isSyncing:false`; head **#443409** (advanced from #443321 at the previous run — chain live). Disk `109 G free of 439 G (26 % free)`.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T08:30:17Z, exit 0, violations 0, must_explain 0`, blocks 443290..443389, mean gap 14.10 s / median 9.64 s, max gap 74.68 s (3 suspect gaps, all attributed to `sealer: still searching template`) ⇒ **RESULT: PASS**.
+- **No work to take this run:** empty `IN-PROGRESS`, batch 2/5, CI clean, no new defect observed, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 00:06 PT AUDIT — clean (0 dead units, 0 fixes; chain 0.3.103 on both boxes, peers 2, disk 26% free, release record consistent)
 
 - **Units:** `systemctl --user list-units 'gpn*' --all` ⇒ 35 units, 10 running services. Every `enabled` service is active (accesspoint, diffusion, explorer, faucet, finetune, fleet, fleet-directive, oracle, provider, provider-heartbeat, ollama). `gpn-node.service` is `disabled` by design — the fleet supervisor owns the node (pid tree under `run-fleet.sh[558357]`). **No enabled-but-dead unit.**
