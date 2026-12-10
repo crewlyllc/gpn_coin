@@ -1,3 +1,14 @@
+## 18:10 PT AUDIT — clean (0 dead units, chain healthy, disk 24% free, release record consistent)
+
+- **Disk:** `/` 108 GiB free / 439 GiB (75% used, 24.6% free) — above the 20% floor, so no deletions; §3b safe list was already empty (`/tmp` = 216 M total; `pgrep -x cargo/rustc` empty). Top five consumers: `~/.ci-cache` 83 G (owner-protected), `~/.cache/huggingface/hub` 53 G (XTTS-V2 + diffusion models, owner-protected), `~/.openclaw/workspace/shared` 15 G (data, never delete), `~/ollama/models` 8.1 G (provider weights), `~/gpn-loop/gpn-agent/target/debug` 3.5 G (deferred — free >20%, no build running). Deliberately left `~/.cache/gpn-release-cut` 592 M (0.3.103 bundle cache, yesterday). **Mem:** 25 GiB available, swap 87 M free; load 1.99. **GPU:** RTX 4060 1611/8188 MiB, 100% util (mining).
+- **Units:** `systemctl --user list-units 'gpn*' --all` — every enabled gpn unit active; only expected-idle ones dead (gpn-node disabled, timer-triggered ones). No enabled-but-dead unit. The `activating` gpn-incident-alarm at 18:05 was mid-run and exited 0: `peers=2 height=441872 jobs_seen=495` / `ok: no incident conditions`.
+- **Ports:** 9944 JSON-RPC answers (405 on GET, correct), 8092 `/v1/models` serves models, 8093 `/status` answers, 8099 dashboard 200, 11434 ollama 200.
+- **Chain:** `system_version` 0.3.103; `system_peers` 2 (AUTHORITY peers, best #440394/#439361, ours #441872); `system_health` peers 2 / isSyncing false. `gpn-fleet` last 300 lines: 0 panic / 0 `Reason:` ban / 0 pruning-mode / 0 taskkill — continuous mining (#441865→441872 sealed in the sampled window).
+- **Box 1 (SSH):** `gpn-node` pid 2772, `C:\gpn\data\update\current\gpn-node.exe`, started 12:36 PT, listening `127.0.0.1:9944`+`[::1]:9944` (loopback-only, so tailnet curl to :9944 is silent by design — not a fault). `system_version` ⇒ **0.3.103**.
+- **Updater:** `~/.gpn/update/update-attempts.json` last entry 0.3.103 `outcome: confirmed`, 1 attempt, empty reason. Release loop (`cron feff1358`) last runs `status: ok`, last 18:02 hold run clean.
+- **Release record (0.3.103):** `docs/releases/INDEX.md` row ✓, `docs/releases/archive/0.3.103.md` ✓, 3 `COMPLETE 0.3.103` rows in GPN-LIST ✓, `website/releases.json` version 0.3.103 ✓, running nodes (linux + box1) 0.3.103 ✓ — all consistent. Minor: INDEX has the 0.3.103 row (line 58) above the 0.3.102 row (line 59) — cosmetic ordering only, versions/artefacts all present; left unedited to avoid touching 2 KB table rows.
+- **Verdict: clean.** Nothing restarted, nothing deleted, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the open owner question.
+
 ## 17:53 PT — hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103
 
 - A0: origin/main HEAD `f83be45b` is a docs/loop-log commit → no CI run (paths-ignore, expected). Newest real runs all `success`: `48355978266` (949a4c76), `48320981715` (50d655a9), `48294618169` (68b44f0e), `48290916498` (e998f420). No failure to read.
