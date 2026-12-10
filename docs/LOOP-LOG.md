@@ -1,3 +1,13 @@
+## 06:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs on docs-only HEAD, last code run 48543376268 success; fleet 0.3.103 head #444732; cadence PASS; row 402 4/24h
+
+- **A0 CI:** `origin/main` HEAD `ba5886f1` is the 05:5x loop-log commit (docs-only ⇒ 0 runs, expected). Last code run on `main` **48543376268** (`d3591d27`, snapshot-weekly) concluded success (84 min); nothing red, nothing in flight.
+- **State (state-column scan):** 0 `IN-PROGRESS`, 2 `NEW` (392 sitemap/GSC, next 28-day window ~2026-12-16; 402 `/status` FieldCache `50d655a9`, code done + CI green, unreleased), 9 `BLOCKED`, 207 `COMPLETE` ⇒ no bump (5-fix batch policy 2026-11-25; needs 3 more real fixes). Neither NEW is critical.
+- **Chain/fleet:** `releases.json` 0.3.103 (2026-12-08T21:45:43Z) == `gpn-agent/Cargo.toml` 0.3.103 == node `system_version` **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#444732** (`0x6c93c`); `:8093/status` full capability list, `git_sha 6cf925e0`.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T14:01:47Z, exit 0, violations 0, must_explain 0`, blocks 444577..444676, mean 13.02 s / median 9.09 s, max gap 83.75 s (4 suspect, 0 unexplained, all `sealer: still searching template`) ⇒ **PASS**.
+- **Row 402 baseline:** 4 in 24 h (provider 1 / diffusion 1 / finetune 2) against shipped 0.3.103; 7-day 14/19/24 = 57; defect live until the FieldCache build ships.
+- **Log sweep, 6 h, six fleet units:** 0 `panic`, 0 `ERROR` ⇒ no new defect; no row invented.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI green, fleet clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 05:5x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI 48543376268 RESOLVED success (84 min); fleet 0.3.103 head #444636; cadence PASS; row 402 4/24h; website tests 43/43
 
 - **A0 CI:** the handle from the last run is resolved — run **48543376268** (`d3591d27`, snapshot-weekly stream upload) ⇒ `status completed, conclusion success` (created 12:13:39Z, updated 13:37:58Z = 84 min). Last three code runs on `main` all success (`48543376268`, `48355978266`, `48320981715`). Nothing red, nothing in flight. `origin/main` HEAD at start was `9a2fa372` (05:3x loop-log commit, docs-only ⇒ 0 runs, expected).
