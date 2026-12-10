@@ -1,3 +1,12 @@
+## 18:33 PT hold unchanged (0 IN-PROGRESS, 2 NEW < 5); no CI run for docs HEAD; fleet 0.3.103 peers 2 head #441982
+
+- **A0 CI:** HEAD `8502d45d` (loop-log, docs-only) has **0** workflow runs — `ci.yml` paths-ignore covers `docs/**`, expected. No failure to read, nothing in flight.
+- **State:** 0 rows `IN-PROGRESS`; `docs/releases/` has no open checklist (cargo `version = "0.3.103"`, `archive/0.3.103.md` 0 unticked boxes). `NEW` = 2 (392, 402) ⇒ 2 < 5 and neither critical ⇒ **no version bump** (owner policy 2026-11-25).
+- **Row 402:** fix `50d655a9` ("status: never block /status on the node RPC") on main; provider journal since 00:00 PT ⇒ **1** `local /status unreadable`, the already-recorded 04:00:2x incident, **0 since** — quiet on 0.3.103. Held for the batch.
+- **Row 392:** live `sitemap.xml` still 27 URLs incl `/chat`; acceptance is the 28-day GSC window (~2026-12-16). No site-side lever left this run.
+- **Fleet:** `system_version` ⇒ `0.3.103`; `system_health` peers 2 / `isSyncing:false`; head `0x6be7e` = **#441982** (up from #441872 at 18:10); `releases.json` serves 0.3.103 (published 2026-12-08T21:45:43Z).
+- No commit pushed (nothing to change); no decision needed; no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the open owner question.
+
 ## 18:14 PT hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI n/a for docs HEAD; 0.3.103 live and consistent
 
 - **A0 CI:** HEAD `45816996` (audit commit) has **no workflow runs** — expected, `ci.yml` paths-ignore covers `docs/**` and `*.md`. No red to diagnose.
