@@ -1,3 +1,12 @@
+## 10:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green (docs-only HEAD 0 runs, last code run 48543376268 success); fleet 0.3.103 head #445740; cadence PASS; row 402 1/24h
+
+- **A0 CI (`gh` absent ⇒ curl+PAT):** `origin/main` HEAD `a5a76a1c` is the 10:1x loop-log commit (docs-only) ⇒ **0 workflow runs**, expected (`docs/**`/`**/*.md` paths-ignored). Latest `main` code runs all `completed/success`: **48543376268** (`d3591d27`, 2026-12-10T12:13:39Z), 949a4c76, 50d655a9, 68b44f0e, e998f420. Nothing red, nothing in flight ⇒ continue.
+- **State (`awk -F'|'` state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — remaining half waits on the next 28-day window ~2026-12-16; 402 `/status` FieldCache `50d655a9`, code on main + CI green, unreleased), 9 `BLOCKED` ⇒ **no bump** (5-fix batch policy 2026-11-25; 3 more real fixes needed). Neither NEW is critical (no connect/AI outage). No row invented.
+- **Chain/fleet:** `releases.json` 0.3.103 == `gpn-agent/Cargo.toml` 0.3.103 == node `system_version` **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#445740** (advanced from #445586 at 09:5x — chain live); `GET :8092/providers` ⇒ **3 rows, all healthy, all 0.3.103, none ejected**; disk **108 G free of 439 G (75 %)**; GitHub linux runner `pgrep -c -x Runner.Listener` ⇒ **1**.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T18:30:47Z, exit 0, violations 0, must_explain 0` ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` across the three provider units last 24 h ⇒ **1** (provider 1 / diffusion 0 / finetune 0); defect live until the FieldCache build ships in the next batch.
+- **No [TRIAGE] item; no owner decision needed.** Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 10:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green (last code run 48543376268 success); no bump; both queued rows given real evidence
 
 - **A0 CI:** no run exists for HEAD `6cb43ea` (docs-only loop-log commit ⇒ paths-ignored, expected). Latest `main` runs: **48543376268** (`d3591d27`) `completed/success` 2026-12-10T12:13:39Z; 48355978266 / 48320981715 / 48294618169 / 48290916498 all `success`. Nothing red, nothing in flight ⇒ continue.
