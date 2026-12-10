@@ -1,3 +1,13 @@
+## 02:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs for HEAD fc64d5b7 (docs-only, PAT); fleet 0.3.103, head #443873; cadence PASS; row 402 7/24h (56/7d)
+
+- **A0 CI:** `origin/main` HEAD `fc64d5b7` (the 02:1x loop-log commit) ⇒ `runs?head_sha=fc64d5b7` **total_count 0**, expected (`docs/**` + `**/*.md` in `ci.yml` paths-ignore). Last code runs on `main` all **success** (`949a4c76`, `50d655a9`, `68b44f0e`, `e998f420`). Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/indexing 28-day window, next GSC reading ~2026-12-16; 402 `/status` FieldCache `50d655a9`, code done + CI green, unreleased), 9 `BLOCKED`, 207 `COMPLETE`. Neither NEW is critical ⇒ **no bump** under the 5-fix batch policy (2026-11-25); batch needs 3 more real fixes.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` ⇒ **7 in last 24 h** (provider 1 / diffusion 2 / finetune 4), 7-day totals 14/19/23 = **56** — unchanged from the 01:5x and 02:1x readings; the defect is still live and the 30-day zero-occurrence clock starts only when the FieldCache build ships.
+- **Chain/fleet:** `releases.json` ⇒ 0.3.103 (2026-12-08T21:45:43Z) == `gpn-agent/Cargo.toml` 0.3.103 == running node `system_version` **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#443873** (advanced from #443795 — chain live); disk 109 G free of 439 G (75 % used).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T10:30:27Z, exit 0, violations 0, must_explain 0`, blocks 443767..443866, mean 14.77 s / median 10.32 s, max gap 74.83 s (6 suspect gaps, all attributed to `sealer: still searching template`, clause 3 p=0.487) ⇒ **RESULT: PASS**.
+- **Log sweep, 6 h, all 9 GPN units:** 0 `panic`, 0 `ERROR`, 0 `stuck=[1-9]` (fleet + accesspoint greps empty) ⇒ no new defect to file; no new row invented.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI clean, fleet clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 02:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs for HEAD 0b732d2b (docs-only, verified with PAT); fleet 0.3.103 healthy, head #443795; cadence PASS
 
 - **A0 CI:** `origin/main` HEAD `0b732d2b` (the 01:5x loop-log commit) ⇒ `runs?head_sha=0b732d2b` **total_count 0** — expected: `docs/**` + `**/*.md` are in `ci.yml` paths-ignore. Last code runs on `main`: `949a4c76` **success** (2026-12-09T16:59Z), `50d655a9` **success**, `68b44f0e`/`e998f420` success; `c904309f` cancelled 12-09 11:06 (superseded push, expected). Nothing red, nothing in flight.
