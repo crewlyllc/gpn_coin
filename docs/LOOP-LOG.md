@@ -1,3 +1,13 @@
+## 18:53 PT hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI green on 949a4c76; all 3 providers 0.3.103 healthy, none ejected
+
+- **A0 CI:** HEAD `5ac7944d` (loop-log, docs-only) ⇒ **0** workflow runs (paths-ignore, expected). Newest real main run `48355978266` on `949a4c76` ⇒ **completed success** 18:22Z; nothing in flight, nothing red.
+- **State:** 0 rows `IN-PROGRESS`; `docs/releases/` has no open checklist (cargo `version = "0.3.103"`, `archive/0.3.103.md` fully ticked). `NEW` = 2 (392, 402) ⇒ < 5, neither critical ⇒ **no version bump** (owner policy 2026-11-25).
+- **Row 397 evidence (queued, AWAITING-OWNER):** `/providers` ⇒ 3 providers, **all `0.3.103`, all `healthy:true`, all `ejected:false`** — the ejected 0.3.99 holder that made the 389 acute condition is gone from the fleet, so nothing on the live side is re-creating it. The decision itself (`389-lease-liveness`) still sits in `docs/NEEDS-TRIAGE.md`, unanswered.
+- **Row 402:** provider/AP journals last 3 h ⇒ **0** `local /status unreadable`, 0 errors ⇒ quiet on 0.3.103; fix `50d655a9` held `NEW` for the batch.
+- **Row 392:** unchanged; acceptance is the next 28-day GSC window (~2026-12-16), last sweep 15:2x PT = 21/27 indexed.
+- **Fleet:** `system_version` ⇒ `0.3.103`; `system_health` peers 2 / `isSyncing:false`; head `#442059` (from #441982 at 18:33); `releases.json` + `canary.json` both serve 0.3.103; all 12 gpn user units active.
+- No decision needed; no [TRIAGE].
+
 ## 18:33 PT hold unchanged (0 IN-PROGRESS, 2 NEW < 5); no CI run for docs HEAD; fleet 0.3.103 peers 2 head #441982
 
 - **A0 CI:** HEAD `8502d45d` (loop-log, docs-only) has **0** workflow runs — `ci.yml` paths-ignore covers `docs/**`, expected. No failure to read, nothing in flight.
