@@ -1,3 +1,14 @@
+## 12:13 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs on docs-only HEAD, last code run 48543376268 success; fleet 0.3.103 head #446114; cadence PASS; row 402 3/24h
+
+- **A0 CI:** `origin/main` HEAD `b261a26c` (the 12:07 audit commit, `docs/**` only) ⇒ API `runs?head_sha=b261a26c` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code run on `main` **48543376268** (`d3591d27`, snapshot-weekly) `completed/success` 2026-12-10T13:37Z; the four before it all success, the two `cancelled` ones are 2026-12-09 11:0x/10:2x superseded duplicates. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — remaining half waits on the next 28-day window ~2026-12-16; 402 `/status` FieldCache `50d655a9`, code on main + CI green + live A/B proof done, unreleased), 9 `BLOCKED` (12/13/17/26/153/256/295/361/397). Neither NEW is critical (no connect/AI outage; 402 degrades only during an RPC stall) ⇒ **no bump** (5-fix batch policy 2026-11-25; batch 2/5). No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` 0.3.103 == `gpn-agent/Cargo.toml` 0.3.103; `system_health` ⇒ peers 2, `isSyncing:false`; head `0x6cea2` = **#446114** (advanced from #446085 at 12:07 — chain live); `GET :8092` serving; disk **108 G free of 439 G (75 %)**.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T20:00:47Z, exit 0, violations 0, must_explain 0`, blocks 445971..446070, mean 15.23 s / median 10.32 s / max 56.65 s, 7 suspect gaps all attributed to `sealer: still searching template`, 0 unexplained ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` last 24 h ⇒ **3** (provider 1 / diffusion 1 / finetune 1); 7 d unchanged 14/19/24 = 57. Fix `50d655a9` still unreleased; defect live but quiet.
+- **Log sweep, 6 h, six fleet units** (fleet/provider/diffusion/finetune/accesspoint/provider-status): 0 panic, 0 ` ERROR ` ⇒ no new defect filed.
+- **Runner:** `pgrep -c -x Runner.Listener` ⇒ **1** (single listener, correct).
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI green, fleet clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 12:07 PT AUDIT — clean (0 fixed, 0 [TRIAGE])
 
 - **Units/ports:** `systemctl --user list-units 'gpn*'` ⇒ 0 failed (`--failed` empty). Expected runners all active: gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive. `gpn-node.service` disabled+dead by design (fleet supervisor runs the node). Ports 9944/8092/8093/8099/11434 all LISTEN.
