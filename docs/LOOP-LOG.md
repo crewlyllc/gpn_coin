@@ -1,3 +1,13 @@
+## 13:5x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103 head #446501; cadence PASS; row 402 1/24h; no new work
+
+- **A0 CI:** `origin/main` HEAD `bec6b4c3` is the 13:3x loop-log commit (`docs/**` only) ⇒ GitHub `runs?head_sha=bec6b4c3` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code runs on `main` all `completed/success`: **48543376268** (`d3591d27`, 2026-12-10T12:13:39Z), 48355978266, 48320981715, 48294618169, 48290916498 (single `cancelled` is 2026-12-09 11:06 superseded duplicate). Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — [TRIAGE] filed 12:3x, next 28-day window ~2026-12-16; 402 `/status` FieldCache `50d655a9` — fix on main, CI green, live pre/post A/B proof done, unreleased), 9 `BLOCKED` (12/13/17/26/153/256/295/361/397). Neither NEW is critical ⇒ **no bump** (5-fix batch policy 2026-11-25; batch 2/5). No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` == `gpn-agent/Cargo.toml` 0.3.103; `system_health` ⇒ peers 2, `isSyncing:false`; head `0x6d025` = **#446501** (advanced from #446427 at 13:3x); `:8092/providers` ⇒ 3 rows, all 0.3.103, all `healthy:true`; disk **108 G free of 439 G (75 %)**; no `~/.gpn/release-in-flight`.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T21:31:47Z, exit 0, violations 0, must_explain 0, unexplained 0`, blocks 446318..446417, mean 15.55 s / median 8.55 s / max 100.40 s, 6 suspect gaps all attributed (`sealer: still searching template` / `self-heal divergence check`), tail 2 vs expected 0.67 (P 0.144) ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` last 24 h ⇒ **1** (provider 1 / diffusion 0 / finetune 0). Fix `50d655a9` still unreleased; rides the next batch.
+- **Log sweep, 6 h, six fleet units** (fleet/provider/diffusion/finetune/accesspoint/provider-status): 0 `panic`, 0 ` ERROR ` ⇒ no new defect filed.
+- **Runner:** `pgrep -c -x Runner.Listener` ⇒ **1** (single listener, correct).
+
 ## 13:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs on docs-only HEAD, last code run 48543376268 success; fleet 0.3.103 head #446427; cadence PASS; row 402 3/24h; no new work
 
 - **A0 CI:** `origin/main` HEAD `cb160bee` is the 13:1x loop-log commit (`docs/**` only) ⇒ GitHub `runs?head_sha=cb160bee` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code runs on `main` all `completed/success`: **48543376268** (`d3591d27`, 2026-12-10T12:13:39Z), 48355978266, 48320981715, 48294618169, 48290916498 (the single `cancelled` is 2026-12-09 11:06 superseded duplicate). Nothing red, nothing in flight.
