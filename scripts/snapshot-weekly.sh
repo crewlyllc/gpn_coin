@@ -169,9 +169,11 @@ if [ -n "${OLD:-}" ]; then
 fi
 
 echo "[snapshot] uploading $ASSET ($((SIZE/1024/1024)) MiB) — this can take several minutes"
+# -T (not --data-binary): curl buffers a --data-binary @file entirely in memory and dies with
+# "option --data-binary: out of memory" on the 1.4 GiB archive (2026-12-10). -T streams from disk.
 CODE=$(curl -s -o /tmp/snap-upload.out -w '%{http_code}' --max-time 3600 -X POST \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/gzip" \
-  --data-binary "@$OUT" \
+  -T "$OUT" \
   "https://uploads.github.com/repos/$REPO/releases/$REL_ID/assets?name=$ASSET")
 if [ "$CODE" != "201" ] && [ "$CODE" != "200" ]; then
   echo "FATAL: upload failed HTTP $CODE: $(head -c 300 /tmp/snap-upload.out)" >&2
@@ -188,7 +190,7 @@ if [ -n "${OLD_META:-}" ]; then
 fi
 CODE=$(curl -s -o /tmp/snap-meta-upload.out -w '%{http_code}' --max-time 120 -X POST \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  --data-binary "@$META_OUT" \
+  -T "$META_OUT" \
   "https://uploads.github.com/repos/$REPO/releases/$REL_ID/assets?name=snapshot.json")
 if [ "$CODE" != "201" ] && [ "$CODE" != "200" ]; then
   echo "FATAL: snapshot.json upload failed HTTP $CODE: $(head -c 300 /tmp/snap-meta-upload.out)" >&2
