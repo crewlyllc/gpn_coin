@@ -1,3 +1,14 @@
+## 12:3x PT hold + row-392 evidence (0 IN-PROGRESS, 2 NEW < 5) [TRIAGE] sitemap disposition; CI green; fleet 0.3.103 head #446215; cadence PASS; row 402 3/24h
+
+- **A0 CI:** `origin/main` HEAD `bdfafcb4` is the 12:13 loop-log commit (`docs/**` only) ⇒ GitHub `runs?head_sha=bdfafcb4` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code run on `main` **48543376268** (`d3591d27`) `completed/success` 2026-12-10T13:37:58Z; the two `cancelled` runs are 2026-12-09 10:2x/11:0x superseded duplicates. Nothing red, nothing in flight.
+- **State (column-2 row parse):** **0 `IN-PROGRESS`**, **2 `NEW`** (392, 402), 9 `BLOCKED`. Neither NEW is critical ⇒ **no bump** (5-fix batch policy 2026-11-25; batch 2/5). No row invented.
+- **Row 392 evidence (the work taken this run):** GSC `sc-domain:gpncoin.ai` window **2026-11-11..2026-12-08** ⇒ 15 pages with any impression, the same **12 at 0** — third consecutive 28-day window. `/chat` 14 imp pos 7.1, sitemap 27 `<loc>` live == 27 in repo. All 12 return **HTTP 200 + self-canonical, no noindex** (so it is not a crawl/index fault). Measured title overlap: `/ai-inference`≈`/ai`, `/gpu-mining`≈`/earn-with-gpu`≈`/nodes`≈`/docs/run-a-node`, `/buy`≈`/download`. Disposition is a real fork ⇒ **[TRIAGE]** filed in `docs/NEEDS-TRIAGE.md` (recommend 301 the 3 clear duplicate pairs, keep `/abuse`/`/referrals`/7 docs pages). Row stays `NEW`; nothing changed on the site.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` == `gpn-agent/Cargo.toml`; `system_health` ⇒ peers 2, `isSyncing:false`; head **#446215** (advanced from #446114 at 12:13); `:8092/providers` ⇒ 3 rows, all 0.3.103, all `healthy:true`, `ejected:false`; disk **108 G free of 439 G (75 %)**.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T20:31:47Z, exit 0, violations 0, must_explain 0`, blocks 446108..446207, mean 11.20 s / median 6.77 s / max 68.82 s (tail 1 vs expected 0.67, P 0.487) ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` last 24 h ⇒ **3** (one per provider unit). Fix `50d655a9` still unreleased; rides the next batch.
+- **Log sweep, 6 h, six fleet units:** 0 `panic`, 0 ` ERROR ` ⇒ no new defect filed.
+- **Runner:** `pgrep -c -x Runner.Listener` ⇒ **1**.
+
 ## 12:13 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs on docs-only HEAD, last code run 48543376268 success; fleet 0.3.103 head #446114; cadence PASS; row 402 3/24h
 
 - **A0 CI:** `origin/main` HEAD `b261a26c` (the 12:07 audit commit, `docs/**` only) ⇒ API `runs?head_sha=b261a26c` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code run on `main` **48543376268** (`d3591d27`, snapshot-weekly) `completed/success` 2026-12-10T13:37Z; the four before it all success, the two `cancelled` ones are 2026-12-09 11:0x/10:2x superseded duplicates. Nothing red, nothing in flight.
