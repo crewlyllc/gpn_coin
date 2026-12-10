@@ -1,3 +1,14 @@
+## 19:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; **box 1 back on the tailnet after ~7 h offline**, 0.3.103 serving
+
+- **A0 CI:** no run exists for HEAD `efc3f065` (loop-log only ⇒ `docs/**` paths-ignore, expected: API `runs?head_sha=` ⇒ `total_count 0`). Newest real main run `48355978266` on `949a4c76` ⇒ **completed success**; `48320981715` (`50d655a9`) success. Nothing in flight, nothing red.
+- **State:** 0 rows `IN-PROGRESS`; cargo `version = "0.3.103"`, `docs/releases/` has no open checklist. `NEW` = 2 (392, 402) ⇒ < 5, neither critical ⇒ **no version bump** (owner policy 2026-11-25).
+- **box 1 RECOVERED (row-378b condition cleared):** `scripts/box1.sh 'hostname'` ⇒ `DESKTOP-USBUADL` (the 12:07 PT note had it `ssh rc=255` / tailnet `offline`). `Get-Process gpn-node` ⇒ pid 2772, started **12/9 12:36:20 PM**. Its `/status` on :8093 ⇒ `version 0.3.103`, `address 5HgbpiTYE27…`, `capabilities` all 5, `gflops 2630` `attested-idle` (spread 1.8 %), `disk_free_pct 20`, `reachability backbone`, `peers 2`, and a **dialable `multiaddrs` entry** `/ip4/172.117.107.91/tcp/30333/…/12D3KooWP1JAF…` plus the tailnet `/ip4/100.105.22.111`. So it is participating, not just reachable over SSH.
+- **Runner:** GitHub API `actions/runners` ⇒ `DESKTOP-USBUADL` **online, busy false** (Linux + this host online too). `schtasks /Query /V /TN gpn-actions-runner` reports `Status Running`, `Last Run 12/9 4:40:52 PM`, `Last Result -2147020576` (= `0x800710E0`) — a stale refused-start code, contradicted by the API listing the listener online, so no repair needed.
+- **Row 402 (`/status` FieldCache):** `journalctl --user -u gpn-provider --since '3 hours ago' | grep -c 'local /status unreadable'` ⇒ **0**; 3-day count still **6** (all before the 04:00:25 event, pre-ship binary). Fix `50d655a9` stays `NEW` for the batch; 30-day clock starts at ship.
+- **Row 392 (sitemap impressions):** acceptance is the 28-day GSC window (~2026-12-16); last sweep 21/27 indexed. No site-side lever left; no change made.
+- **Chain/fleet:** `system_version` ⇒ `0.3.103`; `system_health` ⇒ `peers 2, isSyncing false`; head **#442134**; `check-block-cadence.py --blocks 100` ⇒ **RESULT: PASS** (0 clause-3 violations; the 48–55 s gaps are all `sealer: still searching template`). `:8092/providers` ⇒ 3 rows, all `0.3.103`, `healthy true`, `ejected false`. `releases.json` + `canary.json` both serve 0.3.103 (canary `ok:true job_served:true`).
+- No commit pushed (nothing to change); no decision needed; no [TRIAGE]. Row 397 (`389-lease-liveness`) is still the one open owner question.
+
 ## 18:53 PT hold unchanged (0 IN-PROGRESS, 2 NEW < 5); CI green on 949a4c76; all 3 providers 0.3.103 healthy, none ejected
 
 - **A0 CI:** HEAD `5ac7944d` (loop-log, docs-only) ⇒ **0** workflow runs (paths-ignore, expected). Newest real main run `48355978266` on `949a4c76` ⇒ **completed success** 18:22Z; nothing in flight, nothing red.
