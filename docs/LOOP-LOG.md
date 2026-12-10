@@ -1506,3 +1506,12 @@
 - **Row 402 baseline (unchanged):** `local /status unreadable` ⇒ **7 over 24 h** (provider 1 / diffusion 2 / finetune 4), 56 over 7 d; defect still live on 0.3.103, fix `50d655a9` unreleased.
 - **No new defect filed:** the `Timeout while trying to acquire a write lock for the shared trie cache` line recurred 129× in the last 30 h (chronic since Dec 03: 212/72/159/72/0/129 per day) — it is upstream `sp-trie 26.0.0` `SharedTrieCache::write_lock_inner` (100 ms `try_write_for`, row 336's documented symptom), emits at consensus-session start, and **0 `WEDGED` lines in 7 d** ⇒ no freeze behind it. Recording it here so the next run does not re-open it as a new row.
 - **No work to take:** empty `IN-PROGRESS`, batch not full, CI clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
+## 00:5x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green (last 4 main runs success, no run for docs HEAD); fleet 0.3.103 healthy, head #443475, cadence PASS
+
+- **A0 CI:** HEAD `4dbb0e03` ⇒ `runs?head_sha=` = **0** (loop-log docs commit, `docs/**` paths-ignore — expected). Last four real code runs on `main` all **`completed / success`**: `949a4c76` (48355978266), `50d655a9` (48320981715), `68b44f0e` (48294618169), `e998f420` (48290916498). Nothing red, nothing in flight — the 2 h+ run noted at 16:58 PT finished green.
+- **State:** 0 `IN-PROGRESS`, 2 `NEW` (392 sitemap/GSC 28-day window; 402 `/status` FieldCache `50d655a9` unreleased), 9 `BLOCKED`. Neither NEW critical ⇒ **no bump** (5-fix batch policy). Batch has **2/5**, needs 3 more real fixes.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#443475** (`0x…9202`); 22 GPN user units active; disk **108 G free (75 % used)**.
+- **Cadence gate:** 100 blocks (443374..443473), mean gap **15.76 s**, median 10.46 s, max 72.66 s, clause 1 **0 violations**, 5 suspect / 0 must-explain / 0 unexplained, `RESULT: PASS`.
+- **Row 402 baseline re-measured:** `gpn-provider` journal ⇒ **1** `local /status unreadable` in 24 h, **14** in 7 d (last run: 7 / 56). Fix `50d655a9` still unreleased; defect live but quiet this window.
+- **No work to take:** empty `IN-PROGRESS`, batch not full, CI clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
