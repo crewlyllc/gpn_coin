@@ -1515,3 +1515,11 @@
 - **Cadence gate:** 100 blocks (443374..443473), mean gap **15.76 s**, median 10.46 s, max 72.66 s, clause 1 **0 violations**, 5 suspect / 0 must-explain / 0 unexplained, `RESULT: PASS`.
 - **Row 402 baseline re-measured:** `gpn-provider` journal ⇒ **1** `local /status unreadable` in 24 h, **14** in 7 d (last run: 7 / 56). Fix `50d655a9` still unreleased; defect live but quiet this window.
 - **No work to take:** empty `IN-PROGRESS`, batch not full, CI clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
+## 01:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: no run for HEAD 798c86b8 (docs-only), last code run success; fleet 0.3.103 healthy, head #443563; cadence PASS
+
+- **A0 CI:** `origin/main` HEAD `798c86b8` (= the 00:5x loop-log commit; only `docs/LOOP-LOG.md` changed) ⇒ `runs?head_sha=` **total_count 0**, expected: `docs/**` + `**/*.md` are in `ci.yml` paths-ignore. Last code runs on `main` (`949a4c76`, `50d655a9`) both **success**. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC 28-day window, next reading ~12-16; 402 `/status` FieldCache `50d655a9`, code done + CI green, unreleased), **9 `BLOCKED`**, rest COMPLETE. Neither NEW is critical (402 degrades only during an RPC stall; routing recovers) ⇒ **no bump** under the 5-fix batch policy (2026-11-25). Batch needs 3 more real fixes.
+- **Release record:** running node `system_version` ⇒ **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#443563** (advanced from #443475 at the previous run — chain live).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T09:00:47Z, exit 0, violations 0, must_explain 0, max_gap 72.66 s` ⇒ **PASS**.
+- **No work to take this run:** empty `IN-PROGRESS`, batch 2/5, CI clean, no new defect, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
