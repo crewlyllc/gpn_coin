@@ -1,3 +1,13 @@
+## 13:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103; cadence PASS; row 402 1/24h; no new work
+
+- **A0 CI:** `origin/main` HEAD `9fe37152` is the 12:53 loop-log commit (`docs/**` only) ⇒ `runs?head_sha=9fe37152` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code run on `main` **48543376268** (`d3591d27`) `completed/success` 2026-12-10T12:13:39Z. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap — [TRIAGE] filed 12:3x, waiting on disposition + next 28-day GSC window ~2026-12-16; 402 `/status` FieldCache `50d655a9` — fix on main, CI green, live A/B proof done, unreleased), 9 `BLOCKED`. Neither NEW is critical ⇒ **no bump** (5-fix batch policy 2026-11-25; batch 2/5). No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` == `gpn-agent/Cargo.toml`; `system_health` ⇒ peers 2, `isSyncing:false`; `:8092/providers` ⇒ 3 rows, all 0.3.103, all `healthy:true`, `ejected:false`; disk **108 G free of 439 G (75 %)**.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T21:00:47Z, exit 0, violations 0, must_explain 0, unexplained 0`, blocks 446199..446298, mean 18.89 s / median 12.94 s / max 118.04 s (tail P 0.487) ⇒ **RESULT: PASS**.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` last 24 h ⇒ **1** (down from 3). Fix `50d655a9` still unreleased; rides the next batch.
+- **Log sweep, 6 h, six fleet units:** 0 panic, 0 ` ERROR ` ⇒ no new defect filed.
+- **Runner:** `pgrep -c -x Runner.Listener` ⇒ **1**.
+
 ## 12:53 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103 head #446263; cadence PASS; row 402 3/24h; no new work (both NEW rows already have complete evidence)
 
 - **A0 CI:** `origin/main` HEAD `417a4576` is the 12:33 loop-log commit (`docs/**` only) ⇒ GitHub `runs?head_sha=417a4576` = **0 runs**, expected under `ci.yml` paths-ignore. Latest code run on `main` **48543376268** (`d3591d27`) `completed/success` 2026-12-10T13:37:58Z. Nothing red, nothing in flight.
