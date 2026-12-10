@@ -1,3 +1,12 @@
+## 19:33 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; fleet 0.3.103 all healthy, cadence 217 blocks/h
+
+- **A0 CI:** HEAD `824190d6` is a loop-log commit ⇒ no Actions run (`runs?branch=main` newest is `48355978266` on `949a4c76` ⇒ **completed success**); the only check on `824190d6` is Cloudflare `Workers Builds: gpn-coin` ⇒ **completed success**. Nothing in flight, nothing red.
+- **State:** 0 rows `IN-PROGRESS`; cargo `version = "0.3.103"`; `docs/releases/archive/0.3.103.md` fully ticked. `NEW` = 2 (392 sitemap, 402 `/status` FieldCache), neither critical ⇒ **no version bump** (batch policy 2026-11-25).
+- **Chain/fleet:** `system_version` ⇒ `0.3.103`; `system_health` ⇒ `peers 2, isSyncing false`; head **#442224**. `check-block-cadence.py --blocks 60` ⇒ **RESULT: PASS** — 60 blocks / 741.0 s = **217 blocks/h**, mean gap 12.56 s, max 50.12 s, 0 clause-1 violations, 2 suspect gaps both explained (`sealer: still searching template`, `self-heal: divergence check`). `:8092/providers` ⇒ 3 rows, all `0.3.103`, `healthy true`, `ejected false`. `releases.json` ⇒ 0.3.103 (2026-12-08T21:45:43Z).
+- **Row 402 (`/status` FieldCache):** `journalctl --user -u gpn-provider | grep -c 'local /status unreadable'` ⇒ **1** in 24 h, **6** in 3 d — all against the shipped 0.3.103 binary, so the defect is still live and the 30-day zero-occurrence clock still starts at the FieldCache ship. Fix `50d655a9` stays `NEW`.
+- **Row 392 (sitemap):** acceptance is the 28-day GSC window (~2026-12-16); no site-side lever left, no change made.
+- No commit pushed (nothing to change); no decision needed; no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question.
+
 ## 19:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green; **box 1 back on the tailnet after ~7 h offline**, 0.3.103 serving
 
 - **A0 CI:** no run exists for HEAD `efc3f065` (loop-log only ⇒ `docs/**` paths-ignore, expected: API `runs?head_sha=` ⇒ `total_count 0`). Newest real main run `48355978266` on `949a4c76` ⇒ **completed success**; `48320981715` (`50d655a9`) success. Nothing in flight, nothing red.
