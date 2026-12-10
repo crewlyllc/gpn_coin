@@ -1,3 +1,12 @@
+## 23:5x PT hold (0 IN-PROGRESS, 2 NEW < 5); no CI run for HEAD (docs-only), last code run 949a4c76 success; fleet 0.3.103 healthy 3/3, head #443226; cadence PASS
+
+- **A0 CI:** HEAD `545771e9` ⇒ `runs?head_sha=545771e9` = `total_count 0` (loop-log docs commit, `docs/**` paths-ignore — expected). Latest `branch=main` code run `949a4c76` run 48355978266 **success**; earlier `50d655a9`/`68b44f0e`/`e998f420` all success. Nothing red, nothing in flight.
+- **State:** state-column scan ⇒ **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC 28-day window; 402 `/status` FieldCache `50d655a9` unreleased), 9 `BLOCKED`. Neither NEW critical ⇒ **no bump** (5-fix batch policy 2026-11-25).
+- **Chain/fleet:** `releases.json` ⇒ 0.3.103 (published 2026-12-08T21:45:43Z); node `system_version` ⇒ 0.3.103; `system_health` ⇒ peers 2 / `isSyncing:false`; head `0x6c35a` = #443226 (chain live, +63 since 23:3x). `:8092/providers` ⇒ **3 rows all healthy true, `git_sha 6cf925e0`, 0.3.103**; `gpn-provider`/`gpn-provider-status`(:8093)/`gpn-diffusion`/`gpn-finetune` all running under `run-fleet.sh` (pid tree 558357).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `2026-12-10T07:31:27Z exit 0, violations 0, must_explain 0, mean gap 17.67 s, max 115.56 s`, 5 suspect gaps all attributed to `sealer: still searching template` ⇒ **PASS**; blocks 443050..443149.
+- **Row 402 baseline (journal names corrected):** `local /status unreadable` over 24 h ⇒ **7** (provider 1 / diffusion 2 / finetune 4), **56 over 7 d** (14/19/23) — matches the 22:4x reading; the 23:3x entry's "1 over 24 h" came from grepping the wrong unit names (`gpn-*-provider` instead of `gpn-diffusion`/`gpn-finetune`). Last occurrence `Dec 09 09:23:43 PT`; defect still live on 0.3.103, fix `50d655a9` unreleased, 30-day clock starts at ship.
+- **No work to take:** empty `IN-PROGRESS`, batch not full (2 < 5), CI clean, no new defect, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 23:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); no CI run for HEAD (docs-only), last code run 949a4c76 success; fleet 0.3.103 healthy 3/3, cadence PASS
 
 - **A0 CI:** HEAD `1c8577fa` ⇒ `runs?head_sha=1c8577fa` = `total_count 0` (loop-log docs commit, `docs/**` paths-ignore — expected). Latest `branch=main` code run `949a4c76` run 48355978266 **success**; earlier `50d655a9`/`68b44f0e`/`e998f420` all success. Nothing red, nothing in flight.
