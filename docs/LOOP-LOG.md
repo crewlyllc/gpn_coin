@@ -1,3 +1,13 @@
+## 04:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI run 48543376268 queued for HEAD d3591d27 (scripts change, non-blocking); fleet 0.3.103 head #444213; cadence PASS; row 402 5/24h
+
+- **A0 CI:** `origin/main` HEAD `d3591d27` ("snapshot-weekly: stream the upload instead of buffering it in curl", `scripts/snapshot-weekly.sh` +4/−2) ⇒ runs API (PAT) **1 run: id 48543376268, status queued, conclusion null, created 2026-12-10T12:13:39Z**. Per A0 a queued run does not block: the box this run works is not a build/publish step (there was none to work). Handle for the next run: run 48543376268 — ask once for the conclusion, tick or dispatch.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC next window ~2026-12-16; 402 `/status` FieldCache `50d655a9` code done + CI green, unreleased), 9 `BLOCKED`, 207 `COMPLETE`. Neither NEW is critical ⇒ **no bump** (5-fix batch policy, 2026-11-25); batch needs 3 more real fixes.
+- **Row 402 baseline (shipped 0.3.103):** `local /status unreadable` in the three provider journals ⇒ **5 in last 24 h** (was 7/24 h at 03:5x) — unchanged trend; defect live until the FieldCache build ships (30-day zero-occurrence clock starts then).
+- **Chain/fleet:** `releases.json` (served) ⇒ 0.3.103 (2026-12-08T21:45:43Z) == `gpn-agent/Cargo.toml` 0.3.103 == running node `system_version` **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#444213** (0x6c752, advanced from #444169 — chain live); disk 108 G free of 439 G (75 % used).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T12:01:03Z, exit 0, violations 0, must_explain 0`, blocks 444096..444195, mean 15.91 s / median 10.32 s, max gap 82.51 s (5 suspect gaps, 0 must-explain, all attributed to `sealer: still searching template`) ⇒ **RESULT: PASS**.
+- **Log sweep, 6 h, fleet units:** 0 `panic`, 0 `ERROR` (provider/diffusion/finetune/accesspoint/heartbeat) ⇒ no new defect to file; no new row invented.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI queued-not-red, fleet clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 03:5x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI clean (HEAD 36e9f544 docs-only, 0 runs; last 4 code runs success); fleet 0.3.103 head #444169; cadence PASS; row 402 7/24h
 
 - **A0 CI:** `origin/main` HEAD `36e9f544` (the 03:3x loop-log commit) ⇒ `runs?head_sha=36e9f544` with PAT **total_count 0**, expected (`docs/**` + `**/*.md` in `ci.yml` paths-ignore). Last 4 code runs on `main` all **success** (`949a4c76`, `50d655a9`, `68b44f0e`, `e998f420`); earlier cancellations (`c904309f`, `d51e0607`) were superseded docs-only pushes. Nothing red, nothing in flight.
