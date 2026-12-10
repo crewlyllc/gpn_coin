@@ -1,3 +1,12 @@
+## 06:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs on docs-only HEAD, last code run 48543376268 success; fleet 0.3.103 head #444781; cadence PASS; row 402 1/24h
+
+- **A0 CI:** `origin/main` HEAD `44292934` is the 06:1x loop-log commit (docs-only ⇒ 0 runs, expected). Last code run on `main` **48543376268** (snapshot-weekly) concluded **success** (84 min); nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC, next 28-day window ~2026-12-16; 402 `/status` FieldCache `50d655a9`, code done + CI green, unreleased), 9 `BLOCKED`, 207 `COMPLETE` ⇒ **no bump** (5-fix batch policy 2026-11-25; needs 3 more real fixes). Neither NEW is critical.
+- **Chain/fleet:** `releases.json` 0.3.103 (2026-12-08T21:45:43Z) == `gpn-agent/Cargo.toml` 0.3.103 == node `system_version` **0.3.103**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#444781** (`0x6c93c`); `:8092/providers` ⇒ 3 rows, all healthy; four units `active`.
+- **Cadence gate:** `~/.gpn/cadence-gate.state` ⇒ `checked_at 2026-12-10T14:30:47Z, exit 0, violations 0, must_explain 1`, blocks 444682..444781, mean 16.52 s / median 10.61 s, max gap 132.77 s (all 5 suspect gaps explained `sealer: still searching template`, 0 unexplained) ⇒ **PASS**.
+- **Row 402 baseline:** 1 in 24 h against shipped 0.3.103; defect live until the FieldCache build ships.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI green, fleet clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 06:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs on docs-only HEAD, last code run 48543376268 success; fleet 0.3.103 head #444732; cadence PASS; row 402 4/24h
 
 - **A0 CI:** `origin/main` HEAD `ba5886f1` is the 05:5x loop-log commit (docs-only ⇒ 0 runs, expected). Last code run on `main` **48543376268** (`d3591d27`, snapshot-weekly) concluded success (84 min); nothing red, nothing in flight.
