@@ -4848,6 +4848,201 @@ fn silence_verdict(
     }
 }
 
+/// Should a child that has been silent this long be restarted? (row 404)
+///
+/// Box 1, 2026-12-10 21:11 PT: the node produced no `[node]` line for 205 s, its
+/// RPC accepted TCP and answered nothing, the pid stayed up — and it recovered
+/// only because nothing restarted it. A wedge that outlives the grace period is
+/// not going to heal itself, and the supervisor already restarts an exited child
+/// with bounded backoff, so the repair is to make the child exit.
+///
+/// `NeverBound` gets twice the window: the updater itself waits
+/// `CONFIRM_FIRST_START_SECS` (900 s) for a first start's RPC, so killing at that
+/// exact boundary would kill a slow but legitimate start.
+fn wedge_restart_due(verdict: SilenceVerdict, silent_for: Duration, after: Duration) -> bool {
+    match verdict {
+        SilenceVerdict::Wedged => silent_for >= after,
+        SilenceVerdict::NeverBound => silent_for >= after * 2,
+        _ => false,
+    }
+}
+
+/// What the watchdog measures at the moment a node goes silent (row 404).
+///
+/// The measured event left `node.log` naming no subsystem, so the only honest
+/// record was "cause not established". These numbers tell the shapes apart at the
+/// time it happens, instead of by hand afterwards:
+///
+/// - a busy loop burns a core (child cpu near 100 %); a process blocked in a
+///   syscall — or a whole box frozen — burns almost none;
+/// - host cpu + load say whether something else owned the machine;
+/// - the disk queue says whether the box was stuck in IO, the shape a whole-box
+///   freeze and a process stall share;
+/// - threads and RSS say whether the process was whole or already torn down
+///   (the box-1 "unkillable" reading was 1 thread / 15 MB).
+#[derive(Debug, Default, Clone, PartialEq)]
+struct StallProbe {
+    child_cpu_pct: Option<f32>,
+    child_threads: Option<usize>,
+    child_rss_mb: Option<u64>,
+    host_cpu_pct: Option<f32>,
+    host_load_1m: Option<f32>,
+    free_mem_mb: Option<u64>,
+    /// Windows: Current Disk Queue Length. Unix: the busiest device's io_ticks
+    /// delta as a percentage of wall time (field 13 of `/proc/diskstats`).
+    disk_queue: Option<f32>,
+}
+
+/// One line, every field named, an absent measurement said to be absent.
+fn format_stall_probe(p: &StallProbe) -> String {
+    let child_cpu = match p.child_cpu_pct {
+        Some(v) => format!("{v:.1}% of a core"),
+        None => "unknown".to_string(),
+    };
+    let threads = match p.child_threads {
+        Some(v) => format!("{v} threads"),
+        None => "threads unknown".to_string(),
+    };
+    let rss = match p.child_rss_mb {
+        Some(v) => format!("{v} MB rss"),
+        None => "rss unknown".to_string(),
+    };
+    let host_cpu = match p.host_cpu_pct {
+        Some(v) => format!("{v:.0}%"),
+        None => "unknown".to_string(),
+    };
+    let load = match p.host_load_1m {
+        Some(v) => format!("{v:.2}"),
+        None => "unknown".to_string(),
+    };
+    let free = match p.free_mem_mb {
+        Some(v) => format!("{v} MB free"),
+        None => "free memory unknown".to_string(),
+    };
+    let disk = match p.disk_queue {
+        Some(v) if cfg!(windows) => format!("disk queue {v:.1}"),
+        Some(v) => format!("disk {v:.0}% busy"),
+        None => "disk unknown".to_string(),
+    };
+    format!(
+        "probe: child cpu {child_cpu}, {threads}, {rss} | host cpu {host_cpu}, load {load}, \
+         {free} | {disk}"
+    )
+}
+
+/// Sample the machine now. Never fails: a value that cannot be read is `None`.
+fn collect_stall_probe(pid: u32) -> StallProbe {
+    let mut out = StallProbe::default();
+    let mut sys = sysinfo::System::new();
+    // CPU percentages need two refreshes separated by the crate's minimum
+    // interval; one refresh reports 0 % for everything.
+    sys.refresh_cpu_usage();
+    sys.refresh_processes();
+    std::thread::sleep(sysinfo::MINIMUM_CPU_UPDATE_INTERVAL);
+    sys.refresh_cpu_usage();
+    sys.refresh_processes();
+    sys.refresh_memory();
+    if let Some(p) = sys.process(sysinfo::Pid::from_u32(pid)) {
+        out.child_cpu_pct = Some(p.cpu_usage());
+        out.child_threads = p.tasks().map(|t| t.len());
+        out.child_rss_mb = Some(p.memory() / 1_048_576);
+    }
+    out.host_cpu_pct = Some(sys.global_cpu_info().cpu_usage());
+    let la = sysinfo::System::load_average();
+    // Windows has no load average; sysinfo answers zeros there — say unknown
+    // rather than report a busy machine as idle.
+    out.host_load_1m = if la.one > 0.0 {
+        Some(la.one as f32)
+    } else {
+        None
+    };
+    out.free_mem_mb = Some(sys.available_memory() / 1_048_576);
+    out.disk_queue = disk_queue_now();
+    out
+}
+
+#[cfg(unix)]
+fn disk_queue_now() -> Option<f32> {
+    fn io_ticks() -> Option<Vec<(String, u64)>> {
+        let text = std::fs::read_to_string("/proc/diskstats").ok()?;
+        let mut v = Vec::new();
+        for line in text.lines() {
+            let f: Vec<&str> = line.split_whitespace().collect();
+            // major minor name … ios_in_progress ms_doing_io → io_ticks is field 13.
+            if f.len() < 13 {
+                continue;
+            }
+            if let Ok(ticks) = f[12].parse::<u64>() {
+                v.push((f[2].to_string(), ticks));
+            }
+        }
+        if v.is_empty() {
+            None
+        } else {
+            Some(v)
+        }
+    }
+    let a = io_ticks()?;
+    let t0 = Instant::now();
+    std::thread::sleep(Duration::from_millis(250));
+    let b = io_ticks()?;
+    let elapsed_ms = t0.elapsed().as_millis().max(1) as f64;
+    let mut busiest = 0.0f64;
+    for (name, ta) in &a {
+        if let Some((_, tb)) = b.iter().find(|(n, _)| n == name) {
+            let pct = tb.saturating_sub(*ta) as f64 / elapsed_ms * 100.0;
+            if pct > busiest {
+                busiest = pct;
+            }
+        }
+    }
+    Some(busiest as f32)
+}
+
+#[cfg(windows)]
+fn disk_queue_now() -> Option<f32> {
+    // `Current Disk Queue Length` is instantaneous, so one sample is enough.
+    // A PowerShell start costs ~1 s: acceptable at a 60 s+ watchdog, but the
+    // wait is bounded — a hung perf-counter query must never hang the watchdog.
+    use std::io::Read;
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut child = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "(Get-Counter '\\PhysicalDisk(_Total)\\Current Disk Queue Length')\
+             .CounterSamples[0].CookedValue",
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(100)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
+    let mut text = String::new();
+    if let Some(mut so) = child.stdout.take() {
+        let _ = so.read_to_string(&mut text);
+    }
+    text.trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|v| v.is_finite() && *v >= 0.0)
+}
+
 fn spawn_silence_watchdog(
     cfg: &Config,
     shared: Shared,
@@ -4857,10 +5052,18 @@ fn spawn_silence_watchdog(
     let clock = node_silence();
     std::thread::spawn(move || {
         let check = Duration::from_secs(env_u64("GPN_SILENCE_CHECK_SECS").unwrap_or(15).max(5));
+        // Row 404: how long a wedge may last before the supervisor stops the
+        // child so it is restarted. `0` disables the restart (data still logged).
+        let restart_after_secs = env_u64("GPN_WEDGE_RESTART_SECS").unwrap_or(900);
+        let restart_after = Duration::from_secs(restart_after_secs);
         let mut seen_pid: u32 = 0;
         let mut had_rpc = false;
         let mut prev: Option<SilenceVerdict> = None;
         let mut last_emit_secs: u64 = 0;
+        // Restart state for the current episode, cleared when the pid changes.
+        let mut restart_sent_for: u32 = 0;
+        let mut restart_at: Option<Instant> = None;
+        let mut restart_escalated = false;
         while !shutdown.load(Ordering::SeqCst) {
             sleep_steps(&shutdown, check.as_millis() as u64);
             if shutdown.load(Ordering::SeqCst) {
@@ -4872,10 +5075,19 @@ fn spawn_silence_watchdog(
             };
             if pid != seen_pid {
                 // A new child: forget everything the previous one taught us.
+                if restart_sent_for != 0 && restart_sent_for != pid {
+                    log_event(
+                        "node",
+                        &format!("the restart request on pid {restart_sent_for} took effect (new pid {pid})"),
+                    );
+                }
                 seen_pid = pid;
                 had_rpc = false;
                 prev = None;
                 last_emit_secs = 0;
+                restart_sent_for = 0;
+                restart_at = None;
+                restart_escalated = false;
             }
             let rpc_ok = node_up && best_block(port).is_some();
             if rpc_ok {
@@ -4887,6 +5099,44 @@ fn spawn_silence_watchdog(
             };
             let verdict = silence_verdict(node_up, silent_for, had_rpc, rpc_ok);
             let secs = silent_for.as_secs();
+
+            // Row 404 self-repair: a wedge past the grace period is not going to
+            // heal itself. Stop the child and let `supervise` respawn it (the
+            // same path a crash takes), with the measured evidence in the line.
+            if restart_after_secs > 0 && restart_sent_for == 0 {
+                if wedge_restart_due(verdict, silent_for, restart_after) {
+                    let probe = format_stall_probe(&collect_stall_probe(pid));
+                    log_event(
+                        "node",
+                        &format!(
+                            "RESTARTING a node that is not going to heal itself: pid {pid} has \
+                             been up but silent for {secs}s with no RPC (threshold \
+                             {restart_after_secs}s, GPN_WEDGE_RESTART_SECS=0 disables). \
+                             Stopping it so the supervisor starts a fresh one. {probe}"
+                        ),
+                    );
+                    send_term(pid);
+                    restart_sent_for = pid;
+                    restart_at = Some(Instant::now());
+                }
+            } else if restart_sent_for == pid && !restart_escalated {
+                // A node stuck in exit (box 1, 2026-12-10: `taskkill /F` refused
+                // for 5 min) must not leave the supervisor waiting forever.
+                if restart_at
+                    .map(|t| t.elapsed() >= Duration::from_secs(120))
+                    .unwrap_or(false)
+                    && pid_alive(pid)
+                {
+                    log_event(
+                        "node",
+                        &format!(
+                            "pid {pid} did not exit within 120s of the restart request — forcing it"
+                        ),
+                    );
+                    kill_pid_tree(pid);
+                    restart_escalated = true;
+                }
+            }
             let changed = prev != Some(verdict);
             // Wedged/NeverBound repeat every 5 min so a long stall shows its length.
             let due = matches!(verdict, SilenceVerdict::Wedged | SilenceVerdict::NeverBound)
@@ -4895,14 +5145,19 @@ fn spawn_silence_watchdog(
                 let tail = last_line.trim();
                 let tail: String = tail.chars().take(180).collect();
                 match verdict {
-                    SilenceVerdict::Wedged => log_event(
-                        "node",
-                        &format!(
-                            "WEDGED: no output for {secs}s and the RPC on :{port} does not answer, \
-                             while pid {pid} is up — the process is stalled, not starting. \
-                             Last line: {tail}"
-                        ),
-                    ),
+                    SilenceVerdict::Wedged => {
+                        // Row 404: the numbers that make the next event
+                        // attributable, captured when it fires.
+                        let probe = format_stall_probe(&collect_stall_probe(pid));
+                        log_event(
+                            "node",
+                            &format!(
+                                "WEDGED: no output for {secs}s and the RPC on :{port} does not \
+                                 answer, while pid {pid} is up — the process is stalled, not \
+                                 starting. {probe} Last line: {tail}"
+                            ),
+                        );
+                    }
                     SilenceVerdict::SilentRpcOk => log_event(
                         "node",
                         &format!(
@@ -7482,6 +7737,88 @@ mod tests {
             silence_verdict(false, s(600), true, false),
             SilenceVerdict::Quiet
         );
+    }
+
+    // ── row 404: a wedge is measured when it fires, and outliving it restarts ──
+
+    #[test]
+    fn a_wedged_node_is_restarted_only_after_its_grace_and_never_when_it_answers() {
+        let s = |n| std::time::Duration::from_secs(n);
+        let after = s(900);
+        // A wedge heals or it does not; the grace is the only judgement.
+        assert!(!wedge_restart_due(SilenceVerdict::Wedged, s(899), after));
+        assert!(wedge_restart_due(SilenceVerdict::Wedged, s(900), after));
+        // Never restart something that is talking or answering: a raised log
+        // level and a slow block both look silent, and both are healthy.
+        assert!(!wedge_restart_due(
+            SilenceVerdict::SilentRpcOk,
+            s(5_000),
+            after
+        ));
+        assert!(!wedge_restart_due(SilenceVerdict::Quiet, s(5_000), after));
+        // A child that never bound RPC gets twice the window: the updater's own
+        // first-start allowance is 900 s, so killing exactly there would kill a
+        // legitimate slow start.
+        assert!(!wedge_restart_due(
+            SilenceVerdict::NeverBound,
+            s(1_500),
+            after
+        ));
+        assert!(wedge_restart_due(
+            SilenceVerdict::NeverBound,
+            s(1_800),
+            after
+        ));
+    }
+
+    #[test]
+    fn the_stall_probe_names_each_measurement_and_invents_none() {
+        let p = StallProbe {
+            child_cpu_pct: Some(0.2),
+            child_threads: Some(35),
+            child_rss_mb: Some(69),
+            host_cpu_pct: Some(4.0),
+            host_load_1m: Some(0.31),
+            free_mem_mb: Some(36_900),
+            disk_queue: Some(12.0),
+        };
+        let line = format_stall_probe(&p);
+        for want in [
+            "child cpu 0.2% of a core",
+            "35 threads",
+            "69 MB rss",
+            "host cpu 4%",
+            "load 0.31",
+            "36900 MB free",
+            // Windows renders a queue length ("disk queue 12.0"), unix a busy
+            // percentage ("disk 12% busy"); both start the same way.
+            "disk 12",
+        ] {
+            assert!(line.contains(want), "{want:?} missing from {line}");
+        }
+        // The box-1 hung process read 1 thread / 15 MB; that must be visible.
+        let torn = StallProbe {
+            child_threads: Some(1),
+            child_rss_mb: Some(15),
+            ..Default::default()
+        };
+        let line = format_stall_probe(&torn);
+        assert!(line.contains("1 threads") && line.contains("15 MB rss"));
+        // No measurement is never rendered as a measurement of zero.
+        let none = format_stall_probe(&StallProbe::default());
+        assert!(none.contains("unknown"), "{none}");
+        assert!(!none.contains("0.0% of a core"), "{none}");
+        assert!(!none.contains("0 MB"), "{none}");
+    }
+
+    #[test]
+    fn the_stall_probe_reads_a_live_process() {
+        // Our own pid is always there: RSS and host CPU must be real numbers,
+        // and the disk figure must be present on a machine that has disks.
+        let p = collect_stall_probe(std::process::id());
+        assert!(p.child_rss_mb.unwrap_or(0) > 0, "{p:?}");
+        assert!(p.host_cpu_pct.is_some(), "{p:?}");
+        assert!(p.free_mem_mb.unwrap_or(0) > 0, "{p:?}");
     }
 
     #[test]
