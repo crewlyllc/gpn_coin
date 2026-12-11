@@ -1,3 +1,10 @@
+## 13:43 PT: no-op — batch 2/5, 0.3.104 healthy, CI Windows job still building
+
+- **A0 CI:** `origin/main` HEAD `af1242e4` (docs-only loop-log commit) ⇒ **0 runs**, expected under `ci.yml` paths-ignore. Background: push run `48868147766` (`8b929857`, the row-406 `install.ps1` fix) `in_progress` 83 min — fmt/clippy, secret-scan, linux all **success**; windows job `Build + test gpn-agent (release)` still running (gpn-node release build+test green). Not stale (<90 min) and not a build/publish box ⇒ **not blocked on**.
+- **State (state-column scan):** 0 `IN-PROGRESS`, 2 `NEW` (392 sitemap/GSC — next measurable window ≥2026-12-16; 406 box-1 updater — class fix in `8b929857`, ships next batch), 9 `BLOCKED` (owner/parked), 368 COMPLETE. 2 < 5, neither critical ⇒ **no version opened** (batch policy 2026-11-25).
+- **Release record:** `releases.json` ⇒ **0.3.104** (2026-12-11T19:29:05Z) == `gpn-agent/Cargo.toml` == running node `system_version` `0.3.104`. `GET :8092/providers` ⇒ 3 rows, all `healthy:true`, `ejected:false`.
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) remains the one open owner question, unchanged.
+
 ## 13:23 PT: no-op — batch 2/5, fleet 0.3.104 healthy, CI Run 48868147766 still building Windows
 
 - **A0 CI:** `origin/main` HEAD `45297007` (docs-only loop-log commit) ⇒ `runs?head_sha=` **0 runs**, expected under `ci.yml` paths-ignore. Background: push run `48868147766` (`8b929857`, the row-406 `install.ps1` fix) is `in_progress` — linux/fmt/clippy/secret-scan all **success**, only `Build + unit tests (windows, self-hosted)` still running (started 20:55Z, ~28 min, single-slot box 1) ⇒ **not blocked on**, not stale.
