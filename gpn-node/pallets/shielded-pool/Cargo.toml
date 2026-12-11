@@ -1,6 +1,6 @@
 [package]
 name = "pallet-shielded-pool"
-version = "0.3.103"
+version = "0.3.104"
 license.workspace = true
 edition = "2021"
 

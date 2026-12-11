@@ -8,6 +8,54 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.104] - 2026-12-11
+
+Bumped from 0.3.103 (`scripts/bump-version.py patch`). A **critical** cut under the five-fix policy
+(`docs/UPDATE-CHECKLIST.md` §0f, "people cannot connect — dialability/discovery"): a node whose
+persisted catch-up `ANCHOR` names a locator that walked back to genesis hangs **at startup, before
+the RPC port is bound**, so that box serves nothing (ports 9944/30333 not listening) and every
+provider on it leaves `/providers` until an operator deletes `catch-up.json` by hand — measured and
+reproduced on box 1 on 2026-12-10 (row 403). The fix is in the tree (`140ea9a5`, `2b0a0eda`) and
+live-accepted on box 1 (06:58 PT: poisoned ANCHOR dropped at boot, RPC up, synced to head). Two
+further fixes that were waiting on this batch ride with it (rows 402, 404). Row 392 (sitemap/index)
+is deliberately **not** bundled: it is website work that deploys on push to `main`.
+
+### Added
+- **A fork download that delivers nothing is now named** (row 403, `459dd09f`) — the silence that
+  followed `fork-choice: requesting heavier branch` is logged, so a request the peer never answers is
+  attributable instead of looking like a node that simply stopped.
+
+### Changed
+- **A persisted catch-up `ANCHOR` is never trusted at boot** (row 403, `140ea9a5`) —
+  `catch_up::discard_persisted_anchor` (`service.rs:1092`) reads a leftover state for one log line,
+  removes it, and lets the sync engine decide afresh; an `ANCHOR` can only be validated against the
+  network (peer reachable *and* locator resolving to a common block), and neither check can run
+  before the RPC listener is bound. A file that does not parse is dropped the same way.
+- **A stalled `ANCHOR` is bounded instead of rewritten forever** (row 403, `2b0a0eda`) —
+  `MAX_ANCHOR_ATTEMPTS = 6` identical claims with no `import: fork block` between them drops the
+  state (`state: "DROPPED"`); the measured failure was an anchor re-recorded on every claim for ten
+  minutes while best stayed frozen.
+
+### Fixed
+- **`/status` no longer blocks for 3 s when the node's RPC accepts a connection but never answers**
+  (row 402, `50d655a9`) — `gpn_provider_status` backs `p2p_info` and `live_peer_count` with a
+  `FieldCache` (stale-while-revalidate, single-flighted background refresh, `RPC_FIELD_TTL = 5 s`): a
+  cold read publishes the field as absent instead of waiting, the identity keeps row 175's
+  blank-on-failure rule and `peers` keeps its last value. Measured against a socket that accepts and
+  never replies: shipped 0.3.103 ⇒ `200` in **3.01 s** every request; patched ⇒ **0.00–0.05 s**.
+- **A node wedged past 900 s is restarted by its own supervisor, and the stall is measured when it
+  fires** (row 404, `101c96b1`, `ef24cef0`) — `collect_stall_probe`/`format_stall_probe` write the
+  child's cpu, threads and RSS, the host cpu, load average, free memory and the disk queue into the
+  `WEDGED` line, so a busy loop, a blocked box and a torn-down process are told apart from the log
+  alone; a node Wedged past `GPN_WEDGE_RESTART_SECS` (default 900 s, `NeverBound` 2×) is stopped
+  through `send_term` so `supervise` respawns it, and force-killed 120 s later if it is stuck in
+  exit (the box-1 `taskkill /F` refusal).
+
+Tests: `cargo test --bin gpn_node` 59 passed (incl. `a_wedged_node_is_restarted_only_after_its_grace_and_never_when_it_answers`,
+`the_stall_probe_names_each_measurement_and_invents_none`); `cargo test --bin gpn_provider_status` 76
+passed (cold read never blocks, failed refresh keeps the last value); `catch_up` tests cover the boot
+drop and the attempt bound; fmt + clippy clean.
+
 ## [0.3.103] - 2026-12-08
 
 Bumped from 0.3.102 (`scripts/bump-version.py patch`). This is the five-fix batch cut: four queued
