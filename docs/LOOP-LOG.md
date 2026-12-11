@@ -1,3 +1,14 @@
+## 13:23 PT: no-op — batch 2/5, fleet 0.3.104 healthy, CI Run 48868147766 still building Windows
+
+- **A0 CI:** `origin/main` HEAD `45297007` (docs-only loop-log commit) ⇒ `runs?head_sha=` **0 runs**, expected under `ci.yml` paths-ignore. Background: push run `48868147766` (`8b929857`, the row-406 `install.ps1` fix) is `in_progress` — linux/fmt/clippy/secret-scan all **success**, only `Build + unit tests (windows, self-hosted)` still running (started 20:55Z, ~28 min, single-slot box 1) ⇒ **not blocked on**, not stale.
+- **State (state-column scan):** 0 `IN-PROGRESS`, 2 `NEW` (392 sitemap/GSC — remaining action is time, next window ≥2026-12-16; 406 box-1 updater — field fix applied, class fix committed in `8b929857`, ships next batch), 9 `BLOCKED` (all owner/parked), 365 COMPLETE. 2 < 5 and neither critical ⇒ **no version opened** (5-fix batch policy 2026-11-25).
+- **Release record:** `releases.json` ⇒ **0.3.104** (published 2026-12-11T19:29:05Z) == `gpn-agent/Cargo.toml` == running node `system_version` **0.3.104**; `system_health` ⇒ peers 2, `isSyncing:false`; head **#452303** (`0x6e5cf`).
+- **Cadence gate:** `checked_at 2026-12-11T21:01:47Z`, `exit 0`, `violations 0`, `must_explain 0`, blocks 451859..451958, mean 13.46 s / median 9.00 s, max gap 74.09 s (explained: fleet self-heal divergence check) ⇒ **RESULT: PASS**.
+- **Fleet:** `GET :8092/providers` ⇒ 3 rows, all `healthy:true`, `ejected:false`, `git_sha 7f004863`; 22 `gpn*` user units active; `Runner.Listener` count **1**; disk 87 G free (80 %); 6 h log sweep across provider/diffusion/finetune/accesspoint ⇒ **0 panic, 0 ERROR**.
+- **Row 402 baseline (pre-FieldCache build):** `local /status unreadable` last 6 h ⇒ **2** — defect live but quiet, as expected until `50d655a9` ships.
+- **Soak record:** `~/.gpn/soak-record.log` latest verdict `rc=1` — drift only (`jobs.attempted` +121.5 %, `jobs.succeeded` +138.1 % w/w, `jobs.failed` 16→17), i.e. more traffic, not a regression; NOT-COVERED rows not counted as passes.
+- **No [TRIAGE].** Nothing needs Jeremy; row 397 (`389-lease-liveness`) remains the one open owner question, unchanged.
+
 ## 12:43 PT: no-op — batch at 2/5, nothing to release
 
 - **A0 CI:** HEAD `8b929857` (install.ps1, code) ⇒ check-run `Workers Builds: gpn-coin` **completed success**; CI push run `48868147766` `pending` 21 min on the single-slot runner — noted, not blocked on.
