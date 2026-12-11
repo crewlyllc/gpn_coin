@@ -1,3 +1,16 @@
+## 08:2x PT: 0.3.104 §1–§4 ticked with fresh local evidence (17/63 boxes); §5 prebuild deferred — box-1 runner busy, release-SHA CI run 48819351302 queued; no dispatch yet
+
+- **A0 CI:** `origin/main` HEAD `7f004863` is the **release-cut code commit** (version bump) ⇒ run **48819351302** `pending`, **0 jobs registered** at 08:2x PT (queued behind the single box-1 slot). Not waited on, nothing red. Runners API ⇒ `DESKTOP-USBUADL` online, **busy:true**; `DESKTOP-DPJR60M-build` offline.
+- **Work done — §1/§2/§3/§4 of `docs/releases/0.3.104.md` ticked, each with evidence produced this run:**
+  - §2 tests: `cargo test --bin gpn_provider_status -- a_stalled_rpc_field_read_never_blocks… a_failed_rpc_field_refresh_keeps…` ⇒ **2 passed**; `cargo test --bin gpn-node -- catch_up` (gpn-node pkg) ⇒ **13 passed**; `cargo test --bin gpn_node -- a_wedged_node_is_restarted_only_after_its_grace… the_stall_probe_names_each_measurement… the_stall_probe_reads_a_live_process` ⇒ **3 passed**.
+  - §2 lint: `cargo fmt --all -- --check` exit 0 (both workspaces); clippy with CI's exact allow-list + `-D warnings` exit 0 on `gpn-agent --bin gpn_provider_status --bin gpn_node` and `gpn-node --bin gpn-node`.
+  - §2 call sites: `cached_p2p_info`/`cached_peer_count` @ `gpn_provider_status.rs:3382/3387`; `discard_persisted_anchor` @ `service.rs:1092`; `expire_fork_downloads` @ `service.rs:3092`; `collect_stall_probe`/`format_stall_probe` @ `gpn_node.rs:5108/5151`.
+  - §3: `bump-version.py --check` ⇒ lockstep 16 manifests / 15 lockfiles agree; CHANGELOG `## [0.3.104]` present; `test-seed-parity.py` ⇒ 7/7 PASSED.
+  - §4: release code SHA `7f004863` carries run `48819351302` (must be `success` before §7); this run's tick commit is docs-only ⇒ 0 runs expected.
+- **§5 not started (deliberately):** prebuild-windows.ps1 is a mutating SSH build; §5's ordering rule says SSH build work yields while a release job is in flight, and box 1's runner is busy. Box left unticked with a dated note. **Next run:** re-check the runners API, run the prebuild, then dispatch `release-linux-selfhosted.yml` + `release-windows.yml` on this SHA and end the run with the handles.
+- **Checklist tally:** **17/63** (§1, §2, §3, §4 DONE; §0b/§0e/§3b/§5–§10b open).
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 07:52 PT: CUT 0.3.104 — critical-rule bundle of 402/403/404 (row 403 = node never binds :9944 at boot ⇒ box out of routing); checklist generated, work starts next run
 
 - **A0 CI:** `origin/main` HEAD `c0453397` is the 07:32 loop-log commit (docs-only) ⇒ `runs?head_sha=c0453397` **0 runs**, expected under `ci.yml` paths-ignore. Carried runs resolved: **48735007725** (`ef24cef0`, row 404 code) ⇒ **completed / success on attempt 2** — the 05:41 `failure` (`101c96b1`) was our platform-conditional test assertion, fixed in `ef24cef0`; **48788217630** ⇒ success; **48804985163** (`459dd09f`) still `in_progress` at ~72 min — not waited on (not a build/publish box). Nothing red.
