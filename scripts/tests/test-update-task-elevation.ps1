@@ -124,6 +124,33 @@ if ($parseErr -eq '') {
 Ok 'H the parsed principal asks for HighestAvailable' ($lvl -eq 'HighestAvailable') ("RunLevel='" + $lvl + "'")
 Ok 'H the installer validates the XML before registering' ($raw.Contains('$doc.LoadXml($xmlText)')) 'parse guard missing'
 
+# ---- I: registering the task removes the unelevated fallback (row 406) -----
+# Box 1, 2026-12-11: an old install left update-loop.ps1 + 'GPN Update.lnk' in the
+# Startup folder. They ran the wrapper hourly at MEDIUM integrity, so every cycle
+# logged seven 'taskkill ... Access is denied' lines, 'REFUSING to apply' and
+# 'FAILED: stop the node for the update' (11:48-11:52), while the elevated task
+# applied the same 0.3.104 at 12:03-12:15 with CONFIRMED. Two updaters, one of
+# which could never work.
+Ok 'I registering the task removes the fallback' ($raw.Contains('  Remove-UpdateFallback')) 'Register-UpdateTask does not call Remove-UpdateFallback'
+Ok 'I the fallback remover deletes the Startup shortcut' ($raw.Contains("'GPN Update.lnk'")) 'shortcut name missing'
+Ok 'I the fallback remover targets the running loop by command line' ($raw.Contains("CommandLine -like '*update-loop.ps1*'")) 'loop process match missing'
+
+# ---- J: an unelevated run hands off instead of failing a stop it loses ----
+# The check must be the TOKEN's real elevation: HighestAvailable degrades to a
+# limited token when UAC consent cannot be granted, so the task's RunLevel alone
+# does not prove the run can kill an elevated tree (11:48 vs 12:03, same PIDs).
+$handoffAt = $raw.IndexOf('function Test-IsElevated')
+$lockAt = $raw.IndexOf('One updater at a time: two instances')
+Ok 'J the handoff exists' ($handoffAt -gt 0) 'Test-IsElevated missing'
+Ok 'J it runs before the updater lock' ($handoffAt -gt 0 -and $lockAt -gt $handoffAt) ("handoff=$handoffAt lock=$lockAt")
+Ok 'J it asks the token, not the task XML' ($raw.Contains('IsInRole(') -and $raw.Contains('[System.Security.Principal.WindowsBuiltInRole]::Administrator')) 'elevation probe missing'
+Ok 'J it only hands off when the task is elevated' ($raw.Contains("if (`$taskLevel -ieq 'Highest')")) 'RunLevel guard missing'
+Ok 'J a hand-off is exit 0, not a failure' ($raw.Contains('handed the cycle to the elevated ')) 'handoff log line missing'
+$handoffBody = if ($handoffAt -gt 0) { $raw.Substring($handoffAt, $lockAt - $handoffAt) } else { '' }
+Ok 'J a handed-off run cannot hand off again' ($handoffBody.Contains('$recent') -and $handoffBody.Contains('90')) 'loop guard missing'
+Ok 'J the second run says why it did nothing' ($handoffBody.Contains('without elevation')) 'no explanation for the degraded run'
+
+
 # ---- the extracted code stays pure ASCII (Windows PowerShell 5.1) ---------
 $nonAscii = 0
 $fnStart = $raw.IndexOf('function Assert-UpdateTaskElevation')

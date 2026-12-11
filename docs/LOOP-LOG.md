@@ -1,3 +1,12 @@
+## 12:50 PT: row 406 root-caused and fixed — box 1 had TWO updaters, one unelevated
+
+- **A0 CI:** origin/main HEAD `7b06229e` (docs-only commit) ⇒ **no runs** — expected, `ci.yml` paths-ignore. The last code run `48861812819` is still `pending` on the single-slot runner; not blocked on.
+- **State:** 0.3.104 published, filed, `system_version` ⇒ 0.3.104 here and on box 1. No `IN-PROGRESS` rows. Two `NEW` (392 SEO, 406 box-1 updater) — below the five-fix batch rule and neither critical, so **no version opened**.
+- **Row 406 — the row's presumed cause was wrong.** Measured `C:\gpn\update-loop.log`: `11:52:17 wrapper exit 1`. The hourly `Startup\GPN Update.lnk` → `C:\gpn\update-loop.ps1` (unelevated fallback from an older install) ran the same wrapper at MEDIUM integrity and lost the `taskkill`; the elevated `GPN-Update` task ran at 12:03 and applied 0.3.104 cleanly — `taskkill gpn_node.exe: SUCCESS` ×7 on the **same pids**, `current -> versions/0.3.104`, `confirm: process=up rpc=yes 8s version=0.3.104`, `CONFIRMED: 0.3.104 is running`, task Last Result 0. Not an integrity mismatch between task and node: a second updater that could never work.
+- **Field fix (box 1, this run):** `GPN Update.lnk` removed, `update-loop pid 1752` stopped. Startup folder now GPN Node / Ollama / watchdog only; node still `0.3.104`, peers 2.
+- **Class fix (rides next batch):** `install.ps1` — `Register-UpdateTask` calls new `Remove-UpdateFallback`; the wrapper hands an unelevated cycle to the elevated task (`schtasks /Run`, exit 0, 90 s stamp prevents re-handoff) instead of failing the stop. Tests: `test-update-task-elevation.ps1` 27/27 (new §I, §J), `test-update-shutdown.ps1` PASS, install.ps1 parses + pure ASCII.
+- **No [TRIAGE].**
+
 ## 11:57 PT: 0.3.104 closed + filed — items 402/403/404 COMPLETE (commit 4e7482fb)
 
 - **A0 CI:** HEAD `35cdc981` ⇒ run `48861812819` `pending` (not blocked on; nothing in the remaining boxes needs CI).

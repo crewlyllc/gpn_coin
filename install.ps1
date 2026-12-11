@@ -1103,6 +1103,15 @@ $LogPath      = Join-Path $InstallDir 'update.log'
 $LockPath     = Join-Path $InstallDir 'update.lock'
 $ReportScript = Join-Path $InstallDir 'report-exit.ps1'
 $NodeTask     = 'GPN-Node'
+$UpdateTask   = 'GPN-Update'
+# Row 406 (box 1, 2026-12-11): the Startup fallback loop (update-loop.ps1) is
+# unelevated and ran an hourly cycle that could not kill the elevated node tree
+# ('taskkill ... Access is denied' -> REFUSING to apply -> FAILED, hourly), while
+# the elevated GPN-Update task applied the same release successfully at its own
+# hour. Two updaters, one of them permanently unable to do the job. This stamp
+# records a hand-off so a wrapper that was itself launched by the task at a
+# lower integrity never hands off to that same task again (which would loop).
+$HandoffStamp = Join-Path (Join-Path $InstallDir 'data') 'update-handoff.stamp'
 $Launcher     = Join-Path $InstallDir 'start-node.cmd'
 $CurrentLink  = Join-Path $InstallDir 'data\update\current'
 $RpcUrl       = if ($env:GPN_RPC_URL) { $env:GPN_RPC_URL } else { 'http://127.0.0.1:9944' }
@@ -1992,6 +2001,53 @@ function Start-NodeAfterStop {
   return $true
 }
 
+# Row 406: if this wrapper cannot stop the node it may not apply the update, so
+# do not start a stop it is going to lose. When an elevated GPN-Update task
+# exists and this run is NOT elevated, hand the cycle to the task and leave.
+# Box 1, 2026-12-11 11:48 -> 11:52: the unelevated Startup fallback logged seven
+# 'Access is denied' taskkill lines, REFUSING to apply and FAILED (exit 1) for a
+# node the elevated task replaced cleanly 12 minutes later. The check is the
+# token's real elevation, not the task's RunLevel: HighestAvailable degrades
+# silently to a limited token when UAC consent cannot be granted (locked or
+# disconnected session), which is exactly how the 12:03 task run succeeded while
+# the 11:48 fallback run failed against the same PIDs.
+function Test-IsElevated {
+  try {
+    $id = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    return (New-Object System.Security.Principal.WindowsPrincipal($id)).IsInRole(
+      [System.Security.Principal.WindowsBuiltInRole]::Administrator)
+  } catch { return $false }
+}
+function Get-UpdateTaskRunLevel {
+  try { return [string](Get-ScheduledTask -TaskName $UpdateTask -ErrorAction Stop).Principal.RunLevel }
+  catch { return '' }
+}
+if (-not (Test-IsElevated)) {
+  $taskLevel = Get-UpdateTaskRunLevel
+  if ($taskLevel -ieq 'Highest') {
+    $recent = $false
+    try {
+      if (Test-Path -LiteralPath $HandoffStamp) {
+        $age = ([DateTime]::UtcNow - (Get-Item -LiteralPath $HandoffStamp).LastWriteTimeUtc).TotalSeconds
+        $recent = ($age -ge 0 -and $age -lt 90)
+      }
+    } catch { }
+    if ($recent) {
+      Write-Log 'handoff: the GPN-Update task ran this wrapper without elevation - an unelevated run cannot stop the elevated node tree, so nothing is done this cycle (no alarm: the elevated run of the same release is the one that applies it)'
+      exit 0
+    }
+    try { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $HandoffStamp) | Out-Null } catch { }
+    try { Set-Content -LiteralPath $HandoffStamp -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')) -Encoding ascii } catch { }
+    $runRc = 3
+    try { & schtasks /Run /TN $UpdateTask 2>&1 | Out-Null; $runRc = $LASTEXITCODE } catch { $runRc = 3 }
+    if ($runRc -eq 0) {
+      Write-Log ('handoff: this run is not elevated and cannot stop the elevated node tree - handed the cycle to the elevated ' + $UpdateTask + ' task (schtasks /Run rc=0) instead of failing a stop it would lose')
+      exit 0
+    }
+    Write-Log ('handoff: not elevated and schtasks /Run ' + $UpdateTask + ' returned ' + $runRc + ' - continuing unelevated (the stop below may be refused)')
+  }
+}
+
 # One updater at a time: two instances would extract into the same versions
 # directory and race on the `current` junction. The task also sets
 # MultipleInstances=IgnoreNew, but a manual run can still overlap.
@@ -2460,6 +2516,14 @@ function Register-UpdateTask {
     return $false
   }
   Say "scheduled task $UpdateTask registered (every 1h +/- 10 min, MultipleInstances=IgnoreNew)"
+  # Row 406: a box that once fell back to the Startup loop keeps that loop forever
+  # unless it is removed, and the loop is unelevated -- it can never stop the
+  # elevated node tree. Box 1 ran BOTH for weeks: the task applied each release,
+  # and the loop logged 'Access is denied' + 'FAILED: stop the node for the update'
+  # an hour earlier on the same PIDs, so every release looked like a broken
+  # auto-updater while it was in fact working. Registering the task is the moment
+  # the fallback stops being needed.
+  Remove-UpdateFallback
   return $true
 }
 
@@ -2573,6 +2637,35 @@ while ($true) {
   } catch {
     Warn ("could not write the update Startup shortcut: " + $_.Exception.Message)
     return $false
+  }
+}
+
+# Remove the Startup-shortcut fallback (row 406). Idempotent: a box that never
+# had it is untouched, and a box that has it gets exactly one log line saying what
+# was removed, so the log still explains why the hourly loop stopped.
+function Remove-UpdateFallback {
+  $removed = @()
+  try {
+    $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'GPN Update.lnk'
+    if (Test-Path -LiteralPath $lnk) {
+      Remove-Item -LiteralPath $lnk -Force -ErrorAction Stop
+      $removed += 'GPN Update.lnk'
+    }
+  } catch { Warn ('could not remove the update Startup shortcut: ' + $_.Exception.Message) }
+  # The loop is a live powershell process; killing the shortcut alone leaves it
+  # running until the next logon. Identify it by its command line, never by name.
+  try {
+    $loops = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop |
+      Where-Object { $_.CommandLine -like '*update-loop.ps1*' })
+    foreach ($p in $loops) {
+      try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop; $removed += ('update-loop pid ' + $p.ProcessId) }
+      catch { Warn ('could not stop update-loop pid ' + $p.ProcessId + ': ' + $_.Exception.Message) }
+    }
+  } catch { }
+  if ($removed.Count -gt 0) {
+    Say ('removed the unelevated update fallback (' + ($removed -join ', ') + ') - the scheduled task is now the only updater')
+  } else {
+    Say 'no unelevated update fallback present - the scheduled task is the only updater'
   }
 }
 
