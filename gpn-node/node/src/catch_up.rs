@@ -128,10 +128,70 @@ pub fn find_ancestor(
 /// a catch-up was in progress instead of forgetting it.
 pub const CATCH_UP_FILE: &str = "catch-up.json";
 
+/// How many *identical* claims one ANCHOR survives before it is dropped
+/// (row 403). At the measured 10 s claim cadence this is about a minute.
+///
+/// The measured failure was an ANCHOR re-recorded on every claim for ten
+/// minutes while `requesting heavier branch` produced zero imports: the file
+/// was rewritten forty-plus times and each rewrite erased the `since` stamp, so
+/// nothing on disk ever said "this has been stuck". A claim that names the same
+/// peer tip *and* the same local tip is not progress, and after
+/// `MAX_ANCHOR_ATTEMPTS` of those the anchor is dropped (a small `DROPPED`
+/// tombstone keeps it from being re-armed by the next identical claim; a new
+/// local or peer height resets it).
+pub const MAX_ANCHOR_ATTEMPTS: u32 = 6;
+
+/// What a write of the catch-up state did (row 403).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnchorWrite {
+    /// The state now names this branch; `attempts` counts identical claims.
+    Recorded {
+        attempts: u32,
+        locator_hashes: usize,
+    },
+    /// Identical claims passed the bound with no import: the state was dropped.
+    Dropped {
+        attempts: u32,
+        locator_hashes: usize,
+    },
+}
+
+/// How many identical claims the on-disk state already names, and whether it
+/// has already been dropped. A different peer, tip or local height is a new
+/// claim (`1`, not dropped).
+fn previous_claim(
+    path: &std::path::Path,
+    peer: &str,
+    peer_hash: &str,
+    our_height: u64,
+) -> (u32, bool) {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return (1, false);
+    };
+    let Ok(prev) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return (1, false);
+    };
+    let same = prev["peer"].as_str() == Some(peer)
+        && prev["peer_hash"].as_str() == Some(peer_hash)
+        && prev["our_height"].as_u64() == Some(our_height);
+    if !same {
+        return (1, false);
+    }
+    let attempts = prev["attempts"].as_u64().unwrap_or(1) as u32;
+    match prev["state"].as_str() {
+        Some("DROPPED") => (attempts, true),
+        Some("ANCHOR") => (attempts.saturating_add(1), false),
+        _ => (1, false),
+    }
+}
+
 /// Record an accepted heavier branch, with the locator built from our chain.
 ///
 /// `hash_at` answers with our canonical hash at a height (`None` when absent),
 /// so the locator is a fact about *this* chain, not a guess.
+///
+/// Returns what was written: an anchor recorded (with its attempt count) or a
+/// dropped state after `MAX_ANCHOR_ATTEMPTS` identical claims with no import.
 pub fn note_fork_accepted(
     base: &std::path::Path,
     our_height: u64,
@@ -140,11 +200,50 @@ pub fn note_fork_accepted(
     peer_height: u64,
     peer_hash: &str,
     hash_at: impl Fn(u64) -> Option<String>,
-) -> std::io::Result<()> {
+) -> std::io::Result<AnchorWrite> {
     let locator: Vec<serde_json::Value> = locator_heights(our_height)
         .into_iter()
         .filter_map(|h| hash_at(h).map(|hash| serde_json::json!({ "height": h, "hash": hash })))
         .collect();
+    let path = base.join(CATCH_UP_FILE);
+    let (attempts, already_dropped) = previous_claim(&path, peer, peer_hash, our_height);
+    let locator_hashes = locator.len();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+
+    // Already dropped for this exact claim: stay dropped, write nothing.
+    if already_dropped {
+        return Ok(AnchorWrite::Dropped {
+            attempts,
+            locator_hashes,
+        });
+    }
+
+    // Bound reached: replace the anchor with a tombstone so the next identical
+    // claim cannot re-arm it, and say so once (the caller logs the line).
+    if attempts > MAX_ANCHOR_ATTEMPTS {
+        let doc = serde_json::json!({
+            "state": "DROPPED",
+            "peer": peer,
+            "our_height": our_height,
+            "our_hash": our_hash,
+            "peer_height": peer_height,
+            "peer_hash": peer_hash,
+            "locator_hashes": locator_hashes,
+            "attempts": attempts,
+            "since": now,
+        });
+        let text =
+            serde_json::to_string_pretty(&doc).map_err(|e| std::io::Error::other(e.to_string()))?;
+        std::fs::write(&path, text)?;
+        return Ok(AnchorWrite::Dropped {
+            attempts,
+            locator_hashes,
+        });
+    }
+
     let doc = serde_json::json!({
         "state": "ANCHOR",
         "peer": peer,
@@ -153,15 +252,17 @@ pub fn note_fork_accepted(
         "peer_height": peer_height,
         "peer_hash": peer_hash,
         "locator": locator,
-        "locator_hashes": locator.len(),
-        "since": std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0),
+        "locator_hashes": locator_hashes,
+        "attempts": attempts,
+        "since": now,
     });
     let text =
         serde_json::to_string_pretty(&doc).map_err(|e| std::io::Error::other(e.to_string()))?;
-    std::fs::write(base.join(CATCH_UP_FILE), text)
+    std::fs::write(&path, text)?;
+    Ok(AnchorWrite::Recorded {
+        attempts,
+        locator_hashes,
+    })
 }
 
 /// Clear the catch-up state once the branch tip is a block we hold.
@@ -431,6 +532,70 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(dir.join(CATCH_UP_FILE)).unwrap())
                 .unwrap();
         assert_eq!(doc["locator"].as_array().unwrap().len(), 11);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_anchor_is_dropped_after_bounded_identical_claims() {
+        let dir = std::env::temp_dir().join(format!("gpn-anchor-bound-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let hash_at = |n: u64| (n <= 2_000).then(|| h(n));
+        let write = |height: u64| {
+            note_fork_accepted(
+                &dir,
+                height,
+                &h(height),
+                "peer-stuck",
+                2_040,
+                &h(2_040),
+                hash_at,
+            )
+            .unwrap()
+        };
+
+        // The first claim records the anchor and names no progress yet.
+        let hashes = match write(2_000) {
+            AnchorWrite::Recorded {
+                attempts,
+                locator_hashes,
+            } => {
+                assert_eq!(attempts, 1);
+                locator_hashes
+            }
+            other => panic!("first claim must record: {other:?}"),
+        };
+        // Identical claims count up to the bound, still recorded.
+        for i in 2..=MAX_ANCHOR_ATTEMPTS {
+            match write(2_000) {
+                AnchorWrite::Recorded { attempts, .. } => assert_eq!(attempts, i),
+                other => panic!("attempt {i} must record: {other:?}"),
+            }
+        }
+        // One past the bound: dropped, with the measured depth named.
+        match write(2_000) {
+            AnchorWrite::Dropped {
+                attempts,
+                locator_hashes,
+            } => {
+                assert_eq!(attempts, MAX_ANCHOR_ATTEMPTS + 1);
+                assert_eq!(locator_hashes, hashes);
+            }
+            other => panic!("the bound must drop: {other:?}"),
+        }
+        // The tombstone keeps it dropped instead of letting the next identical
+        // claim re-arm the anchor (the measured 10-minute rewrite loop).
+        let doc: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join(CATCH_UP_FILE)).unwrap())
+                .unwrap();
+        assert_eq!(doc["state"], "DROPPED");
+        assert!(matches!(write(2_000), AnchorWrite::Dropped { .. }));
+
+        // Real progress (a new local tip) is a new claim, not a dropped one.
+        match write(2_001) {
+            AnchorWrite::Recorded { attempts, .. } => assert_eq!(attempts, 1),
+            other => panic!("a new local height resets the counter: {other:?}"),
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

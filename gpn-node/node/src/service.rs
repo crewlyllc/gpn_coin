@@ -2880,10 +2880,19 @@ pub async fn new_full<
                                                 &remote.best_hash,
                                                 hash_at,
                                             ) {
-                                                Ok(()) => log::info!(
-                                                    "catch-up: ANCHOR state recorded for {who} 
-                                                     — our tip #{}, their #{}, locator walked back 
-                                                     to genesis (row 388)",
+                                                Ok(crate::catch_up::AnchorWrite::Recorded {
+                                                    attempts,
+                                                    locator_hashes,
+                                                }) => log::info!(
+                                                    "catch-up: ANCHOR state recorded for {who} — our tip #{}, their #{}, {locator_hashes} locator hash(es), attempt {attempts} (row 388)",
+                                                    local.height,
+                                                    remote.height
+                                                ),
+                                                Ok(crate::catch_up::AnchorWrite::Dropped {
+                                                    attempts,
+                                                    locator_hashes,
+                                                }) => log::warn!(
+                                                    "catch-up: dropped the ANCHOR for {who} after {attempts} identical claims with no import (our tip #{}, their #{}, {locator_hashes} locator hash(es)) — the sync engine continues without it (row 403)",
                                                     local.height,
                                                     remote.height
                                                 ),
