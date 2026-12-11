@@ -1,3 +1,13 @@
+## 18:33 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green/no run for docs HEAD; fleet 0.3.103 head #447640; cadence PASS (02:30Z); box 1 status server NOT re-wedged (27 min)
+
+- **A0 CI:** `origin/main` HEAD `1302f82d` = the 18:14 loop-log commit (docs-only) ⇒ `runs?head_sha=` **0 runs**, expected (`docs/**`, `**/*.md` paths-ignore). Recent code runs on `main`: `d3591d27` (48543376268, 2026-12-10T12:13:39Z) and `949a4c76` **completed/success**; nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — next 28-day window ≈2026-12-16; 402 `/status` FieldCache `50d655a9` — on main, CI green, unreleased), 9 BLOCKED. Neither critical ⇒ **no bump** (5-fix batch policy 2026-11-25; batch 2/5). No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` 0.3.103 == `Cargo.toml`; `system_health` ⇒ peers 2, `isSyncing:false`; head **#447640** (advanced 142 blocks from #447498 at 18:14); `:8092/providers` ⇒ **3 rows, all healthy**, all 0.3.103; disk **108 G free / 75 %**; no `~/.gpn/release-in-flight`; tree clean after mandated reset.
+- **Cadence gate:** `checked_at 2026-12-11T02:30:27Z, exit 0, violations 0, must_explain 0, tail_p 0.144`, blocks 447527..447626, mean 11.74 s / median 8.38 s / max 75.81 s ⇒ **PASS**.
+- **Box 1 (the 18:14 escalation watch):** `gpn_node` pid 31472; `gpn_provider_status` pid **38416** (started 18:06:36) now **27 min up, CPU 0.41 flat-low**, `GET :8093/status` ⇒ **200 len=1668** — **no third wedge** since the 18:07 restart. Row 402 stays non-critical this run; the "wedge again inside ~1 h" trigger has not fired.
+- **Row 402 baseline:** `local /status unreadable` last 24 h ⇒ **3** (unchanged) — defect still live on shipped 0.3.103 until `50d655a9` ships.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI clean, fleet clean, no new defect, no [TRIAGE]. Open owner questions unchanged in `docs/NEEDS-TRIAGE.md` (row 392 disposition; `389-lease-liveness` via row 397).
+
 ## 18:14 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: 0 runs on docs HEAD 4310e79a, last code run success; fleet 0.3.103 head #447498; cadence PASS; row 402 baseline 1/24h
 
 - **A0 CI:** `origin/main` HEAD `4310e79a` = the 18:07 audit commit (docs-only) ⇒ `runs?head_sha=` **total_count 0**, expected (`docs/**`, `**/*.md` in `ci.yml` paths-ignore). Recent code runs on `main` all `completed/success`: `d3591d27` (48543376268, snapshot-weekly), `949a4c76` (48355978266), `50d655a9` (48320981715), `68b44f0e` (48294618169). Nothing red, nothing in flight.
