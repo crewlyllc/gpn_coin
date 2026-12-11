@@ -1,3 +1,15 @@
+## 11:3x PT: 0.3.104 PUBLISHED — windows artifact + attestation + second-miner + §6/§7/§7b all ticked; release-cut exit 0; live 0.3.104
+
+- **A0 CI:** HEAD `3e18eb44` is a docs/checklist commit — no run (paths-ignore), as expected. No red. Both release workflows had already `completed / success` at `7f004863`.
+- **§5 windows artifact ticked:** `release-windows.yml` run `48845974921` ⇒ `completed / success` (19:10:42Z); `windows-latest` carries `gpn-windows.zip` 264,784,249 B `sha256:20fde452…bc38` + `.bundle` 8,985 B `sha256:75e3da07…6ba`. Same SHA on both runs confirmed (linux 48845925643 / windows 48845974921, both `7f004863`).
+- **§5 attestation ticked (private→cosign):** repo `visibility=private`; `cosign verify-blob --bundle` on the downloaded zip ⇒ **`Verified OK`** (digest `20fde452…`). §7 attestation-gate box satisfied by that same by-hand verify before cut.
+- **§5 second-miner probe (row 321) DONE on box 1:** enabled one ergo card via `POST :8099/api/secondary` ⇒ `secondary-status.json state:"mining"` pid 30504, `19:19:36Z starting ergo via lolMiner.exe (AUTOLYKOS2, de.ergo.herominers.com:1180)`; then disabled (`enabled:false, cards:[]`) ⇒ lolMiner count 0. No `miner-launch-failed` — release not prohibited.
+- **§6 ticked:** published zip binaries carry row-403 literal (`fork-choice: no block arrived for the branch`) and row-404 literals (`did not exit within 120s…`, `GPN_WEDGE_RESTART_SECS`); both `gpn-node.exe`/`gpn_node.exe` embed `0.3.104`.
+- **§7 PUBLISHED:** `scripts/release-cut.sh --version 0.3.104 --timeout 300` ⇒ exit 0 `released 0.3.104`. Mirrored both assets to `crewlyllc/gpn_coin`, signed manifest (key `78015fab…`), commit `ce4a5701` pushed, live manifest 0.3.104, anonymous re-download verified both, GET 206.
+- **§7b ticked:** `network.json latest_version 0.3.104`; `releases.json` served 0.3.104 twice 10 s apart; site stamps bumped (`download.html` fallback 0.3.103→0.3.104, `downloads.md`/`downloads.html` 0.3.101→0.3.104 w/ new hashes); sitemap `all 27 current`, `--check` exit 0.
+- **Remaining (next runs):** §9 update/canary/verify-published, §10 fleet observe, §0e stranger-lifecycle (deferred-capable per its own wording), then §0b archive+INDEX and mark rows 402/403/404 COMPLETE.
+- **No [TRIAGE].** Row 397 remains the open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 10:5x PT: 0.3.104 §5 linux artifact ticked — linux-latest carries gpn-linux.tar.gz + .bundle at 7f004863; windows build still in flight, second-miner probe deferred
 
 - **A0 CI:** `origin/main` HEAD `104df58` carries `Workers Builds: gpn-coin` ⇒ `completed / success`. The release code SHA `7f004863` run `48819351302` was already success. No red.
