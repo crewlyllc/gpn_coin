@@ -93,6 +93,49 @@ struct ForkShared {
     /// (pending reorg, or refused as deeper than the bound). Non-empty means
     /// sealing is paused.
     pending: std::collections::HashMap<String, &'static str>,
+    /// Peer -> `(requested tip hash, requested height, requested at)` for every
+    /// fork download this node has asked the sync engine for and not yet seen
+    /// arrive. Row 403's 2026-12-10 wedge (box 1) logged `requesting heavier
+    /// branch` 18 times in ten minutes with **zero** `import: fork block` lines:
+    /// the import side speaks per block, the request side had no expectation
+    /// attached, so a download that never delivered was silent.
+    fork_downloads: std::collections::HashMap<String, ForkDownload>,
+}
+
+/// A requested-but-not-yet-delivered fork download.
+type ForkDownload = (String, u64, std::time::Instant);
+
+/// How long a requested fork download may deliver nothing before it is named
+/// in the log. The measured anchor cadence is one claim every 10 s, so two
+/// minutes is twelve missed claims — long enough not to fire on a slow peer,
+/// short enough that the next wedge is attributable from the log alone.
+const FORK_DOWNLOAD_SILENCE_SECS: u64 = 120;
+
+/// Drop downloads whose branch has arrived (our tip reached the requested
+/// height) and name — once each — the ones silent past
+/// [`FORK_DOWNLOAD_SILENCE_SECS`], so "the download stopped" is a log line and
+/// not an inference from a missing one (row 403).
+fn expire_fork_downloads(
+    downloads: &mut std::collections::HashMap<String, ForkDownload>,
+    local_height: u64,
+    now: std::time::Instant,
+) -> Vec<String> {
+    let mut silent = Vec::new();
+    downloads.retain(|who, (hash, number, at)| {
+        if local_height >= *number {
+            return false;
+        }
+        let waited = now.saturating_duration_since(*at).as_secs();
+        if waited >= FORK_DOWNLOAD_SILENCE_SECS {
+            silent.push(format!(
+                "fork-choice: no block arrived for the branch at #{number} requested from {who} \
+                 {waited}s ago (tip {hash}) — the download, not the import, is where it stopped (row 403)"
+            ));
+            return false;
+        }
+        true
+    });
+    silent
 }
 
 /// Persisted cumulative-work checkpoint.
@@ -2972,6 +3015,23 @@ pub async fn new_full<
                                                             hash,
                                                             (remote.height as u32).into(),
                                                         );
+                                                        // Row 403: remember what
+                                                        // was asked for, so a
+                                                        // download that delivers
+                                                        // nothing is named instead
+                                                        // of inferred.
+                                                        fork_shared
+                                                            .lock()
+                                                            .unwrap()
+                                                            .fork_downloads
+                                                            .insert(
+                                                                who.clone(),
+                                                                (
+                                                                    format!("{hash:?}"),
+                                                                    remote.height,
+                                                                    std::time::Instant::now(),
+                                                                ),
+                                                            );
                                                     } else {
                                                         log::warn!(
                                                             "fork-choice: peer {who} announced more 
@@ -3018,6 +3078,28 @@ pub async fn new_full<
                             }
                         }
                         _ = ticker.tick() => {
+                            // Row 403: a requested fork download that delivers
+                            // nothing is the part of the wedge the log used to be
+                            // silent about. Check before the peer/announce early
+                            // returns so it fires even when the peer directory
+                            // has dropped the peer that promised the branch.
+                            {
+                                let height = crate::service::local_chain_state(&client)
+                                    .map(|l| l.height);
+                                if let Some(height) = height {
+                                    let lines = {
+                                        let mut f = fork_shared.lock().unwrap();
+                                        expire_fork_downloads(
+                                            &mut f.fork_downloads,
+                                            height,
+                                            std::time::Instant::now(),
+                                        )
+                                    };
+                                    for line in lines {
+                                        log::warn!("{line}");
+                                    }
+                                }
+                            }
                             if open.is_empty() {
                                 continue;
                             }
@@ -5375,6 +5457,59 @@ mod force_branch_best_tests {
     fn a_lighter_fork_stays_a_side_block() {
         assert!(!force_branch_best(true, 281_429, 10_768_460));
         assert!(!force_branch_best(true, 5, 5));
+    }
+}
+
+/// Row 403: a fork download that delivers nothing must be named, once, instead
+/// of being inferred from a missing `import: fork block` line.
+#[cfg(test)]
+mod fork_download_tests {
+    use super::{expire_fork_downloads, ForkDownload};
+    use std::collections::HashMap;
+    use std::time::{Duration, Instant};
+
+    fn one(at: Instant) -> HashMap<String, ForkDownload> {
+        let mut m = HashMap::new();
+        m.insert(
+            "12D3KooW9w2poison".to_string(),
+            ("0xabc".to_string(), 447_795u64, at),
+        );
+        m
+    }
+
+    /// The wedge: 18 requests in ten minutes, zero imports. Two minutes of
+    /// silence is named with the peer, the height and the tip; the entry is
+    /// dropped so the same download cannot spam.
+    #[test]
+    fn a_silent_download_is_named_once() {
+        let start = Instant::now();
+        let mut d = one(start);
+        let lines = expire_fork_downloads(&mut d, 447_786, start + Duration::from_secs(120));
+        assert_eq!(lines.len(), 1);
+        assert!(lines[0].contains("#447795"), "{}", lines[0]);
+        assert!(lines[0].contains("12D3KooW9w2poison"), "{}", lines[0]);
+        assert!(lines[0].contains("120s"), "{}", lines[0]);
+        assert!(d.is_empty(), "the entry is dropped, not re-reported");
+        assert!(expire_fork_downloads(&mut d, 447_786, start).is_empty());
+    }
+
+    /// A slow peer inside the window is not a defect and must stay quiet.
+    #[test]
+    fn a_fresh_download_is_not_reported() {
+        let start = Instant::now();
+        let mut d = one(start);
+        assert!(expire_fork_downloads(&mut d, 447_786, start + Duration::from_secs(30)).is_empty());
+        assert_eq!(d.len(), 1);
+    }
+
+    /// The branch arrived: our tip reached the requested height, so the entry is
+    /// cleared without a word.
+    #[test]
+    fn a_delivered_download_is_cleared_silently() {
+        let start = Instant::now();
+        let mut d = one(start);
+        assert!(expire_fork_downloads(&mut d, 447_795, start).is_empty());
+        assert!(d.is_empty());
     }
 }
 
