@@ -1,3 +1,11 @@
+## 00:15 PT hold: 0 IN-PROGRESS / 4 NEW (4/5) ⇒ no bump; CI rerun attempt 2 (`48735007725`, `ef24cef0`) now running its windows leg on DESKTOP-USBUADL — noted, not waited on; fleet 0.3.103, 3/3 providers healthy, head #448967; cadence PASS
+
+- **A0 CI:** `origin/main` HEAD `f0feaf6c` is the 00:05 loop-log docs commit ⇒ **no CI run, by design** (`paths-ignore`). Newest code run is `48735007725` (`ef24cef0`) **attempt 2, in_progress**: `fmt + clippy` ✅, `secret-scan` ✅, `Build + unit tests (linux)` ✅ (all on openclawassist), `Build + unit tests (windows, self-hosted)` **in_progress** on `DESKTOP-USBUADL` since `07:56:43Z` — i.e. the runner recovered from yesterday's `07:18` broker drop and is doing the job the box died on. No failure to act on; not polled further.
+- **State (state-column scan):** 0 `IN-PROGRESS`, **4 `NEW`** (392 sitemap/GSC — waits on the next 28-day window ≥2026-12-16; 402 `/status` FieldCache; 403 catch-up ANCHOR; 404 stall-probe + wedge restart) ⇒ **no bump** (batch policy 2026-11-25, 4/5). None critical. No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` (`published_at 2026-12-08T21:45:43Z`) == `Cargo.toml`; head **#448967** (`0x6d9c7`); `system_health` ⇒ peers 2, `isSyncing:false`; `GET :8092/providers` ⇒ **3 rows, all `healthy:true`, all 0.3.103** (`git_sha 6cf925e0`).
+- **Cadence gate:** `checked_at 2026-12-11T08:00:47Z, exit 0, violations 0, must_explain 0`, blocks 448809..448908, mean 14.75 s / median 11.36 s / max 86.61 s, 4 suspect gaps 0 unexplained, tail 1 vs 0.67 expected (P 0.487) ⇒ **PASS**.
+- **No [TRIAGE], no owner question raised.** Open owner questions unchanged in `docs/NEEDS-TRIAGE.md` (392 disposition; `389-lease-liveness` via row 397).
+
 ## 00:05 PT A0: CI red again — but this time the runner died mid-job (box-1 environment, not our code); failed job re-dispatched; 0 IN-PROGRESS / 4 NEW ⇒ no bump; fleet 0.3.103, 3/3 providers, head #448894
 
 - **A0 CI:** `origin/main` HEAD `f13d6607` is a docs/loop-log commit ⇒ **no CI run, by design** (`paths-ignore`). The newest code run is `48735007725` (`ef24cef0`, the 23:15 test-fix) ⇒ **`completed failure`** at `07:44:22Z`. Failing job: `Build + unit tests (windows, self-hosted)` on `DESKTOP-USBUADL`. Two distinct causes, separated this run:
