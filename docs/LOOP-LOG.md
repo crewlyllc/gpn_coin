@@ -2292,3 +2292,15 @@
 - **Log sweep, 6 h, six fleet units:** 0 `panic`, 0 `ERROR` ⇒ no new defect filed, no row invented.
 - **GitHub runner:** `pgrep -c -x Runner.Listener` ⇒ **1** (single listener, correct).
 - **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI green, fleet clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
+## 02:5x PT hold (0 IN-PROGRESS, 4 NEW < 5); CI: 0 runs on docs-only HEAD `e52ff478`, code run 48735007725 attempt 2 success; fleet 0.3.103, 3/3 healthy, head #449584; cadence PASS (137 s must-explain)
+
+- **A0 CI:** `origin/main` HEAD `e52ff478` (the 02:32 loop-log commit, `docs/**` only) ⇒ `runs?head_sha=` **total_count 0** — expected under `ci.yml` paths-ignore, not a problem. Latest real code run **48735007725** (`ef24cef0`) ⇒ `completed / success` on **attempt 2** (attempt 1 was the box-1 runner socket death recorded in row 404; `rerun-failed-jobs` fixed it, not a code fault). Nothing red, nothing in flight.
+- **Fetch caveat (repeat of TOOLS.md):** plain `git fetch origin` ⇒ `remote: Repository not found` (crewlyllc line first in `~/.git-credentials`). Fetched with the explicit `jeremyzguo:` URL from that file; `git reset --hard origin/main` then moved HEAD `0de57764` → `e52ff478`. No repo/config change made.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** — 392 (sitemap/GSC 28-day window, next reading ~12-16), 402 (`/status` FieldCache `50d655a9`, code on main, CI green), 403 (poisoned catch-up ANCHOR + boot discard `140ea9a5`), 404 (WEDGED stall probe + self-repair `101c96b1`/`ef24cef0`) — 9 `BLOCKED` (all owner/parked: 12/13/17/26/153/256/295/361/397), rest COMPLETE. Batch **4/5**, none critical (no connect/AI outage) ⇒ **no bump** per 2026-11-25 policy. No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` 0.3.103 (published 2026-12-08T21:45:43Z); `system_health` ⇒ peers 2, `isSyncing:false`; head **#449584** (`0x6dc30`); `GET :8092/providers` ⇒ **3 rows, all healthy**, all `git_sha 6cf925e0`.
+- **Cadence gate:** `checked_at 2026-12-11T10:31:47Z`, `exit 0`, `violations 0`, `must_explain 1` (#449430→#449431 137.28 s = 8.38x, attributed to `sealer: still searching template`), mean 16.38 s / median 10.08 s ⇒ **RESULT: PASS** (clause 3 tail P=0.0303 noted, expected-value 0.67 vs observed 3).
+- **Runners:** `DESKTOP-USBUADL` **online, busy=false** (recovered after the 07:18Z socket death in row 404); `openclawassist` online, idle; `DESKTOP-DPJR60M-build` offline (expected/secondary).
+- **Log sweep (6 h, 4 fleet units: provider/diffusion/finetune/accesspoint):** 0 `panic`, 0 `ERROR` ⇒ no new defect.
+- **Row 402 baseline (still shipped pre-fix 0.3.103):** `local /status unreadable` last 24 h ⇒ **3** (provider 1 / diffusion 1 / finetune 1). Quiet window; the 30-day zero clock still only starts when the FieldCache build ships.
+- **No work to take:** empty `IN-PROGRESS`, batch 4/5, CI clean, fleet clean, no [TRIAGE]. Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
