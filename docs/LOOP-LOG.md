@@ -1,3 +1,13 @@
+## 18:53 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI: no run for docs HEAD 6f0ece9e; fleet 0.3.103 head #447707, 3/3 providers healthy; cadence PASS; box 1 status server stable 47 min
+
+- **A0 CI:** `origin/main` HEAD `6f0ece9e` = the 18:33 loop-log commit (docs-only) ⇒ `runs?head_sha=` **0 runs**, expected (`docs/**`, `**/*.md` paths-ignore). Latest runs on `main`: `d3591d27` (CI, 48543376268, 2026-12-10T12:13:39Z) **completed/success**; nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — remaining half waits on the next 28-day window ≥2026-12-16; 402 `/status` FieldCache `50d655a9` — on main, CI green, pre/post live proof recorded, unreleased), **9 BLOCKED**. Neither NEW is critical ⇒ **no bump** (5-fix batch policy 2026-11-25; batch **2/5**). No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.103** == `releases.json` == `Cargo.toml`; head **#447707** (0x6d4db, +67 blocks since 18:33's #447640); `:8092/providers` ⇒ **3 rows, all `healthy:true`**, `git_sha 6cf925e0`; disk **108 G free / 25 %**; no `~/.gpn/release-in-flight`; tree clean after mandated reset.
+- **Cadence gate:** `checked_at 2026-12-11T02:30:27Z, exit 0, violations 0, must_explain 0, tail_p 0.144`, blocks 447527..447626, mean 11.74 s / median 8.38 s / max 75.81 s (all 5 suspect gaps explained by `sealer: still searching template`) ⇒ **PASS**.
+- **Box 1 (row-402 wedge watch — the 18:14 trigger):** `gpn_node` pid 31472; `gpn_provider_status` pid **38416** (started 18:06:36) now **47 min up, CPU 0.64** (0.41 at 18:33 — serving, not flat-wedged), `GET :8093/status` ⇒ **200 len=1668**. **No third wedge** in the ~1 h since the 18:07 restart ⇒ the "wedge again inside ~1 h ⇒ cut 0.3.104 with row 402 alone as critical" trigger did **not** fire; row 402 stays non-critical in the batch.
+- **Row 402 baseline:** `local /status unreadable` last 24 h ⇒ **1** (unchanged from 18:14) — defect still live on shipped 0.3.103 until the FieldCache build ships.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI clean, fleet clean, no new defect, no [TRIAGE]. Open owner questions unchanged in `docs/NEEDS-TRIAGE.md` (row 392 disposition; `389-lease-liveness` via row 397).
+
 ## 18:33 PT hold (0 IN-PROGRESS, 2 NEW < 5); CI green/no run for docs HEAD; fleet 0.3.103 head #447640; cadence PASS (02:30Z); box 1 status server NOT re-wedged (27 min)
 
 - **A0 CI:** `origin/main` HEAD `1302f82d` = the 18:14 loop-log commit (docs-only) ⇒ `runs?head_sha=` **0 runs**, expected (`docs/**`, `**/*.md` paths-ignore). Recent code runs on `main`: `d3591d27` (48543376268, 2026-12-10T12:13:39Z) and `949a4c76` **completed/success**; nothing red, nothing in flight.
