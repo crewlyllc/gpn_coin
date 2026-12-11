@@ -1,3 +1,11 @@
+## 10:5x PT: 0.3.104 §5 linux artifact ticked — linux-latest carries gpn-linux.tar.gz + .bundle at 7f004863; windows build still in flight, second-miner probe deferred
+
+- **A0 CI:** `origin/main` HEAD `104df58` carries `Workers Builds: gpn-coin` ⇒ `completed / success`. The release code SHA `7f004863` run `48819351302` was already success. No red.
+- **Box ticked (24/63): linux release artifact.** `48845925643` ⇒ `completed / success`; `GET /releases/tags/linux-latest` ⇒ `gpn-linux.tar.gz` 355,751,295 B `sha256:eec8427a…25eb11` updated 18:32:42Z + `gpn-linux.tar.gz.bundle` 9,161 B `sha256:e751b39a…c7dd6c7fa`.
+- **Windows release `48845974921` still `in_progress`** (checked once at 18:56Z, not waited on); runner `DESKTOP-USBUADL` `busy: true`. Next run reads its conclusion + `windows-latest` digest/bundle, then §6.
+- **Second-miner box (row 321) deferred, not skipped:** mutating box-1 SSH work yields while the release job is in flight (§5 ordering rule — the build replaces `C:\gpn\bin`). Recorded in the box; next run probes `secondary-status.json` once the runner frees.
+- **No [TRIAGE].** Row 397 stays the open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 10:3x PT: 0.3.104 §5 per-item Windows evidence ticked over SSH on box 1 — linux release build finished success (48845925643), windows still in_progress
 
 - **A0 CI:** `origin/main` HEAD `5f61315a` is the 10:2x loop-log/checklist commit (docs-only) ⇒ `runs?head_sha=` ⇒ **0 runs**, expected under `ci.yml` paths-ignore. The code run that mattered, `48819351302` (`7f004863`), remains **success**. No red.
