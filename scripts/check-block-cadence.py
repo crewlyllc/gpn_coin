@@ -48,6 +48,8 @@ import struct
 import statistics
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 
 M64 = 0xFFFFFFFFFFFFFFFF
@@ -141,14 +143,30 @@ RESTART_EVENT_RE = re.compile(
 )
 
 
-def rpc(method, params=None, timeout=10):
-    req = urllib.request.Request(
-        RPC,
-        data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
-                         "params": params or []}).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    return json.load(urllib.request.urlopen(req, timeout=timeout)).get("result")
+def rpc(method, params=None, timeout=20, attempts=3):
+    """One JSON-RPC call, retried on a transient stall.
+
+    Why (2026-12-11, measured): the hourly `timeshift --check --scripted` snapshot at
+    xx:00 stalls disk IO for tens of seconds, and one 10 s read timeout failed the entire
+    100-block collection with exit 2 at exactly 04:00:37 (2026-12-09) and 04:00:57
+    (2026-12-11). The node itself was healthy in both windows (`sealer: still searching
+    template …` in its own journal, gate re-run by hand ⇒ PASS). A collection probe must
+    not be able to call a healthy chain failed because a backup job touched the disk, so a
+    timed-out/refused call is retried with backoff before it is allowed to raise.
+    """
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
+                       "params": params or []}).encode()
+    last = None
+    for attempt in range(max(1, attempts)):
+        if attempt:
+            time.sleep(0.5 * (2 ** (attempt - 1)))
+        try:
+            req = urllib.request.Request(
+                RPC, data=body, headers={"Content-Type": "application/json"})
+            return json.load(urllib.request.urlopen(req, timeout=timeout)).get("result")
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            last = e
+    raise last
 
 
 def block_timestamp_ms(block_hash):
