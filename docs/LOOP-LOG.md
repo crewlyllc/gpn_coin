@@ -1,3 +1,12 @@
+## 14:03 PT: no-op — batch 2/5, 0.3.104 healthy, CI Windows job still in flight
+
+- **A0 CI:** `origin/main` HEAD `548918ef` (docs-only loop-log commit) ⇒ **0 runs**, expected under `ci.yml` paths-ignore. Background push run `48868147766` (`8b929857`, row-406 `install.ps1` fix) still `in_progress` on `Build + unit tests (windows, self-hosted)` — started 20:22Z (~101 min). fmt/clippy, secret-scan, linux all **success**. Not a build/publish box (0 IN-PROGRESS, no version open) ⇒ **not blocked on**, not cancelled.
+- **State (state-column scan):** 0 `IN-PROGRESS`, 2 `NEW` (392 sitemap/GSC — next measurable window ≥2026-12-16; 406 box-1 updater — class fix in `8b929857`, ships next batch), 9 `BLOCKED` (owner/parked). 2 < 5, neither critical ⇒ **no version opened** (batch policy 2026-11-25).
+- **Release record:** `releases.json` ⇒ **0.3.104** (2026-12-11T19:29:05Z) == `gpn-agent/Cargo.toml` == running node `system_version` `0.3.104`.
+- **Fleet:** `GET :8092/providers` ⇒ 3 rows, all `healthy:true`, `ejected:false`.
+- **Cadence gate** (`cadence-gate-sample.json`, 14:00 PT): `pass:true`, 100 blocks 452091..452190, mean 16.03 s / median 11.61 s / max gap 66.41 s, `unexplained:[]`.
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) remains the one open owner question, unchanged.
+
 ## 13:43 PT: no-op — batch 2/5, 0.3.104 healthy, CI Windows job still building
 
 - **A0 CI:** `origin/main` HEAD `af1242e4` (docs-only loop-log commit) ⇒ **0 runs**, expected under `ci.yml` paths-ignore. Background: push run `48868147766` (`8b929857`, the row-406 `install.ps1` fix) `in_progress` 83 min — fmt/clippy, secret-scan, linux all **success**; windows job `Build + test gpn-agent (release)` still running (gpn-node release build+test green). Not stale (<90 min) and not a build/publish box ⇒ **not blocked on**.
