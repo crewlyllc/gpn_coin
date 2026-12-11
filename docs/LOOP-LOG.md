@@ -1,3 +1,11 @@
+## 10:2x PT: 0.3.104 §5 "exactly one dispatch per version" ticked — both release builds still in_progress at 7f004863, not waited on
+
+- **A0 CI:** `origin/main` HEAD `b71cdac2` is the 10:22 loop-log/checklist commit (docs-only) ⇒ `runs?head_sha=` returns **0 runs**, expected under `ci.yml` paths-ignore. The code run that mattered, `48819351302` (`7f004863`), is **success** (read last run). No red.
+- **Box ticked (22/63): "Exactly one dispatch per version."** Evidence from the workflow-runs API, filtered to `release/0.3.104` / `7f004863`: `release-linux-selfhosted.yml` ⇒ exactly one run `48845925643` (18:19:02Z), `release-windows.yml` ⇒ exactly one run `48845974921` (18:19:18Z). Neither cancelled, neither re-dispatched.
+- **Both release builds are still `in_progress`** (checked once, not polled): 48845925643 and 48845974921 both `status=in_progress, conclusion=null, head_sha=7f004863`. §6/§7 need the artifacts, so they wait for the next run to read conclusions and `linux-latest`/`windows-latest` assets + `.bundle`.
+- **Checklist tally: 22/63.** Open: §0b filing (needs publish), §0e stranger lifecycle, §5 per-item SSH evidence + second-miner, §6–§10b.
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) remains the open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 10:22 PT: 0.3.104 §5 gate ticked on green release-SHA CI — both release builds dispatched once at 7f004863 (linux 48845925643, windows 48845974921), not waited on
 
 - **A0 CI:** `origin/main` HEAD `72440cde` (08:55 loop-log/checklist commit, docs-only) carries one check-run, `Workers Builds: gpn-coin` ⇒ `completed / success`. The code run that mattered, **48819351302** (`7f004863`), finished **`completed / success` at 18:17:53Z** (§5 gate evidence below). No red anywhere.
