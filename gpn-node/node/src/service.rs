@@ -3532,6 +3532,27 @@ pub(crate) fn gpu_collapse_context(own_pid: u32) -> Option<String> {
     Some(parts.join("; "))
 }
 
+/// The `seal submit … blocked N ms` line, with the GPU state appended when one
+/// could be read. Kept a pure function so the format is testable without a
+/// blocked runtime: the no-context form is exactly the line that existed before
+/// row 407, so older logs and new ones are greppable the same way.
+pub(crate) fn seal_submit_stall_line(
+    pre_hash: &str,
+    nonce: u64,
+    submit_ms: u128,
+    ok: bool,
+    gpu: Option<&str>,
+) -> String {
+    let mut line = format!(
+        "seal submit for pre_hash={pre_hash} (nonce={nonce}) blocked {submit_ms} ms before returning ok={ok}"
+    );
+    if let Some(ctx) = gpu {
+        line.push_str(" — GPU: ");
+        line.push_str(ctx);
+    }
+    line
+}
+
 fn nvidia_smi_csv(args: &[&str]) -> Option<String> {
     let out = std::process::Command::new("nvidia-smi")
         .args(args)
@@ -4502,8 +4523,22 @@ fn spawn_gpu_miner(
                             let ok = futures::executor::block_on(worker.submit(seal_bytes));
                             let submit_ms = submit_started.elapsed().as_millis();
                             if submit_ms > 2_000 {
+                                // Row 407 (2026-12-11): box 1's submit blocked
+                                // 144,607 ms at #452405 while ComfyUI held the
+                                // card, and the line named no cause. Attach the
+                                // same evidence a throughput collapse carries
+                                // (row 340 part 2) so a blocked submit is
+                                // attributable from the box's own log.
+                                let gpu = gpu_collapse_context(std::process::id());
                                 log::warn!(
-                                    "seal submit for pre_hash={pre_hash:?} (nonce={sealing_nonce}) blocked {submit_ms} ms before returning ok={ok}"
+                                    "{}",
+                                    seal_submit_stall_line(
+                                        &format!("{pre_hash:?}"),
+                                        sealing_nonce,
+                                        submit_ms,
+                                        ok,
+                                        gpu.as_deref(),
+                                    )
                                 );
                             }
                             if ok {
@@ -5686,7 +5721,7 @@ mod miner_backend_tests {
 /// reader can tell "a CUDA tenant took it" from "the host starved the sealer".
 #[cfg(test)]
 mod gpu_collapse_context_tests {
-    use super::{format_clock_state, format_compute_clients};
+    use super::{format_clock_state, format_compute_clients, seal_submit_stall_line};
 
     /// Box 1's real answer on 2026-12-02: ComfyUI's python and the ChatGPT
     /// on-device model beside our own node.
@@ -5771,6 +5806,29 @@ mod gpu_collapse_context_tests {
                    23948, C:\\gpn\\data\\update\\versions\\0.3.90\\gpn-node.exe, [N/A]";
         let line = format_compute_clients(raw, 23948);
         assert_eq!(line, "15448 ChatGPT.exe ([N/A]), 46568 python.exe ([N/A])");
+    }
+
+    /// Row 407: box 1's real stall line, with and without GPU evidence.
+    #[test]
+    fn blocked_submit_names_the_card_when_one_can_be_read() {
+        let plain = seal_submit_stall_line("0x897cc2e0", 12603157, 144_607, true, None);
+        assert_eq!(
+            plain,
+            "seal submit for pre_hash=0x897cc2e0 (nonce=12603157) blocked 144607 ms before returning ok=true"
+        );
+        let with_gpu = seal_submit_stall_line(
+            "0x897cc2e0",
+            12603157,
+            144_607,
+            true,
+            Some("not throttled, clocks 2805/3090 MHz, 66C, 223.19 W; other CUDA clients: 21836 python.exe (N/A)"),
+        );
+        assert!(
+            with_gpu.starts_with(&plain)
+                && with_gpu.ends_with("other CUDA clients: 21836 python.exe (N/A)"),
+            "{with_gpu}"
+        );
+        assert!(with_gpu.contains(" — GPU: not throttled"), "{with_gpu}");
     }
 
     #[test]
