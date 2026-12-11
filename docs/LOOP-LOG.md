@@ -1,3 +1,12 @@
+## 15:43 PT: no box to work — 4/5 batch, gate green, CI in flight
+
+- **A0 CI:** `origin/main` HEAD `ffae1c60` (docs loop-log commit) ⇒ no run expected (paths-ignore). Latest code runs: **48897893392** (`6ebbc45d`, cadence-gate scripts, last run's push) **pending** since 23:26:49Z; **48895435056** (`ced47898`, row-407 GPU-context code) **in_progress** since 23:09:44Z. Neither failed, neither is a build/publish box ⇒ **not waited on**. Windows runner `DESKTOP-USBUADL` is `busy: true`, which is why both queue.
+- **State:** **0 `IN-PROGRESS`**, **4 `NEW`** (392 sitemap/GSC — waiting on the next 28-day window, ≥2026-12-16; 406 box-1 updater — class fix `8b929857` CI-green, ships next batch; 407 seal-submit GPU context — code on main, CI in flight; 408 cadence-gate attribution — fixed, live-proven, ships next batch), 9 `BLOCKED`. 4 < 5 and none critical ⇒ **no version opened** (batch policy 2026-11-25 §"BATCH RELEASES").
+- **Row 408 live proof holds after a service restart:** `gpn-cadence-gate.service` `Result=success`, `ExecMainStatus=0`; state `2026-12-11T23:31:52Z exit 0 violations 0 must_explain 0 max 70.76 s` — six suspect gaps, all attributed from the **box-1 mirror** (`sealer: still searching template … after 20.0s`), which is the exact attribution this row was opened for. Mirror fresh: `~/.gpn/box1-node-tail.log` 576,075 B, last line `15:31:47 chain-work: cumulative work 63386768049 at #452550`.
+- **Fleet:** node `system_version` ⇒ `0.3.104`; `/providers` from `:8092` ⇒ healthy rows, `ejected:false`.
+- **Release record:** `releases.json` 0.3.104 (2026-12-11T19:29:05Z) == `Cargo.toml` 0.3.104 == node `0.3.104`; `archive/0.3.104.md` fully ticked, bundled rows 402/403/404 already COMPLETE.
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) remains the one open owner question.
+
 ## 15:30 PT: cadence gate was blind to box 1 — fixed and proven; row 408; batch 4/5
 
 - **A0 CI:** `origin/main` HEAD `ced47898` (row 407 code, GPU context in the blocked-submit warning) ⇒ run **48895435056** `CI` **in_progress** (created 23:09:44Z, ~21 min). Not a build/publish box and no release is open ⇒ **not waited on**; the next run reads its conclusion and ticks nothing on its behalf. This run's own push (`d36d4ffb`, scripts + docs) queued CI run **48897893392** at 23:26:49Z — handle for the next run: `runs/48897893392` decides whether the gate change compiles/tests clean in CI.
