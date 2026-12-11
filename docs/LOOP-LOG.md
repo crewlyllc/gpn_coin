@@ -1,3 +1,13 @@
+## 17:3x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI none-for-HEAD / last code run green (48543376268); fleet 0.3.103 head #447383; cadence PASS; 3 h log sweep clean
+
+- **A0 CI:** `origin/main` HEAD `f84fde1a` is the 17:1x loop-log commit (docs only) ⇒ 0 runs for that sha, expected under `ci.yml` paths-ignore. Last code run remains **48543376268** (`d3591d27`) = `completed/success`; the 10 most recent `main` runs contain no failure (2 cancelled were superseded 12-09 dispatches). Nothing red, nothing in flight.
+- **State:** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC — [TRIAGE] open, window ends ~2026-12-16; 402 `/status` FieldCache `50d655a9` — on `origin/main`, CI green, unreleased). Neither critical ⇒ **no bump** (5-fix batch policy 2026-11-25; batch 2/5).
+- **Chain/fleet:** `system_version` ⇒ **0.3.103**; `system_health` peers 2, `isSyncing:false`; head `0x6d397` = **#447383** (advanced 88 blocks from #447295); `:8092/providers` ⇒ 3 rows, all 0.3.103, all `healthy:true`/`ejected:false`; disk **108 G free of 439 G (75 %)**.
+- **Cadence gate:** `checked_at 2026-12-11T01:31:47Z, exit 0, violations 0, must_explain 0, tail_p 0.487`, blocks 447273..447372, mean 14.79 s / median 10.05 s / max 75.52 s, 3 suspect gaps all attributed (`sealer: still searching template` / `self-heal: divergence check`) ⇒ **PASS**.
+- **Log sweep, 3 h, five fleet units** ⇒ 0 panic, 0 ` ERROR ` each. No new defect filed.
+- **Row 402 baseline:** `local /status unreadable` last 24 h ⇒ 3 across the three provider units — defect still live on shipped 0.3.103; the 30-day zero-occurrence clock starts only when `50d655a9` ships.
+- **No work to take:** empty `IN-PROGRESS`, batch 2/5, CI clean, fleet clean, no new [TRIAGE]. Both NEW rows already carry their acceptance evidence; no measurement re-run.
+
 ## 17:1x PT hold (0 IN-PROGRESS, 2 NEW < 5); CI none-for-HEAD / last code run green (48543376268); fleet 0.3.103 head #447295; cadence PASS (01:01:47Z); 3 h log sweep clean
 
 - **A0 CI:** `origin/main` HEAD `29fad41c` is the 16:5x loop-log commit (docs only) ⇒ `runs?head_sha=` = **0 runs**, expected under `ci.yml` paths-ignore. Last code run on `main` remains **48543376268** (`d3591d27`, 2026-12-10T12:13:39Z) = `completed/success`; the 5 most recent `main` runs are all `success`. Nothing red, nothing in flight.
