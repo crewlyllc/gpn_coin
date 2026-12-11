@@ -177,6 +177,67 @@ pub fn note_adopted(base: &std::path::Path) -> bool {
     existed
 }
 
+/// What a persisted ANCHOR names, read back at boot (row 403).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PersistedAnchor {
+    pub peer: String,
+    pub our_height: u64,
+    pub peer_height: u64,
+    pub locator_hashes: u64,
+    /// Seconds between the write and this read (`0` when the state named none).
+    pub age_secs: u64,
+}
+
+/// Read `<base>/catch-up.json` without changing anything.
+///
+/// `None` when there is no file, or when it does not parse as an accepted
+/// branch — an unreadable state is not a resume point, it is a leftover.
+pub fn read_persisted_anchor(base: &std::path::Path) -> Option<PersistedAnchor> {
+    let text = std::fs::read_to_string(base.join(CATCH_UP_FILE)).ok()?;
+    let doc: serde_json::Value = serde_json::from_str(&text).ok()?;
+    if doc["state"].as_str() != Some("ANCHOR") {
+        return None;
+    }
+    let since = doc["since"].as_u64().unwrap_or(0);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    Some(PersistedAnchor {
+        peer: doc["peer"].as_str().unwrap_or("?").to_string(),
+        our_height: doc["our_height"].as_u64().unwrap_or(0),
+        peer_height: doc["peer_height"].as_u64().unwrap_or(0),
+        locator_hashes: doc["locator_hashes"].as_u64().unwrap_or(0),
+        age_secs: if since == 0 {
+            0
+        } else {
+            now.saturating_sub(since)
+        },
+    })
+}
+
+/// Read the state and then DROP it — the boot rule (row 403).
+///
+/// An ANCHOR can only be validated against the network: the peer must answer
+/// *and* the locator must resolve to a common block. Neither check can run
+/// before the RPC listener is bound — and the measured failure (box 1,
+/// 2026-12-10) was a node that never bound it at all. So a state left by a
+/// previous process is never carried into a boot: it is read for the one log
+/// line that names it, removed, and the sync engine decides afresh. The file
+/// written inside a *live* run behaves exactly as before; this only clears a
+/// leftover, which is the difference between a resumable state and a poison
+/// anchor nothing can verify.
+pub fn discard_persisted_anchor(base: &std::path::Path) -> Option<PersistedAnchor> {
+    let found = read_persisted_anchor(base);
+    if found.is_none() {
+        // A file that exists but does not parse is a leftover too.
+        let _ = std::fs::remove_file(base.join(CATCH_UP_FILE));
+        return None;
+    }
+    let _ = std::fs::remove_file(base.join(CATCH_UP_FILE));
+    found
+}
+
 /// How many attempts one chunk of a catch-up download gets.
 pub const CATCH_UP_ATTEMPTS: u8 = 3;
 
@@ -370,6 +431,54 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(dir.join(CATCH_UP_FILE)).unwrap())
                 .unwrap();
         assert_eq!(doc["locator"].as_array().unwrap().len(), 11);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_persisted_anchor_is_read_then_dropped_at_boot_never_trusted() {
+        let dir = std::env::temp_dir().join(format!("gpn-anchor-boot-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(
+            discard_persisted_anchor(&dir).is_none(),
+            "nothing persisted, nothing to drop"
+        );
+        let hash_at = |n: u64| (n <= 2_000).then(|| h(n));
+        note_fork_accepted(
+            &dir,
+            2_000,
+            &h(2_000),
+            "peer-poison",
+            2_040,
+            &h(2_040),
+            hash_at,
+        )
+        .unwrap();
+        let seen = discard_persisted_anchor(&dir).expect("the leftover is named once");
+        assert_eq!(seen.peer, "peer-poison");
+        assert_eq!(seen.our_height, 2_000);
+        assert_eq!(seen.peer_height, 2_040);
+        assert!(seen.locator_hashes >= 2, "locator named");
+        assert!(!dir.join(CATCH_UP_FILE).exists(), "dropped from disk");
+        assert!(
+            discard_persisted_anchor(&dir).is_none(),
+            "a second boot has nothing left to report"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_unreadable_catch_up_file_is_a_leftover_not_a_resume_point() {
+        let dir = std::env::temp_dir().join(format!("gpn-anchor-junk-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(CATCH_UP_FILE), "{not json").unwrap();
+        assert!(read_persisted_anchor(&dir).is_none());
+        assert!(discard_persisted_anchor(&dir).is_none());
+        assert!(!dir.join(CATCH_UP_FILE).exists(), "junk is removed too");
+        // A state that parses but is not an ANCHOR is not a resume point either.
+        std::fs::write(dir.join(CATCH_UP_FILE), r#"{"state":"ADOPTED"}"#).unwrap();
+        assert!(read_persisted_anchor(&dir).is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

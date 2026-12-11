@@ -4806,6 +4806,11 @@ enum SilenceVerdict {
     SilentRpcOk,
     /// No output **and** no RPC while the process is up: the row-336 signature.
     Wedged,
+    /// Process up for longer than any legitimate start, and the RPC has never
+    /// answered once — the row-403 signature (a child that is not starting,
+    /// it is blocked: measured on box 1 2026-12-10, 17 min with no `[node]`
+    /// line, ports 9944/30333 unbound, supervisor printing `node=up best=?`).
+    NeverBound,
 }
 
 /// Pure so the thresholds are testable without a node.
@@ -4816,14 +4821,25 @@ fn silence_verdict(
     rpc_ok: bool,
 ) -> SilenceVerdict {
     const WARN_AFTER: Duration = Duration::from_secs(60);
+    // Row 403: a first start after an update rebuilds the DAG, and the updater
+    // waits up to 900 s for the RPC (`CONFIRM_FIRST_START_SECS`). That is the
+    // longest a legitimate start can be quiet *and* RPC-less; past it, "still
+    // starting" is a claim with no evidence. The measured box-1 hang produced
+    // no `[node]` line and no listener for 17 min while the supervisor said
+    // `node=up best=?` — i.e. healthy, which is the one thing it was not.
+    const STARTUP_GRACE: Duration = Duration::from_secs(900);
     if !node_up || silent_for < WARN_AFTER {
         return SilenceVerdict::Quiet;
     }
-    // A first start after an update rebuilds the DAG and can be quiet for many
-    // minutes; `spawn_auto_updater` owns that window (CONFIRM_FIRST_START_SECS).
-    // Only a node that has *had* a working RPC can be "wedged".
+    // A node that has *had* a working RPC and lost it is the row-336 wedge.
     if !had_rpc {
-        return SilenceVerdict::Quiet;
+        return if rpc_ok {
+            SilenceVerdict::SilentRpcOk
+        } else if silent_for >= STARTUP_GRACE {
+            SilenceVerdict::NeverBound
+        } else {
+            SilenceVerdict::Quiet
+        };
     }
     if rpc_ok {
         SilenceVerdict::SilentRpcOk
@@ -4872,8 +4888,9 @@ fn spawn_silence_watchdog(
             let verdict = silence_verdict(node_up, silent_for, had_rpc, rpc_ok);
             let secs = silent_for.as_secs();
             let changed = prev != Some(verdict);
-            // Wedged repeats every 5 min so a long freeze shows its length.
-            let due = verdict == SilenceVerdict::Wedged && secs >= last_emit_secs + 300;
+            // Wedged/NeverBound repeat every 5 min so a long stall shows its length.
+            let due = matches!(verdict, SilenceVerdict::Wedged | SilenceVerdict::NeverBound)
+                && secs >= last_emit_secs + 300;
             if verdict != SilenceVerdict::Quiet && (changed || due) {
                 let tail = last_line.trim();
                 let tail: String = tail.chars().take(180).collect();
@@ -4891,6 +4908,20 @@ fn spawn_silence_watchdog(
                         &format!(
                             "silent for {secs}s but the RPC answers (pid {pid}) — a slow block or a \
                              raised log level, not a wedge. Last line: {tail}"
+                        ),
+                    ),
+                    // Row 403: never bound, long past any legitimate start. Name
+                    // the cause the measurement showed, not just the symptom —
+                    // a predecessor still in exit holds the data-dir lock and the
+                    // new child blocks in database open, silently.
+                    SilenceVerdict::NeverBound => log_event(
+                        "node",
+                        &format!(
+                            "NEVER BOUND RPC: pid {pid} has been up {secs}s, no output and no \
+                             listener on :{port} — this is not a slow start. Check for a \
+                             predecessor gpn-node still in exit holding the data-dir lock \
+                             (`gpn_node --status`), and for an unreadable/locked base path. \
+                             Last line: {tail}"
                         ),
                     ),
                     SilenceVerdict::Quiet => {}
@@ -7430,10 +7461,21 @@ mod tests {
             SilenceVerdict::SilentRpcOk
         );
         // A child that has never answered RPC is *starting* (first boot after an
-        // update rebuilds the DAG; the updater owns that window) — not wedged.
+        // update rebuilds the DAG; the updater's own window is 900 s).
         assert_eq!(
             silence_verdict(true, s(600), false, false),
             SilenceVerdict::Quiet
+        );
+        // Row 403: past that window it is not starting, it is blocked — and the
+        // measured hang was 17 min with `node=up best=?` and no listener.
+        assert_eq!(
+            silence_verdict(true, s(1_020), false, false),
+            SilenceVerdict::NeverBound
+        );
+        // A node that never *said* anything but answers RPC is fine.
+        assert_eq!(
+            silence_verdict(true, s(1_020), false, true),
+            SilenceVerdict::SilentRpcOk
         );
         // A down child is the supervise loop's business, not this watchdog's.
         assert_eq!(

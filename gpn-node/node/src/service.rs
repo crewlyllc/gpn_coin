@@ -1038,6 +1038,27 @@ pub async fn new_full<
     // Captured before `config` is moved: used by the persistent peer store.
     let base_path = config.base_path.path().to_path_buf();
 
+    // ---- Row 403: a persisted catch-up ANCHOR is never trusted at boot -------
+    // The ANCHOR state exists to make a catch-up resumable, but it can only be
+    // validated against the network (peer reachable *and* the locator resolving
+    // to a common block) — checks that cannot run before the RPC listener is
+    // bound. The measured failure (box 1, 2026-12-10 19:1x PT) was a node that
+    // never bound it at all, leaving `catch-up.json` on disk naming a branch
+    // nothing could verify. So a leftover from a previous process is read for
+    // one line that names it, then dropped, and the sync engine decides afresh.
+    if let Some(anchor) = crate::catch_up::discard_persisted_anchor(&base_path) {
+        log::info!(
+            "catch-up: dropped a persisted ANCHOR for {} (our #{}, their #{}, {} locator \
+             hash(es), {}s old) before the RPC is bound — it cannot be verified here, so the \
+             sync engine decides afresh instead (row 403)",
+            anchor.peer,
+            anchor.our_height,
+            anchor.peer_height,
+            anchor.locator_hashes,
+            anchor.age_secs
+        );
+    }
+
     // ---- Automatic NAT port mapping (design §5.1 step 3, §5.5) -----------
     // A home node behind a NAT router cannot be dialable without a forwarded
     // port. Rather than making every operator find their router admin page, we
