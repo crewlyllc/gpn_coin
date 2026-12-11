@@ -31,7 +31,30 @@ if systemctl --user cat "$unit" >/dev/null 2>&1; then
   unit_args=(--journal-unit "$unit")
 fi
 
-out="$(python3 "$repo/scripts/check-block-cadence.py" --rpc "$rpc" --json "$sample" "${unit_args[@]}" 2>&1)"
+# 2026-12-11 (row 408): the blocks come from THIS node's RPC, but on the live testnet the
+# canonical chain is authored by box 1 (a GPU box), so a stall that creates a gap is
+# written in box 1's node.log and nowhere in this host's journal — the gate called a
+# fully-explained 145 s gap "unexplained" and stayed red. When a foreign log and a fetch
+# command are configured, refresh the mirror (best effort: a fetch failure must never
+# fail the gate) and attribute from both machines.
+foreign_log="${GPN_CADENCE_FOREIGN_LOG:-}"
+foreign_fetch="${GPN_CADENCE_FOREIGN_FETCH:-}"
+if [ -n "$foreign_fetch" ] && [ -n "$foreign_log" ]; then
+  mkdir -p "$(dirname "$foreign_log")"
+  if timeout 30 bash -c "$foreign_fetch" > "$foreign_log.tmp.$$" 2>/dev/null \
+     && [ -s "$foreign_log.tmp.$$" ]; then
+    mv -f "$foreign_log.tmp.$$" "$foreign_log"
+  else
+    rm -f "$foreign_log.tmp.$$"
+    echo "cadence gate: foreign log fetch failed ($foreign_fetch) - attributing from local sources only" >&2
+  fi
+fi
+log_args=()
+if [ -n "$foreign_log" ] && [ -s "$foreign_log" ]; then
+  log_args=(--log "$foreign_log")
+fi
+
+out="$(python3 "$repo/scripts/check-block-cadence.py" --rpc "$rpc" --json "$sample" "${unit_args[@]}" "${log_args[@]}" 2>&1)"
 code=$?
 
 mkdir -p "$(dirname "$state")"

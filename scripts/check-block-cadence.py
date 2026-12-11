@@ -522,6 +522,24 @@ def self_test():
                if t < dt.datetime.fromtimestamp(T0) + dt.timedelta(seconds=200)]
     check("cause outside the gap does not count", analyse(rows, log_lines=outside), False)
 
+    # 4b. row 408 (2026-12-11): the block was authored by box 1, so the stall that made
+    #     the gap is in THAT machine's node.log, never in this host's journal. Its line
+    #     has to parse with the '[node] ' prefix and count as a cause when supplied.
+    foreign_line = ("[node] 2026-11-20 11:12:40 seal submit for pre_hash=0x897cc2e0"
+                    " (nonce=12603157) blocked 144607 ms before returning ok=true")
+    cases += 1
+    parsed = parse_log_lines(foreign_line)
+    if len(parsed) != 1:
+        failures += 1
+        print(f"  FAIL box-1 blocked-submit line parses to one timestamped entry, got {len(parsed)}")
+    else:
+        print("  ok   box-1 blocked-submit line parses with its '[node] ' prefix")
+    rep = analyse(rows, log_lines=_log([
+        (40 * 15 + 20, "seal submit for pre_hash=0x897cc2e0 (nonce=12603157) "
+                       "blocked 144607 ms before returning ok=true")]))
+    check("box 1's blocked-submit line explains the gap", rep, True)
+    assert len(rep["unexplained"]) == 0
+
     # 5. a 20x gap fails clause 1 even when the log explains it
     huge = [15.0] * 40 + [300.0] + [15.0] * 58
     rows_h = synthetic(huge)
@@ -666,7 +684,9 @@ def main():
                     help="clause 2: gaps above this multiple of the mean are reported; those "
                          "above the derived significance ratio (EXPLAIN_ALPHA) need a logged "
                          "cause")
-    ap.add_argument("--log", default=None, help="captured node log to attribute gaps from")
+    ap.add_argument("--log", default=None,
+                    help="captured node log to attribute gaps from; combine with "
+                         "--journal-unit to attribute from two machines at once")
     ap.add_argument("--journal-unit", default=None,
                     help="systemd --user unit to read for attribution (e.g. gpn-fleet)")
     ap.add_argument("--json", default=None, help="write the raw sample here")
@@ -698,19 +718,30 @@ def main():
         print(f"ERROR: only {len(rows)} blocks collected, need at least 10", file=sys.stderr)
         return 2
 
-    log_lines = None
-    restart_events = None
-    if args.log:
-        with open(args.log, "r", errors="replace") as f:
-            raw = f.read()
-        log_lines = parse_log_lines(raw)
-        restart_events = parse_restart_events(raw)
-    elif args.journal_unit:
+    # Attribution may come from MORE THAN ONE source (2026-12-11, row 408): the blocks
+    # collected from this node were authored by a different machine (box 1 mines the
+    # canonical chain), so the stall that created a 145 s gap is written in *that*
+    # node's log and nowhere in this host's journal. Reading only the local journal
+    # made a fully-explained stall score "unexplained" and held the gate red. `--log`
+    # and `--journal-unit` now combine instead of the second replacing the first.
+    sources = []
+    if args.journal_unit:
         try:
-            raw = read_journal(args.journal_unit, 2 * 3600)
+            sources.append(read_journal(args.journal_unit, 2 * 3600))
         except Exception as e:
             print(f"ERROR: could not read {args.journal_unit}: {e}", file=sys.stderr)
             return 2
+    if args.log:
+        try:
+            with open(args.log, "r", errors="replace") as f:
+                sources.append(f.read())
+        except OSError as e:
+            print(f"ERROR: could not read {args.log}: {e}", file=sys.stderr)
+            return 2
+    log_lines = None
+    restart_events = None
+    if sources:
+        raw = "\n".join(sources)
         log_lines = parse_log_lines(raw)
         restart_events = parse_restart_events(raw)
 
