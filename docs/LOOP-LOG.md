@@ -1,3 +1,11 @@
+## 12:43 PT: no-op — batch at 2/5, nothing to release
+
+- **A0 CI:** HEAD `8b929857` (install.ps1, code) ⇒ check-run `Workers Builds: gpn-coin` **completed success**; CI push run `48868147766` `pending` 21 min on the single-slot runner — noted, not blocked on.
+- **State:** 0.3.104 published/filed; zero `IN-PROGRESS` rows. `NEW`: 392 (sitemap/SEO, content work, 28-day Search Console acceptance) and 406 (box-1 dual updater — field fix applied, class fix in `8b929857`, acceptance `CONFIRMED: 0.3.104 is running` met on box 1).
+- **Decision:** 2 < 5 and neither hits the critical rule (connectivity / AI), so per §0f **no version opened** and nothing bundled.
+- **Row 406** waits for the next batch to ship `install.ps1`; no further work possible until then.
+- **No [TRIAGE].**
+
 ## 12:50 PT: row 406 root-caused and fixed — box 1 had TWO updaters, one unelevated
 
 - **A0 CI:** origin/main HEAD `7b06229e` (docs-only commit) ⇒ **no runs** — expected, `ci.yml` paths-ignore. The last code run `48861812819` is still `pending` on the single-slot runner; not blocked on.
