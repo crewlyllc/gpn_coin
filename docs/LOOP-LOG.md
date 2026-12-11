@@ -1,3 +1,12 @@
+## 10:22 PT: 0.3.104 §5 gate ticked on green release-SHA CI — both release builds dispatched once at 7f004863 (linux 48845925643, windows 48845974921), not waited on
+
+- **A0 CI:** `origin/main` HEAD `72440cde` (08:55 loop-log/checklist commit, docs-only) carries one check-run, `Workers Builds: gpn-coin` ⇒ `completed / success`. The code run that mattered, **48819351302** (`7f004863`), finished **`completed / success` at 18:17:53Z** (§5 gate evidence below). No red anywhere.
+- **§5 prebuild gate — TICKED, with the substitution stated plainly:** `prebuild-windows.ps1` still cannot run (`C:\gpn-ci\gpn_coin` absent on box 1), but run `48819351302`'s windows leg *is* the same question: `Build + test gpn-node (release)` 16:54:10→17:32:50Z **success**, `Build + test gpn-agent (release)` 17:32:50→18:17:47Z **success**, cold checkout on box 1's own runner, `fmt + clippy` (`-D warnings`) and `secret-scan` **success**; linux leg **success** 17:25:09Z (node, agent, `gpn_update` CLI, launcher identity, wallet provisioning, fast sync, 34 worker/website tests all green).
+- **Both release builds DISPATCHED ONCE at the release commit, then the run ended** (dispatch-and-end rule): `release-linux-selfhosted.yml` ⇒ **48845925643**, `release-windows.yml` ⇒ **48845974921**, both `head_sha 7f004863`, created 18:19Z, `in_progress`. Next run reads their conclusions and the `linux-latest` / `windows-latest` assets + bundle; no polling was done here beyond the gate check.
+- **Mechanism note (worth keeping):** `workflow_dispatch` refuses a bare SHA — `HTTP 422 "No ref found for: 7f004863…"` — and `main` has already moved past the release commit on docs-only checklist commits. Fixed by pushing ref **`release/0.3.104`** at `7f004863` (no CI: `ci.yml` is `push: branches: [main, master]` only) and dispatching on that ref; both workflows check out `github.sha`, which is exactly `7f004863`.
+- **Checklist tally: 21/63.** §0e (stranger lifecycle on a clean guest) and §6–§10b remain; §6/§7 need the artifacts.
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) is still the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 08:55 PT: 0.3.104 §5 UNBLOCKED — cancelled the 136-min stale CI run on the single-slot box-1 runner; release-SHA run 48819351302 now actually running (windows leg 16:53Z)
 
 - **A0 CI:** `origin/main` HEAD `7b0d185c` is the 08:45 loop-log/checklist commit (docs-only) ⇒ `runs?head_sha=7b0d185c` ⇒ **0 runs**, expected under `ci.yml` paths-ignore. No red.
