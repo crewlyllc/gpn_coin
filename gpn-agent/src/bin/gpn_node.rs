@@ -7791,8 +7791,14 @@ mod tests {
             "load 0.31",
             "36900 MB free",
             // Windows renders a queue length ("disk queue 12.0"), unix a busy
-            // percentage ("disk 12% busy"); both start the same way.
-            "disk 12",
+            // percentage ("disk 12% busy"). Assert the form this platform
+            // actually emits: "disk 12" matches neither of them. (This is what
+            // turned run 48722583078 red on the Windows runner.)
+            if cfg!(windows) {
+                "disk queue 12"
+            } else {
+                "disk 12% busy"
+            },
         ] {
             assert!(line.contains(want), "{want:?} missing from {line}");
         }
