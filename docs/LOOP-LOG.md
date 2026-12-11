@@ -1,3 +1,12 @@
+## 11:38 PT: 0.3.104 §0e closed (measured: no clean Windows guest) + canary self-update dispatched
+
+- **A0 CI:** HEAD `a74cfe3e` ⇒ run `48859105727` `pending` (not blocked on). No red.
+- **§0e ticked (3 boxes, n/a with measurement):** `scripts/box1.sh` answered `Id 28488`, `C:\gpn\data\update\current\gpn-node.exe`, `gpn-node.exe 0.3.103` — box 1 is UP and is a live fleet node + publish runner, not a clean guest; `scripts/box3.sh` likewise `Id 480` on a live node. Installing from scratch would destroy a venue the checklist needs. Differential vs 0.3.102/0.3.103: box 1 was *unreachable* then, it is *reachable* now — same disposition for the same reason.
+- **§7c/§9 blocker found and removed:** `gpn_update --check` ⇒ `HELD here: … this node is not the canary` — because a hand-run lacks the `GPN_CANARY=1` that `gpn-update.service.d/canary.conf` sets; the hourly timer had simply not fired since publish (19:29Z/11:29 PT). Not a defect.
+- **§9 box 1 DISPATCHED, run ended (no waiting):** canary self-update `gpn_update --apply` with `GPN_CANARY=1`, pid 2203146, log `~/.gpn/update-canary-0.3.104.log`; logged `canary: this node installs 0.3.104 first, before the rest of the fleet` → `downloading 0.3.104 (355.8 MB)`.
+- **Next run:** read that log, tick §9 (process version, check→stop→download→swap→start→CONFIRMED, rollback retained), then `gpn-canary-auto.timer` publishes §7c (it retries every 10 min and exits 1 "waiting" until `system_version` = 0.3.104).
+- **No [TRIAGE].**
+
 ## 11:3x PT: 0.3.104 PUBLISHED — windows artifact + attestation + second-miner + §6/§7/§7b all ticked; release-cut exit 0; live 0.3.104
 
 - **A0 CI:** HEAD `3e18eb44` is a docs/checklist commit — no run (paths-ignore), as expected. No red. Both release workflows had already `completed / success` at `7f004863`.
