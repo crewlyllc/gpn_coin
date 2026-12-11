@@ -1,3 +1,11 @@
+## 10:3x PT: 0.3.104 §5 per-item Windows evidence ticked over SSH on box 1 — linux release build finished success (48845925643), windows still in_progress
+
+- **A0 CI:** `origin/main` HEAD `5f61315a` is the 10:2x loop-log/checklist commit (docs-only) ⇒ `runs?head_sha=` ⇒ **0 runs**, expected under `ci.yml` paths-ignore. The code run that mattered, `48819351302` (`7f004863`), remains **success**. No red.
+- **Box ticked (23/63): "Per-item Windows evidence was collected over SSH".** Read-only probes on box 1 (`DESKTOP-USBUADL`, Windows 11 Pro 10.0.22621): `gpn_node.exe` pid 23820 (start 12/10 19:19, ws 16 MB) ⇒ `system_version` `0.3.103`, `system_health` `{"peers":2,"isSyncing":false}`, best `0x6e346` (451,398); `:8093/status` HTTP 200 JSON (`can_pull:true`); `C:\gpn\data\catch-up.json` absent; `Get-Counter "\PhysicalDisk(_Total)\Current Disk Queue Length"` ⇒ `diskq=0`. No runner dispatch used. Windows compile+unit-test proof for 402/403/404 is the release Windows leg already recorded at `7f004863`; live halves ride §9.
+- **Linux release build finished:** `48845925643` ⇒ `completed / success` 18:32:50Z. **Windows `48845974921` still `in_progress`** at 18:36Z — not waited on. Next run reads its conclusion and the `windows-latest` asset + `.bundle`.
+- **Checklist tally: 23/63.** Open: §0b filing (needs publish), §0e stranger lifecycle, §5 second-miner + both build-artifact boxes, §6–§10b.
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) remains the open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 10:2x PT: 0.3.104 §5 "exactly one dispatch per version" ticked — both release builds still in_progress at 7f004863, not waited on
 
 - **A0 CI:** `origin/main` HEAD `b71cdac2` is the 10:22 loop-log/checklist commit (docs-only) ⇒ `runs?head_sha=` returns **0 runs**, expected under `ci.yml` paths-ignore. The code run that mattered, `48819351302` (`7f004863`), is **success** (read last run). No red.
