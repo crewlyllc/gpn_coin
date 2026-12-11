@@ -1,3 +1,14 @@
+## 11:57 PT: 0.3.104 closed + filed — items 402/403/404 COMPLETE (commit 4e7482fb)
+
+- **A0 CI:** HEAD `35cdc981` ⇒ run `48861812819` `pending` (not blocked on; nothing in the remaining boxes needs CI).
+- **Canary self-update COMPLETE:** `~/.gpn/update-canary-0.3.104.log` ⇒ `downloading 0.3.104 (355.8 MB)` → `installed 0.3.104` → `current -> versions/0.3.104 previous: 0.3.103` → `confirm: process=up rpc=yes 38s version=0.3.104` → `confirmed 0.3.104 is running`. `system_version` ⇒ `0.3.104`, `system_health` peers:2.
+- **§7c canary proof DONE:** `gpn-canary-auto.timer` published `website/canary.json` = `version 0.3.104, ok:true, job_served:true, job_id 1796945698682` (commit `35cdc981`); live URL polled twice 10 s apart ⇒ 0.3.104 both.
+- **§8 verify-published PASS:** `release-cut.sh --verify-published --version 0.3.104` exit 0 — linux 355,751,295 B sha256 `eec8427a…`, windows 264,784,249 B sha256 `20fde452…`, both anonymous and == manifest.
+- **§9/§10 ticked:** one node updated itself, running process reports 0.3.104, cycle logged, previous 0.3.103 kept; peers:2 stable ~20 min, no `gpn-isolated`/`gpn-forked`/`Reason:` bans.
+- **§7c "non-canary node updates unattended" = blocked-with-reason:** box 1 auto-update to 0.3.104 FAILED 11:51 PT — `taskkill gpn_node.exe … Access is denied` (elevated `-RL HIGHEST` node unkillable by the `HighestAvailable` gpn-update task); box stayed on 0.3.103. Filed as **row 406 (NEW)**. Fleet gate is open via the canary. Runner was `busy:true`, so no mutating SSH done — fix on a free slot.
+- **Filed:** checklist → `docs/releases/archive/0.3.104.md`, `INDEX.md` row added, components 402/403/404 marked `COMPLETE 0.3.104`; timing `docs/releases/timing/0.3.104.json` (slowest 1h44m = §5 prebuild wait on the single-slot runner).
+- **No [TRIAGE].**
+
 ## 11:38 PT: 0.3.104 §0e closed (measured: no clean Windows guest) + canary self-update dispatched
 
 - **A0 CI:** HEAD `a74cfe3e` ⇒ run `48859105727` `pending` (not blocked on). No red.
