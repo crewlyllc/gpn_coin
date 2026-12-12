@@ -1,3 +1,13 @@
+## 07:35 PT: §6 artifact scan ticked on the published linux asset (0.3.105)
+
+- **A0 CI:** `origin/main` HEAD `0da940ad` is a docs-only commit (checklist tick) ⇒ **zero** workflow runs for that SHA (`/actions/runs?head_sha=0da940ad…` ⇒ `total_count: 0`), which is the documented paths-ignore behaviour for `docs/**`, not a failure. Continue.
+- **Boxes ticked (§6, both):**
+  - `scan built binaries for the change's strings` — downloaded `linux-latest` asset `870107914` (`gpn-linux.tar.gz` 355,764,361 B); bytes hash to the API digest `sha256:8f650ef5…c9a6c52`. In the unpacked `gpn-node` (108,320,016 B): the row-407 stall literal ` ms before returning ok=` present, `— GPU: ` present, and the symbol `seal_submit_stall_line` (added by `ced47898`, the only commit that ever introduced it) present here and **absent** in the 0.3.104 binary at `~/.local/bin/gpn-node` (0 hits) — so the shipped binary carries row 407's code. Row 406's installer half: `install.ps1` in the same tarball defines `Remove-UpdateFallback` (2646) and calls it (2526), with the handoff log lines at 2036/2044/2047. Honest caveat: `— GPU: ` is shared with the row-340 line, so it is not by itself the discriminator — the new-symbol check is.
+  - `--version matches` — `/tmp/scan105/gpn-node --version` ⇒ `gpn-node 0.3.105`.
+- **Why not §0b's filing boxes (117/118):** they are the first unticked boxes in file order but are satisfied only *after* publish (archive the finished checklist, add the INDEX row). Ticking them now would be false; §6/§7 must close first.
+- **Next run:** §7 `release-cut.sh --timeout 300` + manifest/releases.json double-poll, then §7b/§7c surfaces.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 07:15 PT: §5 attestation block ticked and verified by hand (0.3.105)
 
 - **A0 CI:** `origin/main` HEAD `3ffb986c` (docs) ⇒ check-runs API reports one run, `Workers Builds: gpn-coin`, `completed/success` at `3ffb986c`. Green, continue.
