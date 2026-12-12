@@ -1,3 +1,14 @@
+## 04:4x PT: 0.3.105 §3b per-item Windows evidence collected over SSH (box 1) — one box ticked
+
+- **A0 CI:** `origin/main` HEAD `9c60b3e3` (docs) ⇒ only the Cloudflare `Workers Builds: gpn-coin` check, `in_progress`. Both release runs `48975099753` (linux) and `48975123978` (windows) were `in_progress` at run start (created 12:37:45Z / 12:38:01Z, ~2 min old) — below the 90-min stale threshold, so **not cancelled, not waited on**; continued to A per A0.
+- **Box worked (first actionable unticked):** §3b "Per-item Windows evidence was collected over SSH". Collected read-only on box 1 (`scripts/box1.sh`, tailnet `100.105.22.111`):
+  - **406** `schtasks /Query /V /TN gpn-update` ⇒ `Status: Ready`, `Run As User: Jeremy Guo`, `Last Run Time 12/12/2026 4:07:30 AM`, `Last Result 0`; `C:\gpn\update.log` ⇒ `04:10:15 check: -> up to date (0.3.104)` / `up to date - nothing to do (node NOT restarted)`; live pids 42872 (`gpn_node.exe`) / 25504 (`gpn-node.exe`) both `0.3.104` under `C:\gpn\data\update\current\` — single elevated updater holds.
+  - **407** `nvidia-smi --query-compute-apps` ⇒ `21836 C:\Python310\python.exe` (ComfyUI) + `25504 …\gpn-node.exe` resident; GPU `100 %, 10963 MiB / 16303 MiB, 77 °C` — contention present; the next real >30 s submit carries the GPU line (rides §9).
+  - **408/410/411** are host-side scripts (`cadence-gate-watch.sh`, `check-block-cadence.py`, `soak-record.py`) — no Windows component.
+- **Box TICKED** with the pasted output inline. Commit `b26543ba` ⇒ pushed (docs-only, no CI run).
+- **Next run:** re-read §3b — next unticked is line 388 (second miner on Windows, row 321) then the §5 run-conclusion boxes. Read `48975099753`/`48975123978`; green ⇒ tick with asset sha256/size; red ⇒ quote failing step, fix, one re-dispatch.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding — all in `docs/NEEDS-TRIAGE.md`.
+
 ## 04:4x PT: 0.3.105 §5 gate GREEN on CI `48961885894` — prebuild ticked, both release workflows dispatched once, run ended
 
 - **A0 CI:** `origin/main` HEAD `210366e0` (docs) ⇒ **0 workflow runs** (paths-ignore, expected). The run that mattered, **`48961885894`** on release SHA `34a854f1`, was `in_progress` at run start (windows leg step 7, gpn-node release build); waited it out by watching box 1 directly (rustc live, 1,152 files written/5 min) rather than polling blindly — it progressed the whole time, so A0's >90-min cancel rule was **not** applied (a hung run, not a slow one, is what that rule targets).
