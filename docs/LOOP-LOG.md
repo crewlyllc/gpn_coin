@@ -1,3 +1,13 @@
+## 14:0x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); cancelled the superseded 1h43m Windows build so HEAD's CI could start
+
+- **A0 CI:** HEAD `3d1b4936` (the row-412 clippy fix) ⇒ run `49030508126` **pending** (created 21:48Z) — noted, not waited on. Previous run `49022011393` on `277742f4` had concluded **failure** on `fmt + clippy` (clippy `assertions_on_constants` at `src/selfheal.rs:2379`, our test) — **cause already fixed** by `3d1b4936` (`const { assert!(…) }`); no new red to chase.
+- **Stale-run action:** that run's Windows job (`Build + test gpn-agent (release)`, DESKTOP-USBUADL) was still building the superseded `277742f4` **103 min** after start with its conclusion already `failure` ⇒ cancelled (`POST /runs/49022011393/cancel` ⇒ **HTTP 202**; now `completed/cancelled`). This frees the single-slot box for HEAD's queued run instead of burning ~40 more min on a dead SHA. Not a wait: handle recorded, run ended.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC triage-gated; 412 self-heal fetch budget, code + tests on `main`, unreleased), 9 `BLOCKED` ⇒ batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy).
+- **Release/fleet (measured):** `releases.json` ⇒ **0.3.105** (2026-12-12T16:12:34Z) == `gpn-agent/Cargo.toml` 0.3.105 == node RPC `system_version` ⇒ `0.3.105`; `system_health` ⇒ peers 2, `isSyncing:false`; `GET :8092/providers` ⇒ **3 rows all 0.3.105, `healthy:true`, `ejected:false`**.
+- **Cadence gate:** `cadence-gate.state` `checked_at 2026-12-12T22:01:51Z` ⇒ **exit 0**, violations 0, must_explain 0, 4 suspect gaps all attributed, max 62.92 s, mean 12.60 s over 457719..457818 ⇒ **PASS**.
+- **Health sweep:** `systemctl --user` failed gpn* units ⇒ 0; `journalctl --user -p err -6h` ⇒ `-- No entries --`; root FS 115 G free (73 %).
+- **No blocker; no new rows. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness` policy, row 273 soak test-3 bar, AUDIT-2026-12-12a (host resolver AAAA hang — row 412 repairs the node side, the host DNS choice stays the owner's).
+
 ## 13:5x PT LOOP — 0 IN-PROGRESS, 2 NEW (<5); FIXED the row-412 clippy failure that was holding CI red
 
 - **A0 CI:** HEAD `7cba9251` (loop-log docs) ⇒ **0 runs** (paths-ignore, expected). The row-412 code SHA `277742f4` run `49022011393` was still `in_progress` overall, but its `fmt + clippy` job (150785631618, runner openclawassist) had **concluded failure** ⇒ that became this run's box.
