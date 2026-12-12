@@ -1,3 +1,13 @@
+## 11:3x PT: no IN-PROGRESS rows, nothing to bundle (1 NEW, not critical) — state and fleet verified green
+
+- **A0 CI:** `origin/main` HEAD `a28f6f83` (loop-log docs commit) ⇒ no runs expected (paths-ignore). Last 6 runs on the API: `850dfb63` **success** (17:02Z, run 49001200072 — the previously in-flight Windows job finished green), `4880d734` success, `a8a896f0` success, `34a854f1` Linux + Windows binaries success; one `cancelled` (`5b4be0e6`) is superseded by two later green code SHAs. Nothing red ⇒ no box worked for CI.
+- **State (state-column scan over all 381 rows):** **0 `IN-PROGRESS`**, **1 `NEW` (392, sitemap/GSC)**, 9 `BLOCKED`. Batch rule (0.3.79+, five fixes or one critical) forbids opening a version for a single website row, and 392 is not critical ⇒ no bump, nothing bundled.
+- **Release state verified:** `gpn-agent/Cargo.toml` = 0.3.105; `releases.json` serves `0.3.105` (published 2026-12-12T16:12:34Z); local RPC `system_version` ⇒ `"0.3.105"`; `docs/releases/` holds only `archive/`, `evidence/`, `timing/` + `INDEX.md` ⇒ 0.3.105 remains fully filed.
+- **Fleet/chain (measured):** 22 `gpn*` user units active, **0 failed**; disk `/` 119 G free (72 %); `cadence-gate.state` checked_at `2026-12-12T19:31:52Z` ⇒ exit 0, 0 violations, 0 must_explain, max gap 82.65 s, mean 16.90 s over blocks 457138..457237 ⇒ **PASS**.
+- **Log sweep (40 min, `-p err`, gpn units):** **0** entries.
+- **Row 392:** fifth GSC window already measured this morning (21/27 indexed, unchanged; all six unindexed URLs answer 200 with distinct titles live). Its formal re-measure is ≥2026-12-16, so no re-measure this run.
+- **[TRIAGE] open, unchanged:** row 392 disposition (B-minus-`/buy`; 301s are Cloudflare-side, no in-repo redirect file), row 273 soak test-3 0-peer bar, row 397 lease policy (`389-lease-liveness`).
+
 ## 11:2x PT: 0.3.105 fully closed (archive+INDEX+canary+3/3 providers), CI green, batch 1/5 ⇒ nothing to bundle
 
 - **A0 CI:** `origin/main` HEAD `47340299` (loop-log docs commit) ⇒ `total_count: 0` (paths-ignore, expected). Last 6 runs: `850dfb63` **success** (17:02Z, the row-409 soak fix + later code), `4880d734` success (16:12Z), `a8a896f0` success, `34a854f1` Linux+Windows binaries success. One `cancelled` run (`5b4be0e6`, 16:42Z) is **superseded, not red** — that SHA is an ancestor of `origin/main` and two later code SHAs built green. Nothing red ⇒ no box worked for CI.
