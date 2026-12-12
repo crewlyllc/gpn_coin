@@ -1,3 +1,12 @@
+## 13:5x PT LOOP — 0 IN-PROGRESS, 2 NEW (<5); FIXED the row-412 clippy failure that was holding CI red
+
+- **A0 CI:** HEAD `7cba9251` (loop-log docs) ⇒ **0 runs** (paths-ignore, expected). The row-412 code SHA `277742f4` run `49022011393` was still `in_progress` overall, but its `fmt + clippy` job (150785631618, runner openclawassist) had **concluded failure** ⇒ that became this run's box.
+- **Failure (quoted):** `error: this assertion has a constant value` → `--> src/selfheal.rs:2379:9`, `note: -D clippy::assertions_on_constants implied by -D warnings`, `##[error]Process completed with exit code 101.` Classified: **our test** (the row-412 budget guard), not our code, not environment.
+- **Fix:** the assertion now lives in a `const { assert!(…) }` block so it is a *compile-time* guarantee (static message only — const contexts cannot format arguments, first attempt hit E0015). `cargo clippy --release --all-targets -- … -D warnings` ⇒ `Finished release profile`; `cargo test --release --lib selfheal::` ⇒ **26 passed / 0 failed**.
+- **State:** **0 `IN-PROGRESS`**, **2 `NEW`** — 392 (sitemap/GSC, formal re-measure ≥2026-12-16) and 412 (self-heal fetch budget, code on `main`, unreleased). Batch rule (five fixes or one critical) ⇒ no bump, nothing bundled.
+- **Windows build still running:** job 150785631251 on DESKTOP-USBUADL (`Build + test gpn-agent (release)`) — a single-slot box, 90 min in. Not waited on; the dead `DESKTOP-DPJR60M-build` runner (`offline`) is a separate, previously known runner, not used by this matrix.
+- **No blocker.** **[TRIAGE] unchanged:** row 392 disposition, row 273 soak test-3 bar, row 397/`389-lease-liveness` policy, AUDIT-2026-12-12a (host resolver AAAA).
+
 ## 13:2x PT LOOP — 0 IN-PROGRESS, 2 NEW (<5) ⇒ nothing bundled; row-412 CI still in flight (60 min), not waited on
 
 - **A0 CI:** HEAD `69afe814` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Row-412 code SHA `277742f4` ⇒ `CI` run `49022011393` **in_progress** since 20:24Z (**~60 min**, under the 90 min stale threshold) ⇒ noted, not waited on, not cancelled. No red run in recent history ⇒ no CI box worked.

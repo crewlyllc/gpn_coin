@@ -2376,12 +2376,16 @@ mod tests {
     /// names × ~15 s of AAAA timeout = 30.3 s before IPv4 was even tried).
     #[test]
     fn meta_fetch_budget_covers_two_aaaa_timeouts() {
-        assert!(
-            META_FETCH_TIMEOUT_SECS >= 45,
-            "META_FETCH_TIMEOUT_SECS={META_FETCH_TIMEOUT_SECS} is below the measured \
-             30.3 s worst-case resolution time — the divergence check will fail on a \
-             resolver that answers AAAA slowly"
-        );
+        // A const block keeps this a compile-time guarantee and satisfies
+        // clippy::assertions_on_constants (the value can never change at run time).
+        // A static message only: const contexts cannot format arguments (E0015).
+        const {
+            assert!(
+                META_FETCH_TIMEOUT_SECS >= 45,
+                "META_FETCH_TIMEOUT_SECS is below the measured 30.3 s AAAA worst-case \
+                 resolution time; the divergence check will fail on a slow-AAAA resolver"
+            )
+        }
     }
 
     #[test]
