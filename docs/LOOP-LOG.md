@@ -1,3 +1,15 @@
+## 10:2x PT: 0.3.105 CLOSED — §9/§10/§10b/filing ticked, release archived, rows 406/407/408/410/411 COMPLETE
+
+- **A0 CI:** HEAD `98e1d38a` (docs: loop log) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
+- **§9 (4 boxes)** — box 1 (non-canary) updated itself unattended; live re-check this run: `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`; that process's RPC `system_version` ⇒ `"0.3.105"`, `system_health` ⇒ `{"peers":2,"isSyncing":false}`; `C:\gpn\update.log` `09:19:51 CONFIRMED: 0.3.105 is running … after 12 s`, `10:02:36 check: current 0.3.105 … up to date`; `C:\gpn\data\update\versions` retains `0.3.104` + `0.3.105`.
+- **§10 (3 boxes)** — row 406's fix observed on the real machine (`09:10:32 GPN-Node stopped (forced)` from the elevated tree that failed `Access denied` on 2026-12-11); box 1 `node.log` has **zero** `Reason:|gpn-isolated|gpn-forked` matches and holds `Idle (2 peers)` from 09:19:51 through 10:18:06 (58+ min).
+- **§10b (2 boxes)** — `docs/releases/timing/0.3.105.{json,md}` written: total **7h49m**, 54 boxes, slowest single step 2h00m = §5 box-1 local Windows prebuild (machine wait, not rework).
+- **Filing (2 boxes)** — checklist `git mv` ⇒ `docs/releases/archive/0.3.105.md` (0 unticked boxes); `docs/releases/INDEX.md` row added for 0.3.105 with item ids 406, 407, 408, 410, 411.
+- **GPN-LIST.md:** rows 406, 407, 408, 410, 411 → `COMPLETE 0.3.105` (published, checklist fully ticked, node reports the version).
+- Commit (docs-only ⇒ no CI, as expected).
+- **Next run:** no IN-PROGRESS rows remain ⇒ C: bundle `NEW` rows into the next version (batch rule: five fixes or one critical).
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 09:5x PT: §8 stranger check green — 0.3.105 verified published anonymously, both digests match
 
 - **A0 CI:** HEAD `f8d86cd9` (docs: §7c tick) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
