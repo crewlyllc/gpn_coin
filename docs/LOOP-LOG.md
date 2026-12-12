@@ -1,3 +1,12 @@
+## 17:03 PT: no-op — row 407 CI green, 4/5 batch, gate PASS, one run still in flight
+
+- **A0 CI:** `origin/main` HEAD `f8936e97` (docs loop-log) ⇒ `head_sha=` **0 runs**, expected (`paths-ignore`). The two runs the last entry was tracking both resolved bar one: **48895435056** (`ced47898`, row-407 GPU-context code) ⇒ `completed / success` in 105 min (created 23:09:44Z, finished 00:55:22Z) — recorded on row 407 as CI-green (nothing to tick: no box). **48897893392** (`6ebbc45d`, cadence-gate scripts) still `in_progress` since 23:26:49Z (~96 min); it is not a build/publish box and no release is open ⇒ **not waited on, not cancelled**.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** — 392 (sitemap/GSC, remaining action is time: next 28-day window ≥2026-12-16), 406 (box-1 updater class fix `8b929857`, CI-green), 407 (seal-submit GPU context, now CI-green `48895435056`), 408 (cadence attribution, fixed + live-proven) — 9 `BLOCKED`, rest COMPLETE. Batch **4/5** with one fix time-gated ⇒ **no version opened** (2026-11-25 policy). No row invented, no new defect filed (log sweep clean).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` 2026-12-12T01:00:51Z ⇒ `exit 0`, violations 0, must_explain 0, max gap 52.59 s; blocks 452802..452901, mean 12.91 s / median 11.58 s; 2 suspect gaps, both attributed from the box-1 mirror (`sealer: still searching template … after 20.0s`) ⇒ **RESULT: PASS**.
+- **Chain/fleet:** `system_version` ⇒ **0.3.104** == `releases.json` 0.3.104 (2026-12-11T19:29:05Z) == `Cargo.toml`; `system_health` ⇒ peers 2, `isSyncing:false`; `:8092/providers` ⇒ **3 rows, all `healthy:true`, `ejected:false`, `git_sha 7f004863`**. 22 `gpn*` user units active + access point; disk 85 G free (80 %).
+- **Log sweep (6 h, provider/diffusion/finetune/accesspoint):** 0 `panic`, 0 `ERROR`.
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 16:43 PT: no-op — 4/5 batch, gate PASS, CI still in flight
 
 - **A0 CI:** `origin/main` HEAD `baeef574` (docs loop-log) ⇒ 0 runs, expected (paths-ignore). The two code runs are **still the same in-flight pair, neither failed**: **48895435056** (`ced47898`, row-407 GPU-context) `in_progress` since 23:09:44Z (~94 min); **48897893392** (`6ebbc45d`, cadence-gate scripts) `pending` since 23:26:49Z. Neither is a build/publish box and no release is open ⇒ **not waited on, not cancelled** (A0: cancel only a >90 min run in a box being worked; no box exists).
