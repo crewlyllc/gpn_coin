@@ -788,7 +788,21 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $h = @{ Authorization = "Bearer $env:GH_TOKEN"; 'User-Agent' = 'gpn-ci'; 'Accept' = 'application/vnd.github+json' }
-          $r = Invoke-RestMethod -Headers $h "https://api.github.com/repos/$env:GITHUB_REPOSITORY"
+          # api.github.com intermittently drops the TLS stream from this box
+          # (2026-12-12 run 48975123978: "Received an unexpected EOF or 0 bytes from the
+          # transport stream"). That is a transient network fault, not a repo problem:
+          # retry before failing the release.
+          $r = $null
+          for ($i = 1; $i -le 5; $i++) {
+            try {
+              $r = Invoke-RestMethod -Headers $h "https://api.github.com/repos/$env:GITHUB_REPOSITORY" -TimeoutSec 30
+              break
+            } catch {
+              Write-Host "attempt $i/5 failed: $($_.Exception.Message)"
+              if ($i -eq 5) { throw }
+              Start-Sleep -Seconds (5 * $i)
+            }
+          }
           Write-Host "repo visibility: $($r.visibility) (private=$($r.private))"
           if ($r.visibility -eq 'public') { $method = 'github' } else { $method = 'cosign' }
           Write-Host "provenance method: $method"
