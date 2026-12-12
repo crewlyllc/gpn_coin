@@ -1,3 +1,12 @@
+## 20:55 PT: no work available — batch 4/5, CI in flight, fleet green
+
+- **A0 CI:** `origin/main` HEAD `ea3b0255` (loop-log docs commit) ⇒ **0 workflow runs** + 1 check "Workers Builds: gpn-coin" `completed/success` (`paths-ignore`, expected). The 2 code runs from the previous run are freshly started (created 04:26/04:27 UTC, ~15 min in): **#1339** (`2c5be668`) `in_progress`, **#1340** (`30ec42dc`) `pending` — queue wait, not a stall; nothing red.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** (392 time/triage-gated; 406/407/408 code-complete, ride next batch), 9 BLOCKED — **batch 4/5**, none critical ⇒ no version opened (2026-11-25 policy). Nothing to bundle, nothing to work per the five-fix rule.
+- **Evidence work on queued rows:** row 392 re-measured — GSC page report `2026-11-14..2026-12-11` ⇒ 15 rows, still none of the 12 zero-impression URLs (fifth consecutive window); `/chat` 14 imp pos 7.1. Decision still pending in `docs/NEEDS-TRIAGE.md` (option B on 3 duplicate pairs recommended); no sitemap change made without it.
+- **Release:** `releases.json` ⇒ **0.3.104** (2026-12-11T19:29:05Z), live node `system_version` ⇒ **0.3.104**, `system_health` peers 2 `isSyncing:false`; 0.3.104 archived + indexed (no unchecked boxes anywhere).
+- **Fleet/probes:** 12 `gpn*` units active, 0 failed; the one `gpn-cadence-gate` exit 1 today 15:00 PT was the known #452405 145.44 s gap already attributed to rows 407/408 — gate now `checked_at 2026-12-12T04:30:51Z` ⇒ **PASS** (0 violations, 0 must-explain, max 104.63 s, mean 24.37 s over 453616..453715); `journalctl --user -p err` 6 h ⇒ 0 entries; disk 109 G free (74 %).
+- **Nothing raised for Jeremy; no new rows filed.**
+
 ## 20:29 PT: row 409 FIXED — the soak record was being deleted by the loop's own reset (days 9–17 lost); CI green before, 2 runs pending on the fix
 
 - **A0 CI:** `origin/main` HEAD was `fe5e81e1` (docs-only) ⇒ **0 runs** (`paths-ignore`, expected). Last three code runs `completed / success`: **48897893392** (`6ebbc45d`), **48895435056** (`ced47898`), **48868147766** (`8b929857`). Nothing red.
