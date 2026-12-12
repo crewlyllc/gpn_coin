@@ -49,7 +49,24 @@ dl=$(curl -s --max-time 20 "$site/docs/downloads" | grep -oE 'Verified against: 
 [ -n "$dl" ] || { echo "::error::could not find the 'Verified against' stamp on /docs/downloads" >&2; fail=1; }
 [ -n "$dl" ] && check "/docs/downloads stamp" "$want" "$dl"
 
-# 4. seeds.json must at least be live (it names no version).
+# 4. sitemap.xml lastmod must match git (row 392's class, one layer out): the publish
+# commit itself edits /download and /docs/downloads, so a §7b regeneration done BEFORE
+# that commit is stale as soon as the release ships — measured 2026-12-12: 0.3.104's
+# §7b said "all 27 entries current" at 11:3x PT, then a74cfe3e edited both pages and
+# www served lastmods two days older than the real edit. Checking it here makes the
+# drift fail the same command that certifies the version surfaces.
+if [ -f "$repo/scripts/gen-sitemap-lastmod.py" ]; then
+  if /usr/bin/python3 "$repo/scripts/gen-sitemap-lastmod.py" --check >/tmp/sitemap-check.$$ 2>&1; then
+    printf '  OK   %-28s %s\n' "sitemap lastmod" "current from git"
+  else
+    grep -E 'do not match|STALE' /tmp/sitemap-check.$$ | sed 's/^/       /' >&2
+    printf '  FAIL %-28s %s\n' "sitemap lastmod" "stale — run scripts/gen-sitemap-lastmod.py (after the publish commit)"
+    fail=1
+  fi
+  rm -f /tmp/sitemap-check.$$
+fi
+
+# 5. seeds.json must at least be live (it names no version).
 if curl -sf --max-time 20 "$site/seeds.json" | grep -q '"genesis"'; then
   printf '  OK   %-28s %s\n' "/seeds.json" "live (no version field)"
 else

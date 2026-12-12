@@ -356,6 +356,12 @@ Two different jobs use Windows, and they must not be confused (owner question, 2
       stale one says "nothing changed". (Added 2026-12-08, row 392: 25 of 26 entries were stale — five
       docs pages edited that day still claimed 2026-11-24, and four of them were stuck in "Discovered
       — currently not indexed".)
+      **Run it AFTER the publish commit, not before.** The `release: publish` commit itself edits
+      `/download` and `/docs/downloads`, so a regeneration done at 11:3x is stale by 19:2x — measured
+      2026-12-12 on 0.3.104: this box was ticked "all 27 entries current", then `a74cfe3e` moved both
+      pages and the live sitemap carried lastmods 2–3 days older than the real edit. Re-run
+      `scripts/gen-sitemap-lastmod.py --check` at filing time; `scripts/check-site-version.sh` now
+      fails on drift, so a stale sitemap fails the same check that certifies the version surfaces.
 
 - [ ] **Every capability added in this bundle is discoverable from gpncoin.ai.** For each item that
       adds or changes a capability (chat, image, video, audio, fine-tuning, ML), the page that
