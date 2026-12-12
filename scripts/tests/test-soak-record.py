@@ -455,6 +455,32 @@ jump = sr.soak_verdict(sr.parse_days("\n\n".join(_day(n) for n in range(1, 8)).r
     "### Day 4 ", "### Day 9 ", 1)))
 eq([r for r in jump if r[0] == 3][0][2], "FAIL", "seven sections that skip a day number fail test 3")
 
+# ---- a closed gate must not be re-opened by later extension days (2026-12-12) -----
+# Live record: days 1-8 consecutive (green on day 8, row 273 COMPLETE), days 9-17 lost
+# to the 2026-12-01 reset (docs/soak-2026-11-25.md), then day 18 appended. The old rule
+# `nums == 1..N` printed "GATE RED — test 3 (day numbers [1..8, 18] are not seven
+# consecutive days)" every day over a soak that had observed its seven.
+_ext = sr.parse_days("\n\n".join([_day(n) for n in range(1, 9)] + [_day(18)]))
+_ext_v = {r[0]: r for r in sr.soak_verdict(_ext)}
+eq(_ext_v[3][2], "PASS",
+   "a completed 8-day run still passes after a gap + one extension day")
+eq("days 1-8" in _ext_v[3][3], True, "the evidence names the run that passed")
+eq("not part of the closed gate" in _ext_v[3][3], True,
+   "the extension day is named, not silently dropped")
+eq(_ext_v[6][2], "PASS", "gate 6 passes on the same closed run")
+_sec_ext, _overall_ext = sr.verdict_section(_ext)
+eq(_overall_ext.startswith("GATE RED"), False,
+   "extension days do not paint a closed soak red")
+eq("(day 18 of 7 — extension beyond the gate)" in _sec_ext, True,
+   "the header names the real day number, not the section count")
+# a gap that leaves no qualifying run is still a FAIL, not a pass
+_short_run = sr.parse_days("\n\n".join([_day(n) for n in range(1, 4)]
+                                        + [_day(n) for n in range(10, 14)]))
+eq({r[0]: r[2] for r in sr.soak_verdict(_short_run)}[3], "FAIL",
+   "seven sections in two short runs still fail test 3")
+eq("longest run 4" in {r[0]: r[3] for r in sr.soak_verdict(_short_run)}[3], True,
+   "the failure names the longest run it found")
+
 # overall wording must never print a green tick the numbers cannot support
 sec, overall = sr.verdict_section(seven)
 eq(overall.startswith("GATE NOT MET YET"), True,

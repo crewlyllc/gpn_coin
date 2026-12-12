@@ -802,6 +802,25 @@ def _fmt_span(delta):
     return f"{int(total_h // 24)} d {total_h % 24:.1f} h"
 
 
+def _best_run(nums):
+    """Longest run of consecutive day numbers: (length, first, last).
+
+    A recorded day is only evidence for the gate if the days next to it are recorded too,
+    so the gate is judged on the longest RUN, not on the total section count.
+    """
+    ordered = sorted(set(nums))
+    best = (0, None, None)
+    i = 0
+    while i < len(ordered):
+        j = i
+        while j + 1 < len(ordered) and ordered[j + 1] == ordered[j] + 1:
+            j += 1
+        if j - i + 1 > best[0]:
+            best = (j - i + 1, ordered[i], ordered[j])
+        i = j + 1
+    return best
+
+
 def soak_verdict(days, required=7):
     """One verdict per STABILITY-GATE test: (num, name, verdict, evidence).
 
@@ -809,12 +828,24 @@ def soak_verdict(days, required=7):
     soak records nothing that bears on it — named with where the evidence does live).
     """
     days = [d for d in days if d.get("day")]
-    got = len(days)
-    cover, cover_first, cover_last = soak_coverage(days)
+    total = len(days)
+    nums = [d["day"] for d in days]
+    # The gate's question is "was there a run of `required` consecutive days of
+    # observation?", not "is every section ever written consecutive?". The old rule
+    # `nums == list(range(1, total + 1))` failed the day the record held its completed
+    # seven days PLUS a later extension section: measured 2026-12-12, days 1-8 (green
+    # on day 8, row 273 COMPLETE) followed by day 18 — days 9-17 are genuinely absent
+    # (destroyed by the 2026-12-01 reset, documented in TOOLS.md) — so a single
+    # unbroken 1..N can never be reconstructed and the verdict printed
+    # "GATE RED — test 3" every day over a soak that had in fact observed its seven.
+    run_len, run_first, run_last = _best_run(nums)
+    gate_days = [d for d in days
+                 if run_first is not None and run_first <= d["day"] <= run_last]
+    got = run_len
+    cover, cover_first, cover_last = soak_coverage(gate_days)
     # An unmeasurable span is not a pass: the same rule as a missing day field.
     short_span = cover is None or cover < timedelta(days=required)
-    nums = [d["day"] for d in days]
-    consecutive = nums == list(range(1, got + 1))
+    extension = total - got
     unexplained = sum(d.get("unexplained") or 0 for d in days)
     zero_peers = sum(d.get("zero_peers") or 0 for d in days)
     starved_days = [d["day"] for d in days if d.get("peer_min") == 0 or d.get("peers") == 0]
@@ -856,14 +887,16 @@ def soak_verdict(days, required=7):
                 f"short of {required} days")
 
     # 3 — the soak's own question, so it is answered first and answers plainly.
-    if got < required:
+    if got < required and total < required:
         v3 = ("INCOMPLETE", f"day {got} of {required} recorded"
-              + ("" if consecutive else f" (day numbers {nums} are not consecutive)")
+              + (f" (longest run of consecutive day numbers in {nums})"
+                 if got != total else "")
               + _shortfall())
+    elif got < required:
+        v3 = ("FAIL", f"day numbers {nums} contain no run of {required} consecutive days "
+                       f"(longest run {got}: day(s) {run_first}-{run_last})")
     elif short_span:
         v3 = ("INCOMPLETE", _span_note())
-    elif not consecutive:
-        v3 = ("FAIL", f"day numbers {nums} are not seven consecutive days")
     elif unexplained:
         v3 = ("FAIL", f"{unexplained} unexplained termination(s) across days "
                        f"{[d['day'] for d in days]}")
@@ -871,9 +904,12 @@ def soak_verdict(days, required=7):
         v3 = ("FAIL", f"{zero_peers} journal line(s) at 0 peers; days with a 0-peer reading: "
                        f"{starved_days or 'none'}")
     else:
-        v3 = ("PASS", f"{got} consecutive days, {unexplained} unexplained terminations, "
+        v3 = ("PASS", f"{got} consecutive days (days {run_first}-{run_last}), "
+                       f"{unexplained} unexplained terminations, "
                        f"0 lines at 0 peers, peer min per day "
-                       f"{[d.get('peer_min') for d in days]}")
+                       f"{[d.get('peer_min') for d in gate_days]}"
+                       + (f"; {extension} later section(s) outside that run are recorded "
+                          f"but not part of the closed gate" if extension else ""))
 
     if len(versions) >= 2:
         v2 = ("PASS", f"updater confirmed {len(versions)} distinct versions running: "
@@ -933,8 +969,10 @@ def verdict_section(days, required=7, now=None):
                    + " need their own evidence (install / remote attribution / self-heal)")
     else:
         overall = "GATE GREEN — all six tests pass"
-    lines = [f"## Verdict — {now.strftime('%Y-%m-%d %H:%M UTC')} (day {len(days)} of {required})",
-             "", f"**{overall}**", "",
+    hi = max((d.get("day") or 0) for d in days) if days else 0
+    head = (f"## Verdict — {now.strftime('%Y-%m-%d %H:%M UTC')} (day {hi} of {required}"
+            + (" — extension beyond the gate)" if hi > required else ")"))
+    lines = [head, "", f"**{overall}**", "",
              "| # | test | verdict | evidence |", "|---|---|---|---|"]
     for num, name, verdict, evidence in rows:
         lines.append(f"| {num} | {name} | **{verdict}** | {evidence} |")

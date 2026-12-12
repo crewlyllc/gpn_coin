@@ -8,6 +8,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.105] - 2026-12-12
+
+Bumped from 0.3.104 (`scripts/bump-version.py patch`). A **five-fix batch** under the 2026-11-25
+policy — none of these is critical, so they waited for a fifth and ship together, one fleet restart.
+Four of them close the same class of blind spot: a stall or a failed update that happened off this
+host was either unattributed or attributed to a healthy check.
+
+### Added
+- **A blocked seal submit now carries the GPU's own state** (row 407) — the warning line that fired
+  for a 144.6 s and a 137.6 s stall named no cause; it now prints the sampler's clocks, power,
+  temperature and the other CUDA clients, so `seal submit … blocked` says whether the card was
+  starved, throttled or busy instead of leaving the cadence gate to guess.
+- **The cadence gate reads box 1's `node.log`, not only this host's journal** (row 408) — the
+  canonical chain is authored on box 1, so a stall it recorded was scored "nothing explains it" on
+  this host; `scripts/fetch-box1-node-log.sh` mirrors the log and the gate attributes gaps from it.
+
+### Changed
+- **One updater on Windows, and it is the elevated task** (row 406) — `install.ps1` no longer writes
+  an unelevated Startup fallback next to the `-RL HIGHEST` task; that second updater raced the task
+  and its `taskkill` got `Access is denied`, so a box could sit on the old version while the task
+  reported success. `test-update-task-elevation.ps1` asserts the task is the only updater.
+
+### Fixed
+- **A benign self-heal line no longer silences the cadence gate** (row 410) — `CAUSE_RE` matched any
+  `self-heal`, so the fleet's periodic `divergence check … verdict: match` explained a 310 s gap; only
+  a self-heal that ACTED (`mismatch|differs|diverged|no match`, `reorg|rebuild|recover|repair`) counts
+  now, and the two self-test cases pin both directions.
+- **The soak verdict is judged on a run of consecutive days, not on every section ever written**
+  (row 411) — `soak_verdict()` required `nums == 1..N`, so after days 9–17 were lost to the
+  2026-12-01 reset the doc (days 1–8 plus a later extension day) printed `GATE RED — test 3` every
+  day over a soak that had observed its seven; the gate now uses the longest consecutive run, its own
+  span and its own peer minima, names the extension day instead of dropping it, and the header prints
+  the real day number. `scripts/tests/test-soak-record.py` ⇒ 163 checks passed.
+
 ## [0.3.104] - 2026-12-11
 
 Bumped from 0.3.103 (`scripts/bump-version.py patch`). A **critical** cut under the five-fix policy
