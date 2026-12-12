@@ -1,3 +1,10 @@
+## 14:2x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); HEAD's CI build (38 min in) noted, not waited on
+
+- **A0 CI:** origin/main HEAD `ee277a28` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected — `release-status.sh` says `ci none / UNKNOWN: no CI run for HEAD`). Latest code SHA `3d1b4936` (row-412 clippy fix) ⇒ run `49030508126` **in_progress**, created 21:48Z (~38 min at run time; normal 40–75 min build, nothing to read yet). Not failed ⇒ not this run's box; next run reads its conclusion.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC, formal re-measure ≥2026-12-16; 412 self-heal fetch budget, fix on `main` at `3d1b4936`, unreleased), 9 `BLOCKED` ⇒ batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy).
+- **Release/fleet (measured):** `releases.json` ⇒ **0.3.105** (published_at 2026-12-12T16:12:34Z); canary ⇒ `0.3.105`; site ⇒ `0.3.105`; tree `v0.3.105 @ ee277a28`. Rows for 0.3.105 already COMPLETE — nothing to file.
+- **No blocker, no new rows. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness` policy, row 273 soak test-3 bar, AUDIT-2026-12-12a (host resolver AAAA hang — row 412 repairs the node side only).
+
 ## 14:0x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); cancelled the superseded 1h43m Windows build so HEAD's CI could start
 
 - **A0 CI:** HEAD `3d1b4936` (the row-412 clippy fix) ⇒ run `49030508126` **pending** (created 21:48Z) — noted, not waited on. Previous run `49022011393` on `277742f4` had concluded **failure** on `fmt + clippy` (clippy `assertions_on_constants` at `src/selfheal.rs:2379`, our test) — **cause already fixed** by `3d1b4936` (`const { assert!(…) }`); no new red to chase.
