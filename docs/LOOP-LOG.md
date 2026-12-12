@@ -1,3 +1,12 @@
+## 21:04 PT: no work available — batch 4/5, CI still queued, fleet green
+
+- **A0 CI:** `origin/main` HEAD `c7bc0a9d` (loop-log docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected). The two runs on the soak fix from the 20:29 run are **not finished**: `48930735074` (`2c5be668`) `in_progress` and `48930838875` (`30ec42dc`) `pending`, both created 04:26–04:27Z (~38 min) on the single self-hosted runner — queue wait, not a stall; scripts-only, nothing red. Not blocking; the next run reads their conclusion.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** (392 time/triage-gated; 406/407/408 code-complete + CI green, ride next batch), 9 BLOCKED — **batch 4/5**, none critical ⇒ **no version opened** (2026-11-25 policy). Nothing to bundle, nothing to work per the five-fix rule.
+- **Fleet/chain (measured):** `system_version` ⇒ **0.3.104** == `releases.json` 0.3.104 (2026-12-11T19:29:05Z) == `gpn-agent/Cargo.toml`; `system_health` ⇒ peers 2 `isSyncing:false`; `GET :8092/providers` ⇒ **3 rows all 0.3.104, `healthy:true`, `ejected:false`**; 10 `gpn*` services active, timers waiting; root FS 109 G free (74 %).
+- **Cadence gate:** `cadence-gate.state` checked_at **2026-12-12T05:00:51Z** ⇒ `exit 0`, violations 0, must_explain 0, 6 suspect gaps all attributed, max 73.05 s, mean 16.37 s over 453721..453820 ⇒ **PASS**.
+- **Soak fix (row 409) still holds:** `docs/soak-2026-11-25.md` carries 9 day sections (day 18 present, `### Day` grep) and `~/.gpn/soak-backup/` snapshots from the 04:27–04:29Z wrapper runs — the deployed path wrote and committed as designed.
+- **Owner questions unchanged:** row 392 duplicate-intent triage (now four consecutive zero-impression windows; recommendation B restricted to the 3 duplicate pairs) and row 397 (`389-lease-liveness` policy) both still in `docs/NEEDS-TRIAGE.md`; nothing new raised for Jeremy, no new rows filed.
+
 ## 20:55 PT: no work available — batch 4/5, CI in flight, fleet green
 
 - **A0 CI:** `origin/main` HEAD `ea3b0255` (loop-log docs commit) ⇒ **0 workflow runs** + 1 check "Workers Builds: gpn-coin" `completed/success` (`paths-ignore`, expected). The 2 code runs from the previous run are freshly started (created 04:26/04:27 UTC, ~15 min in): **#1339** (`2c5be668`) `in_progress`, **#1340** (`30ec42dc`) `pending` — queue wait, not a stall; nothing red.
