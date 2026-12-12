@@ -1,3 +1,19 @@
+## 05:4x PT: 0.3.105 §5 linux artifact TICKED (run 48975099753 success, asset on `linux-latest`); windows retry still building
+
+- **A0 CI:** HEAD `a8a896f0` (docs) ⇒ CI run `48979093847` **queued**, not waited on (rule: queued ≠ block).
+- **Box worked (§5, first unticked):** `release-linux-selfhosted.yml` → `gpn-linux.tar.gz` on `linux-latest`.
+  Evidence: run **`48975099753`** `completed / success` (12:37:45Z→12:57:12Z, attempt 1), job `150634643503`:
+  step 6 `package` success, 9 `Sign release artifact keyless` success, 10 `Provenance gate` success,
+  12 `publish GitHub Release (rolling 'linux-latest')` success. Release now carries
+  `gpn-linux.tar.gz` 355,764,361 B, `sha256:8f650ef5…c9a6c52`, created 12:53:57Z, plus bundle
+  (`gpn-linux.tar.gz.bundle`, 9,161 B) created 12:56:42Z.
+  notes: workflow publishes straight to the rolling release (no run artifact), so asset timestamps are
+  the run↔asset link.
+- **§5 windows box left unticked, handle recorded:** re-run attempt 2 of `48975123978` still `in_progress`
+  at 13:36Z (started 12:38:01Z, same `head_sha 34a854f1`). Next run asks once.
+- Commit `2c447ba0`, pushed; docs-only ⇒ no CI.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 05:19 PT: 0.3.105 windows release run FAILED on a transient api.github.com TLS drop — job re-run on same SHA, retry added
 
 - **A0 CI:** reset to `origin/main` HEAD `276dbe3c` (docs) ⇒ **0 workflow runs** (paths-ignore, expected). Release runs on code SHA `34a854f1`: **`48975099753` (linux) completed / success** 12:37:45Z→12:57:12Z; **`48975123978` (windows) completed / FAILURE** 13:09:24Z.
