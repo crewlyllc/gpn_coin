@@ -1,3 +1,13 @@
+## 23:23 PT: no work available — batch 4/5, CI windows build finishing, fleet green
+
+- **A0 CI:** `origin/main` HEAD `a717933f` (loop-log docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected). `48930735074` (`2c5be668`) **completed success** 06:14:57Z. `48930838875` (`30ec42dc`, row-409 soak fix) still `in_progress`: linux job success, windows job on the release builds on `DESKTOP-USBUADL` — single-slot queue/build, not a zombie; not a build/publish box for this run ⇒ noted, not cancelled.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** (392 triage-gated; 406/407/408 code-complete + CI green, ride next batch), 9 BLOCKED ⇒ **batch 4/5**, none critical ⇒ **no version opened** (2026-11-25 five-fix policy). Nothing to bundle, nothing to work.
+- **Release/fleet (measured):** `system_version` ⇒ **0.3.104** == `releases.json` 0.3.104 (published_at 2026-12-11T19:29:05Z) == `gpn-agent/Cargo.toml`; `system_health` ⇒ peers 2, `isSyncing:false`; `GET :8092/providers` ⇒ **3 rows, all 0.3.104, `healthy:true`, `ejected:false`**, `unreachable_endpoints` = box 1 `/status` only; 0 failed `gpn*` user units; root FS 110 G free (74 %).
+- **Cadence gate PASS:** `cadence-gate.state` checked_at **2026-12-12T07:00:42Z** ⇒ `exit 0`, violations 0, must_explain 0, max 81.29 s, mean 16.10 s over 454190..454289, tail p 0.487 ⇒ **PASS**.
+- **Soak record intact:** `docs/soak-2026-11-25.md` carries **9 `### Day` sections** (day 18 present) — row 409's self-committing wrapper still holding.
+- **Log sweep (6 h, user units `-p err`):** 1 entry, the known 22:00:42 PT `gpn-cadence-gate` failed start already attributed to rows 407/408 (gate has passed every window since).
+- **[TRIAGE] open owner questions unchanged:** row 392 duplicate-intent triage and row 397 (`389-lease-liveness` policy), both in `docs/NEEDS-TRIAGE.md`. No new rows filed; nothing changed on any live node.
+
 ## 23:05 PT: no work available — batch 4/5, windows CI job on its last build step, fleet green
 
 - **A0 CI:** `origin/main` HEAD `1e2f6dee` (loop-log docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected). Run `48930838875` (`30ec42dc`, the row-409 soak fix) is the only one in flight: created 04:27Z (≈158 min), **linux job completed success** (all 34 steps green), windows job `Build + unit tests` **step 7 `Build + test gpn-node (release)` success, step 8 `Build + test gpn-agent (release)` in_progress** on `DESKTOP-USBUADL` — a real build on the single-slot runner, not a zombie. Not a build/publish box for this run (nothing to work) ⇒ noted, **not cancelled**. `48930735074` (`2c5be668`) completed success 06:14:57Z.
