@@ -1,3 +1,16 @@
+## 09:5x PT: §8 stranger check green — 0.3.105 verified published anonymously, both digests match
+
+- **A0 CI:** HEAD `f8d86cd9` (docs: §7c tick) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
+- **Boxes ticked (§8 boxes 1-4)**, all from one command, `scripts/release-cut.sh --verify-published --version 0.3.105`, exit 0:
+  - canary proof: `https://gpncoin.ai/canary.json proves 0.3.105 — the fleet may update`
+  - `linux: 'gpn-linux.tar.gz' downloaded anonymously, 355764361 bytes, sha256 8f650ef5990666d093fa76d83b05fc6d96dd3d6e981121dbbdb872803c9a6c52 matches the manifest`
+  - `windows: 'gpn-windows.zip' downloaded anonymously, 264784844 bytes, sha256 b694d4f70aab619640be6a956f412c4063adeaddbb8ac161aa029c91276b747f matches the manifest`
+  - `PASS: both manifest assets are publicly downloadable by exact filename and match their sha256/size`
+  - docs stamp: live `https://gpncoin.ai/docs/downloads` ⇒ `Verified against: chain spec 55 / release 0.3.105 … checked 2026-12-12 16:42Z at block 456,581`, same two sha256s; in-tree `docs/downloads.md` matches.
+- Commit `3d8e6bb8` (docs-only ⇒ no CI, as expected).
+- **Next run:** §9 boxes (rollback retention evidence from box 1's `versions/0.3.104`), then §10, §10b, filing.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 09:4x PT: §7c→§8 gap — non-canary node (box 1) updated itself to 0.3.105 unattended
 
 - **A0 CI:** `origin/main` HEAD `5ecf5472` (docs: §7c canary tick) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
