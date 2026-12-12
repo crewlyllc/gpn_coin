@@ -128,7 +128,17 @@ RPC = "http://127.0.0.1:9944"
 CAUSE_RE = re.compile(
     r"(sealer: still searching|sealer: slow solve|seal submit for pre_hash|"
     r"no template from consensus|gpu (?:error|fault|reset)|sealing failed|"
-    r"panic|self[- ]?heal|node (?:start|exit)|restart)",
+    r"panic|"
+    # Row 410 (2026-12-12): `self-heal` alone is NOT a cause. The fleet prints a
+    # divergence check every 300 s on a healthy node -- "self-heal: divergence
+    # verdict: match", "self-heal: armed", "divergence check: ..." -- so a bare
+    # `self-heal` alternative marked almost any long gap explained (measured: the
+    # 22:00:42 PT gate quoted a benign verdict: match line as the cause of a
+    # 309.97 s gap). Only a self-heal that actually ACTED is a cause; a restart is
+    # still matched by the plain `restart` alternative below.
+    r"self[- ]?heal: (?:divergence verdict: (?:mismatch|differs|diverged|no match)|"
+    r"reorg|rebuild|recover|repair)|"
+    r"node (?:start|exit)|restart)",
     re.IGNORECASE,
 )
 
@@ -660,6 +670,26 @@ def self_test():
     assert derive_explain_ratio(99) > derive_explain_ratio(20) > derive_explain_ratio(4)
     print(f"  ok   explain ratio: 99 gaps -> {derive_explain_ratio(99):.2f}x, "
           f"20 -> {derive_explain_ratio(20):.2f}x, 4 -> {derive_explain_ratio(4):.2f}x")
+
+    # 19. row 410 (2026-12-12): a BENIGN periodic self-heal line must not explain a
+    #     gap. Measured: the 22:00:42 PT gate quoted "[fleet] self-heal: divergence
+    #     verdict: match (…)" as the explanation of a 309.97 s gap, but that line is
+    #     printed every 300 s on a healthy node, so it silenced clause 2 for a stall
+    #     it had nothing to do with (the real cause was the GPU starved on box 1).
+    benign = _log([(40 * 15 + 60,
+                    "openclawassist run-fleet.sh[2203708]: [fleet] self-heal: "
+                    "divergence verdict: match (local 0x926142f1 vs checkpoint 0x926142f1)")])
+    rep = analyse(synthetic(stall), log_lines=benign)
+    check("a benign self-heal match does not explain a stall", rep, False)
+    assert len(rep["unexplained"]) == 1
+
+    # 20. ... but a self-heal that actually acted (mismatch / reorg / restart) does.
+    acted = _log([(40 * 15 + 60,
+                   "[fleet] self-heal: divergence verdict: mismatch at #454007 "
+                   "- reorging and restarting the node")])
+    rep = analyse(synthetic(stall), log_lines=acted)
+    check("a self-heal that actually restarted explains the stall", rep, True)
+    assert len(rep["unexplained"]) == 0
 
     print(f"self-test: {'FAILED' if failures else 'PASSED'} "
           f"({cases - failures}/{cases} cases)")
