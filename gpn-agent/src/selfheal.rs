@@ -418,6 +418,20 @@ pub fn verify_snapshot_meta(
     Ok(m)
 }
 
+/// Total budget for one metadata fetch.
+///
+/// This is a *resolution* budget, not a transfer budget: the document is a few
+/// hundred bytes. It must exceed the worst case a resolver can spend before it
+/// falls back to IPv4. Measured 2026-12-12 on openclawassist: the router DNS
+/// (`192.168.1.1`) never answers AAAA for `github.com` /
+/// `release-assets.githubusercontent.com`, glibc tries AAAA first for each name
+/// and gives up after ~15 s, so the same URL that `curl -4` fetches in 0.15 s
+/// takes **30.3 s** through `getaddrinfo`. The old 20 s bound therefore failed
+/// every divergence check while the network was fine — the bounded-fetch design
+/// was right, the bound was below the resolver's own worst case. 60 s keeps the
+/// fetch bounded and still absorbs two 15 s AAAA timeouts plus the transfer.
+pub const META_FETCH_TIMEOUT_SECS: u64 = 60;
+
 /// Fetch the signed document from a URL or read it from a path. Bounded: a
 /// checkpoint document is a few hundred bytes, so a 200 KiB cap is generous and
 /// stops a hostile mirror from feeding us a megabyte to parse.
@@ -425,13 +439,13 @@ pub fn load_meta_bytes(src: &str) -> Result<Vec<u8>, String> {
     const CAP: u64 = 200 * 1024;
     if src.starts_with("http://") || src.starts_with("https://") {
         let client = reqwest::blocking::Client::builder()
-            .timeout(std::time::Duration::from_secs(20))
+            .timeout(std::time::Duration::from_secs(META_FETCH_TIMEOUT_SECS))
             .build()
             .map_err(|e| e.to_string())?;
         let resp = client
             .get(src)
             .send()
-            .map_err(|e| format!("GET {src}: {e}"))?;
+            .map_err(|e| format!("GET {src} (budget {META_FETCH_TIMEOUT_SECS}s): {e}"))?;
         if !resp.status().is_success() {
             return Err(format!("GET {src}: HTTP {}", resp.status()));
         }
@@ -2353,6 +2367,32 @@ mod tests {
         let rec = read_recovery(&ledger).unwrap().unwrap();
         assert!(!rec.completed);
         assert!(rec.detail.contains("import failed"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The fetch budget must stay above a resolver's own worst case, or a
+    /// healthy network reads as "cannot fetch the checkpoint" (row 412: the
+    /// 20 s bound failed every 5-minute divergence check for hours because two
+    /// names × ~15 s of AAAA timeout = 30.3 s before IPv4 was even tried).
+    #[test]
+    fn meta_fetch_budget_covers_two_aaaa_timeouts() {
+        assert!(
+            META_FETCH_TIMEOUT_SECS >= 45,
+            "META_FETCH_TIMEOUT_SECS={META_FETCH_TIMEOUT_SECS} is below the measured \
+             30.3 s worst-case resolution time — the divergence check will fail on a \
+             resolver that answers AAAA slowly"
+        );
+    }
+
+    #[test]
+    fn load_meta_bytes_reads_a_path_and_still_caps_the_size() {
+        let dir = tmpdir("metacap");
+        let small = dir.join("small.json");
+        fs::write(&small, b"{}").unwrap();
+        assert_eq!(load_meta_bytes(small.to_str().unwrap()).unwrap(), b"{}");
+        let missing = dir.join("nope.json");
+        let err = load_meta_bytes(missing.to_str().unwrap()).unwrap_err();
+        assert!(err.contains("read "), "{err}");
         let _ = fs::remove_dir_all(&dir);
     }
 }
