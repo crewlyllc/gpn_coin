@@ -1,3 +1,11 @@
+## 13:06 PT LOOP — 0 IN-PROGRESS, 2 NEW (<5) ⇒ nothing bundled; 0.3.105 confirmed fully shipped, row-412 CI still building
+
+- **A0 CI:** HEAD `b4dfd77b` (loop-log docs) ⇒ 0 runs (paths-ignore, expected). The row-412 code SHA `277742f4` has `CI` **in_progress** since 20:24Z (**41 min**, under the 90 min stale threshold) ⇒ noted, not waited on, not cancelled. Last completed code runs `850dfb63` / `4880d734` ⇒ success; newest non-success is `5b4be0e6` **cancelled** (superseded), not a failure ⇒ no CI box worked.
+- **State:** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC, formal re-measure ≥2026-12-16; 412 self-heal fetch budget, code on `main` in `277742f4`, unreleased). Batch rule (five fixes or one critical) ⇒ no bump, nothing bundled, no new version.
+- **0.3.105 release record (re-verified this run):** `gpncoin.ai/releases.json` ⇒ `version 0.3.105`, `published_at 2026-12-12T16:12:34Z`, linux+windows assets with sha256 ⇒ **published**; `docs/releases/archive/0.3.105.md` 0 unticked / 65 ticked boxes ⇒ **complete**; `Cargo.toml` `0.3.105` == RPC `system_version` `0.3.105` ⇒ a node reports it from its running process. Rows 406/407/408/410/411 already `COMPLETE 0.3.105` ⇒ nothing to promote.
+- **Health (measured):** `systemctl --user list-units 'gpn*' --state=failed` ⇒ **0**; `system_version` 0.3.105, `system_health` `{peers:2, isSyncing:false}`; `/` 115 G free (73 % used). `gpn-fleet` still logs `divergence check: no verdict` **3×/20 min** — expected: the deployed binary is 0.3.105, the 60 s fix ships in the next batch (row 412).
+- **No blocker.** **[TRIAGE] unchanged:** row 392 disposition, row 273 soak test-3 bar, row 397/`389-lease-liveness` policy, AUDIT-2026-12-12a (host resolver AAAA).
+
 ## 12:4x PT LOOP — 0 IN-PROGRESS, 2 NEW (<5) ⇒ nothing bundled; live proof that row 412's 60 s budget is the right number
 
 - **A0 CI:** HEAD `1e64f26b` (loop-log docs) ⇒ 0 runs (paths-ignore, expected). The row-412 code SHA `277742f4` has `CI` **in_progress** since 20:24Z — not waited on (rule: never block on an in-flight run). Last completed code run `850dfb63` ⇒ success; no red run in the recent history ⇒ no CI box worked.
