@@ -1,3 +1,10 @@
+## 06:45 PT: §5 same-SHA box ticked (0.3.105)
+
+- **A0 CI:** no run for `origin/main` HEAD `2ecfc6bb` (docs commit ⇒ paths-ignore), correct; the release-SHA runs were checked directly instead.
+- **Box ticked:** §5 `Same SHA on both runs` → `[x]`. API evidence: `48975099753` Linux binaries and `48975123978` Windows binaries, both `head_sha 34a854f122a1171c3600544e60034cb4b0037ef8`, branch `release/0.3.105`, `completed/success` (windows attempt 2 = same-SHA rerun of failed jobs, not a re-dispatch).
+- **Next run:** next unticked box = §5 attestation step ordering (already evidenced by steps 20/22/23 success — needs the tick), then attestation-exists-for-published-digest (`b694d4f7…b747f`) + cosign bundle verify, then §6 binary scan.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 06:16 PT: windows release run landed — §5 windows box ticked (0.3.105)
 
 - **A0 CI:** `origin/main` HEAD `0fabfb38` is docs/audit-only ⇒ no workflow run (paths-ignore), correct.
