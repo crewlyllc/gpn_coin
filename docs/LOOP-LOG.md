@@ -1,3 +1,12 @@
+## 20:05 PT: no-op — CI green, 4/5 batch, fleet 0.3.104 consistent, gate PASS, 0 errors in 6 h
+
+- **A0 CI:** `origin/main` HEAD `6bc0559a` (19:43 loop-log commit, docs-only) ⇒ `head_sha=` **0 runs** (`paths-ignore`, expected). Last three code runs, all `completed / success`: **48897893392** (`6ebbc45d`, row-408), **48895435056** (`ced47898`, row-407), **48868147766** (`8b929857`, row-406). `48861812819`/`48859105727` `cancelled` = superseded commits. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** — 392 (sitemap/GSC, time-gated: next 28-day window ≥2026-12-16), 406, 407, 408 (all three: fix on `main`, CI green, evidence in the row) — **9 `BLOCKED`**, rest COMPLETE. Batch **4/5**, none critical ⇒ no version opened (2026-11-25 policy). No row invented.
+- **Chain/fleet:** `system_version` ⇒ **0.3.104** == `releases.json` 0.3.104 (published 2026-12-11T19:29:05Z) == `gpn-agent/Cargo.toml`; `system_health` ⇒ peers 2, `isSyncing:false`; head **#453645**; 12 `gpn*` units active, 0 failed; `gpn-incident-alarm` timer fired 20:03:51 PT ⇒ `peers=2 height=453644 jobs_seen=685` / `ok: no incident conditions`. Disk 109 G free (75 %).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` checked_at **2026-12-12T04:01:51Z** ⇒ `exit 0`, violations 0, must_explain 0, max 86.93 s, mean 19.22 s over blocks 453544..453643; 6 suspect gaps all attributed (`sealer: still searching template` ×6) ⇒ **RESULT: PASS**.
+- **Log sweep (6 h, all 10 gpn units):** 0 `panic`, 0 `ERROR` ⇒ no new defect filed, nothing to fill the 5th slot.
+- **No code change, no version bump.** Open owner questions unchanged: row 392 duplicate-intent triage item and row 397 (`389-lease-liveness`), both in `docs/NEEDS-TRIAGE.md`.
+
 ## 19:43 PT: no-op — CI green, 4/5 batch, fleet 0.3.104 consistent, cadence PASS
 
 - **A0 CI:** `origin/main` HEAD `3cf42b41` (19:2x loop-log commit, docs-only) ⇒ `head_sha=` **0 runs** (`paths-ignore`, expected). Latest code runs on `main`: **48897893392** (`6ebbc45d`) `completed / success`, **48895435056** (`ced47898`) `success`, **48868147766** (`8b929857`) `success`; the two `cancelled` runs below are the 19:31/19:46Z UI cancels of superseded commits.
