@@ -1,3 +1,13 @@
+## 09:4x PT: §7c→§8 gap — non-canary node (box 1) updated itself to 0.3.105 unattended
+
+- **A0 CI:** `origin/main` HEAD `5ecf5472` (docs: §7c canary tick) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
+- **Box ticked (§7c box 4, "a non-canary node now updates unattended"), and this is also row 406's hardware proof:** box 1 (`DESKTOP-USBUADL`, **not** the canary — `GPN_CANARY` occurs 0 times in `C:\gpn\update-and-restart.ps1`, task runs `powershell.exe -File C:\gpn\update-and-restart.ps1` as Jeremy Guo) did one unattended cycle from `C:\gpn\update.log`:
+  - `09:07:30 update check started` → `09:10:03 check: current 0.3.104 / latest 0.3.105 published 2026-12-12T16:12:34Z / asset windows/x86_64 layout=bundle 264.8 MB sha256=b694d4f70aab6196`
+  - `09:10:04 update available - pre-staging the download while the node keeps running` → `09:10:17 prepare: staged 0.3.105 … the node was NOT stopped` → `09:10:32 GPN-Node stopped (forced)` (PIDs terminated by `taskkill /T /F` — the 406 fix; previously `Access denied`) → `09:19:37 apply: current -> versions/0.3.105 / previous: 0.3.104 / copied 68 binaries to C:\gpn\bin` → `09:19:38 start (after apply)` → `09:19:41 confirm: process=up rpc=no 2s` → `09:19:51 confirm: process=up rpc=yes 12s version=0.3.105` → `CONFIRMED: 0.3.105 is running (rpc http://127.0.0.1:9944) after 12 s` → `update cycle complete`. No `HELD here`.
+  - Running process reports it: node RPC `system_version` ⇒ `0.3.105`; `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe`.
+- **Next run:** §8 stranger verify (`release-cut.sh --verify-published --version 0.3.105`), then §9 remaining boxes (rollback retention), §10, §10b, filing.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 09:2x PT: §7c canary proof live — canary.json serves 0.3.105, fleet may update
 
 - **A0 CI:** `origin/main` HEAD `81c23116` (soak day 18, docs-only) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
