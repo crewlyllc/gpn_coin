@@ -1,3 +1,14 @@
+## 00:23 PT: no work available — batch 4/5, CI green, fleet green, row-407 contention re-measured (card still shared)
+
+- **A0 CI:** `origin/main` HEAD `c00470e7` (audit docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected; `release-status.sh` says `ci none`). Last five runs on main all `completed/success`: `48930838875` (`30ec42dc`), `48930735074` (`2c5be668`), `48897893392` (`6ebbc45d`), `48895435056` (`ced47898`), `48868147766` (`8b929857`). Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** (392 mtime/data-gated to ≥2026-12-16; 406/407/408 code-complete + CI green, ride next batch), 9 BLOCKED ⇒ **batch 4/5**, none critical ⇒ **no version opened** (2026-11-25 five-fix policy). Second consecutive run with nothing to bundle or work.
+- **Release/fleet (measured):** `scripts/release-status.sh` ⇒ `tree v0.3.104 @ c00470e7`, `site 0.3.104`, `canary 0.3.104`, `ci none`, `lock absent`; `system_version` on `:9944` ⇒ **0.3.104** == `releases.json` 0.3.104 == `gpn-agent/Cargo.toml`; `system_health` ⇒ peers 2, `isSyncing:false`; head `0x6efe5` (#454629) advancing; `GET :8092/providers` ⇒ **3 rows, all 0.3.104, `git_sha 7f004863`, `healthy:true`**, `unreachable_endpoints` = box 1 `/status` only; root FS **111 G free (74 %)**; 0 failed `gpn*` user units.
+- **Box 1 (rows 406/407 re-measured):** `gpn-node.exe --version` ⇒ **0.3.104**, pid 25504 (row 406's acceptance still met — the elevated-task update held); `nvidia-smi` ⇒ **38 % util, 8291/16303 MiB, 50 C, 163.16 W** with `C:\Python310\python.exe` (ComfyUI, pid 21836) still resident ⇒ row 407's contention is still present, appended to that row as fresh evidence. No new stalled submit.
+- **Cadence gate PASS:** `cadence-gate.state` checked_at **2026-12-12T08:00:51Z** ⇒ `exit 0`, violations 0, must_explain 0, window 454433..454532, mean 14.73 s, max 48.96 s, 3 suspect gaps all attributed (2 × `sealer: still searching template`, 1 × `run-fleet.sh` divergence check) ⇒ **PASS**.
+- **Log sweep (6 h, user units `-p err`):** 1 entry, the known 22:00:42 PT `gpn-cadence-gate` failed start already attributed to rows 407/408 (it has passed every window since).
+- **Changed this run:** box-1 re-measurement appended to row 407's evidence cell; this log. Docs-only ⇒ no CI run, no version.
+- **[TRIAGE] open owner questions unchanged:** row 392 (sitemap / indexing) and row 397 (`389-lease-liveness` policy / move the ComfyUI render off the canonical author), both in `docs/NEEDS-TRIAGE.md`. Row 397 is now the direct cause of repeated chain-wide stalls (309.97 s on 2026-12-12T06:00Z), so it is worth the assistant's attention.
+
 ## 00:06 PT AUDIT — fixed 1 (freed 784 M), fleet green, release record consistent
 
 - **Disk (measured first):** `/dev/sdb3 439G, used 307G, avail 110G, 74%` ⇒ **25.1% free** (above the 20% floor, below the 25% "clean immediately" line). Cleanup done anyway because the candidates were re-downloadable:
