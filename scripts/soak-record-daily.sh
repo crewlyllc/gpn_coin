@@ -32,7 +32,10 @@ printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$out" >> "$log"
 echo "$out"
 
 # --- durability: a recorded day must never depend on a later commit -------------
-if [ "$rc" -eq 0 ]; then
+# Runs AFTER the verdict block is written, so both the day section and the regenerated
+# verdict land in the same commit (writing the verdict afterwards left the doc dirty
+# again, and the next reset took it).
+commit_soak_doc() {
   backup="$HOME/.gpn/soak-backup"
   mkdir -p "$backup"
   for f in "$repo"/docs/soak-*.md; do
@@ -75,7 +78,7 @@ if [ "$rc" -eq 0 ]; then
       printf '%s soak-commit FAILED (backup: %s)\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$backup" >> "$log"
     fi
   fi
-fi
+}
 
 # The gate asks six questions and the day sections are prose; generate the verdict block
 # from them on every recorded day, so day 7 is read off numbers rather than hand-written.
@@ -87,6 +90,7 @@ if [ "$rc" -eq 0 ]; then
   printf '%s verdict rc=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$vrc" \
     "$(printf '%s' "$verdict" | tail -1)" >> "$log"
   echo "$verdict" | head -3
+  commit_soak_doc
 fi
 
 exit "$rc"
