@@ -1,3 +1,12 @@
+## 09:2x PT: §7c canary proof live — canary.json serves 0.3.105, fleet may update
+
+- **A0 CI:** `origin/main` HEAD `81c23116` (soak day 18, docs-only) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
+- **Boxes ticked (§7c, first three):** the canary update dispatched last run completed and `gpn-canary-auto.service` bridged the proof itself at 09:01:47 PT — `canary proof: 0.3.105 confirmed by the running node (system_version)`, `job #1797092526635 is Completed for 5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj (channel lane)`, `canary proof for 0.3.105 is green`, `committed 850dfb63`, pushed `a344a3fa..850dfb63`, `published canary proof for 0.3.105 (850dfb63) — the fleet may now update`.
+  - Running node: `system_version` ⇒ `0.3.105` (pid 2828444, `gpn-node --version` ⇒ `gpn-node 0.3.105`).
+  - Live URL polled twice 10 s apart: `"version": "0.3.105"`, `"job_id": 1797092526635`, `ok/job_served true` both times; timer line 09:03:05 `bridged: https://gpncoin.ai/canary.json serves 0.3.105`.
+- **Remaining:** §7c box 4 (a non-canary node updates unattended — this is row 406's ship proof), §8 stranger verify, §9 deploy, §10.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 09:0x PT: §7b capability box ticked (none applies); canary update to 0.3.105 dispatched
 
 - **A0 CI:** `origin/main` HEAD `3fd58361` (docs tick + sitemap) ⇒ check-runs `Workers Builds: gpn-coin completed success`. Continue.
