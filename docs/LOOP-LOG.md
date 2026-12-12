@@ -1,3 +1,14 @@
+## 07:15 PT: §5 attestation block ticked and verified by hand (0.3.105)
+
+- **A0 CI:** `origin/main` HEAD `3ffb986c` (docs) ⇒ check-runs API reports one run, `Workers Builds: gpn-coin`, `completed/success` at `3ffb986c`. Green, continue.
+- **Boxes ticked (§5, three chained ones — same evidence, one job):**
+  - `attestation step runs BEFORE publish` — repo is `visibility=private` (API), so the cosign path is the applicable mechanism; workflow order read from `.github/workflows/release-windows.yml`: package (736) → availability gate (783) → keyless sign (817) → **provenance gate with no `if:`** (839) → publish (last). Run `48975123978` steps 19→20→21(skipped github-attest)→22 sign `success`→23 gate `success`→24 publish `success` proves the executed order.
+  - `attestation exists for the published digest` — re-downloaded `gpn-windows.zip` (API asset 870365862, `Accept: application/octet-stream`) hashes to `b694d4f70aab619640be6a956f412c4063adeaddbb8ac161aa029c91276b747f`, identical to the API asset digest and the digest the run published; bundle `870368247` is 8,993 B. Zip's `gpn-node.exe` carries literal `0.3.105`.
+  - `verify with the matching verifier` — `cosign verify-blob --bundle gpn-windows.zip.bundle --certificate-identity-regexp '^https://github\.com/jeremyzguo/gpn_coin/\.github/workflows/release-windows\.yml@.*$' --certificate-oidc-issuer https://token.actions.githubusercontent.com gpn-windows.zip` ⇒ **`Verified OK`, rc 0**.
+- **Note (not a defect):** `scripts/gpn-autostart.sh` inside the zip diffs line-for-line against `git show 34a854f1:scripts/gpn-autostart.sh` only by CRLF (Windows checkout); content identical.
+- **Next run:** next unticked box = §6 binary string scan + `--version`, then §7 `release-cut.sh`.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 06:45 PT: §5 same-SHA box ticked (0.3.105)
 
 - **A0 CI:** no run for `origin/main` HEAD `2ecfc6bb` (docs commit ⇒ paths-ignore), correct; the release-SHA runs were checked directly instead.
