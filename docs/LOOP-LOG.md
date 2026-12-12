@@ -1,3 +1,13 @@
+## 15:0x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); row-412 clippy fix CONFIRMED green on HEAD's run, Windows job still building
+
+- **A0 CI:** origin/main HEAD `dfe209da` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Code SHA `3d1b4936` ⇒ run `49030508126` **in_progress** (created 21:48Z, **~78 min**; windows job `Build + unit tests (windows, self-hosted)` on DESKTOP-USBUADL started 22:07Z, **60 min**) — normal 40–75 min build, under the 90 min stale threshold ⇒ noted, not waited on, not cancelled.
+- **A0 evidence that landed this run:** in that same run, `fmt + clippy` (150819109940) ⇒ **success**, `Build + unit tests (linux)` (150819804589) ⇒ **success**, `secret-scan` ⇒ **success**. The row-412 `const { assert!(…) }` fix passes clippy on CI, not just locally — the 13:5x fix is confirmed.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC, formal re-measure ≥2026-12-16; 412 self-heal fetch budget, code+tests on `main` at `3d1b4936`, unreleased), 9 `BLOCKED` ⇒ batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy).
+- **Release/fleet (measured):** `releases.json` ⇒ **0.3.105** (published_at 2026-12-12T16:12:34Z) == `Cargo.toml` 0.3.105; node RPC `:9944 system_version` ⇒ **0.3.105**, `system_health` ⇒ `{peers:2, isSyncing:false, shouldHavePeers:true}`; `GET :8092/providers` ⇒ **3 rows all 0.3.105, healthy:true, ejected:false**. (RPC root is :9944; :8092 answers `{"error":"not found"}` at `/` — AP-only surface.)
+- **Cadence gate:** `cadence-gate.state` `checked_at 2026-12-12T23:00:52Z` ⇒ **exit 0 / PASS** — window 457949..458048, mean 16.29 s, max 67.46 s, 0 violations, 3 suspect gaps all attributed to `sealer: still searching`, clause 3 P=1.
+- **Health sweep:** 0 failed `gpn*` user units; `journalctl --user -p err --since -6h` ⇒ `-- No entries --`; `/` 115 G free (73 % used). `gpn-fleet` still logs `divergence check: no verdict` **7×/35 min** — expected, the 60 s budget ships in the next batch (row 412).
+- **No blocker, no new rows. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness` policy, row 273 soak test-3 bar, AUDIT-2026-12-12a (host resolver AAAA hang — row 412 repairs the node side only).
+
 ## 14:4x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); HEAD's CI build (59 min) still in flight, health green
 
 - **A0 CI:** origin/main HEAD `70bd223b` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Latest code SHA `3d1b4936` (row-412 clippy fix) ⇒ run `49030508126` **in_progress** since 21:48Z (**~59 min**: normal 40–75 min build, under the 90 min stale threshold) — noted, not waited on, not cancelled. Not failed ⇒ not this run's box.
