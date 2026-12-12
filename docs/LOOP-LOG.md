@@ -1,3 +1,13 @@
+## 18:23 PT: no-op — CI green, 4/5 batch, fleet 0.3.104 consistent, gate PASS
+
+- **A0 CI:** `origin/main` HEAD `73572848` (audit docs commit) ⇒ 0 runs (`paths-ignore`, expected). Last code run **48897893392** (`6ebbc45d`, row-408 cadence scripts) now **completed / success** (was the long in-flight Windows build) — recorded, nothing to fix. Previous code run 48895435056 (`ced47898`) success.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** — 392 (sitemap/GSC, time-gated: next 28-day window ≥2026-12-16), 406 (box-1 updater class fix `8b929857`, live-proven below), 407 (seal-submit GPU context `ced47898`, CI-green), 408 (cadence attribution, fixed + live-proven) — **9 `BLOCKED`**, rest COMPLETE. Batch **4/5**, none critical ⇒ **no version opened** (2026-11-25 policy). No row invented.
+- **Row 406 live re-check (box 1):** `gpn-node.exe --version` ⇒ **0.3.104**; `schtasks /Query /TN gpn-update` ⇒ Status `Ready`, **Last Result 0** — the 12:15 PT unattended update held, acceptance clause (CONFIRMED is running) met. Row stays NEW until the fix ships in a release.
+- **Chain/fleet:** `system_version` ⇒ **0.3.104** == `releases.json` 0.3.104 (2026-12-11T19:29:05Z) == `Cargo.toml`; `system_health` peers 2, `isSyncing:false`; head **#453222**; `:8092/providers` ⇒ **3 rows, all `healthy:true`, `ejected:false`, `0.3.104`, `git_sha 7f004863`**. 10 `gpn*` units running, 0 failed; disk 109 G free (74 %).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` checked_at 2026-12-12T02:00:51Z ⇒ `exit 0`, violations 0, must_explain 0, max 55.47 s; gaps attributed from box-1 mirror ⇒ **RESULT: PASS**.
+- **Log sweep (6 h, fleet/provider/accesspoint/diffusion/finetune):** 0 `panic`, 0 `ERROR` ⇒ no new defect filed (nothing to fill the 5th slot this run).
+- **No [TRIAGE].** Row 397 (`389-lease-liveness`) remains the one open owner question in `docs/NEEDS-TRIAGE.md`.
+
 ## 18:10 PT AUDIT — fixed 4 (disk), everything else healthy
 
 - **Disk (measured first):** `/` 439 G, **85 G free / 80 % used** at 18:04 PT ⇒ below the 25 % trigger, cleaned immediately. After: **109 G free / 74 %** (`df -h /`). Deletions: `gpn-loop/gpn-node/target/debug` **18 G**, `gpn-agent/target/debug` **4.2 G**, `gpn-agent/target/x86_64-pc-windows-msvc` **276 M**, `~/.cache/gpn-release-cut` **592 M**, `/tmp/gpn-testnet-snapshot-20261211-120014.tar.gz` **2.2 G** (14 h old, `lsof` empty, re-downloadable), `/tmp/fleet24.log` 11 M + 23 stale `/tmp/tmp*` dirs (all <1.5 M). Guard: `pgrep -x cargo` / `pgrep -x rustc` both empty before any target dir was touched; `openclawassist` runner `busy:false` (the only busy runner is `DESKTOP-USBUADL`, a Windows build — its target dirs are not on this host). No release bundle open in `docs/releases/`.
