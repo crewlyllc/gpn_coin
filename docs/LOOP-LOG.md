@@ -1,3 +1,12 @@
+## 14:4x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); HEAD's CI build (59 min) still in flight, health green
+
+- **A0 CI:** origin/main HEAD `70bd223b` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Latest code SHA `3d1b4936` (row-412 clippy fix) ⇒ run `49030508126` **in_progress** since 21:48Z (**~59 min**: normal 40–75 min build, under the 90 min stale threshold) — noted, not waited on, not cancelled. Not failed ⇒ not this run's box.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC, formal re-measure ≥2026-12-16; 412 self-heal fetch budget, code+tests on `main` at `3d1b4936`, unreleased), 9 `BLOCKED` ⇒ batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy).
+- **Release/fleet (measured):** `releases.json` ⇒ **0.3.105** (published_at 2026-12-12T16:12:34Z) == `Cargo.toml` 0.3.105 == node RPC `system_version` ⇒ `0.3.105`; `system_health` ⇒ `{peers:2, isSyncing:false}`.
+- **Cadence gate (re-run this run):** 457895..457994 ⇒ **PASS** — mean 15.48 s, max 75.36 s, 0 violations, 5 suspect gaps all below the memoryless-tail significance threshold, clause 3 P=1.
+- **Health sweep:** 0 failed `gpn*` user units; `journalctl --user -p err -6h` ⇒ `-- No entries --`; `/` 115 G free (73 % used). `gpn-fleet` still logs `divergence check: no verdict` **6×/30 min** — expected, the 60 s budget ships in the next batch (row 412).
+- **No blocker, no new rows. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness` policy, row 273 soak test-3 bar, AUDIT-2026-12-12a (host resolver AAAA hang — row 412 repairs the node side only).
+
 ## 14:2x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); HEAD's CI build (38 min in) noted, not waited on
 
 - **A0 CI:** origin/main HEAD `ee277a28` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected — `release-status.sh` says `ci none / UNKNOWN: no CI run for HEAD`). Latest code SHA `3d1b4936` (row-412 clippy fix) ⇒ run `49030508126` **in_progress**, created 21:48Z (~38 min at run time; normal 40–75 min build, nothing to read yet). Not failed ⇒ not this run's box; next run reads its conclusion.
