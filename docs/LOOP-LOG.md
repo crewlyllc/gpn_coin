@@ -1,3 +1,11 @@
+## 12:4x PT LOOP — 0 IN-PROGRESS, 2 NEW (<5) ⇒ nothing bundled; live proof that row 412's 60 s budget is the right number
+
+- **A0 CI:** HEAD `1e64f26b` (loop-log docs) ⇒ 0 runs (paths-ignore, expected). The row-412 code SHA `277742f4` has `CI` **in_progress** since 20:24Z — not waited on (rule: never block on an in-flight run). Last completed code run `850dfb63` ⇒ success; no red run in the recent history ⇒ no CI box worked.
+- **State:** **0 `IN-PROGRESS`**, **2 `NEW`** — 392 (sitemap/GSC, formal re-measure ≥2026-12-16) and 412 (self-heal fetch budget, code already on `main` in `277742f4`, unreleased). Batch rule (five fixes or one critical) ⇒ no bump, nothing bundled.
+- **Evidence for row 412 (live, this host, resolver still AAAA-hung):** `curl -sL` on the snapshot URL ⇒ `code=200 total=30.17s size=18693B`; IPv4-forced ⇒ `code=200 total=0.15s`. So the real fetch needs **30.17 s** — above the old 20 s bound (why every check failed) and well inside the new 60 s one, with the payload intact (`block 455506`). The deployed 0.3.105 still logs `divergence check: no verdict` **6×/30 min**, confirming the failure is the bound in the *deployed* binary, not the network now being worse.
+- **Health (measured):** `releases.json` = 0.3.105 (`published_at 2026-12-12T16:12:34Z`) == `Cargo.toml` == RPC `system_version`; `system_health` peers 2, not syncing; 0 failed `gpn*` user units; cadence gate `checked_at 20:30:53Z` ⇒ **PASS** (0 violations, 5 suspect gaps all explained, max 118.55 s, tail P=0.487); `/` 115 G free (73 % used).
+- **No blocker.** **[TRIAGE] unchanged:** row 392 disposition, row 273 soak test-3 bar, row 397/`389-lease-liveness` policy, AUDIT-2026-12-12a (host resolver AAAA).
+
 ## 12:2x PT LOOP — 0 IN-PROGRESS, nothing bundled; FIXED the self-heal fetch budget (row 412, code pushed)
 
 - **A0 CI:** `origin/main` HEAD at run start `15f9211b` (audit docs commit) ⇒ 0 runs (paths-ignore, expected). No red run anywhere in the recent history ⇒ no box worked for CI.
