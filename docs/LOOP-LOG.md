@@ -1,3 +1,11 @@
+## 09:0x PT: §7b capability box ticked (none applies); canary update to 0.3.105 dispatched
+
+- **A0 CI:** `origin/main` HEAD `3fd58361` (docs tick + sitemap) ⇒ check-runs `Workers Builds: gpn-coin completed success`. Continue.
+- **Box ticked (§7b capability discoverability):** `[x] Every capability added in this bundle is discoverable from gpncoin.ai` — **no capability box applies**: bundle 406/407/408/410/411 are infra/reliability fixes (Windows updater-task elevation, GPU-blocking seal submit, cadence-gate cross-host + self-heal attribution, soak-recorder verdict), none add a user-facing chat/image/video/audio/fine-tune/ML capability, so there is no page or example request to add. Ticked from the §3b item list.
+- **§7c canary — DISPATCHED, not ticked:** `system_version` on this (canary) box ⇒ `0.3.104`, `canary.json` ⇒ 0.3.104 while `releases.json` ⇒ 0.3.105 (published 16:12Z). `gpn-update.service` started 08:57 PT (`GPN_CANARY=1`) to install 0.3.105; canary-auto timer logs `waiting: canary runs 0.3.104, the site publishes 0.3.105`. Handle written in §7c. **Next run:** re-read `system_version` + `canary.json`; if node=0.3.105 and proof still stale, run `scripts/canary-auto.sh`, else tick §7c.
+- **Next run:** finish §7c canary, then §8 stranger verify, §9 deploy (canary node self-update = first §9 box), §10.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 08:4x PT: §7b surfaces green — site/GitHub/binary all 0.3.105, sitemap current
 
 - **A0 CI:** `origin/main` HEAD `18913411` (loop-log docs commit) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
