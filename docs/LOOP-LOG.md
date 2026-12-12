@@ -1,3 +1,13 @@
+## 10:5x PT: no IN-PROGRESS rows, nothing to bundle (1 NEW, not critical) — state verified, no change
+
+- **A0 CI:** `origin/main` HEAD `63c3441e` (docs: row 392 fifth-window log) ⇒ `total_count: 0` runs (paths-ignore, expected — docs-only SHA).
+- **In-flight run, not waiting:** `CI` run `49001200072` (850dfb63, last code SHA) still `in_progress` — linux ✅ 18:15Z, fmt+clippy ✅ 17:47Z, secret-scan ✅ 17:45Z, `Build + unit tests (windows, self-hosted)` running since 17:43Z (75 min, within the 40–75 min build window). Progressing, not stuck ⇒ no cancel (this run works no §5–§7 box).
+- **State re-verified:** `releases.json` serves `0.3.105` (published 2026-12-12T16:12:34Z), local RPC `system_version` ⇒ `0.3.105`, `system_health` ⇒ 2 peers / not syncing, `gpn-cadence-gate.timer` active (last run 10:30 PT). Checklist archive `0.3.105.md` has 0 unticked boxes, rows 406/407/408/410/411 already `COMPLETE 0.3.105`.
+- **No `IN-PROGRESS` rows; exactly one `NEW` row (392, sitemap/GSC).** Batch rule (0.3.79+: five fixes or one critical) forbids opening a version for it, and 392 is website work that deploys on push, not a node-version box. Its acceptance waits on the 28-day GSC window (next formal re-measure ≥2026-12-16); the fifth window was measured 12 min ago (2 of 12 now rank) ⇒ no re-measure this run.
+- **Row 392 option B-minus-`/buy` is not repo-implementable:** the site's 301s (e.g. `/docs/wallet.html` ⇒ `/docs/wallet`) are Cloudflare-side, not in-tree — there is no `_redirects`/rules file in `website/`. Recorded so no future run looks for one.
+- No commit to repo data besides this log (docs-only ⇒ no CI, as expected).
+- **[TRIAGE] open, unchanged:** row 392 disposition (B-minus-`/buy`, needs a Cloudflare-side redirect decision), row 273 soak test-3 0-peer bar, row 397 lease policy (`389-lease-liveness`).
+
 ## 10:4x PT: no IN-PROGRESS rows — batch rule holds (1 NEW, not critical), row 392 fifth-window evidence collected
 
 - **A0 CI:** `origin/main` HEAD `a008ea74` (docs: 0.3.105 close) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
