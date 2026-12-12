@@ -1,3 +1,12 @@
+## 06:16 PT: windows release run landed — §5 windows box ticked (0.3.105)
+
+- **A0 CI:** `origin/main` HEAD `0fabfb38` is docs/audit-only ⇒ no workflow run (paths-ignore), correct.
+- **Windows run asked once:** `48975123978` attempt 2 ⇒ **completed / success** (12:38:01Z→14:11:15Z, `head_sha 34a854f1`). Job `windows` steps 1–24 all success — including step 20 `Check attestation availability` (the attempt-1 transient TLS EOF), 22 keyless sign success, 23 provenance gate success, 24 publish success.
+- **Asset verified:** release `windows-latest` now carries `gpn-windows.zip` 264,784,844 B `sha256:b694d4f7…b747f` (created 14:10:23Z) + `gpn-windows.zip.bundle` 8,993 B (14:11:08Z).
+- **Box ticked:** §5 `release-windows.yml` box → `[x]` with run id, step list, digest and bundle evidence. One box only, per the loop rule.
+- **Next run:** next unticked box = `Same SHA on both runs` (both runs `34a854f1` — already provable), then attestation-on-published-digest + bundle verification against the windows sha256, then §6 binary scan.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 06:07 PT AUDIT — clean (six-hourly)
 
 - **Disk:** `/` 121 G free of 439 G (**29 % free**), before = after, no cleanup needed (< 25 % trigger not met). Top consumers measured: `~/.ci-cache` **70 G**, `~/.cache` **54 G** (of which `huggingface` **53 G** — models, protected), `~/.openclaw` **17 G** (`workspace/shared` 15 G data / `plugin-runtime-deps` 1.5 G / `agents` 485 M / `cron` 36 M), `~/ollama` **8.1 G**, `/tmp` negligible (<1 M of >3-day scratch dirs). 78 % of the filesystem is protected models + ci-cache: reported, not deleted, per the 2026-11-20 owner rule. No `target/debug`/incremental under `projectmanager07` (repo moved to `~/gpn-loop`).
