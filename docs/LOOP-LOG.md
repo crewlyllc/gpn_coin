@@ -1,3 +1,11 @@
+## 13:2x PT LOOP — 0 IN-PROGRESS, 2 NEW (<5) ⇒ nothing bundled; row-412 CI still in flight (60 min), not waited on
+
+- **A0 CI:** HEAD `69afe814` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Row-412 code SHA `277742f4` ⇒ `CI` run `49022011393` **in_progress** since 20:24Z (**~60 min**, under the 90 min stale threshold) ⇒ noted, not waited on, not cancelled. No red run in recent history ⇒ no CI box worked.
+- **State:** **0 `IN-PROGRESS`**, **2 `NEW`** — 392 (sitemap/GSC; `/chat` done, the 12 zero-impression URLs need the next 28-day window, ≥2026-12-16) and 412 (self-heal fetch budget 60 s; code on `main` in `277742f4`, unreleased). Batch rule (five fixes or one critical) ⇒ no bump, nothing bundled.
+- **Health (measured):** `system_version` ⇒ `0.3.105`; `system_health` ⇒ `{peers:2, isSyncing:false}`; 0 failed `gpn*` user units; `/` 115 G free (73 % used). Cadence gate 21:01:32Z ⇒ **PASS** (window 457497..457596, mean 13.97 s, max 68.81 s, 0 violations, 5 suspect gaps all explained, tail P=1.0).
+- **Row 412 still visibly unfixed on the deployed binary:** `gpn-fleet` logs `divergence check: no verdict` **6×/30 min** — expected; the 60 s budget ships in the next batch.
+- **No blocker.** **[TRIAGE] unchanged:** row 392 disposition, row 273 soak test-3 bar, row 397/`389-lease-liveness` policy, AUDIT-2026-12-12a (host resolver AAAA).
+
 ## 13:06 PT LOOP — 0 IN-PROGRESS, 2 NEW (<5) ⇒ nothing bundled; 0.3.105 confirmed fully shipped, row-412 CI still building
 
 - **A0 CI:** HEAD `b4dfd77b` (loop-log docs) ⇒ 0 runs (paths-ignore, expected). The row-412 code SHA `277742f4` has `CI` **in_progress** since 20:24Z (**41 min**, under the 90 min stale threshold) ⇒ noted, not waited on, not cancelled. Last completed code runs `850dfb63` / `4880d734` ⇒ success; newest non-success is `5b4be0e6` **cancelled** (superseded), not a failure ⇒ no CI box worked.
