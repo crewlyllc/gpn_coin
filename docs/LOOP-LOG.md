@@ -1,3 +1,14 @@
+## 08:1x PT: 0.3.105 PUBLISHED — §7 cut+publish all four boxes ticked
+
+- **A0 CI:** `origin/main` HEAD `1e660bb5` is a docs-only checklist tick ⇒ `/actions/runs?head_sha=1e660bb5` ⇒ `total_count: 0` (paths-ignore, expected). Continue.
+- **Boxes ticked (§7, all four):**
+  - `refuse to cut unless §5 attestation passed` — re-downloaded BOTH source assets exactly as `release-cut.sh` step 2 does (asset API, `application/octet-stream`): linux `870107914` ⇒ `8f650ef5990666d093fa76d83b05fc6d96dd3d6e981121dbbdb872803c9a6c52` (355,764,361 B), windows `870365862` ⇒ `b694d4f70aab619640be6a956f412c4063adeaddbb8ac161aa029c91276b747f` (264,784,844 B), both equal to the API digests; cosign keyless `verify-blob` on the re-downloaded bytes ⇒ **`Verified OK` rc 0 for both platforms** (windows identity `release-windows.yml@…`, linux `release-linux-selfhosted.yml@…`, issuer `token.actions.githubusercontent.com`).
+  - `release-cut.sh --timeout 300` — ran it (log `/tmp/rc105-run.log`): content gate `OK: 0.3.105 artifacts verified on linux, windows — 5 marker(s) in each`; both assets + both `.bundle`s mirrored to `crewlyllc/gpn_coin` with verified digests; manifest signed (key `78015fab541c9a62…`), commit `4880d734` pushed; `live manifest is 0.3.105`; anonymous GET 206 + sha256 match for both; `released 0.3.105`, `release-lock: released`.
+  - `network.json latest_version` — `network.json:25` ⇒ `"0.3.105"`.
+  - `releases.json twice 10 s apart` — `"version": "0.3.105"` both polls, `published_at 2026-12-12T16:12:34Z`.
+- **Next run:** §7b surfaces (site/download page/seeds/sitemap), §7c canary.json, §8 stranger verify, §9 deploy, §10 node reports.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 07:35 PT: §6 artifact scan ticked on the published linux asset (0.3.105)
 
 - **A0 CI:** `origin/main` HEAD `0da940ad` is a docs-only commit (checklist tick) ⇒ **zero** workflow runs for that SHA (`/actions/runs?head_sha=0da940ad…` ⇒ `total_count: 0`), which is the documented paths-ignore behaviour for `docs/**`, not a failure. Continue.
