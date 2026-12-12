@@ -1,3 +1,14 @@
+## 08:4x PT: §7b surfaces green — site/GitHub/binary all 0.3.105, sitemap current
+
+- **A0 CI:** `origin/main` HEAD `18913411` (loop-log docs commit) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
+- **Boxes ticked (§7b, all four):**
+  - `gpncoin.ai serves the new version` — `releases.json` ⇒ 0.3.105 twice 10 s apart; stamped the site this run (commit `82f0a921`: `/download` literal 0.3.104→0.3.105, `docs/downloads.md` + generated `website/docs/downloads.html` verified-against stamp → 0.3.105 with enumerated sizes/sha256, block 456,581 spec 55); pushed, site deployed, `check-site-version.sh` ⇒ **OK — every version-bearing surface serves 0.3.105**.
+  - `GitHub carries the same version` — `linux-latest` 355,764,361 B `8f650ef5…` + bundle 9,161 B; `windows-latest` 264,784,844 B `b694d4f7…` + bundle 8,993 B; both mirror (crewlyllc) assets downloaded anonymously to `/tmp/v105` and hashed byte-identical; `network.json:25` ⇒ 0.3.105.
+  - `Both surfaces agree … with the binaries` — site 0.3.105 == GitHub digests == `./gpn-node --version` from the published tar ⇒ `gpn-node 0.3.105`.
+  - `sitemap.xml lastmod regenerated from git` — ran after the publish commit; /download + /docs/downloads 2026-12-11→2026-12-12; `--check` ⇒ `all 27 entries current` rc 0 (commit `5b4be0e6`).
+- **Next run:** §7c canary proof (canary-auto timer or manual report), then §8 stranger verify, §9 deploy (node still reports 0.3.104), §10.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding.
+
 ## 08:1x PT: 0.3.105 PUBLISHED — §7 cut+publish all four boxes ticked
 
 - **A0 CI:** `origin/main` HEAD `1e660bb5` is a docs-only checklist tick ⇒ `/actions/runs?head_sha=1e660bb5` ⇒ `total_count: 0` (paths-ignore, expected). Continue.
