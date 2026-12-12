@@ -1,3 +1,13 @@
+## 23:43 PT: no work available — batch 4/5, CI green (both soak-fix runs success), fleet green
+
+- **A0 CI:** `origin/main` HEAD `279993d1` (loop-log docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected). Both row-409 soak-fix runs **completed success**: `48930735074` (`2c5be668`) and `48930838875` (`30ec42dc`, linux + windows jobs all green) — the windows build that was in progress at 23:23 finished. Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** (392 triage-gated; 406/407/408 code-complete + CI green, ride next batch), 9 BLOCKED ⇒ **batch 4/5**, none critical ⇒ **no version opened** (2026-11-25 five-fix policy). Nothing to bundle, nothing to work.
+- **Release/fleet (measured):** `scripts/release-status.sh` ⇒ `tree v0.3.104 @ 279993d1`, `site 0.3.104`, `canary 0.3.104`, `ci none` (docs HEAD, expected), `lock absent`; `system_version` on `:9944` ⇒ **0.3.104** == `releases.json` 0.3.104; `GET :8092/providers` ⇒ **3 rows, all 0.3.104, `healthy:true`, `ejected:false`**.
+- **Cadence gate PASS:** `cadence-gate.state` checked_at **2026-12-12T07:31:51Z** ⇒ `exit 0`, violations 0, must_explain 0, 3 suspect gaps all attributed (two `sealer: still searching template`, one `run-fleet.sh` divergence check), max 104.07 s, mean 14.86 s over 454317..454416, tail p 0.487 ⇒ **PASS**.
+- **Soak record intact:** `~/.gpn/soak-record.log` ⇒ `04:29:33Z soak-commit pushed: soak: record day 18 (2026-12-12)` — row 409's self-committing wrapper still holding.
+- **Log sweep (6 h, user units `-p err`):** 2 entries, the known 22:00:42 PT `gpn-cadence-gate` failed start already attributed to rows 407/408 (gate has passed every window since). No gpn unit errors.
+- **[TRIAGE] open owner questions unchanged:** row 392 duplicate-intent sitemap triage and row 397 (`389-lease-liveness` policy), both in `docs/NEEDS-TRIAGE.md`. No new rows filed; nothing changed on any live node.
+
 ## 23:23 PT: no work available — batch 4/5, CI windows build finishing, fleet green
 
 - **A0 CI:** `origin/main` HEAD `a717933f` (loop-log docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected). `48930735074` (`2c5be668`) **completed success** 06:14:57Z. `48930838875` (`30ec42dc`, row-409 soak fix) still `in_progress`: linux job success, windows job on the release builds on `DESKTOP-USBUADL` — single-slot queue/build, not a zombie; not a build/publish box for this run ⇒ noted, not cancelled.
