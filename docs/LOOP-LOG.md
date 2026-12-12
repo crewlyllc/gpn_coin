@@ -1,3 +1,15 @@
+## 11:5x PT: no IN-PROGRESS rows, nothing to bundle (1 NEW, not critical) — release 0.3.105 state and fleet re-verified
+
+- **A0 CI:** `origin/main` HEAD `8716565c` (loop-log docs commit) ⇒ `total_count: 0` runs (paths-ignore, expected). No red run exists on any code SHA in the recent history (last code SHAs all green) ⇒ no box worked for CI.
+- **State (state-column scan over all rows):** **0 `IN-PROGRESS`**, **1 `NEW` (392, sitemap/GSC)**, 9 `BLOCKED`. Batch rule (0.3.79+, five fixes or one critical) forbids opening a version for a single SEO row and 392 is not critical ⇒ no bump, nothing bundled.
+- **Release state (measured this run):** `gpn-agent/Cargo.toml` = 0.3.105; `website/releases.json` ⇒ `version 0.3.105`, `published_at 2026-12-12T16:12:34Z`, linux+windows assets with sha256 sizes 355.7 MB / present; node RPC `system_version` ⇒ `"0.3.105"` from the running process ⇒ published == reported.
+- **Fleet/chain:** 22 `gpn*` user units active, **0 failed**; `system_health` ⇒ peers 2, `isSyncing:false`; `GET :8092/providers` ⇒ serving rows with `ejected:false`; disk `/` 118 G free (72 %).
+- **Cadence gate:** `~/.gpn/cadence-gate.state` checked_at `2026-12-12T19:31:52Z` ⇒ exit 0, 0 violations, 0 must_explain, mean gap 16.90 s, max 82.65 s over blocks 457138..457237 ⇒ **PASS**.
+- **Log sweep (40 min, `-p err`, gpn units):** **0** entries.
+- **Row 392:** fifth GSC window already measured at 11:3x (21/27 indexed, unchanged); formal re-measure is ≥2026-12-16 ⇒ no re-measure this run.
+- **No commit besides this log** (docs-only ⇒ no CI, expected).
+- **[TRIAGE] open, unchanged:** row 392 disposition (B-minus-`/buy`; 301s are Cloudflare-side, no in-repo redirect file), row 273 soak test-3 0-peer bar, row 397 lease policy (`389-lease-liveness`).
+
 ## 11:3x PT: no IN-PROGRESS rows, nothing to bundle (1 NEW, not critical) — state and fleet verified green
 
 - **A0 CI:** `origin/main` HEAD `a28f6f83` (loop-log docs commit) ⇒ no runs expected (paths-ignore). Last 6 runs on the API: `850dfb63` **success** (17:02Z, run 49001200072 — the previously in-flight Windows job finished green), `4880d734` success, `a8a896f0` success, `34a854f1` Linux + Windows binaries success; one `cancelled` (`5b4be0e6`) is superseded by two later green code SHAs. Nothing red ⇒ no box worked for CI.
