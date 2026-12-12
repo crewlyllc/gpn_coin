@@ -1,3 +1,19 @@
+## 00:06 PT AUDIT — fixed 1 (freed 784 M), fleet green, release record consistent
+
+- **Disk (measured first):** `/dev/sdb3 439G, used 307G, avail 110G, 74%` ⇒ **25.1% free** (above the 20% floor, below the 25% "clean immediately" line). Cleanup done anyway because the candidates were re-downloadable:
+  - deleted `/tmp/winzip` (531 M) + `/tmp/gpn-windows.zip` (253 M) — Windows release verification copies, mtime 2026-12-11 11:17–11:18 PT (>12 h), `lsof` empty, both runners `busy: false` (DESKTOP-DPJR60M-build, DESKTOP-USBUADL), so no build was reading them
+  - deleted 6 `/tmp/gpn-release-cut.*` scratch dirs older than 3 days (8 K total)
+  - **after: `306G used, 111G avail, 74%`**, `/tmp` 987 M ⇒ 204 M
+- **Top five consumers (hidden paths included):** `~/.ci-cache` **86 G** (gpn-agent-target 69 G, written 12-11; gpn-node-target 18 G, 12-08) · `~/.cache/huggingface/hub` **53 G** (XTTS-v2 + diffusion models) · `~/.openclaw/workspace/shared` **15 G** · `~/gpn-loop/gpn-agent/target` **13 G** + `gpn-node/target` **11 G** (debug builds, cargo/rustc idle — not touched, free space above floor) · `~/ollama/models` **2.6 G**. Also `~/.openclaw/agents` 484 M, `cron/runs` 36 M, `workspace/state` 28 M. Nothing deleted from the owner-protected set (models, shared/, ollama, ~/.ci-cache).
+- **Units:** `systemctl --user list-units 'gpn*' --all` ⇒ 12 running (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`), **0 enabled-but-dead** (all enabled unit files are active; `gpn-node`/`gpn-update` are intentionally disabled one-shots driven by `gpn-fleet`/`gpn-update.timer`).
+- **Ports:** 9944 `405` (GET on RPC, expected), 8092 `404`, 8093 `404`, 8099 `200`, 11434 `200` — all answering.
+- **Chain:** `system_chain` "GPN Public Testnet", `system_version` **0.3.104**, `system_health` peers 2 / isSyncing false / shouldHavePeers true; head **#454549 → #454550** over 10 s (advancing, 0x6ef95→0x6ef96).
+- **Logs:** `journalctl --user -u gpn-fleet -n 300` ⇒ **0** matches for panic/`Reason:`/ban/pruning/taskkill/error (300 lines read); `journalctl --user -u 'gpn*' --since '6 hours ago' | grep -Ec 'panic|ERROR'` ⇒ **0**. `~/.gpn/update/update-attempts.json` last = 0.3.104 `outcome: confirmed`, 1 attempt, release `eec8427a…`; `gpn-update.service` ran 00:05:27 PT and finished.
+- **Release loop:** `openclaw cron runs --id feff1358…` ⇒ 30/30 recent runs `status: ok`, 0 errors; last loop-log entry 00:04 PT "no work (batch 4/5)".
+- **Release record:** `website/releases.json` version **0.3.104** (published 2026-12-11T19:29:05Z) == `docs/releases/INDEX.md` row 0.3.104 == archive `docs/releases/archive/0.3.104.md` (57 KB) == `GPN-LIST.md` **3 rows** `COMPLETE 0.3.104` == running node `system_version` 0.3.104 == box 1 `system_version` **0.3.104** (`C:\gpn\data\update\current\gpn-node.exe`, pid 25504).
+- **Resources:** mem available **25 GiB** (swap 2.0/2.0 GiB fully used — noted, low risk), load 0.93, GPU RTX 4060 **1 587 / 8 188 MiB, 0 % util**.
+- **Remains:** swap fully consumed is worth a look if latency appears (not a fault yet); `~/.ci-cache` at 86 G is the tenant to watch (owner-protected, reported not deleted); open triage unchanged — row 392 sitemap, row 397 `389-lease-liveness` policy.
+
 ## 00:04 PT: no work available — batch 4/5, fleet green, soak verdict RED on test 3 (lost days 9–17)
 
 - **A0 CI:** `origin/main` HEAD `2c7b8202` (loop-log docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected). No run in flight, nothing red.
