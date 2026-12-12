@@ -1,3 +1,12 @@
+## 21:23 PT: no work available — batch 4/5, CI queued ~57 min, fleet green [TRIAGE]
+
+- **A0 CI:** `origin/main` HEAD `41e6088e` (loop-log docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected). The two runs on the row-409 soak fix are **still not finished** 57 min after creation on the single self-hosted runner: `48930735074` (`2c5be668`) `in_progress`, `48930838875` (`30ec42dc`) `pending` (created 04:26/04:27Z). Queue wait, scripts-only, nothing red; not blocking and not yet at the 90-min stale threshold. Next run reads their conclusion.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **4 `NEW`** (392 time/triage-gated; 406/407/408 code-complete + fixes on main, ride next batch), 9 BLOCKED — **batch 4/5**, none critical ⇒ **no version opened** (2026-11-25 five-fix policy). Nothing to bundle, nothing to work.
+- **Release/fleet (measured):** `system_version` ⇒ **0.3.104** == `releases.json` `version 0.3.104` (published_at 2026-12-11T19:29:05Z) == `gpn-agent/Cargo.toml`; `system_health` ⇒ peers 2, `isSyncing:false`; `GET :8092/providers` ⇒ **3 rows, all 0.3.104, `healthy:true`, `ejected:false`**; 0 failed `gpn*` user units; root FS 109 G free (74 %).
+- **Cadence gate:** `cadence-gate.state` checked_at **2026-12-12T05:00:51Z** ⇒ `exit 0`, violations 0, must_explain 0, 6 suspect gaps all attributed, max 73.05 s, mean 16.37 s over 453721..453820 ⇒ **PASS**.
+- **Log sweep (6 h, user units `-p err`):** 1 entry, unrelated (`sudo du` password prompt); no gpn unit errors.
+- **[TRIAGE] Owner questions still open (unchanged, in `docs/NEEDS-TRIAGE.md`):** row 392 duplicate-intent triage (fifth consecutive zero-impression window measured; recommendation B on the 3 duplicate pairs) and row 397 (`389-lease-liveness` policy). No new rows filed.
+
 ## 21:04 PT: no work available — batch 4/5, CI still queued, fleet green
 
 - **A0 CI:** `origin/main` HEAD `c7bc0a9d` (loop-log docs commit) ⇒ **0 workflow runs** for that sha (`paths-ignore`, expected). The two runs on the soak fix from the 20:29 run are **not finished**: `48930735074` (`2c5be668`) `in_progress` and `48930838875` (`30ec42dc`) `pending`, both created 04:26–04:27Z (~38 min) on the single self-hosted runner — queue wait, not a stall; scripts-only, nothing red. Not blocking; the next run reads their conclusion.
