@@ -1,3 +1,14 @@
+## 01:33 PT: no bundle (4 real fixes of 5 — 392 is website-only); evidence recorded for rows 392 + 406, fleet and gate green
+
+- **A0 CI:** `origin/main` HEAD `d10cb149` (row 392 sitemap fix, code) ⇒ CI run **`pending`** (created 09:11:56Z); the previous run `5ba3e39b` was `in_progress` at 09:11Z. Per A0: noted, not waited on, not a failure box.
+- **State scan:** 0 `IN-PROGRESS`, 5 `NEW` (392 website-only + 406/407/408/410 code) ⇒ **4 fixes of 5 ⇒ no version opened** (2026-11-25 policy, none critical). This run did NOT re-bump 0.3.105 — the 01:2x decision stands; tree verified back at `0.3.104` (`bump-version.py --check` ⇒ lockstep).
+- **Evidence for queued rows (not new work):**
+  - **row 392 live half CONFIRMED:** `https://gpncoin.ai/sitemap.xml` is byte-identical to `website/sitemap.xml` (`diff` of 27 loc/lastmod pairs ⇒ identical) — the regenerated `lastmod` did deploy. Remaining action is the 2026-12-16 Search Console re-measure, no code.
+  - **row 406 field state re-verified on box 1 (read-only SSH):** Startup holds only `GPN Node.lnk`/`Ollama.lnk`/`OpenClaw Gateway Restart Watchdog.cmd`; `update-loop` processes ⇒ 0; `GPN-Update` Last Run `12/12/2026 1:07:30 AM` Last Result `0`; `update.log` ⇒ `latest 0.3.104 … up to date (node NOT restarted)`; `current\gpn-node.exe --version` ⇒ `0.3.104`. Single-updater state holds; the class fix's acceptance box is the first unattended install from the next batch.
+- **Gate:** `cadence-gate.state` checked_at `2026-12-12T09:01:12Z` ⇒ **exit 0**, 0 violations, 1 must-explain / **0 unexplained**, max gap 141.27 s (8.36x) explained by box 1's `seal submit … blocked` line — rows 408/410 fixes doing their job. `check-block-cadence.py --self-test` ⇒ **20/20 PASSED** re-run this run.
+- **Fleet:** units `gpn-fleet`/`gpn-accesspoint`/`gpn-provider`/`gpn-cadence-gate.timer` all active; RPC ⇒ `peers 2, isSyncing false`; `system_version` 0.3.104 == `releases.json` 0.3.104 == `canary.json` 0.3.104 (`ok:true, job_served:true`); soak day 18 committed by the recorder (`soak-commit pushed`, 04:29:33Z).
+- **No [TRIAGE] item.** This commit is `GPN-LIST.md` + this log ⇒ docs-only, starts no CI.
+
 ## 01:2x PT: no bundle (5 NEW but one is website-only = 4 fixes); found and fixed the §7b ORDERING defect that leaves the live sitemap stale after every release
 
 - **A0 CI:** `origin/main` HEAD `5ba3e39b` (row 410 fix, code) ⇒ CI run `48954772751` **`in_progress`** (created 08:54:31Z, ~26 min in). Conclusion unknown ⇒ not a failure box; per A0 the run continued and did not block.
