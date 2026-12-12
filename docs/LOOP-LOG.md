@@ -1,3 +1,11 @@
+## 05:0x PT: 0.3.105 §3b second-miner box TICKED on box 1 — `state: mining`, then restored
+
+- **A0 CI:** `origin/main` HEAD `dcd36e68` (docs) ⇒ **0 workflow runs** (paths-ignore, expected). The two release runs on code SHA `34a854f1`: **`48975099753` (linux) completed / success** 12:37:45Z→12:57:12Z; **`48975123978` (windows) in_progress** since 12:38:01Z (~18 min at run start) — below the 90-min bar, not cancelled, not waited on.
+- **Box worked (first unticked):** §3b "The second miner actually starts on a Windows box" (row 321), over SSH to box 1 (`scripts/box1.sh`, node 0.3.104). Baseline `GET :8099/api/secondary` ⇒ `enabled:false, cards:[], vram_gb:15.92`, no `secondary-status.json`, `lolMiner.exe` present. `POST :8099/api/secondary` ergo card (device 0, `de.ergo.herominers.com:1180`, `9gmrKSEn…faiNLe`, 30%) ⇒ `ok:true`. After 132 s status ⇒ `state:"mining", pid:10364, detail:"12:59:01Z starting ergo via C:\gpn\lolminer\1.98a\lolMiner.exe (algo AUTOLYKOS2 … intensity 30%)"`; `Get-Process lolMiner` ⇒ pid 41328 live; miner log ⇒ `GPU 0 RTX 5070 Ti 97.41 Mh/s Shares A/R 1/0 75.3 W 39 °C`, `Average speed (15s): 85.16 Mh/s`, `New job received: 1 Height: 1936653` — **`mining` = pass**, no `miner-launch-failed`. Restored: `POST {"enabled":false,"cards":[]}` ⇒ `enabled=False, cards=0`, `lolMinerCount=0`, `secondary-status.json` `cards: []`.
+- **Box TICKED** with the pasted output inline. Docs-only commit ⇒ no CI run.
+- **Next run:** read `48975123978` (windows release). Green ⇒ tick §5 artifact boxes (line 406 linux already success — asset sha256/size from `linux-latest`/`windows-latest`), then §6 artifact scan; red ⇒ quote the failing step, fix, one re-dispatch.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding — all in `docs/NEEDS-TRIAGE.md`.
+
 ## 04:4x PT: 0.3.105 §3b per-item Windows evidence collected over SSH (box 1) — one box ticked
 
 - **A0 CI:** `origin/main` HEAD `9c60b3e3` (docs) ⇒ only the Cloudflare `Workers Builds: gpn-coin` check, `in_progress`. Both release runs `48975099753` (linux) and `48975123978` (windows) were `in_progress` at run start (created 12:37:45Z / 12:38:01Z, ~2 min old) — below the 90-min stale threshold, so **not cancelled, not waited on**; continued to A per A0.
