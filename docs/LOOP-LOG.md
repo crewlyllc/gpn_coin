@@ -1,3 +1,11 @@
+## 05:56 PT: windows release retry (attempt 2) still building — no box workable this run
+
+- **A0 CI:** `origin/main` HEAD `54f88fa3` (docs commit) ⇒ no workflow run expected (paths-ignore). Release runs on code SHA `34a854f1`: linux `48975099753` success; windows `48975123978` **in_progress**, attempt 2.
+- **Windows run read once (attempt 2, started 13:22:22Z, 34 min in; whole run 12:38Z→ = 78 min at check):** job `windows` — steps 1–16 all `success` (checkout, ASCII guard, rust, build agent, build node, upload, ollama pre-flight, retire legacy, hidden launcher); **step 17 `deploy binaries + restart node to C:\gpn\bin` in_progress**; steps 18–24 pending. Normal build progress, **not stale** (<90 min), so not cancelled, not waited on.
+- **Boxes:** no unticked box is workable while the artifact is unpublished — §5 windows boxes and every §5/§6 box after them depend on this run's publish. Nothing dispatched, nothing ticked.
+- **Next run:** ask once for `48975123978` conclusion; success ⇒ tick §5 (windows zip + same SHA + attestation on published digest), then §6 scan. Failure ⇒ quote the new failing step, fix, one re-dispatch.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding — in `docs/NEEDS-TRIAGE.md`.
+
 ## 05:4x PT: 0.3.105 §5 linux artifact TICKED (run 48975099753 success, asset on `linux-latest`); windows retry still building
 
 - **A0 CI:** HEAD `a8a896f0` (docs) ⇒ CI run `48979093847` **queued**, not waited on (rule: queued ≠ block).
