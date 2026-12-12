@@ -1,3 +1,13 @@
+## 05:19 PT: 0.3.105 windows release run FAILED on a transient api.github.com TLS drop — job re-run on same SHA, retry added
+
+- **A0 CI:** reset to `origin/main` HEAD `276dbe3c` (docs) ⇒ **0 workflow runs** (paths-ignore, expected). Release runs on code SHA `34a854f1`: **`48975099753` (linux) completed / success** 12:37:45Z→12:57:12Z; **`48975123978` (windows) completed / FAILURE** 13:09:24Z.
+- **Failure read (job `150634722492`, step 20 "Check attestation availability"):** `Invoke-RestMethod: ...p.1:4 | $r = Invoke-RestMethod -Headers $h "https://api.github.com/repos/$env...` ⇒ `Received an unexpected EOF or 0 bytes from the transport stream.` Steps 1–19 (checkout, rust, build agent, build node, deploy to `C:\gpn\bin`, verify launcher, package zip `sha256=253854c2…928411` size=264784764) all **success**; steps 21–24 (attest/sign/gate/publish) **skipped** because the gate threw.
+- **Classification:** environment — transient TLS/network fault from box 1 to api.github.com, not our code, not our test. Repo is `visibility: private` (API), so the cosign path was correct.
+- **Fix:** (a) `POST .../runs/48975123978/rerun-failed-jobs` ⇒ **HTTP 201** at 13:1xZ — same `head_sha 34a854f1`, so the "same SHA on both runs" box stays honest; (b) retry-with-backoff (5 attempts, 5–25 s, `-TimeoutSec 30`) added to that step in `.github/workflows/release-windows.yml` so later releases cannot fail on this; pwsh 7 parser check on the extracted script ⇒ **PARSE OK**, workflow bytes 54764 / non-ASCII 0 (ASCII guard satisfied).
+- **§5 windows box left UNTICKED** with the failure + re-run handle in its notes; nothing was published (publish steps skipped), so no attestation box can be claimed.
+- **Next run:** ask once for the re-run's conclusion on `48975123978`; green ⇒ tick §5 boxes (linux + windows assets, same SHA, attestation on `253854c2…928411` or the digest in `releases.json`), then §6 scan; red again ⇒ quote the new failing step, do not re-dispatch blindly.
+- **[TRIAGE] open, unchanged:** soak test-3 0-peer bar, row 392 sitemap/indexing, row 397 lease bounding — all in `docs/NEEDS-TRIAGE.md`.
+
 ## 05:0x PT: 0.3.105 §3b second-miner box TICKED on box 1 — `state: mining`, then restored
 
 - **A0 CI:** `origin/main` HEAD `dcd36e68` (docs) ⇒ **0 workflow runs** (paths-ignore, expected). The two release runs on code SHA `34a854f1`: **`48975099753` (linux) completed / success** 12:37:45Z→12:57:12Z; **`48975123978` (windows) in_progress** since 12:38:01Z (~18 min at run start) — below the 90-min bar, not cancelled, not waited on.
