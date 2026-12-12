@@ -1,3 +1,14 @@
+## 10:4x PT: no IN-PROGRESS rows — batch rule holds (1 NEW, not critical), row 392 fifth-window evidence collected
+
+- **A0 CI:** `origin/main` HEAD `a008ea74` (docs: 0.3.105 close) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
+- **In-flight run, not waiting on it:** `CI` run `49001200072` on `850dfb63` (the canary commit, the last non-docs SHA) is `in_progress` at 94 min — but its jobs only started **17:43Z** (queued ~41 min behind the Windows release build), and at 18:36Z the windows self-hosted job was 7/9 steps with `Build + test gpn-agent (release)` running; linux ✅, fmt+clippy ✅, secret-scan ✅. Progressing, not stuck ⇒ no cancel.
+- **State:** 0.3.105 published (`releases.json` serves it), checklist archived 0 unticked, node answers `system_version` ⇒ `0.3.105`, `system_health` ⇒ 2 peers / not syncing. **No `IN-PROGRESS` rows.** Exactly one `NEW` row (392, sitemap/GSC) — not critical, batch rule (0.3.79+) forbids opening a version for it ⇒ no bump this run.
+- **Evidence work on row 392 (fifth GSC window, 4 days before its formal 12-16 re-measure):** page report `2026-11-14..2026-12-12` (17 rows) now contains **`/buy` 5 imp pos 5.0** (crawled 2026-12-12) and **`/referrals` 5 imp pos 7.0** — 2 of the 12 zero-impression URLs now rank; 10 still at 0. URL Inspection ⇒ **21/27 indexed**, same 6 (`/docs/updates`, `/docs/second-coin-mining`, `/docs/solana-staking`, `/abuse` discovered-not-indexed; `/docs/provider-address-and-models` unknown to Google; `/docs/node-gui-and-idle` stale 404 from the 11-21 crawl) — all six re-fetched live this run return **200 + self-canonical + no robots meta**, so no server-side defect remains.
+- **Triage updated:** the pending 392 decision is now **option B minus `/buy`** (redirect only `ai-inference→ai`, `gpu-mining`+`earn-with-gpu`→`nodes`) — redirecting `/buy` would discard a page that just started ranking at pos 5.0.
+- **Cadence spot-check:** `check-block-cadence.py` window 456941..457040 ⇒ mean 19.44 s, max 95.93 s, 0 clause-1 violations, `RESULT: PASS`.
+- Commit (docs-only ⇒ no CI, as expected).
+- **[TRIAGE] open:** row 392 disposition (now B-minus-`/buy`), row 273 soak test-3 0-peer bar, row 397 lease policy (`389-lease-liveness`).
+
 ## 10:2x PT: 0.3.105 CLOSED — §9/§10/§10b/filing ticked, release archived, rows 406/407/408/410/411 COMPLETE
 
 - **A0 CI:** HEAD `98e1d38a` (docs: loop log) ⇒ `total_count: 0` runs (paths-ignore, expected). Continue.
