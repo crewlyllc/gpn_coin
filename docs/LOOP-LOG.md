@@ -1,3 +1,13 @@
+## 07:1x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
+
+- **A0 CI:** `origin/main` HEAD `0e6c6aa9` is docs-only (06:5x loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended, not a fault). Latest code SHA `7205a1bc` ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` ⇒ 49030508126 success; the two `cancelled` entries (`277742f4`, `5b4be0e6`) are superseded pushes. Nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **3 `NEW`** — 392 (GSC 28-day re-measure due ~2026-12-16; 2 of the 12 now rank), 412 (checkpoint-fetch 60 s budget; fix `3d1b4936` on main, deployed 0.3.105 still runs the 20 s bound), 413 (slow-solve GPU context; fix `7205a1bc` on main, 4/4 local tests). Batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 2026-12-13T15:01:51Z): window 461706..461805, mean **16.64 s**, median 13.61 s, max **61.04 s** (3.67x, explained by this host's `sealer: still searching template` — row 413 class), clause 1 **0 violations**, clause 2 2 suspect / **0 must-explain / 0 unexplained**, clause 3 0 vs 0.67 (P=1.0) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `GET https://gpncoin.ai/chat` ⇒ **200**, 6,259 B.
+- **Release surfaces consistent:** RPC `:9944` `system_version` ⇒ **0.3.105** == `releases.json` **0.3.105** (published 2026-12-12T16:12:34Z) == `gpn-agent/Cargo.toml` 0.3.105; `system_health` ⇒ peers **2**, `isSyncing:false`.
+- **Site-side drift check (row 392 class):** `scripts/gen-sitemap-lastmod.py --check` ⇒ `sitemap lastmod: all 27 entries current` (rc 0) — no regen needed this run.
+- Rows 412/413 ride the next bundle (2 more real fixes); 392 awaits its external GSC window. No new defects filed, nothing manufactured to justify a release.
+
 ## 06:5x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
 
 - **A0 CI:** `origin/main` HEAD `2fdb76f2` is docs-only (06:3x loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` ⇒ 49030508126 success; two `cancelled` (`277742f4`, `5b4be0e6`) are superseded pushes, not red. Nothing failed, nothing in flight.
