@@ -1,3 +1,16 @@
+## 08:2x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent; **row 392 first 28-day outcome recorded: 2 of 12 zero-impression pages now rank**
+
+- **A0 CI:** `origin/main` HEAD `51cd8a76` is docs-only (07:5x loop-log) ⇒ **0 runs for that SHA** (paths-ignore, intended). Latest code SHAs all green: `7205a1bc` (row 413 fix) ⇒ run **49059964312 success** (2026-12-13T03:08:19Z), `3d1b4936` (row 412 fix) ⇒ 49030508126 success; the two `cancelled` entries (`277742f4`, `5b4be0e6`) are superseded pushes. Nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **3 `NEW`** (392, 412, 413). Batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Row 392 evidence (new window):** `scripts/gsc.py pages sc-domain:gpncoin.ai 28`, window **2026-11-15..2026-12-13** ⇒ 17 pages with impressions. **2 of the 12 formerly-zero pages cleared:** `/buy` 5 imp pos 5.0, `/referrals` 5 imp pos 7.0 (both 0 in 11-09..12-07). Ten still 0: `/docs/wallet`, `/docs/updates`, `/docs/node-gui-and-idle`, `/docs/provider-address-and-models`, `/docs/second-coin-mining`, `/docs/solana-staking`, `/abuse`, `/earn-with-gpu`, `/ai-inference`, `/gpu-mining`. `/chat` 19 imp pos 7.8. Done-when not met (10/12) — recorded on the row, stays `NEW`.
+- **Row 412:** last `cannot fetch the signed checkpoint` still **2026-12-12T23:58:57 PT**; symptom stays clear; `3d1b4936` (60 s budget) queued untouched.
+- **Row 413:** fix `7205a1bc`, `SLOW_SOLVE_WARN_MS` co-tenant lines at `gpn-node/node/src/service.rs:3482/3752/3780`; 4/4 local tests already proven (23:5x run).
+- **Site-side drift check:** `scripts/gen-sitemap-lastmod.py --check` ⇒ `all 27 entries current` (rc 0); sitemap has `/chat`.
+- **Cadence gate PASS** (state 2026-12-13T16:01:51Z): window 461947..462046, clause 1 **0 violations**, clause 2 0 must-explain / 0 unexplained, clause 3 1 vs 0.67 (P=0.487), max gap 95.25 s explained.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, `Hello!`, job `1797178498180`, channel 22.
+- **Release surfaces consistent:** RPC `system_version` ⇒ **0.3.105** == `releases.json` **0.3.105** (2026-12-12T16:12:34Z); `system_health` peers **2**, `isSyncing:false`; root FS **133 G free (69 %)**.
+- Rows 412/413 ride the next bundle (2 more real fixes needed); 392 waits on its window. No new defects filed, nothing manufactured.
+
 ## 07:5x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent; row 412 still clear (94 verdicts, 0 failures)
 
 - **A0 CI:** `origin/main` HEAD `3a4e58ae` is docs-only (07:3x loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended, not a fault). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` (row 412 fix) ⇒ 49030508126 success; the two `cancelled` entries (`277742f4`, `5b4be0e6`) are superseded pushes, not red. Nothing failed, nothing in flight.
