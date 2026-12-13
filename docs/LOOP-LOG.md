@@ -1,3 +1,10 @@
+## 13:2x PT release 0.3.106 §0e — stranger lifecycle n/a (no clean guest)
+
+- **CI (A0):** HEAD `6939fe59` (checklist docs commit) ⇒ runs API **0 runs** (paths-ignored, expected). Release SHA `c562cc63` run **49152088538** still `in_progress`: windows job began 20:23Z, `Build + test gpn-node (release)` **success** at 21:03Z, `Build + test gpn-agent (release)` in progress since 21:03Z; linux leg + fmt/clippy + secret-scan all success. Not waited on (< 90 min in this job, not cancelled).
+- **Box ticked:** §0e stranger lifecycle — **n/a, no clean Windows guest**. Measured this turn: box 1 ⇒ `gpn-node.exe 0.3.105` / `gpn_node 0.3.105 (spec 55, 34a854f1…)`, pids 44368 + 41636 under `C:\gpn\data\update\current\`; box 3 ⇒ `gpn-node.exe 0.3.105`. Both live fleet nodes (box 1 also the publish runner) — wiping either destroys a venue the checklist needs. Same disposition as 0.3.102–0.3.105. The companion “say so in the checklist” box ticked with that reason.
+- **Next:** §0e box 2 (failure-message audit) or, if the windows leg of run 49152088538 has concluded, §5 box 1 then the two release dispatches.
+- No blockers, no triage.
+
 ## 12:5x PT release 0.3.106 §3b box 4/4 — row 415 ticked
 
 - **CI (A0):** HEAD `b1ed2a98` (0.3.106 checklist docs commit) ⇒ runs API **0 runs** (paths-ignored, expected). Release SHA `c562cc63` run **49152088538** `in_progress`: linux leg **success** (34/34), fmt+clippy + secret-scan **success**, windows `Build + unit tests (windows, self-hosted)` at step 7 `Build + test gpn-node (release)`. Not waited on.
