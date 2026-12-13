@@ -1,3 +1,12 @@
+## 16:0x PT LOOP — A0 green (`3d1b4936` run success), 0 IN-PROGRESS, 2 NEW <5 ⇒ nothing bundled; fleet/cadence health green
+
+- **A0 CI:** origin/main HEAD `d5247829` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Latest code SHA `3d1b4936` ⇒ run `49030508126` **completed / success** (`2026-12-12T21:48:29Z` created). Before it: `49022011393` cancelled (superseded, clippy fix landed as `3d1b4936`), `49001200072` success. **Nothing red.**
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC time-gated — formal re-measure ≥2026-12-16; 412 self-heal fetch budget `META_FETCH_TIMEOUT_SECS=60`, code+tests on `main` at `3d1b4936`, unreleased), 9 `BLOCKED` ⇒ batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy).
+- **Fleet (measured):** `releases.json` ⇒ **0.3.105** (published_at 2026-12-12T16:12:34Z) == `Cargo.toml` 0.3.105; node RPC `:9944 system_version` ⇒ **0.3.105**; `system_health` ⇒ `{peers:2, isSyncing:false}`; `GET :8092/providers` ⇒ **3 rows all 0.3.105, healthy:true, ejected:false**.
+- **Cadence gate:** `cadence-gate.state` `checked_at 2026-12-13T00:00:41Z` ⇒ **exit 0 / PASS** — window 458170..458269, mean 17.13 s, median 13.05 s, max 79.76 s, 0 violations, 6 suspect gaps all attributed to `sealer: still searching`, clause 3 P=1.
+- **Health sweep:** failed `gpn*` user units ⇒ 0; `journalctl --user -p err -6h` ⇒ `-- No entries --`; `/` 115 G free (73 %).
+- **No blocker, no new rows, nothing raised for Jeremy. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host resolver AAAA hang (row 412 repairs the node side only).
+
 ## 15:4x PT LOOP — CI on `3d1b4936` now **success** (Windows job finished 23:36Z, 114 min total); nothing to bundle (0 IN-PROGRESS, 2 NEW <5)
 
 - **A0 CI:** origin/main HEAD `616576b8` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Code SHA `3d1b4936` ⇒ run `49030508126` **completed / success** (`2026-12-12T23:36:18Z`, created 21:48:29Z ⇒ 114 min; the windows self-hosted job that was still building at 15:2x finished green). Last three code runs before it: `49001200072` success, `48996124278` success, `48979093847` success. **Nothing red.**
