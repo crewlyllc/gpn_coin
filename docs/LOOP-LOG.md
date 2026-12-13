@@ -1,3 +1,10 @@
+## 14:56 PT release 0.3.106 §5 — windows artifact published (run 49169023619 success)
+
+- **CI (A0):** `origin/main` HEAD `13b37433` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected). Latest main CI (c562cc63) = `success`.
+- **Box ticked:** §5 `release-windows.yml` → `gpn-windows.zip` on `windows-latest` — run 49169023619 `completed`/`success` (`head_sha c562cc63b129…`), job `windows` 21:54:56Z→22:42:19Z, all 24 steps green incl. step 17 deploy+restart and step 24 publish; asset `gpn-windows.zip` 264,837,174 B `sha256:3f3e235e…bc3b` + `gpn-windows.zip.bundle` 8,985 B. §5 now **7/10** (TOTAL 30/64).
+- **Next:** §5 attestation boxes — repo is `private`, so mechanism = keyless cosign bundle (steps 20 `Check attestation availability`, 22 `Sign keyless`, 23 `Provenance gate`, 24 publish, all success); then cosign verify-blob against the published digest, then §6 artifact scan.
+- No blockers, no triage.
+
 ## 14:46 PT release 0.3.106 §5 — box-1 second-miner proof (`mining`) + SSH evidence; windows run at deploy step 17
 
 - **CI (A0):** `origin/main` HEAD `c2e9fefd` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected). Windows release run 49169023619 at **step 17/24 `deploy binaries + restart node to C:\gpn\bin`** (was step 11 `build node` at 14:40 PT) — live, not stale; not waited on, ended the run per dispatch-and-end.
