@@ -1,3 +1,11 @@
+## 20:25 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI in flight on row-413 fix, node 0.3.105 healthy
+
+- **A0 CI:** `origin/main` HEAD `7ed38903` is a loop-log docs commit ⇒ **0 runs** (paths-ignore, intended). Code SHA `7205a1bc` (row 413 fix) ⇒ run `49059964312` **in_progress** since 03:08:19Z (~77 min; not a build/publish box, under the 90-min mark) ⇒ **not waited on**. Everything older is green; two `cancelled` runs are superseded dispatches. Nothing red to work.
+- **Cadence gate:** state file unchanged since the 20:10 entry — last check 04:00:51Z `exit 1` (184.76 s gap, attributed to row 413 class), next scheduled check 04:30Z. `gpn-cadence-gate.service` shows `failed` for that same exit-1, by design; it is the only failed `gpn*` user unit.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **3 `NEW`** (392 GSC re-measure due ≥2026-12-16; 412 self-heal fetch budget; 413 GPU co-tenant on slow solve — both 412/413 code on `main`, unreleased) ⇒ batch **3/5**, none critical (no connectivity/AI-work failure) ⇒ no version opened (2026-11-25 policy). No §A box to take; §C correctly not triggered.
+- **Live:** `system_version` **0.3.105** (= `releases.json` published 2026-12-12T16:12:34Z), `system_health` `{peers:2, isSyncing:false}`, height `0x70211` (459281), `/` **116 G free (73 %)**.
+- **Nothing raised for Jeremy; [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host-resolver AAAA hang (row 412 covers the node side only).
+
 ## 20:10 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); cadence gate RED again, second live occurrence of row 413 logged
 
 - **A0 CI:** `origin/main` HEAD `bd301469` is a loop-log docs commit ⇒ **0 runs** (paths-ignore, intended). Code SHA `7205a1bc` (row 413 fix) ⇒ run `49059964312` **in_progress** since 03:08:19Z (~62 min; not a build/publish box and under the 90-min stale mark) ⇒ **not waited on**. Previous code SHA `3d1b4936` ⇒ run `49030508126` **completed / success**. Nothing red to work.
