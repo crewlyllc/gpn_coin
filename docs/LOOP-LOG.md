@@ -1,3 +1,17 @@
+## 08:3x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent; **row 412 correction: symptom recurred 08:30:12, it is intermittent not gone**
+
+- **A0 CI:** `origin/main` HEAD `2daae4ce` is docs-only (08:2x loop-log) ⇒ **0 runs for that SHA** (paths-ignore, intended). Latest code SHAs green: `7205a1bc` (row 413 fix) ⇒ run **49059964312 success**; `3d1b4936` (row 412 fix) ⇒ 49030508126 success; `277742f4`/`5b4be0e6` `cancelled` are superseded pushes. Nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **3 `NEW`** (392, 412, 413), 9 `BLOCKED`. Batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Row 412 — correcting the 07:3x/08:2x "symptom stays clear" notes (measured):** one more `cannot fetch the signed checkpoint (GET https://github.com/crewlyllc/… error sending request)` at **2026-12-13 08:30:12 PT**, ending an 8.5 h clean run (00:03 → 08:30). The resolver was healthy at measurement (`getent ahosts github.com` **0.085 s**, `release-assets.githubusercontent.com` **0.082 s**), so this is not the AAAA stall — same class though: one transient fetch past the 20 s bound ⇒ `no verdict` ⇒ self-heal blind for that tick. 175 failures in the 24 h to 2026-12-12 23:58:57. Row text updated: intermittent, not cleared; `3d1b4936` (60 s budget) stays queued.
+- **Row 413:** recurring live (`sealer: slow solve … 62.4 s (4.9x)` at 08:34:32; `still searching template … after 60.2s`); fix `7205a1bc` on main, not in a binary. Rides the next bundle.
+- **Row 392:** no new GSC window due until ~2026-12-16; prior 28-day outcome (2/12 cleared) already recorded 08:2x.
+- **Site-side drift check:** `scripts/gen-sitemap-lastmod.py --check` ⇒ `all 27 entries current` (rc 0).
+- **Cadence gate PASS** (fresh run 2026-12-13T16:3xZ): window 462073..462172 (100 blocks), mean **15.68 s**, median 11.02 s, max **98.37 s**; clause 1 **0 violations**, clause 2 4 suspect **0 must-explain / 0 unexplained**, clause 3 2 vs 0.67 (P=0.144) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, content `Hello there.`, job `1797179664987`, channel 22, charge 24,908,558 / ceiling 96,093,982.
+- **Release surfaces consistent:** RPC `:9944` `system_version` ⇒ **0.3.105** == `releases.json` **0.3.105** == `gpn-agent/Cargo.toml` 0.3.105. Chain advancing (`#462173`, 2 peers); `finalized #0` is the known state (rows 152/240), not a new defect.
+- **Units/disk/logs:** **10** `gpn*` user units running, **0 failed**; root FS **133 G free (69 % used)**; `journalctl --user -p err` 6 h ⇒ **0 entries**.
+- Rows 412/413 ride the next bundle (2 more real fixes needed); 392 waits on its external window. No new defects filed, nothing manufactured.
+
 ## 08:2x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent; **row 392 first 28-day outcome recorded: 2 of 12 zero-impression pages now rank**
 
 - **A0 CI:** `origin/main` HEAD `51cd8a76` is docs-only (07:5x loop-log) ⇒ **0 runs for that SHA** (paths-ignore, intended). Latest code SHAs all green: `7205a1bc` (row 413 fix) ⇒ run **49059964312 success** (2026-12-13T03:08:19Z), `3d1b4936` (row 412 fix) ⇒ 49030508126 success; the two `cancelled` entries (`277742f4`, `5b4be0e6`) are superseded pushes. Nothing failed, nothing in flight.
