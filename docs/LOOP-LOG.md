@@ -1,3 +1,10 @@
+## 13:4x PT release 0.3.106 §5 — CI build live, not stale; run ended (no wait)
+
+- **CI (A0):** `origin/main` HEAD `538a85b0` (checklist docs commit) ⇒ runs API 0 runs (paths-ignored, expected). Release SHA `c562cc63` run **49152088538** still `in_progress` at 138 min, but its windows job only got the single-slot runner at 20:23Z and is at step 8 `Build + test gpn-agent (release)`; SSH to box 1 shows `cargo` (13:25 PT) + fresh `rustc` workers (13:34 PT) compiling ⇒ **actively building, not hung — no cancel**. linux leg + fmt/clippy + secret-scan all success.
+- **Box worked:** §5 box 1 (local-prebuild gate) — updated its note with the 13:34 PT evidence. Not ticked: needs the windows leg concluded `success`. Dispatches follow on the next run when it has.
+- **Next:** next run queries run 49152088538 ⇒ `success` = tick §5 box 1 + dispatch `release-linux-selfhosted.yml` + `release-windows.yml` (one dispatch each, then end the run); `failure` = quote the failing log line, fix, push once.
+- No blockers, no triage.
+
 ## 13:2x PT release 0.3.106 §0e — stranger lifecycle n/a (no clean guest)
 
 - **CI (A0):** HEAD `6939fe59` (checklist docs commit) ⇒ runs API **0 runs** (paths-ignored, expected). Release SHA `c562cc63` run **49152088538** still `in_progress`: windows job began 20:23Z, `Build + test gpn-node (release)` **success** at 21:03Z, `Build + test gpn-agent (release)` in progress since 21:03Z; linux leg + fmt/clippy + secret-scan all success. Not waited on (< 90 min in this job, not cancelled).
