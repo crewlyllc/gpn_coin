@@ -1,3 +1,14 @@
+## 05:34 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
+
+- **A0 CI:** `origin/main` HEAD `e30dbc2c` is docs-only (loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended — not a missing build). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` ⇒ 49030508126 success; yesterday's two soak-fix runs read this run: **48930735074** (`2c5be668`) and **48930838875** (`30ec42dc`) both **completed / success**. Nothing red, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **3 `NEW`** — 392 (GSC re-measure due ≥2026-12-16), 412 (checkpoint-fetch 60 s budget, `3d1b4936` on main), 413 (slow-solve GPU context, `7205a1bc` on main + its unit test). Batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 2026-12-13T13:30:51Z): window 461348..461447, 100 blocks / 99 gaps, mean **16.04 s**, median 11.41 s, max **109.54 s** (6.83×, explained by this host's own `sealer: still searching template` — row 413 class), clause 1 **0 violations**, clause 2 6 suspect / **0 must-explain / 0 unexplained**, clause 3 observed 1 vs 0.67 expected (P=0.487) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, content `OK`, job `1797168883565`, channel 22, `payment: channel`, charge 20,230,298 / ceiling 30,345,468.
+- **Release surfaces consistent:** RPC `:9944` `system_version` ⇒ **0.3.105** == `releases.json` **0.3.105** (published 2026-12-12T16:12:34Z) == `gpn-agent/Cargo.toml`; `state_getRuntimeVersion` ⇒ **specVersion 55**; `system_health` ⇒ peers **2**, `isSyncing:false`; `/providers` ⇒ **3 rows, all 0.3.105, healthy**; root FS **133 G free (69 %)**.
+- **Units/logs:** all `gpn*` user units active, **0 failed**; `journalctl --user -p err` 6 h ⇒ **0 entries**.
+- **Soak record:** `docs/soak-2026-11-25.md` carries 9 day sections (days 1–8 + 18); day 19 is due at 09:07 PT today; last wrapper push `2026-12-12T17:09:03Z soak-commit pushed`.
+- Rows 412/413 stay `NEW` until the next bundle (2 more real fixes) carries them to a published version and a node reports it. No new defects filed; nothing manufactured to justify a release.
+
 ## 05:14 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
 
 - **A0 CI:** `origin/main` HEAD `46e8aacb` is docs-only (loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended — not a missing build). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` ⇒ 49030508126 success; `277742f4` cancelled (superseded), not red. Nothing red, nothing in flight.
