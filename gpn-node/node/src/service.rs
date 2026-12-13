@@ -3532,6 +3532,18 @@ pub(crate) fn gpu_collapse_context(own_pid: u32) -> Option<String> {
     Some(parts.join("; "))
 }
 
+/// Row 413: the slow-solve line states the multiple of *this miner's* expected
+/// time but not who else is holding the card, so a 449 s solve on a box that is
+/// also serving an LLM read as plain bad luck. Appends the same GPU state row
+/// 407 puts on a blocked submit. With no readable driver the line is
+/// byte-identical to the pre-413 form, so old and new logs grep the same way.
+pub(crate) fn with_gpu_context(line: String, gpu: Option<&str>) -> String {
+    match gpu {
+        Some(ctx) => format!("{line} — GPU: {ctx}"),
+        None => line,
+    }
+}
+
 /// The `seal submit … blocked N ms` line, with the GPU state appended when one
 /// could be read. Kept a pure function so the format is testable without a
 /// blocked runtime: the no-context form is exactly the line that existed before
@@ -4475,6 +4487,13 @@ fn spawn_gpu_miner(
                             if let Some(line) =
                                 watch.solved(Some(seal_fp), started_at.elapsed().as_millis(), Some(target))
                             {
+                                // Row 413: name the other client holding the card
+                                // when the driver can be asked (ollama, ComfyUI, a
+                                // second miner), so a slow solve is attributable.
+                                let line = with_gpu_context(
+                                    line,
+                                    gpu_collapse_context(std::process::id()).as_deref(),
+                                );
                                 log::warn!("{line}");
                             }
                             // Another authority may have imported a block on this same
@@ -5292,6 +5311,27 @@ mod seal_watch_tests {
             .expect("50 s solve must be logged");
         assert!(line.contains("slow solve"), "line: {line}");
         assert!(line.contains("took 50.0s"), "line: {line}");
+    }
+
+    /// Row 413: a slow solve must carry the GPU state when the driver answers,
+    /// and must be byte-identical to the old line when it does not.
+    #[test]
+    fn a_slow_solve_carries_the_gpu_state_when_one_can_be_read() {
+        let base = "sealer: slow solve — template 0x48bc9f6e took 449.6s to find a nonce \
+                    (34.6x the 13.0s this target expects at 7.7 Mhash/s measured)"
+            .to_string();
+        assert_eq!(
+            super::with_gpu_context(base.clone(), None),
+            base,
+            "no driver ⇒ the pre-413 line, unchanged"
+        );
+        let line = super::with_gpu_context(
+            base.clone(),
+            Some("not throttled, clocks 2730 MHz/3120 MHz, 63C; other CUDA clients: 3017727 llama-server"),
+        );
+        assert!(line.starts_with(&base), "line: {line}");
+        assert!(line.contains(" — GPU: not throttled"), "line: {line}");
+        assert!(line.contains("llama-server"), "line: {line}");
     }
 
     /// Row 333 part 2: a duration is not an attribution. When the target and a
