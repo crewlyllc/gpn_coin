@@ -1,3 +1,11 @@
+## 14:14 PT release 0.3.106 §5 — linux artifact published (run 49169021672 success); windows build in flight
+
+- **CI (A0):** `origin/main` HEAD `47084593` (checklist docs commit) ⇒ runs API 0 runs (paths-ignored, expected). Release-branch run 49169021672 = `completed`/`success`; 49169023619 = `in_progress` 20 min (started 21:54:53Z, not stale — no cancel).
+- **Boxes ticked:** §5 `release-linux-selfhosted.yml` → `gpn-linux.tar.gz` on `linux-latest` — asset 355,699,414 bytes `updated_at 2026-12-13T22:08:36Z` + `gpn-linux.tar.gz.bundle` 9,161 bytes `22:08:38Z`; §5 "same SHA on both runs" — both runs `head_sha c562cc63b1290e2ebd52e40922573891b0140e2f`. §5 now 4/10 (TOTAL 27/64).
+- **Not waited on:** windows run 49169023619 left in flight with the re-check note in its box; ended the run per dispatch-and-end.
+- **Next:** query 49169023619 ⇒ `success` = tick the windows asset box, then §6 artifact verification (binary scan, `--version`, attestation digest); `failure` = read failing job log, quote line, fix, push once.
+- No blockers, no triage.
+
 ## 13:56 PT release 0.3.106 §5 — CI green, both release builds dispatched at c562cc63
 
 - **CI (A0):** `origin/main` HEAD `2060ef08` (checklist docs commit) ⇒ runs API 0 runs (paths-ignored, expected). Release SHA run **49152088538** (`c562cc63`) concluded **success**: windows self-hosted job 20:23:02Z→21:48:32Z (release builds gpn-node+gpn-agent, lib tests, clippy `-D warnings`, cold checkout on box 1), linux job success 20:24Z→20:54Z, fmt+clippy + secret-scan success.
