@@ -1,3 +1,13 @@
+## 04:5x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
+
+- **A0 CI:** `origin/main` HEAD `5b219616` is docs-only (loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended — not a missing build). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 success** (2026-12-13T03:08:19Z). Nothing red, nothing in flight on the runner.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **3 `NEW`** — 392 (GSC re-measure due ≥2026-12-16), 412 (checkpoint-fetch 60 s budget, `3d1b4936`), 413 (slow-solve GPU context, `7205a1bc`). Batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 2026-12-13T12:31:51Z): window 461126..461225, mean **12.74 s**, median 9.65 s, max **51.60 s** (4.05×, explained `sealer: still searching template`, row 413 class), clause 1 **0 violations**, clause 2 3 suspect / **0 must-explain / 0 unexplained**, clause 3 observed 0 vs 0.67 expected (P=1.0) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, content `OK, that's the…`, job `1797166462248`, channel 22, `payment: channel`.
+- **Release surfaces consistent:** RPC `:9944` `system_version` ⇒ **0.3.105**; `system_health` ⇒ peers **2**, isSyncing false.
+- **Journal scan (3 h):** one `ConnectionResetError` traceback from the access-point `http.server` handler (`('213.166.84.4x')`, 02:50:27) — a peer dropping the socket mid-request, handler prints the traceback instead of suppressing it; cosmetic, already the known-benign class from prior runs. No new defect class, nothing filed. Per the 2026-11-25 policy, nothing manufactured to justify a release.
+- Rows 412/413 stay `NEW` until the next bundle (2 more real fixes) carries them to a published version and a node reports it.
+
 ## 04:36 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
 
 - **A0 CI:** `origin/main` HEAD `10f970df` is docs-only (loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z). Nothing red, nothing in flight.
