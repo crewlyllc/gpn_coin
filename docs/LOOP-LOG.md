@@ -1,3 +1,14 @@
+## 17:5x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); CI green, fleet/cadence green, divergence MATCH by hand
+
+- **A0 CI:** `origin/main` HEAD `24afef46` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Latest code SHA `3d1b4936` ⇒ run `49030508126` **completed / success** (created 21:48:29Z, finished 23:36:18Z). Before it two cancelled (superseded), three successes (`850dfb63`, `4880d734`, `a8a896f0`). **Nothing red, nothing in flight.**
+- **State (row scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC time-gated — formal re-measure ≥2026-12-16, last reading 21/27 indexed; 412 self-heal fetch budget `META_FETCH_TIMEOUT_SECS=60`, code+tests on `main` at `3d1b4936`, unreleased), 9 BLOCKED ⇒ batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy).
+- **Release:** `releases.json` ⇒ **0.3.105** (published_at 2026-12-12T16:12:34Z) == `Cargo.toml` 0.3.105 == node RPC `:9944 system_version` **0.3.105**; `system_health` ⇒ `{peers:2, isSyncing:false, shouldHavePeers:true}`; `GET :8092/providers` ⇒ rows all 0.3.105, `healthy:true`, `ejected:false`, git_sha `34a854f1`.
+- **Cadence gate:** `cadence-gate.state` `checked_at 2026-12-13T01:31:43Z` ⇒ **exit 0 / PASS** — window 458555..458654, mean 12.07 s, median 8.29 s, max 68.98 s, 0 violations, 3 suspect gaps / 0 must-explain.
+- **MANUAL DIVERGENCE CHECK** (automated one still blind on deployed 0.3.105 — row 412 unreleased): `curl -4 -L` on `snapshot-latest/snapshot.json` (asset confirmed via releases API, 18,693 B) ⇒ **HTTP 200, 0.23 s, 18,693 B, built 20261212-120833 UTC**; genesis snapshot `0xb8e4636a65d0…` == local `chain_getBlockHash(0)`; checkpoint **455506** `0x5abc679bd778…` == local `chain_getBlockHash(455506)`; local head **#458700** ⇒ **verdict: MATCH.**
+- **Health sweep:** 11 `gpn*` user units active, 0 failed; `journalctl --user -p err -4h` ⇒ `-- No entries --`; `/` 115 G free (73 %); soak day 18 committed + pushed (17:09Z).
+- **Note:** row 412's prose carried a typo (`github.com/crewlyc/...`, which 404s 9 B); the code (`gpn-agent/src/selfheal.rs`) and the journal both use the correct `crewlyllc/gpn_coin` (asset confirmed via releases API + `curl -4` ⇒ HTTP 200). Row text corrected this run; the failures it describes are 30.2 s timeouts, not 404s.
+- **No blocker, no new rows, nothing raised for Jeremy. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host resolver AAAA hang (row 412 repairs the node side only).
+
 ## 17:45 PT: no work available — batch 2/5, CI green, row 392 re-measured (21/27 indexed, 2 of 12 now rank)
 
 - **A0 CI:** latest code run on `3d1b4936` ⇒ **completed / success** (`49030508126`, 21:48Z) — the row-412 clippy fix is green. `origin/main` HEAD `882fad1e` is the prior loop-log (docs-only) ⇒ **0 runs**, as `paths-ignore` intends. Nothing red, nothing waiting.
