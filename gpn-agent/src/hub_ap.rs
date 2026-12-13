@@ -873,23 +873,24 @@ fn run_channel_job(
     };
     // Billing observability (item #63): a short answer must be visibly cheaper
     // than the ceiling, and an unmeasured one must be visibly at the ceiling.
-    match usage {
-        Some((p, c)) if charge < price => println!(
-            "[hub] job {} billed {} of the {} ceiling ({} prompt + {} completion tokens)",
-            result.job_id, charge, price, p, c
-        ),
-        Some(_) => {}
-        // A generation job has no token usage and is billed its fixed price —
-        // that is not a missing measurement, so do not cry wolf.
-        None if is_gen => {}
-        None => eprintln!(
-            "[hub] job {}: provider reported no usage — charged the full ceiling {}",
-            result.job_id, price
-        ),
+    // Row 415: a *refund* moved no value (`complete_job` reverted the state), so
+    // it must never be reported as a charge or as a served job.
+    if let Some((sink, line)) = billing_line(result.ok, result.job_id, charge, price, usage, is_gen)
+    {
+        match sink {
+            LogSink::Stdout => println!("{line}"),
+            LogSink::Stderr => eprintln!("{line}"),
+        }
     }
     println!(
-        "[hub] job {} served off-chain on channel {} (nonce {}, provider balance {})",
-        result.job_id, channel_id, nonce, balance_provider
+        "{}",
+        settlement_line(
+            result.ok,
+            result.job_id,
+            channel_id,
+            nonce,
+            balance_provider
+        )
     );
     if !result.ok {
         // The provider signed a *refund*: balances reverted, nonce advanced.
@@ -917,6 +918,74 @@ fn run_channel_job(
         balance_provider,
         charge,
     })
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum LogSink {
+    Stdout,
+    Stderr,
+}
+
+/// The billing line for one settled channel job (item #63, corrected by row 415).
+///
+/// Row 415: the refund check ran *after* this log, so a refunded job — balances
+/// reverted, `charge == 0` — was announced as `charged the full ceiling`
+/// (measured 2026-12-13 09:56:42 PT: job 1797184601797 refunded by the provider
+/// with `token repeat limit reached`, AP logged `charged the full ceiling
+/// 869903416` and `job served off-chain`, while no value moved).
+fn billing_line(
+    ok: bool,
+    job_id: u64,
+    charge: u128,
+    price: u128,
+    usage: Option<(u32, u32)>,
+    is_gen: bool,
+) -> Option<(LogSink, String)> {
+    if !ok {
+        let toks = match usage {
+            Some((p, c)) => format!("; {p} prompt + {c} completion tokens reported"),
+            None => String::new(),
+        };
+        return Some((
+            LogSink::Stdout,
+            format!(
+                "[hub] job {job_id}: provider REFUNDED — nothing charged, the {price} ceiling was released{toks}"
+            ),
+        ));
+    }
+    match usage {
+        Some((p, c)) if charge < price => Some((
+            LogSink::Stdout,
+            format!(
+                "[hub] job {job_id} billed {charge} of the {price} ceiling ({p} prompt + {c} completion tokens)"
+            ),
+        )),
+        Some(_) => None,
+        // A generation job has no token usage and is billed its fixed price —
+        // that is not a missing measurement, so do not cry wolf.
+        None if is_gen => None,
+        None => Some((
+            LogSink::Stderr,
+            format!(
+                "[hub] job {job_id}: provider reported no usage — charged the full ceiling {price}"
+            ),
+        )),
+    }
+}
+
+/// The settlement line for one settled channel job: `served` only when the
+/// provider actually delivered a result; a refund says so (row 415).
+fn settlement_line(
+    ok: bool,
+    job_id: u64,
+    channel_id: u64,
+    nonce: u64,
+    balance_provider: u128,
+) -> String {
+    let verb = if ok { "served" } else { "refunded" };
+    format!(
+        "[hub] job {job_id} {verb} off-chain on channel {channel_id} (nonce {nonce}, provider balance {balance_provider})"
+    )
 }
 
 /// Route one job through the hub channel. `None` = channel path unavailable or
@@ -1285,6 +1354,56 @@ pub fn spawn_settler(hub: Arc<HubCtx>, rt: Arc<tokio::runtime::Runtime>, client:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Row 415: a refunded job moved no value, and the old code said it was
+    /// charged the full ceiling and served. Both lines must tell the truth.
+    #[test]
+    fn a_refunded_job_is_never_reported_as_charged_or_served() {
+        let (sink, line) = billing_line(false, 1797184601797, 0, 869_903_416, None, false)
+            .expect("a refund must be logged");
+        assert_eq!(sink, LogSink::Stdout, "a refund is not an alarm");
+        assert!(
+            line.contains("provider REFUNDED") && line.contains("nothing charged"),
+            "the refund line must say nothing was charged: {line}"
+        );
+        assert!(
+            line.contains("869903416") && line.contains("ceiling was released"),
+            "the released ceiling must be named with its amount: {line}"
+        );
+        assert!(
+            !line.contains("charged the full ceiling") && !line.contains("billed "),
+            "a refund must never be phrased as a charge: {line}"
+        );
+        // Token counts the provider did report are still shown on a refund.
+        let (_, with_tokens) = billing_line(false, 7, 0, 100, Some((12, 34)), false).unwrap();
+        assert!(
+            with_tokens.contains("12 prompt + 34 completion tokens"),
+            "{with_tokens}"
+        );
+        // The settlement line says refunded, not served.
+        let s = settlement_line(false, 1797184601797, 22, 385, 234_195_017_842);
+        assert!(
+            s.contains("refunded off-chain on channel 22") && !s.contains("served"),
+            "{s}"
+        );
+        let s = settlement_line(true, 1797184566220, 22, 372, 226_262_335_041);
+        assert!(s.contains("served off-chain on channel 22"), "{s}");
+        // And the paid branches are unchanged.
+        let (_, billed) =
+            billing_line(true, 5, 698_957_232, 710_589_709, Some((136, 256)), false).unwrap();
+        assert_eq!(
+            billed,
+            "[hub] job 5 billed 698957232 of the 710589709 ceiling (136 prompt + 256 completion tokens)"
+        );
+        let (sink, at_ceiling) =
+            billing_line(true, 6, 710_589_709, 710_589_709, None, false).unwrap();
+        assert_eq!(sink, LogSink::Stderr);
+        assert!(at_ceiling.contains("charged the full ceiling 710589709"));
+        assert!(
+            billing_line(true, 8, 9, 9, None, true).is_none(),
+            "gen jobs stay silent"
+        );
+    }
 
     #[test]
     fn channel_endpoint_derives_from_status_url() {

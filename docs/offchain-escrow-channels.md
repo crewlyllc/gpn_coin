@@ -117,6 +117,12 @@ How the channel does it (`hub_channel::BillingRates`):
   logs it (`backend reported no usage — billing the ceiling`); the AP logs
   `provider reported no usage — charged the full ceiling`. A missing measurement
   is never a silent free job.
+* A **refund** (`ok: false`) moves no value — `complete_job` reverts both balances
+  and advances the nonce — so it is never reported as a charge: the AP logs
+  `[hub] job N: provider REFUNDED — nothing charged, the <price> ceiling was
+  released` and `refunded off-chain`, not `served off-chain` (row 415, measured
+  2026-12-13 on job 1797184601797, which the old log called `charged the full
+  ceiling 869903416` while nothing moved).
 * A pre-fix provider (one that does not understand the rates extension) hashes
   the assignment differently and rejects it at accept-time with HTTP 4xx — a
   `NotAttempted` fallback to on-chain escrow, never a silent over-charge.
