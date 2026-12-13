@@ -1,3 +1,13 @@
+## 00:25 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, gate PASS (0 violations), chat 200 in 0.09 s, row 392 sixth GSC window re-measured
+
+- **A0 CI:** `origin/main` HEAD `0f1031ef` is a docs-only loop-log commit ⇒ **0 runs** for that SHA (paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` success; `277742f4` superseded (cancelled). Nothing red, nothing in flight.
+- **State (awk on column 2):** **0 `IN-PROGRESS`**, **3 `NEW`** — 392 (GSC re-measure, in triage), 412 (checkpoint-fetch budget 60 s, `277742f4`+`3d1b4936`), 413 (slow-solve GPU context, `7205a1bc`). ⇒ batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy). No §A box; §C not triggered.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 2026-12-13T08:00:52Z): window 460043..460142, mean gap **16.23 s**, median 10.05 s, max 92.88 s, clause 1 **0 violations**, clause 2 5 suspect / **0 must-explain / 0 unexplained** (all five this host's own `sealer: still searching template`, row 413 class), clause 3 P=0.487 ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200 in 0.09 s**, job `1797150316093`, channel 21, `payment: channel`. `/providers` ⇒ **3 rows, all `0.3.105`, healthy**. RPC `system_version` ⇒ **0.3.105**; `system_health` ⇒ peers **2**, not syncing; `/` **125 G free (71 %)**.
+- **Row 412 re-measured live (deployed 0.3.105, old 20 s bound):** **241** `cannot fetch the signed checkpoint` lines in the last 24 h; fix `277742f4`/`3d1b4936` still unreleased. Row stays `NEW`.
+- **Row 392 sixth GSC window (new measurement, `gsc.py pages sc-domain:gpncoin.ai 28` ⇒ 2026-11-15..12-13):** 17 rows; `/buy` **5 imp pos 5.0** and `/referrals` **5 imp pos 7.0** now rank, `/chat` **19 imp pos 7.8**; the remaining **10** of the original 12 still show zero impressions. Live sitemap 27 URLs incl `/chat`. Recorded in `docs/NEEDS-TRIAGE.md` §392; disposition still awaits the owner (revised recommendation: option B minus `/buy`, i.e. 301 `ai-inference`→`ai` and `gpu-mining`+`earn-with-gpu`→`nodes`).
+- **Nothing new raised for Jeremy; [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host-resolver AAAA hang.
+
 ## 00:15 PT AUDIT — fixed 3 (disk), rest clean; 0.3.105 consistent on all three records, chain advancing, peers 2
 
 - **Disk was the only fault.** `/` before: **108 G free / 75 % used (24.6 % free)** — under the 25 % trigger, so cleanup ran first. After: **125 G free / 71 % used (28.5 % free)**.
