@@ -1,3 +1,12 @@
+## 22:4x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, gate PASS, node 0.3.105 live and sealing (block 459861)
+
+- **A0 CI:** `origin/main` HEAD `66d228fb` is a loop-log docs commit ⇒ **0 runs** for that SHA (paths-ignore, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` run also success; `277742f4` entry is a superseded `cancelled` dispatch. **Nothing red, nothing in flight.**
+- **State (row scan of the state column):** **0 `IN-PROGRESS`**, **3 `NEW`** — row 392 (GSC re-measure due ≥2026-12-16), row 412 (checkpoint-fetch budget), row 413 (slow-solve GPU context). All three fix commits (`277742f4`, `3d1b4936`, `7205a1bc`) verified ancestors of `origin/main`. ⇒ batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy). No §A box to take; §C correctly not triggered.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 06:30:52Z): window 459690..459789, mean gap **18.49 s**, median 11.55 s, max **130.60 s**, clause 1 **0 violations**, clause 2 5 suspect / **0 must-explain / 0 unexplained** (all five attributed to this host's `sealer: still searching template` lines, i.e. row 413 class), tail p=0.487 ⇒ `RESULT: PASS`.
+- **Live:** provider status on :8093 reports **version `0.3.105`, git_sha `34a854f1`, can_pull true**; `releases.json` **0.3.105** (published 2026-12-12T16:12:34Z); `canary.json` **0.3.105 ok/job_served** (job 1797092526635); fleet log shows `Prepared block for proposing at 459861` and `Idle (2 peers)`; `/` **116 G free (73 %)**; **0 failed** `gpn*` user units.
+- **Row 409 soak fix still holding:** `~/.gpn/soak-record.log` ends `2026-12-12T17:09:03Z soak-commit pushed: soak: record day 18 …`.
+- **Nothing new raised for Jeremy; [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host-resolver AAAA hang.
+
 ## 22:2x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, gate PASS; row-409 soak fix verified in production (day 18 committed + pushed), nothing new raised
 
 - **A0 CI:** `origin/main` HEAD `d5faa0dc` is a loop-log docs commit ⇒ **0 runs** for that SHA (paths-ignore, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z). Nothing red, nothing in flight.
