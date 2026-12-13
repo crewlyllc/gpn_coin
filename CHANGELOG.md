@@ -8,6 +8,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.106] - 2026-12-13
+
+Bumped from 0.3.105 (`scripts/bump-version.py patch`). A five-fix batch: four queued node rows
+(412, 413, 414, 415), none critical, so they waited for the batch and ship together with one fleet
+restart. All four are the same class of defect the 0.3.105 batch opened — a stall, a blind self-heal
+or a wrong log line on a healthy network. Row 392 (sitemap/indexing) is deliberately **not** bundled:
+it is website work that deploys on push and its last half waits on an external Search Console window.
+
+### Added
+- **A slow solve now names who else is holding the GPU** (row 413, `7205a1bc`) — the line printed the
+  multiple of this miner's expected time but not the co-tenant, so a 449.6 s chain-wide stall on a box
+  also serving `qwen2.5:0.5b` read as plain bad luck. The slow-solve line now appends the same driver
+  state row 407 puts on a blocked submit (utilisation, memory, clocks, temperature, the other CUDA
+  clients); with no readable driver it is byte-identical to the old line, so old logs grep the same.
+
+### Fixed
+- **The signed-checkpoint fetch no longer goes blind on a resolver that ignores AAAA** (row 412,
+  `277742f4` + `3d1b4936`) — the 20 s budget sat *below* the measured resolver worst case
+  (`getaddrinfo('github.com')` 15.01 s twice, 30.3 s for the fetch), so 38 self-heal checks in one
+  window reported `no verdict` on a healthy network. `META_FETCH_TIMEOUT_SECS = 60`, the fetch error
+  names the budget, and a const-assert test refuses to let a future edit shrink it under 45 s.
+- **`/status` no longer blocks 5.1 s on chain attestation during a node RPC stall** (row 414,
+  `f0861cee`) — `attested_gflops` was the third RPC call on that path still calling
+  `retry_read_blocking(3 × 1500 ms)` inline on the single-threaded loop, so every provider's `/status`
+  and the scheduler's `[route]` read vanished for ~5 s. The attestation is now cached like the row-402
+  fields (5.12 s → 1.3–1.8 ms on a socket that accepts and never answers).
+- **A refunded channel job is no longer logged as charged and served** (row 415, `aa23cc7d`) — the
+  refund branch ran after the item-#63 billing log, so `charged the full ceiling` and `served off-chain`
+  were written for a job whose balances `complete_job` had just reverted (charge **0**). The billing
+  and settlement lines are now pure functions (`billing_line`/`settlement_line`) that check the refund
+  first and print `refunded off-chain`; paid branches are asserted byte-identical.
+
+### Fixed
+- _TODO_
+
 ## [0.3.105] - 2026-12-12
 
 Bumped from 0.3.104 (`scripts/bump-version.py patch`). A **five-fix batch** under the 2026-11-25
