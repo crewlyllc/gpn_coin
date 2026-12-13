@@ -1,3 +1,17 @@
+## 09:1x PT LOOP — no work available (0 IN-PROGRESS / 4 NEW, batch 4/5, no bump); CI **in flight** on the row-414 fix, cadence PASS, chat 200, 0.3.105 consistent
+
+- **A0 CI:** HEAD `23fce486` (09:0x loop-log) is docs-only ⇒ **0 runs for that SHA** (paths-ignore, intended). The run that *is* in flight, **49138646294** (`CI`, started 09:09:55 PT), belongs to the **row-414 code fix**: `f0861cee` (09:09:48) and the soak doc `5d1f01b7` (09:09:50) were pushed by ONE `git push` (soak script pushes `HEAD:main`, which still carried the unpushed fix), so the push diff contained code and correctly bought a build — **not** a paths-ignore break. Status at check: `fmt + clippy` ✅, `secret-scan` ✅, macos/audit/testnet skipped as designed, `Build + unit tests (linux)` and `(windows, self-hosted)` **in_progress**. Per A0 (in-progress ⇒ note, don't block) I did not wait.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **4 `NEW`** (392, 412, 413, 414), 9 `BLOCKED`. Batch **4/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Row 412 evidence (queued):** `[fleet] self-heal: divergence check: no verdict` — **1 occurrence since 04:00 PT**, the known `08:30:12` one; nothing since ⇒ ~5 h clean. Row stays `NEW` (fix `3d1b4936` rides the next bundle).
+- **Row 414:** fix `f0861cee` confirmed on `main` (`cached_attested_gflops` at `gpn_provider_status.rs:2510`, call sites `:3376`/`:3576`); its CI is the in-flight run above. Unreleased.
+- **No 5th real fix found, nothing manufactured:** 6 h `journalctl --user -p err` ⇒ **0 entries**; the only recurring warnings are ollama `stories260K` `tokenizer.chat_template` notices, emitted while that model serves **real network jobs** (concurrent `[route] handing job to …` lines) — upstream ollama behaviour, not a GPN defect. `gpn-incident-alarm` restarting every ~70 s is its normal timer (rc 0, `ok: no incident conditions`).
+- **Cadence gate PASS** (2026-12-13T17:1xZ, with `/tmp/node-cad.log` supplied): window 462239..462338 (100 blocks, 99 gaps), mean **14.24 s**, median 9.77 s, max 65.41 s; clause 1 **0 violations**, clause 2 6 suspect **0 must-explain / 0 unexplained**, clause 3 0 vs 0.67 (P=1) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, `Hello, how are you today?`, job `1797182069782`, channel 22, charge 35,403,032 / ceiling 662,542,718, 86 ms.
+- **Release surfaces consistent:** RPC `:9944` `system_version` ⇒ **0.3.105** == `https://gpncoin.ai/releases.json` **0.3.105** (2026-12-12T16:12:34Z) == `gpn-agent/Cargo.toml` 0.3.105; chain at #462,340, peers **2**, incident alarm reports no conditions.
+- **Units/disk:** **11** `gpn*` units running, **0 failed**; root FS **128 G free (70 % used)**.
+- **Soak:** day 19 recorded and committed by the soak timer (`5d1f01b7`, docs-only).
+- **Batch 4/5** (392, 412, 413, 414). One more real fix opens 0.3.106; nothing critical pending.
+
 ## 09:0x PT LOOP — **row 414 found + fixed (batch 4/5)**: `/status` still blocked 5.12 s in a chain-RPC stall; row 402's 30-day acceptance clause recorded as NOT met
 
 - **A0 CI:** `origin/main` HEAD `36c5dd79` is docs-only (08:3x loop-log) ⇒ **0 runs for that SHA** (paths-ignore, intended). Latest code SHAs green: `7205a1bc` (row 413) ⇒ 49059964312 success, `3d1b4936` (row 412) ⇒ 49030508126 success. Nothing failed, nothing in flight.
