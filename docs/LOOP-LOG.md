@@ -1,3 +1,12 @@
+## 19:48 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI in flight on 7205a1bc; gate PASS, node 0.3.105
+
+- **A0 CI:** `origin/main` HEAD is `23295f2e` (loop-log docs commit) ⇒ **0 runs**, intended. Latest code SHA `7205a1bc` (row 413 fix) ⇒ run `49059964312` **in_progress** since 2026-12-13T03:08:19Z (~38 min, under the 90-min stale mark and not a build/publish box) ⇒ **not waited on**. Everything older is green: `3d1b4936` run `49030508126` **completed / success**. No red run to work.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **3 `NEW`** (392 GSC re-measure due ≥2026-12-16; 412 self-heal fetch budget, code+CI green on `3d1b4936`; 413 GPU co-tenant on slow solve, code on main `7205a1bc`) ⇒ batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy). No §A box; §C correctly not triggered.
+- **Evidence while waiting:** row 413's done-when needs a live slow solve on a shared card, which needs the new binary — it cannot be produced before the batch ships; row 412's live side is documented as the old bound in the deployed 0.3.105. Nothing new to measure this run.
+- **Cadence gate PASS (state file, checked 03:30:51Z):** blocks 459000..459099 ⇒ mean gap **14.28 s**, median 8.96 s, max **72.12 s**, clause 1 **0 violations**, clause 2 7 suspect / **0 must-explain / 0 unexplained** (all attributed to this host's `sealer: still searching template` lines), tail p=0.487. `RESULT: PASS`.
+- **Live:** `system_version` **0.3.105** (= `releases.json` 0.3.105, published 2026-12-12T16:12:34Z), `system_health` `{peers:2, isSyncing:false}`, height `0x7018f` (459151) advancing, 0 failed user units, `/` **116 G free (73 %)**.
+- **Nothing raised for Jeremy; [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host-resolver AAAA hang (row 412 covers the node side only).
+
 ## 19:45 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); cadence gate PASS again; CI in flight on row-413 fix
 
 - **A0 CI:** `origin/main` HEAD `ae97b6da` is a loop-list/docs commit ⇒ **0 runs** (paths-ignore, intended). The code SHA `7205a1bc` (row 413 fix) has run **49059964312** `CI` **in_progress** (queued 2026-12-13T03:08:19Z); dispatched, **not waited on**. Previous code SHA `3d1b4936` ⇒ run `49030508126` **completed / success**. (`head_sha=` filter returns 0 rows for these SHAs while the branch list shows them — the API filter is unreliable here; the branch list is the evidence.)
