@@ -1,3 +1,13 @@
+## 02:44 PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
+
+- **A0 CI:** `origin/main` HEAD `7405de6a` is docs-only (loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `49030508126` (`3d1b4936`) success; `49022011393` (`277742f4`) cancelled — superseded by the clippy fix, not red. Nothing red, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **3 `NEW`** — 392 (GSC re-measure due ≥2026-12-16), 412 (checkpoint-fetch budget, `277742f4`+`3d1b4936`), 413 (slow-solve GPU context, `7205a1bc`). Batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 2026-12-13T10:30:52Z): window 460635..460734 (100 blocks, 99 gaps), mean **15.35 s**, median 11.97 s, max **103.27 s** (6.73×, explained `sealer: still searching template`, row 413 class), clause 1 **0 violations**, clause 2 5 suspect / **0 must-explain / 0 unexplained**, clause 3 observed 1 vs 0.67 expected (P=0.487) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, content `OK`, job `1797158688753`, channel 21, `payment: channel`, charge 19,471,662 / ceiling 35,403,046.
+- **Release surfaces consistent:** node RPC `:9944` `system_version` ⇒ **0.3.105** == `releases.json` **0.3.105** (published 2026-12-12T16:12:34Z); `system_health` ⇒ peers **2**, isSyncing false; `/providers` ⇒ **3 rows, all 0.3.105, healthy, not ejected**; `/` **125 G free (71 % used)**.
+- **No new defects filed:** 6 h of the user journal across all `gpn*` units ⇒ **0 ERROR/PANIC lines**. Per the 2026-11-25 policy, nothing manufactured to justify a release.
+- Rows 412/413 stay `NEW` until the next bundle carries them to a published version and a node reports it.
+
 ## 02:3x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent, row 392 index status re-measured 21/27
 
 - **A0 CI:** `origin/main` HEAD `b32a3a71` is docs-only (loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `49030508126` (`3d1b4936`) success; `49022011393` (`277742f4`) cancelled — superseded by the clippy fix, not red. Nothing red, nothing in flight.
