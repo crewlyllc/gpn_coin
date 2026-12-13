@@ -1,3 +1,13 @@
+## 01:2x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent, no ERROR lines in 6 h
+
+- **A0 CI:** `origin/main` HEAD `f78f5af7` is docs-only (loop-log) ⇒ **0 runs for that SHA** (paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` ⇒ run completed **success** 2026-12-13T03:08:19Z; `3d1b4936` success 2026-12-12T21:48:29Z; `277742f4` cancelled (superseded by the clippy fix `3d1b4936`), not red. Nothing in flight.
+- **State:** **0 `IN-PROGRESS`**, **3 `NEW`** (392, 412, 413) ⇒ batch **3/5**, none critical ⇒ no version opened. No §A box; §C not triggered by the batch rule.
+- **Bundle readiness check:** both code fixes are on `main` and both postdate the 0.3.105 publish (2026-12-12T16:12:34Z) ⇒ neither is in the deployed binary, both ride the next bundle: `277742f4`+`3d1b4936` row 412 (12:23/13:48 PT), `7205a1bc` row 413 (19:07 PT, its 4/4 tests already proven locally in the 23:5x run). Row 392 remains a GSC data row (2 of 12 URLs now have impressions; ten still zero).
+- **Cadence gate PASS** (`checked_at 2026-12-13T09:2xZ`): mean gap **14.13 s**, median 9.12 s, max **53.84 s**, clause 1 **0 violations**, clause 2 8 suspect / 0 must-explain / 0 unexplained (all memoryless-tail info, row 413 class) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** chat `qwen2.5:0.5b` ⇒ 200, `"loop check ok"`, job `1797153885858`, channel 21, `payment: channel`, charge 25,667,194 / ceiling 665,071,507. `system_version` ⇒ **0.3.105** == `releases.json` **0.3.105** (published 2026-12-12T16:12:34Z); `system_health` ⇒ `peers 2, isSyncing false`; `/providers` first row `healthy:true`, `ejected:false`, `git_sha 34a854f1`.
+- **No new defects filed:** 6 h of the user journal across all `gpn*` units ⇒ **0 ERROR/PANIC lines**; node warns are only the known row 412 / row 413 classes. Per the 2026-11-25 policy, nothing manufactured to justify a release.
+- Rows 412/413 stay `NEW` until the next bundle carries them to a published version and a node reports it.
+
 ## 01:1x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, row 392 seventh GSC window (2 of 12 now rank)
 
 - **A0 CI:** `origin/main` HEAD `47e97faf` is docs-only ⇒ **0 runs for that SHA** (paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` ⇒ run completed **success** 2026-12-13T03:08:19Z; `3d1b4936` success; `277742f4`/`5b4be0e6` cancelled/superseded. Nothing red, nothing in flight.
