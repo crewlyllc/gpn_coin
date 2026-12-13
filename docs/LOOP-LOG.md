@@ -1,3 +1,12 @@
+## 06:5x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
+
+- **A0 CI:** `origin/main` HEAD `2fdb76f2` is docs-only (06:3x loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` ⇒ 49030508126 success; two `cancelled` (`277742f4`, `5b4be0e6`) are superseded pushes, not red. Nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **3 `NEW`** — 392 (GSC re-measure due ~2026-12-16), 412 (checkpoint-fetch 60 s budget; fix `3d1b4936` on main, not yet in a binary), 413 (slow-solve GPU context; fix `7205a1bc` on main + 4/4 local tests). Batch **3/5**, none critical ⇒ no version opened; no §A box, §C not triggered.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, 2026-12-13T14:30:52Z): window 461588..461687, mean **15.98 s**, median 13.64 s, max **74.55 s** (4.66x, explained by this host's `sealer: still searching template` — row 413 class), clause 1 **0 violations**, clause 2 4 suspect / **0 must-explain**, clause 3 0 vs 0.67 (P=1.0) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, content `Hello.`.
+- **Release surfaces consistent:** RPC `:9944` `system_version` ⇒ **0.3.105** == `releases.json` **0.3.105** (published 2026-12-12T16:12:34Z) == `gpn-agent/Cargo.toml`; `system_health` ⇒ peers **2**, `isSyncing:false`; root FS **133 G free (69 % used)**; **10** `gpn*` user units running, **0 failed**.
+- Rows 412/413 ride the next bundle (2 more real fixes); 392 awaits its external GSC window. No new defects filed, nothing manufactured to justify a release.
+
 ## 06:3x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent
 
 - **A0 CI:** `origin/main` HEAD `65fee84c` is docs-only (06:1x loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` (row 412 fix) ⇒ 49030508126 success; the two `cancelled` entries (`277742f4`, `5b4be0e6`) are superseded pushes, not red. Nothing failed, nothing in flight.
