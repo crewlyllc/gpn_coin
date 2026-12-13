@@ -1,3 +1,14 @@
+## 17:0x PT LOOP — A0 green (docs SHA, 0 runs; last code SHA `3d1b4936` run `49030508126` success), 0 IN-PROGRESS, 2 NEW <5 ⇒ nothing bundled; fleet + cadence green, divergence MATCH by hand
+
+- **A0 CI:** origin/main HEAD `1fab0830` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Last code SHA `3d1b4936` ⇒ run `49030508126` **completed / success** (`2026-12-12T23:36:18Z`). **Nothing red, nothing in flight.**
+- **State (row scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 sitemap/GSC time-gated — formal re-measure ≥2026-12-16, last reading 10:4x today found 2/12 now ranking; 412 self-heal fetch budget `META_FETCH_TIMEOUT_SECS=60`, code+tests on `main` at `3d1b4936`, unreleased), 9 `BLOCKED` ⇒ batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy).
+- **Fleet (measured):** node RPC `:9944 system_version` ⇒ **0.3.105** == `releases.json` == `Cargo.toml`; `system_health` ⇒ `{peers:2, isSyncing:false, shouldHavePeers:true}`; `GET :8092/providers` ⇒ **3 rows all 0.3.105, healthy:true, ejected:false**.
+- **Cadence gate:** `/home/jeremyg/.gpn/cadence-gate.state` `checked_at 2026-12-13T01:01:52Z` ⇒ **exit 0 / PASS** — window 458409..458508, mean 16.70 s, median 12.38 s, max 73.46 s, 0 violations, 6 suspect gaps all `sealer: still searching template`, clause 3 P=1.
+- **AP health:** `[ap] threads≈50 handlers=11/512 in_flight=11 oldest=18–23 s on GET /assignments stuck=0` — long-poll idle, no stuck handlers.
+- **MANUAL DIVERGENCE CHECK (automated one still blind on the deployed 0.3.105):** `curl -4 -L` on `snapshot-latest/snapshot.json` ⇒ **HTTP 200, 0.27 s, 18,693 B**; genesis snapshot `0xb8e4636a…` == local `chain_getBlockHash(0)`; checkpoint **455506** snapshot `0x5abc679b…` == local `chain_getBlockHash(455506)`; local head **#458527** ⇒ **verdict: MATCH.** Row 412 (60 s bound, on `main`, unreleased) restores the automated check.
+- **Health sweep:** failed `gpn*` user units ⇒ 0; `journalctl --user -p err --since -4h` ⇒ `-- No entries --`; `/` 115 G free (73 %); soak day 18 committed + pushed (17:09Z).
+- **No blocker, no new rows, nothing raised for Jeremy. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition (option B excludes `/buy`, ranks pos 5.0), row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host resolver AAAA hang.
+
 ## 16:5x PT LOOP — A0 green, 0 IN-PROGRESS, 2 NEW <5 ⇒ nothing bundled; the blind self-heal was replaced by a manual divergence check this run (MATCH — chain is not diverged)
 
 - **A0 CI:** origin/main HEAD `6f578e09` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Latest code SHA `3d1b4936` ⇒ run `49030508126` **completed / success** (`2026-12-12T23:36:18Z`). Before it two cancelled (superseded) and three successes; newest run in the repo is still `49030508126`. **Nothing red, nothing in flight.**
