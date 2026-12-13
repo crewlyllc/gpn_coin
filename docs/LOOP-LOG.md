@@ -1,3 +1,10 @@
+## 15:37 PT release 0.3.106 §5 — attestation cluster proven (order, exists, cosign Verified OK); §5 DONE 10/10
+
+- **CI (A0):** `origin/main` HEAD `775963af` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected).
+- **Boxes ticked:** §5 attestation order — repo `private`/`User`, run 49169023619 steps 22 sign (keyless cosign) → 23 provenance gate → 24 publish, step 21 GitHub-native correctly `skipped`; §5 exists-for-digest — windows `windows-latest` digest `3f3e235e…bc3b` matched by the downloaded asset, bundle 8,985 B `faa01b9f…`; §5 verify-by-mechanism — real zip downloaded (264,837,174 B, sha256 matches API), `cosign verify-blob --bundle … --certificate-identity-regexp …release-windows.yml@.* ⇒ **Verified OK**. Section §5 now DONE 10/10.
+- **Next:** §6 artifact scan (`reorg=`, `work ours=`, `gpn-forked` literals) and `--version`, then §7 cut `release-cut.sh --timeout 300`.
+- No blockers, no triage.
+
 ## 15:2x PT release 0.3.106 §0e — every step failure names a cause (audited + ticked); legacy BadProof fallback filed as row 416
 
 - **CI (A0):** `origin/main` HEAD `19882571` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected; last code sha `c562cc63` = `success`).
