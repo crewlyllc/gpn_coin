@@ -1,3 +1,10 @@
+## 16:0x PT release 0.3.106 §6 — artifact scan green on both published builds; §6 1/2
+
+- **CI (A0):** `origin/main` HEAD `1d2e5e4a` (checklist docs commit) ⇒ runs API with the full sha `total_count: 0` (paths-ignored, expected). Last code sha `c562cc63` CI = `success`.
+- **Box ticked:** §6 `Scan the built binaries for strings the change added` — linux tarball asset 876615815 (355,699,414 B) sha256 `3e6a9338…f00649` = API digest; 415 literals `nothing charged` / `ceiling was released` present in `gpn_scheduler` and `gpn_scheduler.exe`, absent in both 0.3.105 installed binaries; 412 literal `(budget ` present in `gpn_node` and `gpn_node.exe`, absent in 0.3.105 `gpn-node`. Section §6 now 1/2.
+- **Next:** §6 `--version` (already measured incidentally: `gpn_node 0.3.106 (spec 55, c562cc63b1…)` from the linux artifact), then §7 `release-cut.sh --timeout 300`.
+- No blockers, no triage.
+
 ## 15:37 PT release 0.3.106 §5 — attestation cluster proven (order, exists, cosign Verified OK); §5 DONE 10/10
 
 - **CI (A0):** `origin/main` HEAD `775963af` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected).
