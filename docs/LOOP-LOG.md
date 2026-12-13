@@ -1,3 +1,10 @@
+## 12:5x PT release 0.3.106 §3b box 4/4 — row 415 ticked
+
+- **CI (A0):** HEAD `b1ed2a98` (0.3.106 checklist docs commit) ⇒ runs API **0 runs** (paths-ignored, expected). Release SHA `c562cc63` run **49152088538** `in_progress`: linux leg **success** (34/34), fmt+clippy + secret-scan **success**, windows `Build + unit tests (windows, self-hosted)` at step 7 `Build + test gpn-node (release)`. Not waited on.
+- **Box ticked:** §3b **415** (refunded channel job must not log `charged the full ceiling` / `served off-chain`). Code `aa23cc7d` on main: `billing_line()` (`gpn-agent/src/hub_ap.rs:936`) checks `!ok` first ⇒ `provider REFUNDED — nothing charged, the {price} ceiling was released`; `settlement_line()` (`:978`) verb `served`/`refunded`; call site `:878`/`:887`; paid arms byte-identical. Docs `docs/offchain-escrow-channels.md:120-123`. Same-turn test `cargo test --release --lib hub_ap::` ⇒ **9 passed / 0 failed** incl. `a_refunded_job_is_never_reported_as_charged_or_served`. Live half rides §9/§10.
+- **All 4 §3b boxes now ticked.** Next: §5 box 1 local-prebuild gate = run 49152088538 windows leg; dispatch `release-linux-selfhosted.yml` + `release-windows.yml` only once it is `success`.
+- No blockers, no triage.
+
 ## 12:3x PT release 0.3.106 §3b box 2/4 — row 414 ticked
 
 - **CI (A0):** `origin/main` HEAD `dc38b713` (0.3.106 checklist docs commit) ⇒ runs API total_count **0** — expected, docs/md are paths-ignored.
