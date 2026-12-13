@@ -1,3 +1,12 @@
+## 17:45 PT: no work available — batch 2/5, CI green, row 392 re-measured (21/27 indexed, 2 of 12 now rank)
+
+- **A0 CI:** latest code run on `3d1b4936` ⇒ **completed / success** (`49030508126`, 21:48Z) — the row-412 clippy fix is green. `origin/main` HEAD `882fad1e` is the prior loop-log (docs-only) ⇒ **0 runs**, as `paths-ignore` intends. Nothing red, nothing waiting.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 time-gated, 412 code-complete), 9 BLOCKED — batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy).
+- **Evidence work on row 392 (GSC, read-only):** pages report `2026-11-15..12-12` ⇒ 17 rows; **`/buy` 5 imp pos 5.0** and **`/referrals` 5 imp pos 7.0** — two of the twelve zero-impression URLs now rank, **10 remain**. URL Inspection (`sitemap-index-status.py`) ⇒ **21/27 indexed** (was 20/26 on 12-08). Six not indexed, all HTTP 200 and all already linked from the indexed `/docs/` index: `/docs/updates`, `/docs/provider-address-and-models`, `/docs/solana-staking`, `/abuse` ⇒ `Discovered - currently not indexed`; `/docs/node-gui-and-idle` ⇒ `Not found (404)` from a **2026-11-21** crawl (pre-publication; stale, page 200s today); `/docs/second-coin-mining` ⇒ `URL is unknown to Google`. Sitemap `lastmod` 2026-12-09 already submitted ⇒ remaining gap is Google crawl/quality budget, not discoverability we control; enrich-vs-remove disposition still the open half. Note the run took ~13 min because each API call hangs on AAAA exactly as row 412 documents.
+- **Release:** `releases.json` ⇒ **0.3.105** == live node `system_version` **0.3.105** == `Cargo.toml`; `system_health` peers 2, `isSyncing:false`.
+- **Fleet/probes:** 10 `gpn*` services active, 0 failed; `gpn-cadence-gate` checked_at `2026-12-13T01:31:43Z` ⇒ **exit 0 / PASS** (0 violations, 0 must-explain, mean 12.07 s, max 68.98 s over 458555..458654, all 3 suspect gaps attributed); `journalctl --user -p err` 3 h ⇒ **0 entries**; disk 115 G free (73 %).
+- **Nothing raised for Jeremy; no new rows filed.**
+
 ## 17:0x PT LOOP — A0 green (docs SHA, 0 runs; last code SHA `3d1b4936` run `49030508126` success), 0 IN-PROGRESS, 2 NEW <5 ⇒ nothing bundled; fleet + cadence green, divergence MATCH by hand
 
 - **A0 CI:** origin/main HEAD `1fab0830` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Last code SHA `3d1b4936` ⇒ run `49030508126` **completed / success** (`2026-12-12T23:36:18Z`). **Nothing red, nothing in flight.**
