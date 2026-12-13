@@ -1,3 +1,11 @@
+## 11:5x PT LOOP — 0.3.106 §1–§4 ticked with same-turn evidence (tests, lockstep, seed parity); §5 build gate parked on CI 49152088538 (pending, runner busy) per DISPATCH rule
+
+- **A0 CI:** run **49152088538** on release SHA `c562cc63` (main, created 19:16:04Z) `pending`, **0 jobs expanded** — the single-slot Windows runner `DESKTOP-USBUADL` reports `busy=True`, `openclawassist` (linux) free. Conclusion `None`, so **not waited on**.
+- **Checklist 0.3.106 (was 0/64):** §1 Test first **3/3**, §2 Implement **6/6**, §3 Bump and record **4/4**, §4 Push **4/4** ticked with notes.
+- **Same-turn evidence:** `bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`, gpn version 0.3.106; `test-seed-parity.py` ⇒ `PASSED (7/7 files match)`; `cargo fmt --check` exit 0; tests rerun green — `gpn_provider_status::a_stalled_chain_rpc_never_blocks_the_attestation_field` 1 passed, `gpn_agent --lib a_refunded_job_is_never_reported_as_charged_or_served` 1 passed, `gpn-node -- slow_solve gpu_collapse` 12 passed / 0 failed / 1 ignored.
+- **§5 gate:** per 0.3.105 precedent the CI `build-windows` leg at this exact SHA is the same proof as `prebuild-windows.ps1` (two release builds + lib tests, cold checkout, box 1). A second build was **not** started while the runner is busy — it would queue behind it and risk the 90-min cancel bar. NEXT RUN: run 49152088538 `success` ⇒ tick §5 gate and dispatch `release-linux-selfhosted.yml` + `release-windows.yml`; `failure` ⇒ read the job log, quote the line, fix, push once.
+- **Row 321 second-miner probe (read-only over SSH, §5):** `C:\gpn` has **no `secondary-status.json`** anywhere (`scripts/box1.sh` returned empty) ⇒ feature not configured on box 1 this pass; box left unticked (enabling a card is mutating and would race the busy runner).
+
 ## 11:2x PT LOOP — 0.3.106 OPENED (batch of 4 code fixes: 412/413/414/415 bundled, version bumped, checklist generated); row 392 held back as website work; CI 49150063922 in flight on row-415 fix
 
 - **A0 CI:** run **49150063922** on `aa23cc7d` (row-415 fix) `in_progress` since 18:57Z (~28 min) — **not waited on** per A0; the previous run 49138646294 on `5d1f01b7` (row-414 fix) is **completed / success**. Nothing failed. Latest green code SHAs: `7205a1bc` (row 413) ⇒ run 49059964312 success, `3d1b4936` (row 412) ⇒ run 49030508126 success.
