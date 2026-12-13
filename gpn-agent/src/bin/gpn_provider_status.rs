@@ -2485,6 +2485,54 @@ fn peers_cache() -> &'static FieldCache<u64> {
     C.get_or_init(FieldCache::new)
 }
 
+/// Chain-attestation cache for the `/status` path (row 414).
+///
+/// Why: [`attested_gflops`] retries `state_getStorage` three times at a 1500 ms
+/// timeout, i.e. up to **5.1 s** on a chain RPC that accepts and never answers.
+/// Measured 2026-12-13 on the shipped 0.3.105 binary against a blackhole socket:
+/// the first read took 2.72 s and, once the 5 s `ATTEST_UNKNOWN_TTL` lapsed,
+/// **every** subsequent `/status` took 5.12 s — 3.4× the 1500 ms budget the
+/// providers poll with, on the single-threaded loop row 402 fixed for the
+/// node-RPC fields. Consequence (2026-12-13 04:00:35 PT, on 0.3.105): all three
+/// local providers plus the scheduler logged `/status` unreadable in the same
+/// three seconds while the node's RPC was stalled.
+///
+/// This wrapper keeps the same honesty rule — the number published is either
+/// read from the chain or the last value the chain gave — while never making a
+/// request wait: fresh is served, stale is served while a background read runs,
+/// and a cold cache answers `Unknown` ("not read yet"), not a guess.
+fn chain_gflops_cache() -> &'static FieldCache<gpn_agent::strict::Strict<Option<u64>>> {
+    static C: std::sync::OnceLock<FieldCache<gpn_agent::strict::Strict<Option<u64>>>> =
+        std::sync::OnceLock::new();
+    C.get_or_init(FieldCache::new)
+}
+
+fn cached_attested_gflops(endpoint: &str, address: &str) -> gpn_agent::strict::Strict<Option<u64>> {
+    cached_attested_gflops_with(chain_gflops_cache(), endpoint, address, Instant::now())
+}
+
+fn cached_attested_gflops_with(
+    cache: &FieldCache<gpn_agent::strict::Strict<Option<u64>>>,
+    endpoint: &str,
+    address: &str,
+    now: Instant,
+) -> gpn_agent::strict::Strict<Option<u64>> {
+    use gpn_agent::strict::Strict;
+    let ep = endpoint.to_string();
+    let addr = address.to_string();
+    cache
+        .get(now, RPC_FIELD_TTL, move || {
+            match attested_gflops(&ep, &addr) {
+                // A real answer replaces the cache; a failed read returns `None`
+                // so the cache keeps the last value the chain actually gave
+                // (a `Strict::Unknown` here would throw away a good number).
+                s @ Strict::Known(_) => Some(s),
+                Strict::Unknown(_) => None,
+            }
+        })
+        .unwrap_or_else(|| Strict::Unknown("chain attestation not read yet (row 414)".to_string()))
+}
+
 fn cached_p2p_info(endpoint: &str, public_addr: Option<&str>) -> Option<P2pInfo> {
     let ep = endpoint.to_string();
     let pa = public_addr.map(str::to_string);
@@ -3317,13 +3365,15 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                         .or_else(|_| std::env::var("HOME"))
                         .unwrap_or_else(|_| ".".into()),
                 );
-                // #65: re-resolve per request (60 s cache) so a provider that
-                // re-attests while this heartbeat runs is picked up without a
-                // restart; the value never exceeds what the chain will accept.
+                // #65: re-resolve per request so a provider that re-attests
+                // while this heartbeat runs is picked up without a restart; the
+                // value never exceeds what the chain will accept. Row 414: the
+                // read is behind a non-blocking cache — the raw call retries 3×
+                // at 1500 ms and blocked every poll for 5.1 s on a stalled RPC.
                 let chain_now = if address.is_empty() {
                     gpn_agent::strict::Strict::Known(None)
                 } else {
-                    attested_gflops(&endpoint, &address)
+                    cached_attested_gflops(&endpoint, &address)
                 };
                 let chain_known: Option<u64> = chain_now.clone().into_option().flatten();
                 let (gflops_now, gflops_src) =
@@ -3501,23 +3551,74 @@ mod tests {
         }
     }
 
-    /// Row 402: a refresh that fails keeps the last good value — an unreachable
-    /// RPC is not evidence that the identity or peer count changed.
+    /// Row 414: the chain-attestation read must never hold the `/status` loop.
+    ///
+    /// The socket here accepts and never answers — the exact shape measured on
+    /// 0.3.105, where `/status` took 5.12 s per request once the attest TTL
+    /// lapsed. The fix must answer promptly with "not read yet" and let the
+    /// read finish on its own thread.
     #[test]
-    fn a_failed_rpc_field_refresh_keeps_the_last_good_value() {
-        let cache: FieldCache<u64> = FieldCache::new();
+    fn a_stalled_chain_rpc_never_blocks_the_attestation_field() {
+        use gpn_agent::strict::Strict;
+        // A listener that accepts and never replies.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind blackhole");
+        let port = listener.local_addr().unwrap().port();
+        let held = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let held_thread = held.clone();
+        std::thread::spawn(move || {
+            for c in listener.incoming().flatten() {
+                held_thread.lock().unwrap().push(c);
+            }
+        });
+        let endpoint = format!("http://127.0.0.1:{port}");
+        let cache: FieldCache<Strict<Option<u64>>> = FieldCache::new();
         let t0 = Instant::now();
-        // Cold: the read runs behind the request.
-        assert_eq!(cache.get(t0, RPC_FIELD_TTL, || Some(3)), None);
-        let deadline = Instant::now() + Duration::from_secs(3);
-        while cache.get(t0, RPC_FIELD_TTL, || unreachable!()) != Some(3) {
-            assert!(Instant::now() < deadline, "warm read never stored");
+        let first = cached_attested_gflops_with(
+            &cache,
+            &endpoint,
+            "5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj",
+            t0,
+        );
+        assert!(
+            matches!(first, Strict::Unknown(_)),
+            "a cold read answers 'not read yet', never a guess: {first:?}"
+        );
+        assert!(
+            t0.elapsed() < Duration::from_millis(500),
+            "/status waited {:?} on an unattested chain RPC — that is row 414",
+            t0.elapsed()
+        );
+        // A value the chain already gave is served instantly and survives a
+        // failed refresh (an unreachable RPC is not evidence gflops changed).
+        // Fresh cache: the phase-1 read is still in flight on `cache`, and the
+        // single-flight slot would swallow this store.
+        let warm: FieldCache<Strict<Option<u64>>> = FieldCache::new();
+        let t1 = Instant::now();
+        assert_eq!(
+            warm.get(t1, RPC_FIELD_TTL, || Some(Strict::Known(Some(188)))),
+            None
+        );
+        let deadline = Instant::now() + Duration::from_secs(4);
+        while warm.get(t1, RPC_FIELD_TTL, || unreachable!()) != Some(Strict::Known(Some(188))) {
+            assert!(Instant::now() < deadline, "warm value never stored");
             std::thread::sleep(Duration::from_millis(20));
         }
-        // Let it go stale, then serve through a refresh that fails.
-        let later = t0 + RPC_FIELD_TTL + Duration::from_secs(1);
-        assert_eq!(cache.get(later, RPC_FIELD_TTL, || None), Some(3));
+        let stale_now = t1 + RPC_FIELD_TTL + Duration::from_secs(1);
+        let started = Instant::now();
+        let kept = cached_attested_gflops_with(&warm, &endpoint, "x", stale_now);
+        assert_eq!(
+            kept,
+            Strict::Known(Some(188)),
+            "a failed refresh must keep the last attested value"
+        );
+        assert!(
+            started.elapsed() < Duration::from_millis(200),
+            "a stale-but-known value must not make the request wait"
+        );
     }
+
+    /// Row 402: a refresh that fails keeps the last good value — an unreachable
+    /// RPC is not evidence that the identity or peer count changed.
 
     /// #175: a cold read failure is honest and not repeated on the next request.
     #[test]
