@@ -1,3 +1,11 @@
+## 15:2x PT release 0.3.106 §0e — every step failure names a cause (audited + ticked); legacy BadProof fallback filed as row 416
+
+- **CI (A0):** `origin/main` HEAD `19882571` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected; last code sha `c562cc63` = `success`).
+- **Box ticked:** §0e `Every step failure names a cause a stranger can act on` — evidence: spec 54 live (row 243) so the pool answers `Custom error: N`, and `onboard.rs` maps codes 1–6 to six distinct actionable sentences, `cargo test --release --lib onboard::` ⇒ **23 passed / 0 failed** (`pool_boundary_reject_codes_are_translated_back_into_reasons` asserts no code leaks the "bad signature" wording); `scripts/stranger-lifecycle.ps1:101-107` `Fail(n,name,cause,action)` + `scripts/tests/test-lifecycle-fail-actions.py` ⇒ **PASS: 17 Fail call site(s) all name a cause and an action to take**. §0e now 3/3.
+- **Filed, not shipped:** a chain still at spec ≤53 falls back to `the entry transaction was rejected: Transaction has a bad signature`. Refinement (re-read `EntryStatus` and name the cause) written and tested 23/23 this run, then **reverted** — 0.3.106's artifacts are already built from `c562cc63`, so shipping it now would tick a box against code not in the artifact. New row **416 (NEW)**, patch kept at `~/.openclaw/workspace/notes/patch-legacy-badproof-refinement.diff`.
+- **Next:** §5 attestation boxes (repo private ⇒ keyless cosign bundle exists beside the zip: `gpn-windows.zip.bundle` 8,985 B) — verify with `cosign verify-blob`, then §6 artifact scan and §7 publish.
+- No blockers, no triage.
+
 ## 14:56 PT release 0.3.106 §5 — windows artifact published (run 49169023619 success)
 
 - **CI (A0):** `origin/main` HEAD `13b37433` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected). Latest main CI (c562cc63) = `success`.
