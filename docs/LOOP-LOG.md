@@ -1,3 +1,16 @@
+## 09:3x PT LOOP — no work available (0 IN-PROGRESS / 4 NEW, batch 4/5, no bump); CI in flight on the row-414 fix, cadence PASS, chat 200, 0.3.105 consistent
+
+- **A0 CI:** `origin/main` HEAD `b16d028e` (09:1x loop-log) is docs-only ⇒ **0 runs for that SHA** (paths-ignore, intended). The in-flight run is still **49138646294** on `5d1f01b7` — the row-414 fix `f0861cee` and the soak doc went out in ONE push, so it correctly bought a build; `in_progress` at 17:12Z (~25 min), **not waited on** per A0. Latest green code SHAs: `7205a1bc` (row 413) ⇒ 49059964312 **success**, `3d1b4936` (row 412) ⇒ 49030508126 **success**. Nothing failed.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **4 `NEW`** (392, 412, 413, 414), 9 `BLOCKED`. Batch **4/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Row 412 evidence (queued):** `journalctl --user -u gpn-fleet --since '-30 min' | grep -c 'cannot fetch the signed checkpoint'` ⇒ **0**; last verdicts `divergence verdict: match … at #461089` at 09:25:21 and 09:30:22 PT.
+- **Row 413 evidence (queued):** cadence gate `checked_at 2026-12-13T17:30:52Z` ⇒ **exit 0**, window 462289..462388, mean **17.54 s**, median 14.17 s, max **69.93 s** (clause-1 bound 201.8 s), clause 1 **0 violations**, clause 2 7 suspect / **0 must-explain / 0 unexplained**. The three red windows (449/184/651 s) are cleared; the log line still names no co-tenants on the deployed 0.3.105, as the row says.
+- **Row 414 evidence (queued):** six sequential `GET :8093/status` ⇒ **118 ms** cold then **1.24–1.56 ms**; exposure stays the stalled-RPC case only. Fix `f0861cee` unreleased, its CI is the in-flight run above.
+- **No 5th real fix found, nothing manufactured:** probes run this pass — cadence gate (PASS), `/status` latency, release-surface consistency, unit state, chat e2e — all green.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, `Hello! How can I help you today?`, job `1797183308716`, channel 22, charge 40,081,292 / ceiling 65,748,514, 10 completion tokens.
+- **Release surfaces consistent:** RPC `:9944` `system_version` ⇒ **0.3.105** == `https://gpncoin.ai/releases.json` **0.3.105** (2026-12-12T16:12:34Z) == `gpn-agent/Cargo.toml` 0.3.105; head **#462407**, peers **2**, `isSyncing:false`.
+- **Units/disk:** **0** failed `gpn*` user units; root FS **127 G free (70 % used)**.
+- **Batch 4/5** (392, 412, 413, 414). One more real fix opens 0.3.106; no owner decision outstanding.
+
 ## 09:1x PT LOOP — no work available (0 IN-PROGRESS / 4 NEW, batch 4/5, no bump); CI **in flight** on the row-414 fix, cadence PASS, chat 200, 0.3.105 consistent
 
 - **A0 CI:** HEAD `23fce486` (09:0x loop-log) is docs-only ⇒ **0 runs for that SHA** (paths-ignore, intended). The run that *is* in flight, **49138646294** (`CI`, started 09:09:55 PT), belongs to the **row-414 code fix**: `f0861cee` (09:09:48) and the soak doc `5d1f01b7` (09:09:50) were pushed by ONE `git push` (soak script pushes `HEAD:main`, which still carried the unpushed fix), so the push diff contained code and correctly bought a build — **not** a paths-ignore break. Status at check: `fmt + clippy` ✅, `secret-scan` ✅, macos/audit/testnet skipped as designed, `Build + unit tests (linux)` and `(windows, self-hosted)` **in_progress**. Per A0 (in-progress ⇒ note, don't block) I did not wait.
