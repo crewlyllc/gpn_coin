@@ -1,3 +1,11 @@
+## 12:0x PT LOOP — 0.3.106 §3b item 412 ticked with same-turn evidence (60 s fetch budget + 26 selfheal tests); §5 gate still parked on queued CI 49152088538
+
+- **A0 CI:** run **49152088538** on the release SHA `c562cc63` re-queried: still `pending`, **0 jobs expanded** — queued behind run **49150063922** (`aa23cc7d`), whose single Windows runner job sits at step 8 `Build + test gpn-agent (release)` since 19:37:34Z (linux leg 36/36 green at 19:25:50Z). In flight < 90 min, so **not cancelled, not waited on**; `…/runs/49152088538/jobs` ⇒ `total_count: 0`.
+- **Box worked — §3b item 412 (first unticked):** code is in this release tree, `gpn-agent/src/selfheal.rs:433` `META_FETCH_TIMEOUT_SECS: u64 = 60` (was inline 20 s), fetch error now `GET {src} (budget 60s): {e}` (`:448`), const-assert guard ≥45 s + file-branch test (`3d1b4936`, ancestor of `c562cc63`) — proof `cargo test --release --lib selfheal::` ⇒ **26 passed; 0 failed**.
+- **Live budget re-measured 11:5x PT:** `curl -sL …/snapshot-latest/snapshot.json` ⇒ `http=200 time=0.438s size=18693` and `time=0.300s size=18693` (resolver fast this hour) against the recorded 30.17 s slow-AAAA case — 60 s covers both; the old 20 s could never cover the latter. Fleet half (0.3.106 deployed, zero fetch failures) rides §9/§10.
+- **§5 gate note updated in the checklist** with this run's query (pending, no cancel), so the next run reads the handle and either ticks it on `success` or reads the failing job log on `failure`.
+- **Not ticked this run:** §5 prebuild gate (needs the CI conclusion or a local prebuild; runner busy ⇒ queued build would only add contention).
+
 ## 11:5x PT LOOP — 0.3.106 §1–§4 ticked with same-turn evidence (tests, lockstep, seed parity); §5 build gate parked on CI 49152088538 (pending, runner busy) per DISPATCH rule
 
 - **A0 CI:** run **49152088538** on release SHA `c562cc63` (main, created 19:16:04Z) `pending`, **0 jobs expanded** — the single-slot Windows runner `DESKTOP-USBUADL` reports `busy=True`, `openclawassist` (linux) free. Conclusion `None`, so **not waited on**.
