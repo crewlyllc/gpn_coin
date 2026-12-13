@@ -1,3 +1,11 @@
+## 18:0x PT LOOP — still 0 IN-PROGRESS / 2 NEW (batch 2/5, no bump); row 412 CI-green evidence added, fleet on 0.3.105
+
+- **A0 CI:** latest code SHA `3d1b4936` ⇒ run `49030508126` **completed / success** (2026-12-12T21:48:29Z created) — this is the row-412 clippy fix (const-assert), so that failure is closed, not parked. `origin/main` HEAD `0a546e61` is a loop-log docs commit ⇒ **0 runs** by `paths-ignore` design (verified in the runs list, not assumed). Nothing red, nothing in flight.
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 GSC time-gated; 412 code complete + CI green, unreleased), batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy). §1 box: none to take.
+- **Evidence added to row 412:** commit `3d1b4936` + run `49030508126` success recorded inline; this run's live state — RPC `system_version` **0.3.105**, `system_health` `{peers:2, isSyncing:false}`, `state_getRuntimeVersion` **specVersion 55**.
+- **Release:** node RPC `:9944` ⇒ 0.3.105 (matches `Cargo.toml` 0.3.105 and the 16:12Z publish). No fleet change.
+- **Nothing raised for Jeremy; no new rows. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host resolver AAAA hang (row 412 fixes the node side only).
+
 ## 17:5x PT LOOP — nothing to bundle (0 IN-PROGRESS, 2 NEW <5); CI green, fleet/cadence green, divergence MATCH by hand
 
 - **A0 CI:** `origin/main` HEAD `24afef46` (loop-log docs commit) ⇒ **0 runs** (paths-ignore, expected). Latest code SHA `3d1b4936` ⇒ run `49030508126` **completed / success** (created 21:48:29Z, finished 23:36:18Z). Before it two cancelled (superseded), three successes (`850dfb63`, `4880d734`, `a8a896f0`). **Nothing red, nothing in flight.**
