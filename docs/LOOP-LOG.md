@@ -1,3 +1,15 @@
+## 07:5x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent; row 412 still clear (94 verdicts, 0 failures)
+
+- **A0 CI:** `origin/main` HEAD `3a4e58ae` is docs-only (07:3x loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended, not a fault). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` (row 412 fix) ⇒ 49030508126 success; the two `cancelled` entries (`277742f4`, `5b4be0e6`) are superseded pushes, not red. Nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **3 `NEW`** — 392 (GSC 28-day re-measure due ~2026-12-16), 412 (checkpoint-fetch 60 s budget; fix `3d1b4936` on main, deployed 0.3.105 still runs the 20 s bound), 413 (slow-solve GPU context; fix `7205a1bc` on main, 4/4 local tests). Batch **3/5**, none critical ⇒ no version opened (2026-11-25 policy); no §A box, §C not triggered.
+- **Row 412 evidence — still clear:** last `cannot fetch the signed checkpoint` ⇒ **2026-12-12T23:58:57 PT**; since 00:03 the deployed 0.3.105 has logged **94 `divergence verdict: match`, 0 failures** in 24 h (latest 07:49:49 PT, checkpoint @ #461089 unchanged). The 20 s bound is sufficient today; `3d1b4936` stays queued as the class fix.
+- **Cadence gate PASS** (fresh run 2026-12-13T15:54Z): window 461919..462018, clause 1 **0 violations**, clause 2 0 must-explain / 0 unexplained, clause 3 1 vs 0.67 (P=0.487) ⇒ `RESULT: PASS`.
+- **Live proof AI works:** `POST :8092/v1/chat/completions` qwen2.5:0.5b ⇒ **200**, content `Hello, how can I help you today?`, job `1797177261900`, channel 22, charge 40,460,610 / ceiling 98,622,771. `GET https://gpncoin.ai/chat` ⇒ **200**, 6,259 B.
+- **Release surfaces consistent:** RPC `:9944` `system_version` ⇒ **0.3.105** == `https://gpncoin.ai/releases.json` **0.3.105** (published 2026-12-12T16:12:34Z) == `gpn-agent/Cargo.toml` 0.3.105; `system_health` ⇒ peers **2**, `isSyncing:false`.
+- **Site-side drift check (row 392 class):** `scripts/gen-sitemap-lastmod.py --check` ⇒ `sitemap lastmod: all 27 entries current` (rc 0).
+- **Units/disk/logs:** 10 `gpn*` user units running, **0 failed**; root FS **133 G free (69 % used)**; `journalctl --user -p err` 6 h ⇒ **0 entries**.
+- Rows 412/413 ride the next bundle (2 more real fixes); 392 awaits its external GSC window. No new defects filed, nothing manufactured to justify a release.
+
 ## 07:3x PT LOOP — no work available (0 IN-PROGRESS / 3 NEW, batch 3/5, no bump); CI green, cadence PASS, chat 200, 0.3.105 consistent; row 412 live symptom cleared
 
 - **A0 CI:** `origin/main` HEAD `dca9942b` is docs-only (07:1x loop-log) ⇒ **0 runs for that SHA** (`ci.yml` paths-ignore `**/*.md`, intended, not a fault). Latest code SHA `7205a1bc` (row 413 fix) ⇒ run **49059964312 completed / success** (2026-12-13T03:08:19Z); `3d1b4936` (row 412 fix) ⇒ 49030508126 success; the two `cancelled` entries (`277742f4`, `5b4be0e6`) are superseded pushes, not red. Nothing failed, nothing in flight.
