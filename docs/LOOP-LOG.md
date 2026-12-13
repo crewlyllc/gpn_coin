@@ -1,3 +1,11 @@
+## 14:46 PT release 0.3.106 §5 — box-1 second-miner proof (`mining`) + SSH evidence; windows run at deploy step 17
+
+- **CI (A0):** `origin/main` HEAD `c2e9fefd` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected). Windows release run 49169023619 at **step 17/24 `deploy binaries + restart node to C:\gpn\bin`** (was step 11 `build node` at 14:40 PT) — live, not stale; not waited on, ended the run per dispatch-and-end.
+- **Boxes ticked:** §5 `Per-item Windows evidence collected over SSH` — read-only box-1 dump (`gpn-node.exe 0.3.105`, process list, `update.log` tail `-> up to date (0.3.105)`, `GET :8093/status`); §5 `second miner actually starts on a Windows box` (row 321) — ergo card on device 0 accepted, supervisor status `state:"mining" pid 48736 for_secs 56`, `lolMiner` pid 6384, then restored (`enabled=False cards=0 lolMinerProcs=0`). §5 now **6/10** (TOTAL 29/64).
+- **Note:** `secondary-status.json` no longer exists on disk under `C:\gpn` on 0.3.105 — the supervisor keeps secondary config/status in memory, so the API status is the evidence (as 0.3.104/0.3.105). Also: address validation is real (49-char and bad-checksum addresses both rejected with actionable messages), and a valid mainnet ergo P2PK address was generated for the probe.
+- **Next:** query 49169023619 once ⇒ `success` = tick the windows asset box + §5 attestation boxes, then §6 artifact verification (binary scan, `--version`, digest); `failure` = read the failing job's log, quote the line, fix, push once.
+- No blockers, no triage.
+
 ## 14:14 PT release 0.3.106 §5 — linux artifact published (run 49169021672 success); windows build in flight
 
 - **CI (A0):** `origin/main` HEAD `47084593` (checklist docs commit) ⇒ runs API 0 runs (paths-ignored, expected). Release-branch run 49169021672 = `completed`/`success`; 49169023619 = `in_progress` 20 min (started 21:54:53Z, not stale — no cancel).
