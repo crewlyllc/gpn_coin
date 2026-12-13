@@ -1,3 +1,10 @@
+## 12:3x PT release 0.3.106 §3b box 2/4 — row 414 ticked
+
+- **CI (A0):** `origin/main` HEAD `dc38b713` (0.3.106 checklist docs commit) ⇒ runs API total_count **0** — expected, docs/md are paths-ignored.
+- **Box ticked:** §3b **414** (`/status` must not block 5.1 s on chain attestation during an RPC stall). Code `f0861cee` on main: `cached_attested_gflops`/`_with` (`gpn-agent/src/bin/gpn_provider_status.rs:2510`/`:2514`) reuse the row-402 `FieldCache` (`Strict<Option<u64>>`, 5 s TTL, stale-while-revalidate, failed refresh dropped so the last attested number survives); `/status` call site `:3376` uses it, boot path unchanged. Same-turn test `cargo test --release --bin gpn_provider_status` ⇒ **76 passed / 0 failed** incl. `a_stalled_chain_rpc_never_blocks_the_attestation_field`. Live `GET :8093/status` ×4 ⇒ `200` 1.54–1.67 ms. Deployed-binary confirmation rides §9/§10.
+- **Next:** box 3 = row 415, then §5 build dispatch.
+- No blockers, no triage.
+
 ## 12:2x PT release 0.3.106 §3b box 1/4 — row 413 ticked
 
 - **CI (A0):** `origin/main` HEAD `05dde4a9` (audit docs commit) ⇒ runs API returns **no runs** — expected, `docs/**`/`**/*.md` are paths-ignored. Earlier code SHA `c562cc63` run 49152088538 is not this run's concern.
