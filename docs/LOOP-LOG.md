@@ -1,3 +1,10 @@
+## 12:2x PT release 0.3.106 §3b box 1/4 — row 413 ticked
+
+- **CI (A0):** `origin/main` HEAD `05dde4a9` (audit docs commit) ⇒ runs API returns **no runs** — expected, `docs/**`/`**/*.md` are paths-ignored. Earlier code SHA `c562cc63` run 49152088538 is not this run's concern.
+- **Box ticked:** §3b **413** (slow solve must name the GPU co-tenant). Code `7205a1bc` `with_gpu_context()` (`gpn-node/node/src/service.rs:3540`, call `:4493`), byte-identical when `nvidia-smi` is unavailable. Same-turn test `cargo test --release -p gpn-node --bin gpn-node -- slow_solve gpu_collapse` ⇒ **12 passed / 0 failed / 1 ignored**. Live half (shared card names `llama-server` pid) rides §9/§10 on 0.3.106, same as row 412.
+- **Next:** box 2 = row 414, then 415, then §5 build dispatch.
+- No blockers, no triage.
+
 ## 12:1x PT AUDIT — clean (0 faults, 1 trivial cleanup)
 
 **Expected vs actual units.** `systemctl --user list-units 'gpn*' --all` ⇒ 35 units, every enabled service `running`: gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-provider-heartbeat, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive. Enabled-but-dead: none. `list-unit-files | grep gpn` shows `gpn-node.service disabled` (expected — the fleet supervisor runs the node) and `gpn-update.service disabled` + timer-driven (expected). `systemctl --user list-units --state=failed` ⇒ **0 loaded units**.
