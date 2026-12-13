@@ -1,3 +1,10 @@
+## 18:24 PT LOOP — no work available (0 IN-PROGRESS / 2 NEW, batch 2/5, no bump); CI green, node 0.3.105
+
+- **A0 CI:** `origin/main` HEAD `5d0bdd83` is an audit/docs commit ⇒ **0 runs** (paths-ignore, as intended). Latest code SHA `3d1b4936` ⇒ run `49030508126` **completed / success**. Runs list shows 3 successes, 2 cancelled (superseded), 1 Windows + 1 Linux binaries success on `34a854f1` — **nothing red, nothing in flight.**
+- **State (state-column scan):** **0 `IN-PROGRESS`**, **2 `NEW`** (392 GSC, re-measure ≥2026-12-16; 412 self-heal fetch budget, code+CI green on `3d1b4936`, unreleased), 9 BLOCKED ⇒ batch **2/5**, none critical ⇒ no version opened (2026-11-25 policy). §A/§C box: none to take.
+- **Live state:** RPC `:9944 system_version` **0.3.105**, `system_health` `{peers:2, isSyncing:false}`; `/` 116 G free (73 %). Matches `Cargo.toml`.
+- **Nothing raised for Jeremy; no new rows. [TRIAGE] unchanged:** row 392 sitemap/GSC disposition, row 397 `389-lease-liveness`, row 273 soak test-3 bar, AUDIT-2026-12-12a host resolver AAAA hang (row 412 fixes the node side only).
+
 ## 18:15 PT AUDIT — clean [TRIAGE unchanged: AUDIT-2026-12-12a resolver AAAA]
 
 - **Disk first:** `/` = 439 G, **115 G free (26 %)** before, **116 G (73 % used)** after ⇒ above the 25 % clean-now line, no emergency work. Deleted **`/tmp/v105` (1.6 G, mtime 04:51 PT, 14 h old)** — a duplicated 0.3.105 verification bundle (`gpn-linux.tar.gz` 340 M, `gpn-windows.zip` 253 M, 20+ extracted binaries) with `lsof +D /tmp/v105` empty and `pgrep -x cargo/rustc` empty; re-downloadable from the 0.3.105 release. Left `/tmp/rc105` (592 M) because it is 10 h old, under the 12 h duplicate rule; left `/tmp/fleet.log` (226 M) as it is an active log <7 d. `/tmp` 2.6 G ⇒ **1.1 G**.
