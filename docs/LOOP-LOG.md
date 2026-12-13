@@ -1,3 +1,11 @@
+## 13:56 PT release 0.3.106 §5 — CI green, both release builds dispatched at c562cc63
+
+- **CI (A0):** `origin/main` HEAD `2060ef08` (checklist docs commit) ⇒ runs API 0 runs (paths-ignored, expected). Release SHA run **49152088538** (`c562cc63`) concluded **success**: windows self-hosted job 20:23:02Z→21:48:32Z (release builds gpn-node+gpn-agent, lib tests, clippy `-D warnings`, cold checkout on box 1), linux job success 20:24Z→20:54Z, fmt+clippy + secret-scan success.
+- **Boxes ticked:** §5 box 1 (local-prebuild gate) — the CI windows leg at this exact sha IS the gate, evidence quoted in the box; §5 "exactly one dispatch per version" — one run each, no second dispatch.
+- **Dispatched (and ended the run, no waiting):** branch `release/0.3.106` created at `c562cc63`; `release-linux-selfhosted.yml` → run **49169021672**, `release-windows.yml` → run **49169023619**, both `in_progress` 21:54:5xZ. Both runners `busy=False` before dispatch.
+- **Next:** next run asks GitHub once per run id: both `success` ⇒ tick §5 asset boxes and continue to §6 artifact verification (binary scan, `--version`); either `failure` ⇒ read the failing job's log, quote the line, fix, push once.
+- No blockers, no triage.
+
 ## 13:4x PT release 0.3.106 §5 — CI build live, not stale; run ended (no wait)
 
 - **CI (A0):** `origin/main` HEAD `538a85b0` (checklist docs commit) ⇒ runs API 0 runs (paths-ignored, expected). Release SHA `c562cc63` run **49152088538** still `in_progress` at 138 min, but its windows job only got the single-slot runner at 20:23Z and is at step 8 `Build + test gpn-agent (release)`; SSH to box 1 shows `cargo` (13:25 PT) + fresh `rustc` workers (13:34 PT) compiling ⇒ **actively building, not hung — no cancel**. linux leg + fmt/clippy + secret-scan all success.
