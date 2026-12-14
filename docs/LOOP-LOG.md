@@ -1,3 +1,11 @@
+## 19:12 PT release 0.3.106 §10b timing — checklist now 64/64, release fully closed
+
+- CI (A0): `origin/main` HEAD `2d720a8b` ⇒ check-runs `total_count: 1`, `Workers Builds: gpn-coin completed success`. Continue to A.
+- Boxes ticked: §10b both halves. (1) `scripts/release-timing.py 0.3.106 --archive --json docs/releases/timing/0.3.106.json` ⇒ checklist first appears 2026-12-13 11:15 PST, 62/66 boxes seen, **total 7h30m**; table committed as `docs/releases/timing/0.3.106.md`. (2) Slowest single step named: **40m11s, §5 "Local prebuild is GREEN before dispatch"** — machine-wait, not re-work: release SHA `c562cc63`'s CI run 49152088538 sat `pending` with 0 jobs 19:16Z→20:23Z behind run 49150063922 (row-415 commit pushed 20 min earlier), then the windows job took 86 min cold-checkout. Shortening lever recorded: one push per release day (§4 already says so — 0.3.106 spent two), plus keeping box 1's cargo target dir between runs.
+- **`checklist-status.py docs/releases/archive/0.3.106.md` ⇒ TOTAL 64/64.** 0.3.106 is fully ticked and already filed (archive + INDEX row from the 18:46 run).
+- Batch state: **no IN-PROGRESS rows.** NEW: **392** (website/SEO, batch 3/5 — waits on the 28-day GSC window, deployed on push, no fleet fix) and **416** (spec≤53 legacy `BadProof` refusal wording — patch drafted + `onboard::` 23/23, saved at `~/.openclaw/workspace/notes/patch-legacy-badproof-refinement.diff`, **`git apply --check` ⇒ clean against current main**). Neither is critical (not connection/AI-breaking) and the batch is 2/5, so **no version was opened** per the five-fix rule.
+- No blockers, no triage.
+
 ## 18:46 PT release 0.3.106 §0b filing — archived + INDEX row; release is now filed
 
 - CI (A0): `origin/main` HEAD `8260d138` ⇒ runs API `total_count: 0` (docs-only sha, paths-ignore). Not a fault, nothing waited on. Recent list shows the 01:39Z release-branch run `49193121784` still `pending` and three older runs `cancelled` (concurrency, not a failure).
