@@ -1,3 +1,11 @@
+## 17:2x PT release 0.3.106 §7b — GitHub release pages said 0.3.90; fixed in the tool, all four pages now name 0.3.106
+
+- **CI (A0):** `origin/main` HEAD `fd15f966` ⇒ runs API `total_count: 0` (docs-only sha, paths-ignored, expected). No build dispatched.
+- **Box ticked:** §7b box 2 "GitHub carries the same version" — assets and digests were already right: `jeremyzguo@linux-latest` `gpn-linux.tar.gz` 355,699,414 B `3e6a9338…f00649` + `.bundle` `c5beee4d…`; `@windows-latest` `gpn-windows.zip` 264,837,174 B `3f3e235e…3bc3b` + `.bundle` `faa01b9f…`; the `crewlyllc` mirror carries both with identical digests; `network.json:25 latest_version 0.3.106`.
+- **Real defect found on the page (fixed, not noted):** both tags' release bodies still read `version 0.3.90, commit 6ad5e50c…` with 0.3.90's digests — a rolling tag is never recreated and nothing rewrote the body, so a stranger reading the release page was told the wrong version. `scripts/release-cut.sh` gains step **4d/6** that PATCHes both tags in both repos from the same `$VER`/`$C_*`/`$S_*` used for the upload, then re-reads each and aborts the cut if the page still does not name the version. Exercised verbatim on the live API (4/4 patched and verified): all four pages now `version 0.3.106, commit c562cc63b1290e2ebd52e40922573891b0140e2f`. Commit `adfc9f1a`.
+- **Next:** §7b boxes 3–5 (surfaces agree with the binaries, sitemap lastmod, per-capability discoverability), then §7c canary — `canary.json` still proves 0.3.105.
+- No blockers, no triage.
+
 ## 17:0x PT release 0.3.106 §7b — every version-bearing surface now serves 0.3.106 (two were a release behind)
 
 - **CI (A0):** `origin/main` HEAD `506338be` ⇒ runs API `total_count: 0` (docs-only sha, paths-ignored, expected). No build dispatched this run.
