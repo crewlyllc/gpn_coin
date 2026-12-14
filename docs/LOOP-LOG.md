@@ -8,7 +8,7 @@
 - **Rows:** **417** filed with the measured evidence and the fix (NEW — not in a version); **418** filed for the residual question (why a search that should average 16 s took 444 s ≈ 27x — not a plausible Poisson tail — and why this session ran 7.7 Mhash/s against a 22.5 peak with `other CUDA clients: none besides gpn-node`). Neither is critical ⇒ no version opened; batch is now **4/5 rows** (392 waits on the GSC window, 416 on its CI proof, 417 fixed-on-main, 418 open).
 - **Fleet probe:** `system_version` **0.3.106** == `releases.json` **0.3.106** (published 2026-12-14T00:42:45Z) == `Cargo.toml`; `system_health` peers **2**, `isSyncing:false`; `GET https://gpncoin.ai/chat` ⇒ **200** (6,259 B); cadence gate 20:30:51Z ⇒ PASS (window 464902..465001, mean 11.05 s, 0 violations); root FS **119 G free (72 %)**, **0 failed** `gpn*` units, `gpn*` services all active, `journalctl --user -p err` 6 h ⇒ **1 entry** (the 20:01 cadence FAIL above); `gen-sitemap-lastmod.py --check` ⇒ all 27 current.
 - No blockers, no triage.
-- This commit touches Rust, so its CI run is row 417's build proof — handle to be read once, next run.
+- This commit (`f55cde12`) touches Rust, so its CI run is row 417's build proof: **run 49216087856**, `pending` at 20:53 PT behind run 49207635395. Handle to be read once, next run — not waited on here.
 
 ## 20:28 PT batch still 2/5 — CI contention only, fleet probed clean, nothing opened
 
