@@ -3634,11 +3634,23 @@ pub(crate) fn format_clock_state(raw: &str) -> String {
     };
     format!(
         "{throttle}, clocks {}/{} MHz, {}C, {}",
-        get(0),
-        get(1),
+        strip_unit(get(0), "MHz"),
+        strip_unit(get(1), "MHz"),
         get(2),
         get(3)
     )
+}
+
+/// `nvidia-smi --query-gpu=clocks.sm` answers `2730 MHz`, not `2730`, so the
+/// formatter's own ` MHz` suffix doubled the unit in every live line
+/// (`clocks 2730 MHz/3120 MHz MHz` — row 419). Strip a trailing unit when the
+/// driver supplied one; a bare number is unchanged.
+fn strip_unit<'a>(value: &'a str, unit: &str) -> &'a str {
+    let t = value.trim();
+    match t.get(t.len().saturating_sub(unit.len())..) {
+        Some(tail) if tail.eq_ignore_ascii_case(unit) => t[..t.len() - unit.len()].trim_end(),
+        _ => t,
+    }
 }
 /// ...and one warning per five minutes is enough to make it visible.
 const RATE_COLLAPSE_WARN_MS: u128 = 300_000;
@@ -5877,6 +5889,15 @@ mod gpu_collapse_context_tests {
     fn throttle_free_card_says_so_and_names_the_clock_pair() {
         let line = format_clock_state("2805, 3090, 66, 223.19 W, 0x0000000000000000");
         assert_eq!(line, "not throttled, clocks 2805/3090 MHz, 66C, 223.19 W");
+    }
+
+    /// Row 419: the real `nvidia-smi` shape carries the units, so the old
+    /// formatter printed `clocks 2730 MHz/3120 MHz MHz` on every live card.
+    #[test]
+    fn the_drivers_own_units_are_not_doubled() {
+        let line = format_clock_state("2730 MHz, 3120 MHz, 62, [N/A], 0x0000000000000000");
+        assert_eq!(line, "not throttled, clocks 2730/3120 MHz, 62C, [N/A]");
+        assert!(!line.contains("MHz MHz"), "{line}");
     }
 
     /// Live probe: only meaningful on a host whose driver is loaded. Run
