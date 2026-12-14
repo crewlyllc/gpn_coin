@@ -1,3 +1,13 @@
+## 07:27 PT no work available (0 IN-PROGRESS / 5 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS, AI e2e 200
+
+- **A0 CI:** `origin/main` HEAD `331de29b` is docs-only (07:07 loop-log) ⇒ runs API `total_count: 0` for that SHA (`ci.yml` paths-ignore, intended). Latest code run 49265607349 (`b1050a66`) concluded **success**; nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **5 `NEW`** (392, 416, 417, 418, 419), 9 `BLOCKED`. No open checklist; 0.3.106 closed and filed; `releases.json` serves **0.3.106** (published 2026-12-14T00:42:45Z). Real fleet fixes in the batch: 416/417/418/419 = **4/5**, all build-proven (runs 49207635395 / 49232485720 / 49265607349), none critical ⇒ no version opened (2026-11-25 five-fix policy); §C not triggered; nothing manufactured. Row 392 is website/GSC work and not a version-bound fix (next formal measurement due ≥2026-12-16).
+- **Fleet probe (measured 07:27 PT):** RPC `system_version` ⇒ **0.3.106** == `releases.json`; `system_health` ⇒ peers **2**, `isSyncing:false`; chain head **#467565**; `:8092/providers` ⇒ healthy row on 0.3.106 (`c562cc63`), `ejected:false`; **0 failed** `gpn*` user units (10 active running; `gpn-pq-exposure.service` observed `activating` at 07:22 PT doing its daily 100k-block scan, normal); `pgrep -c -x Runner.Listener` ⇒ **1**; root FS **111 G free (74 % used)**.
+- **AI e2e smoke:** `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200**, content `pong`, id `chatcmpl-gpn-1797262046420`.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 15:00:51Z ⇒ exit 0): 0 violations, 0 must-explain, max gap **82.83 s**.
+- **Log scan (90 min):** `gpn-fleet` / `gpn-accesspoint` / `gpn-provider` / `gpn-diffusion` / `gpn-finetune` ⇒ **0** error/panic/fail/unreadable/no-candidate/janitor lines. No new defect class.
+- No blockers, no triage. Docs-only commit (no CI run by design).
+
 ## 07:07 PT no work available (0 IN-PROGRESS / 5 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS, AI e2e 200
 
 - **A0 CI:** `origin/main` HEAD `37aeaadc` is docs-only (06:47 loop-log) ⇒ runs API `total_count: 0` for that SHA (`ci.yml` paths-ignore, intended). Nothing failed, nothing in flight.
