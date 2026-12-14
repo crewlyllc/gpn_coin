@@ -1,3 +1,12 @@
+## 19:52 PT row 416 landed on main tested — batch still 2/5, no version opened
+
+- CI (A0): `origin/main` HEAD `c1ca60a3` (docs-only loop-log commit) ⇒ runs API `total_count: 0` — paths-ignore, expected; nothing in flight for this sha.
+- No `IN-PROGRESS` rows, so no checklist box to work (0.3.106 is closed/filed).
+- **Work done on the queued batch instead:** row **416** (legacy blanket `BadProof` refusal) is no longer a draft — the patch applied clean to current main and is now committed as `77ee8c9e`: `refine_legacy_refusal()` + `is_legacy_refusal()` in `gpn-agent/src/onboard.rs`, and `classify_submit_error` stops relaying the legacy wording as "bad signature". Narrow check: `cargo test --lib onboard::` ⇒ **23 passed / 0 failed**, including the new `a_legacy_bad_proof_is_refined_into_the_cause_a_stranger_can_act_on`. Row evidence updated; state stays `NEW` (not in a version).
+- Batch: 2/5 (row 392 waits on the 28-day GSC window; row 416 now implementation-complete on main). Neither is critical ⇒ no version opened per the five-fix rule.
+- This commit touches Rust, so it starts a CI run — that run is the row's build proof; it is not waited on (dispatch-and-end rule).
+- No blockers, no triage.
+
 ## 19:25 PT batch still 2/5 — nothing to open, no box to work
 
 - CI (A0): HEAD `847a4a57` (docs-only checklist/timing commit) ⇒ runs API `total_count: 0` — paths-ignore, expected. Recent list: main run `49193121784` (`45b0671d`, canary commit, ancestor) `in_progress` 106 min behind release builds; not my box (no build/publish step in this run), left alone per A0. Newest completed: `49186829331` success; three older runs `cancelled` (concurrency).
