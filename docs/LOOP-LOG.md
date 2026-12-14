@@ -1,3 +1,9 @@
+## 14:47 PT 0.3.107 checklist box 2 — §0e failure-cause box ticked (row 416 refinement in tree; 23/23 + 17/17)
+
+- **A0 CI:** `origin/main` HEAD `c8296f18` (list commit, docs-only) — runs API `total_count: 0` by design (`ci.yml` paths-ignore); nothing concluded red, nothing waited on.
+- **Checklist 0.3.107 box 2 ticked:** §0e "Every step failure names a cause a stranger can act on" — legacy `BadProof` refusal now refined from freshly re-read `EntryStatus` (`refine_legacy_refusal`/`is_legacy_refusal`, `gpn-agent/src/onboard.rs`, commit `77ee8c9e`, bundled as row 416). Evidence: `cargo test --lib onboard::` ⇒ 23 passed / 0 failed incl. `a_legacy_bad_proof_is_refined_into_the_cause_a_stranger_can_act_on`; `scripts/tests/test-lifecycle-fail-actions.py` ⇒ PASS 17 call sites.
+- No blockers, no triage. Next run works checklist box 3 (§0e lifecycle-due-this-release box).
+
 ## 14:34 PT 0.3.107 checklist box 1 — §0e stranger-lifecycle n/a (no clean Windows guest; box1/box3 live at 0.3.106)
 
 - **A0 CI:** `origin/main` HEAD `ffde346c` (release 0.3.107 bundle commit) — run **49405155992** `CI` is **queued** (not concluded) at 14:30 PT; not waited on (box worked is docs/checklist, not a build/publish step).
