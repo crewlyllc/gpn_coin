@@ -3789,6 +3789,7 @@ impl SealWatch {
         template: Option<u128>,
         now_ms: u128,
         target: Option<U256>,
+        batches: u64,
     ) -> Option<String> {
         let fp = template?;
         let looked = self.template == Some(fp);
@@ -3797,14 +3798,29 @@ impl SealWatch {
         if !looked || now_ms.saturating_sub(self.since_ms) < SLOW_SOLVE_WARN_MS {
             return None;
         }
+        // Row 418: a 444 s solve consumed 2748 one-Mi-nonce windows, ~23x the
+        // ~117 windows this target expects — a figure the tail of a memoryless
+        // search cannot reach (P ~ 1e-10), so the work itself, not the tail,
+        // has to be explained. State the window count against the count the
+        // target implies, in the same line: the next occurrence is then
+        // attributable from the log alone, without a reboot onto a new build.
+        let expected_windows = target.map(|t| {
+            if t.is_zero() {
+                0.0
+            } else {
+                (U256::MAX / t).as_u128() as f64 / GPU_BATCH as f64
+            }
+        });
         let context = match target.and_then(|t| self.expected_secs_at(t)) {
             Some(expected) => format!(
-                " ({:.1}x the {:.1}s this target expects at {:.1} Mhash/s measured)",
+                " ({:.1}x the {:.1}s this target expects at {:.1} Mhash/s measured; \
+                 {batches} nonce window(s) vs the {:.0} this target expects)",
                 secs / expected,
                 expected,
-                self.last_mhash_s
+                self.last_mhash_s,
+                expected_windows.unwrap_or(0.0)
             ),
-            None => String::new(),
+            None => format!(" ({batches} nonce window(s) searched)"),
         };
         Some(format!(
             "sealer: slow solve — template 0x{fp:032x} took {secs:.1}s to find a nonce{context}"
@@ -4502,7 +4518,12 @@ fn spawn_gpu_miner(
                         Ok(Some(seal)) => {
                             let sealing_nonce = seal.nonce;
                             if let Some(line) =
-                                watch.solved(Some(seal_fp), started_at.elapsed().as_millis(), Some(target))
+                                watch.solved(
+                                    Some(seal_fp),
+                                    started_at.elapsed().as_millis(),
+                                    Some(target),
+                                    batches,
+                                )
                             {
                                 // Row 413: name the other client holding the card
                                 // when the driver can be asked (ollama, ComfyUI, a
@@ -5318,13 +5339,13 @@ mod seal_watch_tests {
         // Fast solve: silent.
         w.update(Some(7), 1_000, 1);
         assert!(
-            w.solved(Some(7), 2_000, None).is_none(),
+            w.solved(Some(7), 2_000, None, 0).is_none(),
             "2 s solve stays quiet"
         );
         // Slow solve: one line naming the template and the time.
         w.update(Some(8), 10_000, 1);
         let line = w
-            .solved(Some(8), 60_000, None)
+            .solved(Some(8), 60_000, None, 0)
             .expect("50 s solve must be logged");
         assert!(line.contains("slow solve"), "line: {line}");
         assert!(line.contains("took 50.0s"), "line: {line}");
@@ -5364,7 +5385,7 @@ mod seal_watch_tests {
         // Target ~2^227.7 => ~3.2e8 expected tries => ~41.7 s at 7.67 Mhash/s.
         let target = U256::MAX / U256::from(3_200_000_000u64);
         let line = w
-            .solved(Some(11), 145_000, Some(target))
+            .solved(Some(11), 145_000, Some(target), 294)
             .expect("145 s solve must be logged");
         assert!(line.contains("slow solve"), "line: {line}");
         assert!(
@@ -5372,6 +5393,13 @@ mod seal_watch_tests {
             "names the measured rate: {line}"
         );
         assert!(line.contains("x the"), "states the multiple: {line}");
+        // Row 418: the window count is stated against what the target implies,
+        // so a solve that cost far more windows than the target allows is
+        // visible in the one line that survives it.
+        assert!(
+            line.contains("294 nonce window(s) vs the 3052 this target expects"),
+            "names windows vs expected: {line}"
+        );
         // 145 / 41.7 = 3.5x, i.e. an ordinary tail — not 13.7x.
         assert!(
             !line.contains("13."),
@@ -5387,7 +5415,7 @@ mod seal_watch_tests {
         let mut w = SealWatch::new(20_000);
         w.update(Some(12), 0, 5);
         let line = w
-            .solved(Some(12), 50_000, None)
+            .solved(Some(12), 50_000, None, 0)
             .expect("50 s solve must be logged");
         assert!(!line.contains("x the"), "no invented multiple: {line}");
         assert!(!line.contains("Mhash/s"), "no invented rate: {line}");
@@ -5412,7 +5440,7 @@ mod seal_watch_tests {
         let beat = w.update(Some(21), 47_100, 300).expect("second beat");
         assert!(beat.contains("after 46.1s"), "beat: {beat}");
         let line = w
-            .solved(Some(21), 449_600, None)
+            .solved(Some(21), 449_600, None, 300)
             .expect("448 s solve must be logged");
         assert!(line.contains("took 448.6s"), "line: {line}");
     }
@@ -5422,7 +5450,7 @@ mod seal_watch_tests {
     #[test]
     fn solve_for_an_unwatched_template_says_nothing() {
         let mut w = SealWatch::new(20_000);
-        assert!(w.solved(Some(9), 100_000, None).is_none());
+        assert!(w.solved(Some(9), 100_000, None, 0).is_none());
     }
 
     // ── row 398: a lease deferral is not a GPU fault ──────────────────────
