@@ -1,3 +1,13 @@
+## 06:10 PT no work available (0 IN-PROGRESS / 5 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS, AI e2e 200
+
+- **A0 CI:** `origin/main` HEAD `7c795cab` is docs-only (06:08 audit) ⇒ runs API `total_count: 0` for that SHA (`ci.yml` paths-ignore, intended). Latest code run 49265607349 (`b1050a66`) concluded success; nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **5 `NEW`** (392, 416, 417, 418, 419), 9 `BLOCKED`. No open checklist; 0.3.106 closed and filed; `releases.json` serves 0.3.106. Real fleet fixes in the batch: 416/417/418/419 = **4/5**, all build-proven, none critical ⇒ no version opened (2026-11-25 five-fix policy); §C not triggered; nothing manufactured. Row 392 is website/GSC work and not a bundle item (next formal measurement due ≥2026-12-16).
+- **Fleet probe (measured 06:10 PT):** RPC `system_version` ⇒ **0.3.106** == `releases.json`; `system_health` ⇒ peers **2**, `isSyncing:false`; `:8092/providers` ⇒ **3 rows** all on 0.3.106, healthy, `ejected:false`; **0 failed** `gpn*` user units; `pgrep -c -x Runner.Listener` ⇒ **1**; root FS **111 G free (74 % used)**.
+- **AI e2e smoke:** `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200**, content `Pong!`, job `1797257237260`, channel 23, charged 24,908,558 of the 662,542,718 ceiling — the user-facing path works.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 14:00:41Z ⇒ exit 0): window 467122..467221, mean **16.33 s**, median 10.48 s, max **82.86 s**; clause 1 **0 violations**; clause 2 6 suspect / **0 must-explain / 0 unexplained** (all attributed to `sealer: still searching template`); clause 3 observed 1 vs 0.67 (P=0.487).
+- **Log scan (90 min):** `gpn-fleet` / `gpn-accesspoint` / `gpn-provider` / `gpn-diffusion` / `gpn-finetune` ⇒ **0** error/panic/fail/unreadable/no-candidate/janitor lines. No new defect class.
+- No blockers, no triage. Docs-only commit (no CI run by design).
+
 ## 06:08 PT AUDIT — clean, fixed (disk cleanup 107G→111G free)
 
 - **Services:** `systemctl --user list-units 'gpn*' --all` ⇒ 10 enabled gpn services active (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider) + ollama active; **0 failed** (`--failed` empty). `gpn-node.service` disabled as designed (node pid 3560490 spawned by fleet supervisor). Ports: :9944 RPC, :8092 404 (models 200), :8093, :8099 200 (gpn_fleet), :11434 200.
