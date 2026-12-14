@@ -1,3 +1,9 @@
+## 15:07 PT 0.3.107 checklist box 3 — §0e lifecycle-statement box ticked; §0e 3/3 DONE (no clean Windows guest, box1/box3 live at 0.3.106)
+
+- **A0 CI:** `origin/main` HEAD `a255b1fd` (site FAQ commit) — run **49413949046** (`CI`) concluded **cancelled** (superseded by the concurrency group, not a failure); run **49405155992** on `ffde346c` still **in_progress** (~59 min) — not waited on (box worked is docs/checklist, not build/publish).
+- **Checklist 0.3.107 box 3 ticked:** §0e "If the lifecycle cannot be run this release, say so in the checklist and why" — re-measured this turn 15:0x PT: box 1 ⇒ `gpn-node.exe 0.3.106`, box 3 ⇒ `gpn-node.exe 0.3.106`; both live fleet nodes, no clean guest. §0e marked **DONE (3/3)**.
+- No blockers, no triage. Next run works checklist box 4 (§1 test first).
+
 ## 14:47 PT 0.3.107 checklist box 2 — §0e failure-cause box ticked (row 416 refinement in tree; 23/23 + 17/17)
 
 - **A0 CI:** `origin/main` HEAD `c8296f18` (list commit, docs-only) — runs API `total_count: 0` by design (`ci.yml` paths-ignore); nothing concluded red, nothing waited on.
