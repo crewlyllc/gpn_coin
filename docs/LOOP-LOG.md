@@ -7,7 +7,7 @@
 - **Hub funnel 24 h:** `[hub]` lines **931**, `served off-chain` **469**, refunds **2** — no routing collapse, no refund spike.
 - **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 10:00:51Z ⇒ exit 0): blocks 466184..466283, mean **15.72 s**, median 11.56 s, max **60.24 s**; clause 1 0 violations; clause 2 6 suspect / 0 must-explain / 0 unexplained; every suspect gap attributed to `sealer: still searching template` (the row-417/418 class).
 - **Log scan:** 3 h `gpn-fleet` / `gpn-accesspoint` / all three providers ⇒ **0** error/panic/fail lines beyond the `stuck=0` status beats; the only `did not answer /status` lines are the 12-13 04:00 stall already filed as row 414 and fixed in 0.3.106. `GET /assignments` holds `in_flight=11` on a 25 s long-poll with `oldest` cycling 4–24 s — baseline behaviour, not a leak (14 ESTAB sockets: 10 from one remote provider box, 4 local).
-- No blockers, no triage. One code+docs commit and one push for row 419.
+- **Build handle (dispatched, not waited on):** pushed `b1050a66` ⇒ CI run **49265607349** `queued` at 02:31 PT. Next run reads it once and ticks row 419's build proof, or re-dispatches if it went red. One code+docs commit, one push; run ends here.
 
 ## 02:06 PT no work available (0 IN-PROGRESS / 4 NEW, batch 4/5, no bump); CI green, cadence PASS, fleet consistent at 0.3.106 — row-414 `/status` acceptance re-measured: 0 occurrences since 0.3.106 deployed
 
