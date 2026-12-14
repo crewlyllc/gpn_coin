@@ -1,3 +1,11 @@
+## 20:22 PT batch still 2/5 — row 392 seventh check recorded, nothing opened
+
+- CI (A0): `origin/main` HEAD `5212bce2` (docs-only loop-log commit) ⇒ runs API `total_count: 0` — paths-ignore, expected; nothing waited on. Row-416's build proof run **49207635395** (`ec749448`) is still `pending` with **0 jobs**: the single Windows runner `DESKTOP-USBUADL` is 74 min into run 49193121784's `Build + unit tests (windows)` (started 02:52:16Z) — contention, not a fault, and under the 90-min stale threshold, so left alone. Handle carries to the next run.
+- No `IN-PROGRESS` rows ⇒ no checklist box; 0.3.106 remains closed and filed.
+- **Evidence gathering on the queued batch:** row **392** seventh check — `scripts/sitemap-index-status.py` ⇒ **21/27 indexed**, same 6 unindexed, and each of the six fetched live this run answers **200** with a self-canonical, no `noindex`, and an inbound link from the indexed `website/docs/index.html`. So no sitemap/linking/technical defect remains; the remaining lever is content depth + the next 28-day GSC window (due ≥2026-12-16). Statuses recorded in the row. No site edit made.
+- Batch: 2/5 (392 waits on the GSC window; 416 implementation-complete on `main`, awaiting its CI build proof). Neither critical ⇒ no version opened per the five-fix rule.
+- No blockers, no triage.
+
 ## 19:52 PT row 416 landed on main tested — batch still 2/5, no version opened
 
 - CI (A0): `origin/main` HEAD `c1ca60a3` (docs-only loop-log commit) ⇒ runs API `total_count: 0` — paths-ignore, expected; nothing in flight for this sha.
