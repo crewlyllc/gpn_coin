@@ -40,7 +40,7 @@
     {"@type": "Question", "name": "What kind of computer do I need?",
      "acceptedAnswer": {"@type": "Answer", "text": "Any ordinary desktop PC or laptop with a graphics card, not a phone or tablet. Plan on 8 GB of memory, 20 GB of free disk space, and Windows 10 or newer or Ubuntu 22.04 or newer. You do not need a server or a fixed internet connection."}},
     {"@type": "Question", "name": "What happens when I want to use my computer for something else, like playing games?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Nothing breaks. The node runs in the background and uses the graphics card, so a game will usually get fewer frames per second while it runs. Stop the node when you want the whole card; nothing you earned is lost and it resumes where it left off. AI jobs are short and mining resumes after each one."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Nothing breaks. GPN has a step-aside mode: when it sees another program using the graphics card, like a game, it stops mining by itself and starts again once the card is quiet, at most 30 minutes. Turn it on once with the step-aside switch in the dashboard. You can also just stop the node and start it again later; nothing you earned is lost. AI jobs are short and mining resumes after each one."}},
     {"@type": "Question", "name": "What kind of graphics card do I need?",
      "acceptedAnswer": {"@type": "Answer", "text": "Almost any modern card is enough: 4 GB of video memory, 8 GB of regular memory and 20 GB of free disk space. Older cards work too as long as they have 4 GB of memory. Use Windows 10 or newer, or Ubuntu 22.04 or newer."}},
     {"@type": "Question", "name": "Do I need a special internet connection?",
@@ -195,10 +195,13 @@
 
       <details>
         <summary><b>What happens when I want to use my computer for something else, like playing games?</b></summary>
-        <p>Nothing breaks. The node runs quietly in the background, but it does use the graphics card, so a
-          game will usually get <b>fewer frames per second</b> while the node is running. When you want the whole
-          card for yourself, stop the node — nothing you earned is lost, and it picks up where it left off when
-          you start it again. AI jobs are short: the card pauses mining for one, then goes straight back to it.</p>
+        <p>Nothing breaks — GPN has a <b>step-aside</b> mode. When it sees another program using the graphics
+          card (a game, a video render, a local AI model), it <b>stops mining by itself</b> and steps out of the
+          way, then starts mining again once the card has been quiet for a while (at most 30 minutes).
+          Turn it on once with the step-aside switch in the dashboard.</p>
+        <p>If you would rather do it yourself, you can stop the node whenever you like and start it again
+          later — nothing you earned is lost, and it picks up where it left off. AI jobs are short: a job
+          pauses mining for its length, then mining resumes right after.</p>
       </details>
 
       <details>
