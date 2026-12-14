@@ -26,29 +26,31 @@
   "url": "https://gpncoin.ai/faq",
   "mainEntity": [
     {"@type": "Question", "name": "How do I make money with GPN?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Three ways, all from one node on one GPU: you earn GPN block rewards for blocks your card mines, you earn the fee on AI jobs your GPU serves, and optionally you can delegate SOL to a Solana vote account (your SOL, your keys — never counted in GPN totals). Idle hours still mine, so the card earns when nobody is asking for AI."}},
-    {"@type": "Question", "name": "Can one GPU mine and serve AI at the same time?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes, but not the same millisecond. One GPU serves one job at a time: when an AI job is running, mining pauses for that job and resumes when it finishes. Mining runs the rest of the time."}},
-    {"@type": "Question", "name": "Do I need to buy GPN to start earning?",
-     "acceptedAnswer": {"@type": "Answer", "text": "No. Registration is free on every path and accepting a job is fee-free. You do not need to buy tokens to run a node or to try the AI endpoint on the public testnet."}},
-    {"@type": "Question", "name": "How is GPN different from GPU rental marketplaces?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Those rent GPU time and pay nothing for idle hours. On GPN the same card mines blocks when no AI job is running, so idle hours still earn, and a job pays a fee on top. One machine, one install, two revenue paths."}},
-    {"@type": "Question", "name": "What happens to my earnings if my node goes offline?",
-     "acceptedAnswer": {"@type": "Answer", "text": "You stop earning while it is down — no block rewards and no job fees. A bonded provider can lose part of its bond for consecutive missed liveness checks; a node that never bonded loses nothing. Nothing is seized from your wallet, and nothing is lost when the node comes back and resyncs."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Run a small GPN program on a computer with a graphics card. When nobody needs AI, the card mines GPN coins. When someone needs AI, the card does that job and you earn a fee. You can also stake SOL on Solana, and it stays in your own wallet. Everything is paid to your wallet, and the card earns all day because it mines whenever it is not doing AI."}},
+    {"@type": "Question", "name": "Does the card mine and do AI at the same time?",
+     "acceptedAnswer": {"@type": "Answer", "text": "No, it does one thing at a time. When an AI job arrives the card pauses mining, does the job, then goes back to mining. You earn the job fee and nothing is lost."}},
+    {"@type": "Question", "name": "Do I have to buy GPN to start?",
+     "acceptedAnswer": {"@type": "Answer", "text": "No. Starting is free. You do not need to buy any coins to run a node, and trying the AI is free too."}},
+    {"@type": "Question", "name": "How is this different from renting out my GPU on a website?",
+     "acceptedAnswer": {"@type": "Answer", "text": "On a rental website you are paid only when someone books your card. With GPN the card is always earning: mining when it is quiet and doing paid AI jobs when someone asks."}},
+    {"@type": "Question", "name": "What if I turn my computer off?",
+     "acceptedAnswer": {"@type": "Answer", "text": "You stop earning while it is off. If you put down a bond to become an official provider, missing too many check-ins can cost part of that deposit. Money in your wallet is never taken, and the node catches up by itself when you turn it back on."}},
     {"@type": "Question", "name": "How do I install GPN?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Download the current release and run the installer, one command per platform. On Windows: download gpn-windows.zip from releases.json, verify its size and SHA256 against the manifest, expand it and run install.ps1. On Linux: download gpn-linux.tar.gz, extract it and run ./install.sh. The installer handles Ollama, the wallet, autostart, the dashboard and the access-point connection, then starts the node."}},
-    {"@type": "Question", "name": "What GPU do I need to run a node?",
-     "acceptedAnswer": {"@type": "Answer", "text": "The published minimum is 250 GFLOPS, 4 GB of VRAM, 8 GB of RAM and 20 GB of disk. Any modern discrete card clears the 250 GFLOPS floor — including older cards — provided it has 4 GB of VRAM. Software: Windows 10 1809 or newer, or Ubuntu 22.04 or newer, with Ollama installed."}},
-    {"@type": "Question", "name": "Do I need a static IP or an open port to run a node?",
-     "acceptedAnswer": {"@type": "Answer", "text": "No. The node dials out to the network and pulls AI work; nothing inbound is required to earn. Outbound HTTPS (443) and the peer port are what matter. A dialable endpoint is only required for backbone nodes, not for a leaf node."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Go to gpncoin.ai and find Run a node. Pick Windows or Linux, press Copy on the code box, paste it into PowerShell on Windows or Terminal on Linux, and press Enter. The code downloads GPN, checks the file is genuine, installs everything it needs and starts the node. It takes about 10 minutes and a dashboard opens at http://127.0.0.1:8099."}},
+    {"@type": "Question", "name": "What kind of graphics card do I need?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Almost any modern card is enough: 4 GB of video memory, 8 GB of regular memory and 20 GB of free disk space. Older cards work too as long as they have 4 GB of memory. Use Windows 10 or newer, or Ubuntu 22.04 or newer."}},
+    {"@type": "Question", "name": "Do I need a special internet connection?",
+     "acceptedAnswer": {"@type": "Answer", "text": "No. You do not need a fixed IP address and you do not need to open any ports on your router. Your computer calls out to the GPN network by itself, so a normal home router is fine."}},
     {"@type": "Question", "name": "Does GPN work on Windows and Linux?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes. There is a Windows installer (Windows 10 1809 or newer) and a Linux release archive (Ubuntu 22.04 or newer). Both ship the node and the mining agent; auto-update is on by default and checks a signed manifest."}},
-    {"@type": "Question", "name": "Do I need an account or API key to use GPN for AI?",
-     "acceptedAnswer": {"@type": "Answer", "text": "No. Point any OpenAI-compatible client at https://gpncoin.ai/api/v1 and it works with no signup and no key. It is free while the public testnet runs."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes, both. There is an installer for Windows 10 or newer and one for Ubuntu 22.04 or newer. GPN updates itself automatically when a new version comes out."}},
+    {"@type": "Question", "name": "How do I use the AI?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Open the chat page in a browser and start typing, with no sign-up or password. If your own AI tool asks for an address, use https://gpncoin.ai/api/v1 and leave the key box empty. It is free while the test network is running."}},
     {"@type": "Question", "name": "Is GPN live on mainnet?",
-     "acceptedAnswer": {"@type": "Answer", "text": "No. GPN is a public testnet. Block rewards, job counting and the AI endpoint are real on the testnet, but testnet tokens are not an investment and the genesis parameters are still being finalised."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "No. GPN is a public test network. Rewards, job counting and the AI all work, but test coins are not an investment and the final settings are still being decided."}},
+    {"@type": "Question", "name": "Where can I read more before I commit?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Run a node is the step-by-step guide, Deploy is the short version, Docs has the deeper material, and Nodes shows the machines currently online."}},
     {"@type": "Question", "name": "What does GPN store about my prompts?",
-     "acceptedAnswer": {"@type": "Answer", "text": "The API is anonymous by design: no account is required and the requestor is not recorded. An accountability registry stores a sha256 hash of the prompt and the job id, never the prompt text, so an output can be traced to the job that produced it without keeping the request."}}
+     "acceptedAnswer": {"@type": "Answer", "text": "The AI is anonymous: no account is needed and we do not record who asked. We keep a scrambled fingerprint (a sha256 hash) of the prompt and the job number, never the prompt itself, so an output can be traced to the job that made it without keeping your message."}}
   ]
 }
 </script>
@@ -101,42 +103,43 @@
 
       <details open>
         <summary><b>How do I make money with GPN?</b></summary>
-        <p>Three ways, all from one node on one GPU:</p>
+        <p>You let a computer with a graphics card run a small GPN program all day. That program does two jobs:</p>
         <ul>
-          <li><b>Block rewards</b> — GPN is proof-of-work. Your card mines, you keep the block reward for
-            the blocks you find.</li>
-          <li><b>AI job fees</b> — the same node accepts AI jobs, and the provider keeps the fee for the
-            job it served.</li>
-          <li><b>Optional Solana delegation</b> — point SOL at a vote account from the same node. Your SOL
-            stays in your own keys, and it is never merged into GPN totals.</li>
+          <li><b>When nobody needs AI</b>, the card solves number puzzles. That is mining, and finding a
+            solution earns you GPN coins.</li>
+          <li><b>When someone needs AI</b>, your card does their job instead, and you earn a fee for it.</li>
+          <li><b>If you want</b>, you can also earn on Solana by staking your SOL — it stays in your own
+            wallet the whole time.</li>
         </ul>
-        <p><b>Idle hours still mine</b>, so the card earns when nobody is asking for AI.</p>
+        <p>Everything you earn goes to your own wallet. The best part: <b>when the card is doing nothing
+          else, it is still mining</b> — so it earns all day, not only when someone asks for AI.</p>
       </details>
 
       <details>
-        <summary><b>Can one GPU mine and serve AI at the same time?</b></summary>
-        <p>Yes, but not the same millisecond. <b>One GPU serves one job at a time</b>: when an AI job is
-          running, mining pauses for that job and resumes when it finishes. Mining runs the rest of the time.</p>
+        <summary><b>Does the card mine and do AI at the same time?</b></summary>
+        <p>No — it does one thing at a time, and that is fine. When an AI job arrives, the card <b>pauses
+          mining</b>, does the job, then goes straight back to mining. You earn the fee for that job and
+          nothing is lost.</p>
       </details>
 
       <details>
-        <summary><b>Do I need to buy GPN to start earning?</b></summary>
-        <p>No. Registration is free on every path and accepting a job is fee-free. You do not need to buy
-          tokens to run a node or to try the AI endpoint on the public testnet.</p>
+        <summary><b>Do I have to buy GPN to start?</b></summary>
+        <p>No. Starting is free. You do not need to buy any coins to run a node, and trying the AI is free
+          too.</p>
       </details>
 
       <details>
-        <summary><b>How is GPN different from GPU rental marketplaces?</b></summary>
-        <p>Those rent GPU time and pay nothing for idle hours. On GPN the same card <b>mines blocks when no
-          AI job is running</b>, and a job pays a fee on top. One machine, one install, two revenue paths.</p>
+        <summary><b>How is this different from renting out my GPU on a website?</b></summary>
+        <p>On a rental website you only get paid when someone books your card. When nobody books it, you
+          earn nothing. <b>With GPN the card is always earning</b> — mining when it is quiet, and doing
+          paid AI jobs when someone asks.</p>
       </details>
 
       <details>
-        <summary><b>What happens to my earnings if my node goes offline?</b></summary>
-        <p>You stop earning while it is down — no block rewards and no job fees. A <b>bonded</b> provider can
-          lose part of its bond for consecutive missed liveness checks; a node that never bonded loses
-          nothing. Nothing is seized from your wallet, and nothing is lost when the node comes back and
-          resyncs.</p>
+        <summary><b>What if I turn my computer off?</b></summary>
+        <p>You simply stop earning while it is off. If you put down a deposit (a "bond") to become an
+          official provider, missing too many check-ins can cost you part of that deposit. <b>Money in
+          your wallet is never taken</b>, and when you turn the computer back on it catches up by itself.</p>
       </details>
     </div>
   </section>
@@ -149,51 +152,47 @@
 
       <details open>
         <summary><b>How do I install GPN?</b></summary>
-        <p><b>Download the current release and run the installer — one command per platform.</b> The
-          installer handles Ollama, the wallet, autostart on boot, the dashboard and the access-point
-          connection, then starts the node.</p>
-        <p><b>Windows</b> — PowerShell:</p>
-        <pre><code>New-Item -ItemType Directory -Force C:\gpn | Out-Null
-$m = Invoke-RestMethod https://gpncoin.ai/releases.json
-$asset = $m.assets | Where-Object { $_.os -eq 'windows' }
-curl.exe -fL -o C:\gpn\gpn-windows.zip $asset.url
-if ((Get-FileHash C:\gpn\gpn-windows.zip -Algorithm SHA256).Hash.ToLower() -ne $asset.sha256.ToLower()) { throw "sha256 mismatch" }
-Expand-Archive C:\gpn\gpn-windows.zip -DestinationPath C:\gpn\bin.pending -Force
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn\bin.pending\install.ps1</code></pre>
-        <p><b>Linux</b> — bash:</p>
-        <pre><code>curl -L -o gpn-linux.tar.gz https://github.com/crewlyllc/gpn_coin/releases/download/linux-latest/gpn-linux.tar.gz
-mkdir -p gpn &amp;&amp; tar -xzf gpn-linux.tar.gz -C gpn &amp;&amp; cd gpn
-./install.sh</code></pre>
-        <p>The full walk-through, with what each step does and how to check it worked, is
-          <a href="download">the download page</a> and <a href="docs/run-a-node">Run a node</a>.</p>
+        <p>Go to the main page, <a href="./">gpncoin.ai</a>, and look for <b>Run a node</b>.</p>
+        <ol>
+          <li>Pick <b>Windows</b> or <b>Linux</b>.</li>
+          <li>Press <b>Copy</b> on the code box. It copies everything for you — no typing.</li>
+          <li>Open <b>PowerShell</b> on Windows (or <b>Terminal</b> on Linux) and <b>paste</b> it. Right-click
+            pastes in PowerShell.</li>
+          <li>Press <b>Enter</b>. A question may ask if you are sure — type <code>Y</code> and press Enter.</li>
+        </ol>
+        <p>That's it. The code downloads GPN, checks the file is the real one, installs everything it needs
+          (the AI program, a wallet, the miner) and starts your node. It takes about 10 minutes and you
+          only do it once. <b>You do not have to download the files yourself</b> — the code does that.</p>
+        <p>When it finishes, your browser opens a dashboard at <code>http://127.0.0.1:8099</code> that shows
+          your node running. If anything looks wrong, <a href="contact">tell us</a> and we will help.</p>
       </details>
 
       <details>
-        <summary><b>What GPU do I need to run a node?</b></summary>
-        <p>Published minimum: <b>250 GFLOPS, 4 GB of VRAM, 8 GB of RAM, 20 GB of disk</b>. Any modern discrete
-          card clears the 250 GFLOPS floor — including older cards — provided it has 4 GB of VRAM. Software:
-          Windows 10 1809 or newer, or Ubuntu 22.04 or newer, with <b>Ollama installed</b> (the node refuses
-          to start without it).</p>
+        <summary><b>What kind of graphics card do I need?</b></summary>
+        <p>Almost any modern card is enough: <b>4 GB of video memory, 8 GB of regular memory, and 20 GB of
+          free disk space</b>. Older cards work too, as long as they have 4 GB of memory. Your computer
+          should be Windows 10 or newer, or Ubuntu 22.04 or newer.</p>
       </details>
 
       <details>
-        <summary><b>Do I need a static IP or an open port?</b></summary>
-        <p>No. The node dials out and <b>pulls</b> AI work — nothing inbound is required to earn. Outbound
-          HTTPS (443) and the peer port are what matter. A dialable endpoint is required only for backbone
-          nodes, not for a leaf node.</p>
+        <summary><b>Do I need a special internet connection?</b></summary>
+        <p>No. You do not need a fixed IP address and you do not need to open any ports on your router.
+          Your computer calls out to the GPN network by itself, like a website opens in your browser.
+          Being behind a normal home router is fine.</p>
       </details>
 
       <details>
         <summary><b>Does GPN work on Windows and Linux?</b></summary>
-        <p>Yes. A Windows installer (10 1809+) and a Linux release archive (Ubuntu 22.04+). Both ship the node
-          and the mining agent. Auto-update is on by default and verifies a signed manifest.</p>
+        <p>Yes — both. There is an installer for Windows 10 or newer and one for Ubuntu 22.04 or newer.
+          Once installed, GPN updates itself automatically when a new version comes out.</p>
       </details>
 
       <details>
-        <summary><b>How do I use GPN for AI (do I need an account)?</b></summary>
-        <p>No account and no API key. Point any OpenAI-compatible client at
-          <code>https://gpncoin.ai/api/v1</code> — free while the public testnet runs. Or open
-          <a href="chat">the chat page</a> in a browser.</p>
+        <summary><b>How do I use the AI?</b></summary>
+        <p>Open <a href="chat">the chat page</a> in your browser and start typing — no sign-up, no password,
+          no key. If you already use an AI tool that asks for an address, give it
+          <code>https://gpncoin.ai/api/v1</code> and leave the key box empty. It is free while our test
+          network is running.</p>
       </details>
     </div>
   </section>
