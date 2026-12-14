@@ -1,3 +1,13 @@
+## 04:47 PT no work available (0 IN-PROGRESS / 5 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS, AI e2e 200
+
+- **A0 CI:** `origin/main` HEAD `e0b3f7cf` is docs-only (04:34 loop-log) ⇒ runs API `total_count: 0` for that SHA (`ci.yml` paths-ignore, intended). Latest code run 49265607349 (`b1050a66`) concluded success; nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **5 `NEW`** (392, 416, 417, 418, 419), 9 `BLOCKED`. No open checklist; 0.3.106 closed and filed; `releases.json` serves 0.3.106. Real fleet fixes in the batch: 416/417/418/419 = **4/5**, all build-proven, none critical ⇒ no version opened (2026-11-25 five-fix policy); §C not triggered; nothing manufactured. Row 392 is website/GSC work and is not a bundle item; its next formal measurement is the 28-day window due ≥2026-12-16.
+- **Fleet probe (measured 04:45–04:47 PT):** RPC `system_version` ⇒ **0.3.106** == `releases.json`; `system_health` ⇒ peers **2**, `isSyncing:false`; `/providers` ⇒ 3 rows all on 0.3.106 (`c562cc63`), healthy, `ejected:false`, fails 0; `/status` :8093 answers (`disk_free_mb 108615`, 24 % used); **0 failed** `gpn*` user units; `pgrep -c -x Runner.Listener` ⇒ **1**; root FS **107 G free (75 % used)**.
+- **AI e2e smoke:** `POST :8092/v1/chat/completions` (`qwen2.5:0.5b`) ⇒ **200**, content `pong!`, job `1797252445322`, channel 23, charged 22,759,087 of the 662,542,718 ceiling — the user-facing path works and charges.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 12:30:12Z ⇒ exit 0): window 466776..466875, mean **15.91 s**, median 11.96 s, max **84.84 s**; clause 1 **0 violations**; clause 2 5 suspect / **0 must-explain / 0 unexplained** (all attributed to `sealer: still searching template`); clause 3 observed 2 vs 0.67 (P=0.144).
+- **Log scan (90 min):** `gpn-fleet` / `gpn-accesspoint` / `gpn-provider` / `gpn-diffusion` / `gpn-finetune` ⇒ **0** error/panic/fail/unreadable/no-candidate/janitor lines; `gpn-fleet` 124 `sealer: still searching template` + `slow solve` lines (row 417/418 class; the doubled `MHz MHz` unit of row 419 is still in the deployed 0.3.106 — fix `b1050a66` rides the next batch). No new defect class.
+- No blockers, no triage. Docs-only commit (no CI run by design).
+
 ## 04:34 PT no work available (0 IN-PROGRESS / 5 NEW, batch 4/5 code-ready, no bump); row-392 eighth GSC window recorded (21/27 indexed, /buy + /referrals hold impressions); fleet clean at 0.3.106, cadence PASS
 
 - **A0 CI:** `origin/main` HEAD `dfe84128` is docs-only (04:06 loop-log) ⇒ runs API `total_count: 0` for that SHA (`ci.yml` paths-ignore, intended). Row-419 build proof concluded last run (49265607349 success); nothing failed, nothing in flight.
