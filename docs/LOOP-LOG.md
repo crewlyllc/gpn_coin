@@ -1,3 +1,11 @@
+## 17:0x PT release 0.3.106 §7b — every version-bearing surface now serves 0.3.106 (two were a release behind)
+
+- **CI (A0):** `origin/main` HEAD `506338be` ⇒ runs API `total_count: 0` (docs-only sha, paths-ignored, expected). No build dispatched this run.
+- **Box ticked:** §7b box 1 "gpncoin.ai serves the new version" — `releases.json` polled twice 10 s apart ⇒ both `0.3.106 2026-12-14T00:42:45Z`, bodies byte-identical; then `scripts/check-site-version.sh` ⇒ `OK — every version-bearing surface serves 0.3.106`.
+- **Two real defects found and fixed (not noted):** `/download` no-JS fallback literal still said `0.3.105` and `docs/downloads.md`'s "Verified against" stamp was 0.3.105 with stale 12-12 facts — commit `d9e6b340` sets the literal to 0.3.106 and re-measures the stamp (spec 55, block 464,168 at 2026-12-14T00:55Z, manifest digests linux `3e6a9338…f00649` 355,699,414 B / windows `3f3e235e…3bc3b` 264,837,174 B, re-downloaded anonymously HTTP 206 byte-for-byte by `release-cut.sh` step 4c); site regenerated with `build-site-docs.py --date 2026-12-14`; 9/9 website tests pass. `155ac9eb` regenerated the 13 sitemap lastmods that the regeneration moved (`gen-sitemap-lastmod.py --check` ⇒ all 27 current).
+- **Next:** §7b boxes 2–5 (GitHub surfaces, agreement with binaries, discoverability), then §7c canary — `canary.json` still proves 0.3.105 until the canary host updates, so §9 (deploy/confirm) is what unblocks it. Local node still runs 0.3.105.
+- No blockers, no triage.
+
 ## 16:46 PT release 0.3.106 §7 — CUT PUBLISHED; live manifest 0.3.106; §7 DONE 3/3
 
 - **CI (A0):** HEAD `c8ea3473` no runs (docs-only sha). Last code sha `c562cc63` = `success`.
