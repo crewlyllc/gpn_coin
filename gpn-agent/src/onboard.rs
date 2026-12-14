@@ -589,7 +589,84 @@ pub async fn run_entry<C: EntryChain, M: PowMiner>(
     // *pool's* precheck, which is the failure the 5th box hit. `Custom(1)` is
     // that race, not a bad proof: re-read the live difficulty, re-mine against
     // it, and resubmit — twice before giving up.
-    submit_unsigned_with_remine(chain, miner, pow, target, params, log).await
+    let outcome = submit_unsigned_with_remine(chain, miner, pow, target, params, log).await;
+    // A chain older than spec 54 renders every entry precheck refusal as the
+    // blanket `BadProof` / "Transaction has a bad signature", which names no
+    // cause and sent two investigations the wrong way. Before reporting it, read
+    // the account's entry state again and say which condition the chain refused.
+    if let EntryOutcome::Failed(FailureReason::SubmitRejected, detail) = &outcome {
+        if is_legacy_refusal(detail) {
+            return match chain.status(account).await {
+                Ok(now) => refine_legacy_refusal(&now, detail),
+                Err(e) => EntryOutcome::Failed(
+                    FailureReason::SubmitRejected,
+                    format!(
+                        "the chain refused the entry with its blanket bad-signature reply and \
+                         the account's entry state could not be re-read to name the cause: {e} \
+                         ({detail})"
+                    ),
+                ),
+            };
+        }
+    }
+    outcome
+}
+
+/// True when the chain's refusal is the blanket wording that names no cause
+/// (`BadProof` / "Transaction has a bad signature" on chains older than spec 54).
+pub fn is_legacy_refusal(err: &str) -> bool {
+    let l = err.to_ascii_lowercase();
+    l.contains("bad signature") || l.contains("badproof") || l.contains("bad proof")
+}
+
+/// Turn the blanket legacy refusal into the condition the account's entry state
+/// actually shows, with an action the operator can take. The remaining case the
+/// state cannot see (this GPU's fingerprint already used, or is bound to another
+/// account) is named explicitly rather than replaced by a signature fault.
+pub fn refine_legacy_refusal(status: &EntryStatus, detail: &str) -> EntryOutcome {
+    if status.registered {
+        return EntryOutcome::Failed(
+            FailureReason::SubmitRejected,
+            format!(
+                "the chain refused the entry, but this account is already registered — restart \
+                 the node; no further registration is needed ({detail})"
+            ),
+        );
+    }
+    if status.free_entry_used || status.attested {
+        return EntryOutcome::Failed(
+            FailureReason::FreeEntryAccountUsed,
+            format!(
+                "this account already consumed its one free entry (or is already attested), \
+                 which an older chain reports as \"bad signature\" — re-register through \
+                 `register_provider_entry_unsigned` (unsigned, no fee) or `register_provider` \
+                 (fee-free since spec 53); neither asks for a deposit ({detail})"
+            ),
+        );
+    }
+    if status.counter_is_current_block
+        && status.free_limit > 0
+        && status.free_used_this_block >= status.free_limit
+    {
+        return EntryOutcome::Failed(
+            FailureReason::FreeEntryLimitReached,
+            format!(
+                "the per-block free-entry cap is exhausted right now, which an older chain \
+                 reports as \"bad signature\" — wait for the next block (a few seconds) and \
+                 retry; the limit is not consumed by this attempt ({detail})"
+            ),
+        );
+    }
+    EntryOutcome::Failed(
+        FailureReason::SubmitRejected,
+        format!(
+            "the chain refused the entry with its blanket \"bad signature\" reply while this \
+             account has not spent its free entry — the remaining causes are this GPU's \
+             fingerprint already using its one free entry or being bound to another account. Use \
+             a different physical GPU or the account that owns it, retry after the next block, or \
+             re-register through the fee-free `register_provider_entry_unsigned` ({detail})"
+        ),
+    )
 }
 
 /// Submit the unsigned entry; if the pool refuses the **proof itself** because
@@ -845,6 +922,22 @@ pub fn classify_submit_error(err: &str) -> (FailureReason, String) {
         return (
             FailureReason::GpuIdentityMissing,
             format!("the chain rejected the attestation because no GPU fingerprint was supplied ({err})"),
+        );
+    }
+    if is_legacy_refusal(err) {
+        // On chains older than spec 54 the pool renders every entry precheck
+        // refusal as this blanket wording. Without the account's entry state at
+        // hand, say what it can mean and how to act — never relay it as if a
+        // signature were at fault.
+        return (
+            FailureReason::SubmitRejected,
+            format!(
+                "the chain's blanket \"bad signature\" reply (BadProof on chains older than \
+                 spec 54) names no cause: the difficulty target moved during mining, this \
+                 account already spent its free entry, this GPU's fingerprint already used \
+                 one, or the GPU is bound to another account — retry after the next block, or \
+                 re-register through the fee-free `register_provider_entry_unsigned` ({err})"
+            ),
         );
     }
     (
@@ -1608,6 +1701,48 @@ mod tests {
             1,
             "no re-mine when the target did not move"
         );
+    }
+
+    /// The blanket `BadProof` wording must be turned into the condition the
+    /// account's entry state actually shows, never reported as a signature fault.
+    #[test]
+    fn a_legacy_bad_proof_is_refined_into_the_cause_a_stranger_can_act_on() {
+        // An account that already spent its free entry.
+        let mut used = fresh_status();
+        used.free_entry_used = true;
+        match refine_legacy_refusal(&used, "Transaction has a bad signature") {
+            EntryOutcome::Failed(reason, detail) => {
+                assert_eq!(reason, FailureReason::FreeEntryAccountUsed);
+                assert!(
+                    detail.contains("already consumed its one free entry"),
+                    "{detail}"
+                );
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+
+        // The per-block cap exhausted by other entrants.
+        let mut capped = fresh_status();
+        capped.counter_is_current_block = true;
+        capped.free_limit = 2;
+        capped.free_used_this_block = 2;
+        match refine_legacy_refusal(&capped, "Transaction has a bad signature") {
+            EntryOutcome::Failed(reason, detail) => {
+                assert_eq!(reason, FailureReason::FreeEntryLimitReached);
+                assert!(detail.contains("per-block free-entry cap"), "{detail}");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+
+        // State shows nothing: the GPU-based causes are named, not a signature.
+        match refine_legacy_refusal(&fresh_status(), "Transaction has a bad signature") {
+            EntryOutcome::Failed(_, detail) => {
+                assert!(detail.contains("free entry"), "{detail}");
+                assert!(detail.contains("another account"), "{detail}");
+                assert!(!detail.contains("signature fault"), "{detail}");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]
