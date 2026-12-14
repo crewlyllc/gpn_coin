@@ -1,3 +1,12 @@
+## 12:27 PT no work available (0 IN-PROGRESS / 6 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS
+
+- **A0 CI:** `origin/main` HEAD `43c621b5` (site: FAQ answers) has run **49384501796** `pending` — noted, not waited on (site/FAQ commit is not a build/publish box; nothing failed, nothing in flight beyond it).
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **6 `NEW`** (392, 416, 417, 418, 419, 420), 9 `BLOCKED`. No open checklist; `releases.json` serves **0.3.106** (published 2026-12-14T00:42:45Z). Real fleet fixes in the batch: 416/417/418/419 = **4/5**, all build-proven, none critical ⇒ no version opened (2026-11-25 five-fix policy); §C not triggered; nothing manufactured. Rows 392/420 are website/GSC work, not version-bound fixes (392 next formal measurement ≥2026-12-16).
+- **Fleet probe (measured 12:27 PT):** RPC `system_version` => **0.3.106** == `releases.json` == `gpn-agent/Cargo.toml`; `system_health` => peers **2**, `isSyncing:false`; `:8092/health` => 4 providers, `status:ok`; **0 failed** `gpn*` user units; root FS **111 G free (74 % used)**.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 20:01:51Z => exit 0): window 468550..468649, mean 15.50 s, median 12.92 s, max 54.93 s; 0 violations, 0 must-explain / 0 unexplained (both suspect gaps explained by `sealer: still searching template`).
+- **Log scan (90 min, 3940 lines):** `gpn-fleet` / `gpn-accesspoint` / `gpn-provider` => **0** error/panic/fail/unreadable/no-candidate/janitor lines. No new defect class.
+- No blockers, no triage. Docs-only commit (no CI run by design).
+
 ## 12:07 PT no work available (0 IN-PROGRESS / 6 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS
 
 - **A0 CI:** `origin/main` HEAD `d1d1ad1a` is docs-only (12:05 audit) and `de466785` (FAQ page) — runs API `total_count: 0` for both SHAs (`ci.yml` paths-ignore, intended). Nothing failed, nothing in flight.
