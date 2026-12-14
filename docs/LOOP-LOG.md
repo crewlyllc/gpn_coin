@@ -1,3 +1,14 @@
+## 17:46 PT release 0.3.106 §7b DONE, canary bridged, §8+§9 DONE — canary host self-updated to 0.3.106
+
+- **CI (A0):** `origin/main` HEAD `46d66923` ⇒ runs API `total_count: 0` (docs-only sha, paths-ignored, expected). No run in flight, none waited on.
+- **Boxes ticked:** §7b 3/4/5 — site `releases.json` 0.3.106 == both GitHub tag bodies `version 0.3.106, commit c562cc63…` == artifact `gpn-node 0.3.106` (tarball sha256 `3e6a9338…f00649` = API digest); `gen-sitemap-lastmod.py --check` ⇒ `all 27 entries current`; capability box vacuous (all four items are reliability/log fixes, no new route).
+- **Deployed:** the canary host updated ITSELF at 17:38:27 via `gpn-update.service` — `confirm: process=up rpc=yes 14s version=0.3.106` → `confirmed 0.3.106 is running`, exit 0; `~/.gpn/update/versions/` keeps 0.3.105 for rollback. Running pid 3560490 → `~/.local/bin/gpn-node`, RPC `system_version` ⇒ 0.3.106.
+- **Canary proof (the fleet was HELD until this):** sent a real job on 0.3.106 (`job 1797200287036`, `Completed` for `5ENqSp5Q…`, 17:39:10), ran `canary-auto.sh` ⇒ `committed 45b0671d` ⇒ `bridged: canary.json serves 0.3.106`. Live polled twice 10 s apart: both `0.3.106, job_id 1797200287036`.
+- **§8 stranger check now passes** (it correctly ABORTED on 0.3.105 an hour ago): `--verify-published --version 0.3.106` exit 0, both assets anonymous, sha256/size match; `check-site-version.sh` ⇒ six surfaces OK.
+- **§10 2/3:** 8 min on 0.3.106 — 0 `Reason:` bans, 0 `gpn-isolated/gpn-forked`, peers held at 2, chain #464335→#464349; `GET :8093/status` 1.2–1.6 ms (row 414 live). Rows 412/413/415's live halves need their input events; rows marked DONE at filing.
+- **Next:** §7c box 4 (box 1's unattended install — its 17:04 cycle HELD on the 0.3.105 proof, next cycle ~18:04), §10 box 3 (mark rows 412–415), then §0b filing (archive + INDEX + row pointers).
+- No blockers, no triage.
+
 ## 17:2x PT release 0.3.106 §7b — GitHub release pages said 0.3.90; fixed in the tool, all four pages now name 0.3.106
 
 - **CI (A0):** `origin/main` HEAD `fd15f966` ⇒ runs API `total_count: 0` (docs-only sha, paths-ignored, expected). No build dispatched.
