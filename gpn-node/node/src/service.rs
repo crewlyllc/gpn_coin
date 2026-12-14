@@ -3711,7 +3711,9 @@ impl SealWatch {
             return None;
         }
         if let Some(hidden_at) = self.hidden_since_ms.take() {
-            self.since_ms = self.since_ms.saturating_add(now_ms.saturating_sub(hidden_at));
+            self.since_ms = self
+                .since_ms
+                .saturating_add(now_ms.saturating_sub(hidden_at));
         }
         if now_ms.saturating_sub(self.last_beat_ms) < self.period_ms {
             return None;
