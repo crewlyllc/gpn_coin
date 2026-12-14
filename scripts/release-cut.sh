@@ -1037,6 +1037,44 @@ for pair in "linux:$URL_LINUX:$S_LINUX" "windows:$URL_WIN:$S_WIN"; do
 done
 fi
 
+# ─────────────────────────────────────────────── 4d releases name it ──
+# The assets are replaced above, but a GitHub release's *body* is only written
+# when the release is first created. Because `linux-latest`/`windows-latest` are
+# rolling tags that are never recreated, every release body stayed frozen at
+# whatever it said the first time — measured 2026-12-13: both tags served the
+# 0.3.106 assets (digests matched the manifest) while their text still said
+# "version 0.3.90, commit 6ad5e50c…" with 0.3.90's digests. A stranger reading
+# the release page is told the wrong version, which is the same failure 7b row 2
+# exists to prevent. Patch the body of every tag in both repos from the same
+# values that went into the upload, so text and bytes cannot disagree.
+step "4d/6 the release pages name this build"
+if [ "$DRY" = 1 ]; then
+  say "DRY RUN: would set body on $SRC_REPO and $MIRROR_REPO tags to version $VER"
+else
+  C_SHOW="${C_LINUX:-${C_WIN:-HEAD}}"
+  for pair in "$SRC_REPO|$CFG_SRC" "$MIRROR_REPO|$CFG_DST"; do
+    repo="${pair%%|*}"; cfg="${pair##*|}"
+    for tag in linux-latest windows-latest; do
+      [ "$tag" = linux-latest ] && osname=Linux || osname=Windows
+      rid="$(release_id "$cfg" "$repo" "$tag")" || {
+        echo "ABORT: cannot resolve release id for $repo@$tag" >&2; exit 1; }
+      body="Rolling GPN $osname build — version $VER, commit $C_SHOW. Assets mirrored to $MIRROR_REPO and served by https://gpncoin.ai/releases.json (sha256 linux ${S_LINUX:0:8}…, windows ${S_WIN:0:8}…)."
+      json="$("$PY" -c 'import json,sys; print(json.dumps({"body": sys.argv[1]}))' "$body")"
+      api "$cfg" PATCH "/repos/$repo/releases/$rid" \
+        -H 'Content-Type: application/json' -d "$json" >/dev/null || {
+          echo "ABORT: could not set the body of $repo@$tag" >&2; exit 1; }
+      got="$(api "$cfg" GET "/repos/$repo/releases/tags/$tag" \
+        | "$PY" -c 'import json,sys; print(json.load(sys.stdin).get("body") or "")')"
+      case "$got" in
+        *"version $VER,"*) ;;
+        *) echo "ABORT: $repo@$tag body still does not name $VER after the PATCH" >&2
+           echo "       got: ${got:0:120}" >&2; exit 1 ;;
+      esac
+      say "$repo@$tag body names $VER (commit ${C_SHOW:0:8})"
+    done
+  done
+fi
+
 # ───────────────────────────────────────────────────────────────── 5 sign ──
 step "5/6 sign the manifest"
 OUT="$MANIFEST"
