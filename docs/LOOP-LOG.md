@@ -1,3 +1,9 @@
+## 15:49 PT 0.3.107 checklist box 5 — §1 test-failing-output box ticked (2/3); red-before reproduced for row 419, tests re-run green for 416/417/418/421
+
+- **A0 CI:** `origin/main` HEAD `76522ed5` (docs PROCEDURES commit) — runs API for that SHA `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing concluded red, nothing waited on.
+- **Checklist 0.3.107 box 5 ticked:** §1 "Write the test that fails now. Paste the failing output." — **419 `the_drivers_own_units_are_not_doubled` red-before reproduced this turn**: temporarily reverted `strip_unit` to a no-op ⇒ `left: "not throttled, clocks 2730 MHz/3120 MHz MHz, 62C, [N/A]" / right: "not throttled, clocks 2730/3120 MHz, 62C, [N/A]"`, 0 passed / 1 failed; restored ⇒ 1 passed. Green re-runs this turn: `cargo test --lib onboard::` 23/0 (416), `cargo test --bin gpn-node -- a_slot_flicker seal_watch_tests the_drivers_own_units` 15+1 passed (417/418/419), `test-update-task-elevation.ps1` RESULT PASS + `test-autostart-installers.sh` all passed (421). 417/418/416/421 before-states cited from their own fix commits.
+- No blockers, no triage. Next run works checklist box 6 (§1 cannot-be-tested statement).
+
 ## 15:27 PT 0.3.107 checklist box 4 — §1 behaviour-names box ticked (1/3); items 416/417/418/419/421 named with observable proofs
 
 - **A0 CI:** `origin/main` HEAD `1d0bea4b` (docs §0 commit) — runs API for that SHA `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing concluded red, nothing waited on.
