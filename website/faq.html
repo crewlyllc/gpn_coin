@@ -37,6 +37,10 @@
      "acceptedAnswer": {"@type": "Answer", "text": "You stop earning while it is off. If you put down a bond to become an official provider, missing too many check-ins can cost part of that deposit. Money in your wallet is never taken, and the node catches up by itself when you turn it back on."}},
     {"@type": "Question", "name": "How do I install GPN?",
      "acceptedAnswer": {"@type": "Answer", "text": "Go to gpncoin.ai and find Run a node. Pick Windows or Linux, press Copy on the code box, paste it into PowerShell on Windows or Terminal on Linux, and press Enter. The code downloads GPN, checks the file is genuine, installs everything it needs and starts the node. It takes about 10 minutes and a dashboard opens at http://127.0.0.1:8099."}},
+    {"@type": "Question", "name": "What kind of computer do I need?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Any ordinary desktop PC or laptop with a graphics card, not a phone or tablet. Plan on 8 GB of memory, 20 GB of free disk space, and Windows 10 or newer or Ubuntu 22.04 or newer. You do not need a server or a fixed internet connection."}},
+    {"@type": "Question", "name": "What happens when I want to use my computer for something else, like playing games?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Nothing breaks. The node runs in the background and uses the graphics card, so a game will usually get fewer frames per second while it runs. Stop the node when you want the whole card; nothing you earned is lost and it resumes where it left off. AI jobs are short and mining resumes after each one."}},
     {"@type": "Question", "name": "What kind of graphics card do I need?",
      "acceptedAnswer": {"@type": "Answer", "text": "Almost any modern card is enough: 4 GB of video memory, 8 GB of regular memory and 20 GB of free disk space. Older cards work too as long as they have 4 GB of memory. Use Windows 10 or newer, or Ubuntu 22.04 or newer."}},
     {"@type": "Question", "name": "Do I need a special internet connection?",
@@ -45,6 +49,10 @@
      "acceptedAnswer": {"@type": "Answer", "text": "Yes, both. There is an installer for Windows 10 or newer and one for Ubuntu 22.04 or newer. GPN updates itself automatically when a new version comes out."}},
     {"@type": "Question", "name": "How do I use the AI?",
      "acceptedAnswer": {"@type": "Answer", "text": "Open the chat page in a browser and start typing, with no sign-up or password. If your own AI tool asks for an address, use https://gpncoin.ai/api/v1 and leave the key box empty. It is free while the test network is running."}},
+    {"@type": "Question", "name": "What can the AI part of GPN do?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Text chat and question answering with open models, image generation, text-to-speech audio, short video generation and fine-tuning on your own data, all through one OpenAI-compatible address."}},
+    {"@type": "Question", "name": "Can I use it for OpenClaw, or for other AI agents?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes. Anything that talks to an OpenAI-compatible API can point at https://gpncoin.ai/api/v1 with any placeholder key. It is a testnet and the models are small consumer-sized ones, so keep a fallback for anything important and check that your chosen model supports tool-calling if your agent needs it."}},
     {"@type": "Question", "name": "Is GPN live on mainnet?",
      "acceptedAnswer": {"@type": "Answer", "text": "No. GPN is a public test network. Rewards, job counting and the AI all work, but test coins are not an investment and the final settings are still being decided."}},
     {"@type": "Question", "name": "Where can I read more before I commit?",
@@ -178,6 +186,22 @@
       </details>
 
       <details>
+        <summary><b>What kind of computer do I need?</b></summary>
+        <p>Any ordinary desktop PC or laptop with a graphics card inside it — not a phone or a tablet. Plan on
+          <b>8 GB of memory, 20 GB of free disk space</b>, and Windows 10 or newer (or Ubuntu 22.04 or newer).
+          You do not need a server, a special machine, or a fixed internet connection: a normal home computer
+          that stays switched on is exactly what this is made for.</p>
+      </details>
+
+      <details>
+        <summary><b>What happens when I want to use my computer for something else, like playing games?</b></summary>
+        <p>Nothing breaks. The node runs quietly in the background, but it does use the graphics card, so a
+          game will usually get <b>fewer frames per second</b> while the node is running. When you want the whole
+          card for yourself, stop the node — nothing you earned is lost, and it picks up where it left off when
+          you start it again. AI jobs are short: the card pauses mining for one, then goes straight back to it.</p>
+      </details>
+
+      <details>
         <summary><b>Do I need a special internet connection?</b></summary>
         <p>No. You do not need a fixed IP address and you do not need to open any ports on your router.
           Your computer calls out to the GPN network by itself, like a website opens in your browser.
@@ -196,6 +220,28 @@
           no key. If you already use an AI tool that asks for an address, give it
           <code>https://gpncoin.ai/api/v1</code> and leave the key box empty. It is free while our test
           network is running.</p>
+      </details>
+
+      <details>
+        <summary><b>What can the AI part of GPN do?</b></summary>
+        <p>Several kinds of work, through one address:</p>
+        <ul>
+          <li><b>Text</b> — chat and question answering with open models (llama, qwen, deepseek and others)</li>
+          <li><b>Images</b> — picture generation</li>
+          <li><b>Audio</b> — text-to-speech</li>
+          <li><b>Video</b> — short video generation</li>
+          <li><b>Fine-tuning</b> — training an open model on your own data</li>
+        </ul>
+        <p>It speaks the same language as OpenAI's API, so tools that already work with OpenAI work here too.</p>
+      </details>
+
+      <details>
+        <summary><b>Can I use it for OpenClaw, or for other AI agents?</b></summary>
+        <p>Yes. Anything that can talk to an OpenAI-compatible API can point at GPN — chatbots, assistant apps,
+          coding agents, OpenClaw, your own scripts. Give it <code>https://gpncoin.ai/api/v1</code> as the base
+          address and any placeholder as the key. Two honest caveats: it is a <b>testnet</b>, so keep a fallback
+          for anything important, and the models are <b>small consumer-sized models</b> — if your agent depends on
+          tool-calling or very long context, check that the model you pick handles it.</p>
       </details>
     </div>
   </section>
