@@ -1,3 +1,10 @@
+## 18:20 PT release 0.3.106 §10 box 3 — task rows marked COMPLETE
+
+- CI: no run for HEAD `af0cb5a4` (docs-only, paths-ignore) — expected, not a fault.
+- Box ticked: §10 "mark the task row DONE" — GPN-LIST.md rows **412/413/414/415** → `COMPLETE 0.3.106 (2026-12-13)` with bundle commit `c562cc63`, served version, canary proof (job 6633) and running `system_version` 0.3.106 (pid 3560490). §10 now 3/3.
+- Row 416 remains `NEW` (spec≤53 legacy error wording — next bundle).
+- Remaining in 0.3.106: §0b filing (archive + INDEX row) and §10b timing — next run.
+
 ## 18:17 PT AUDIT — clean (fixed 0; 1 structural alarm noted, 0.3.106 filing in flight)
 
 - **Disk first:** `df -h /` ⇒ 439 G / 298 G used / **119 G free (27 %)**. Above the 25 % threshold ⇒ no cleanup run. Top consumers measured (all hidden paths included): `~/.ci-cache` **65 G** (`gpn-agent-target` 54 G + `gpn-node-target` 12 G), `~/.cache/huggingface` **53 G** (models — never delete, per owner), `~/.openclaw/workspace/shared` **15 G** (data), `~/ollama` **8.1 G** (models), `/tmp` **4.4 G** (`v106`/`lin106`/`gpn-box3` 1 G each + `gpn-linux.tar.gz` 340 M + `att*` — all verification copies written 14:05–16:35 today, **under 12 h**, so deliberately left per the 12 h rule; `fleet.log` 226 M is 26 h old and below the 7 d log threshold). `~/.openclaw` total **17 G**. Left with reasons: models/`shared`/`ollama`/`ci-cache` are owner-protected, nothing qualified for the safe-delete list.
