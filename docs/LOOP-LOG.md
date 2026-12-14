@@ -1,3 +1,10 @@
+## 16:44 PT release 0.3.106 §7 — attestation re-verified on the very bytes the cut publishes; release-cut dispatched
+
+- **CI (A0):** `origin/main` HEAD `c8ea3473` (checklist docs commit) ⇒ runs API `total_count: 0` for that sha (paths-ignored, expected). Last code sha `c562cc63` CI = `success`.
+- **Box ticked:** §7 `Refuse to cut unless §5's attestation checks passed` — downloaded both assets + both `.bundle`s via the same API asset endpoints `release-cut.sh` step 2 uses; sha256 exact vs API digests (linux `3e6a9338…f00649`, windows `3f3e235e…bc3b`, bundles `c5beee4d…` / `faa01b9f…`); `cosign verify-blob` with `release-windows.yml` identity ⇒ `Verified OK` (0), `release-linux-selfhosted.yml` identity on the linux tarball ⇒ `Verified OK` (0).
+- **Dispatched, not waited:** `scripts/release-cut.sh --timeout 300` running detached (pid 3500155, log `/tmp/release-cut-0.3.106.log`); handle written into the checklist box. Run ended immediately after the docs commit.
+- No blockers, no triage.
+
 ## 16:2x PT release 0.3.106 §6 — `--version` matches on both artifacts; §6 DONE 2/2
 
 - **CI (A0):** `origin/main` HEAD `b4fc74f6` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected). No code sha pending.
