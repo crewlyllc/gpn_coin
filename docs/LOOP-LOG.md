@@ -1,3 +1,11 @@
+## 18:14 PT release 0.3.106 §7c box 4 — box 1 updated itself unattended, HELD → CONFIRMED 0.3.106
+
+- **CI (A0):** `origin/main` HEAD `d3f0f5bd` ⇒ check-runs API: `Workers Builds: gpn-coin completed success`. Green, nothing waited on.
+- **Box ticked:** §7c box 4 "a non-canary node updates unattended" — box 1's own `gpn-update` scheduled task did it with no hand-run: 17:04:11 cycle correctly `HELD … proof is for 0.3.105 not 0.3.106`; 18:01:42 cycle ⇒ `latest 0.3.106` ⇒ staged to `versions\0.3.106` while running ⇒ `installed 0.3.106`, `current -> versions/0.3.106 previous: 0.3.105`, `copied 68 binaries` ⇒ `process=up rpc=no 2s` ⇒ `rpc=yes 9s version=0.3.106` ⇒ `CONFIRMED: 0.3.106 is running … after 9 s` ⇒ `update cycle complete`; schtasks `Last Result: 0`, pid 51808 from `current\gpn_node.exe`, 0.3.105 kept for rollback.
+- **Observed delay, not a fault:** the swap-to-install gap 18:04:39 → 18:13:54 is `install.ps1 -UpdateTaskOnly` + firewall re-derivation (61 stale 0.3.105 image rules pruned, rules re-derived for 68 binaries); the task stayed `Running` throughout and exited 0.
+- **Next:** §10 box 3 (mark rows 412–415 DONE with version/sha/evidence), then §0b filing (archive + INDEX + row pointers).
+- No blockers, no triage.
+
 ## 17:46 PT release 0.3.106 §7b DONE, canary bridged, §8+§9 DONE — canary host self-updated to 0.3.106
 
 - **CI (A0):** `origin/main` HEAD `46d66923` ⇒ runs API `total_count: 0` (docs-only sha, paths-ignored, expected). No run in flight, none waited on.
