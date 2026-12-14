@@ -109,7 +109,7 @@ $xmlEnd = $raw.IndexOf("'@", $xmlStart)
 $xmlRender = ''
 if ($xmlStart -ge 0 -and $xmlEnd -gt $xmlStart) {
   $xmlRender = $raw.Substring($xmlStart + "`$UpdateTaskXml = @'".Length, $xmlEnd - $xmlStart - "`$UpdateTaskXml = @'".Length)
-  $xmlRender = $xmlRender.TrimStart().Replace('__SCRIPT__', 'C:\gpn\update-and-restart.ps1').Replace('__USER__', 'BOX\user')
+  $xmlRender = $xmlRender.TrimStart().Replace('__HIDDEN__', 'C:\gpn\hidden-update.vbs').Replace('__USER__', 'BOX\user')
 }
 $parseErr = ''
 try {
@@ -123,6 +123,15 @@ if ($parseErr -eq '') {
 }
 Ok 'H the parsed principal asks for HighestAvailable' ($lvl -eq 'HighestAvailable') ("RunLevel='" + $lvl + "'")
 Ok 'H the installer validates the XML before registering' ($raw.Contains('$doc.LoadXml($xmlText)')) 'parse guard missing'
+# Row 421: GPN-Update ran powershell.exe directly, so every hourly check flashed a
+# console window. The task must run the hidden wscript launcher instead.
+$cmd = ''
+if ($parseErr -eq '') {
+  $cmd = [string]$doc.SelectSingleNode("/*[local-name()='Task']/*[local-name()='Actions']/*[local-name()='Exec']/*[local-name()='Command']").InnerText
+}
+Ok 'H the update task action is wscript.exe (hidden, row 421)' ($cmd -eq 'wscript.exe') ("Command='" + $cmd + "'")
+Ok 'H the installer writes hidden-update.vbs' ($raw.Contains("`$HiddenUpdate = Join-Path `$InstallDir 'hidden-update.vbs'")) 'hidden-update path missing'
+Ok 'H the hidden launcher runs the wrapper at window style 0' ($raw.Contains('rc = sh.Run("powershell.exe -NoProfile -ExecutionPolicy Bypass -File " & q & script & q, 0, True)')) 'hidden-update.vbs template missing'
 
 # ---- I: registering the task removes the unelevated fallback (row 406) -----
 # Box 1, 2026-12-11: an old install left update-loop.ps1 + 'GPN Update.lnk' in the

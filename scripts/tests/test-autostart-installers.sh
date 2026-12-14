@@ -355,6 +355,8 @@ assert_has "$ps1" ".PARAMETER UpdateTaskOnly"                "deploy step can re
 assert_has "$ps1" "update.lock"                              "the wrapper takes a lock (no concurrent updaters)"
 assert_has "$ps1" "@(\$NodeTask, \$OllamaTask, \$UpdateTask)" "uninstall also removes GPN-Update"
 assert_has "$ps1" "removed the auto-update wrapper"           "uninstall removes update-and-restart.ps1"
+assert_has "$ps1" "hidden-update.vbs"                       "row 421: the update task runs a hidden wscript launcher"
+assert_has "$ps1" "rc = sh.Run(\"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \" & q & script & q, 0, True)" "row 421: hidden-update.vbs starts the wrapper with window style 0"
 assert_has "$ps1" "-Note"                                     "update failures surface through report-exit.ps1"
 
 # Extract the generated wrapper and assert its CONTROL FLOW by line order:
