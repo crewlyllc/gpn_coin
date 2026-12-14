@@ -1,3 +1,9 @@
+## 14:34 PT 0.3.107 checklist box 1 — §0e stranger-lifecycle n/a (no clean Windows guest; box1/box3 live at 0.3.106)
+
+- **A0 CI:** `origin/main` HEAD `ffde346c` (release 0.3.107 bundle commit) — run **49405155992** `CI` is **queued** (not concluded) at 14:30 PT; not waited on (box worked is docs/checklist, not a build/publish step).
+- **Checklist 0.3.107 box 1 ticked:** §0e `scripts/stranger-lifecycle.ps1` on a clean Windows guest ⇒ **n/a**, measured this turn: box 1 ⇒ `gpn-node.exe 0.3.106`, box 3 ⇒ `gpn-node.exe 0.3.106` — both are live fleet nodes; same disposition as 0.3.102–0.3.106 §0e.
+- No blockers, no triage. Next run works checklist box 2 (§0e failure-cause box).
+
 ## 14:27 PT bundle 0.3.107 opened (416/417/418/419/421); row 421's installer change was NOT in tree — implemented in `7a55211a`
 
 - **A0 CI:** `origin/main` HEAD `5344d756` (list commit) — no run for that SHA by design (`ci.yml` paths-ignore). Code run `172ea1ee` (site/installer) was **in_progress** at 13:47 PT (run 1372, ~80 min at 14:07) — not waited on; the box worked was not a build/publish step, so it was not cancelled.
