@@ -1,3 +1,12 @@
+## 12:47 PT no work available (0 IN-PROGRESS / 6 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS
+
+- **A0 CI:** `origin/main` HEAD `eaa3667d` (site: FAQ dashboard answer) has run **49388168200** `pending` — noted, not waited on (site/FAQ commit; nothing failed). Prior FAQ commits' runs (49387845246, 49387540117, 49386670785, 49385848012, 49384501796, 49382986412) show `cancelled` — concurrency-group supersede by the next commit, not failures; `de466785` run 49380384897 `in_progress` 42 min, superseded. No failing conclusion on any run.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **6 `NEW`** (392, 416, 417, 418, 419, 420), 9 `BLOCKED`. No open checklist; `releases.json` serves **0.3.106** (published 2026-12-14T00:42:45Z). Real fleet fixes in the batch: 416/417/418/419 = **4/5**, all build-proven, none critical ⇒ no version opened (2026-11-25 five-fix policy); §C not triggered; nothing manufactured. Rows 392/420 are website/GSC work, not version-bound fixes (392 next formal measurement ≥2026-12-16; 420 needs a content/markup decision).
+- **Fleet probe (measured 12:47 PT):** RPC `system_version` => **0.3.106** == `releases.json` == `gpn-agent/Cargo.toml`; `system_health` => peers **2**, `isSyncing:false`; chain head **#468833** (0x72761); `:8092/providers` => 3 rows all 0.3.106, healthy, `ejected:false`; `:8092/health` => 4 providers, `status:ok`; **0 failed** `gpn*` user units; `pgrep -c -x Runner.Listener` => **1**; root FS **111 G free (74 % used)**.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 20:30:52Z => exit 0): window 468663..468762 (100 blocks), mean 14.46 s, median 9.27 s, max 86.80 s; 0 violations, 0 must-explain / 0 unexplained.
+- **Log scan (90 min, 3772 gpn-fleet lines):** `gpn-fleet` / `gpn-accesspoint` / `gpn-provider` / `gpn-llm-provider` / `gpn-diffusion-provider` => **0** error/panic/fail/unreadable/no-candidate/janitor lines. No new defect class.
+- No blockers, no triage. Docs-only commit (no CI run by design).
+
 ## 12:27 PT no work available (0 IN-PROGRESS / 6 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS
 
 - **A0 CI:** `origin/main` HEAD `43c621b5` (site: FAQ answers) has run **49384501796** `pending` — noted, not waited on (site/FAQ commit is not a build/publish box; nothing failed, nothing in flight beyond it).
