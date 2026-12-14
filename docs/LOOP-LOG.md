@@ -1,3 +1,12 @@
+## 13:08 PT no work available (0 IN-PROGRESS / 6 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS
+
+- **A0 CI:** `origin/main` HEAD `614a2c68` (docs: 12:47 loop log) — runs API `total_count: 0` for that SHA (`ci.yml` paths-ignore, intended). Nothing failed, nothing in flight.
+- **State (column-2 scan):** **0 `IN-PROGRESS`**, **6 `NEW`** (392, 416, 417, 418, 419, 420), 9 `BLOCKED`. No open checklist; `releases.json` serves **0.3.106** (published 2026-12-14T00:42:45Z). Real fleet fixes in the batch: 416/417/418/419 = **4/5**, all build-proven (code present on main: `strip_unit` clock fix at service.rs:3636-3646, `slow solve` WARN at :3840, entry-reject classifier), none critical ⇒ no version opened (2026-11-25 five-fix policy); §C not triggered; nothing manufactured. Rows 392/420 are website/GSC work, not version-bound fixes (392 next formal measurement ≥2026-12-16; 420 needs a content/markup decision).
+- **Fleet probe (measured 13:07 PT):** RPC `system_version` => **0.3.106** == `releases.json` == `gpn-agent/Cargo.toml`; `system_health` => peers **2**, `isSyncing:false`; chain head **#468913** (0x727b1); `:8092/health` => 4 providers; `:8092/providers` => all healthy, `ejected:false`; **0 failed** `gpn*` user units; `pgrep -c -x Runner.Listener` => **1**; root FS **111 G free (74 % used)**.
+- **Cadence gate PASS** (`~/.gpn/cadence-gate.state`, checked 21:00:52Z => exit 0): window 468779..468878 (100 blocks), mean 14.58 s, median 10.87 s, max 63.91 s; 0 violations, 0 must-explain / 0 unexplained (3 suspect gaps explained by `sealer: still searching template`).
+- **Log scan (90 min, 3954 lines):** `gpn-fleet` / `gpn-accesspoint` / `gpn-provider` => **0** error/panic/fail/unreadable/no-candidate/janitor lines. No new defect class.
+- No blockers, no triage. Docs-only commit (no CI run by design).
+
 ## 12:47 PT no work available (0 IN-PROGRESS / 6 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS
 
 - **A0 CI:** `origin/main` HEAD `eaa3667d` (site: FAQ dashboard answer) has run **49388168200** `pending` — noted, not waited on (site/FAQ commit; nothing failed). Prior FAQ commits' runs (49387845246, 49387540117, 49386670785, 49385848012, 49384501796, 49382986412) show `cancelled` — concurrency-group supersede by the next commit, not failures; `de466785` run 49380384897 `in_progress` 42 min, superseded. No failing conclusion on any run.
