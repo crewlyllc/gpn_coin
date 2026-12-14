@@ -1,3 +1,10 @@
+## 16:2x PT release 0.3.106 §6 — `--version` matches on both artifacts; §6 DONE 2/2
+
+- **CI (A0):** `origin/main` HEAD `b4fc74f6` (checklist docs commit) ⇒ runs API `total_count: 0` (paths-ignored, expected). No code sha pending.
+- **Box ticked:** §6 `The binary's --version matches the version being released` — linux: extracted the published `/tmp/gpn-linux.tar.gz` (sha256 `3e6a9338…f00649` = API digest) ⇒ `gpn-node --version` = `gpn-node 0.3.106`; windows: `strings -a gpn-node.exe` from the published zip ⇒ literal `0.3.106` (binary cannot run on this Linux host; runtime confirmation is §9/§10 on box 1). Matches `Cargo.toml` `0.3.106`. Section §6 renamed DONE (2/2).
+- **Next:** §7 `Refuse to cut unless §5's attestation checks passed` — re-run the §5 verifier by hand (`cosign verify-blob` / `gh attestation verify`) against the asset `release-cut.sh` step 2 downloads, then `release-cut.sh --timeout 300`.
+- No blockers, no triage.
+
 ## 16:0x PT release 0.3.106 §6 — artifact scan green on both published builds; §6 1/2
 
 - **CI (A0):** `origin/main` HEAD `1d2e5e4a` (checklist docs commit) ⇒ runs API with the full sha `total_count: 0` (paths-ignored, expected). Last code sha `c562cc63` CI = `success`.
