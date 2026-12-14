@@ -3664,6 +3664,10 @@ pub(crate) struct SealWatch {
     /// When this sealer last warned about a collapse (`None` = never), so the
     /// first collapse warns immediately and later ones at most every 5 min.
     last_collapse_warn_ms: Option<u128>,
+    /// Set while the slot check is handing us no template (a lease flicker,
+    /// row 417), so the paused interval is subtracted instead of restarting
+    /// the search clock — which silenced a 444 s solve's WARN.
+    hidden_since_ms: Option<u128>,
     period_ms: u128,
 }
 
@@ -3677,6 +3681,7 @@ impl SealWatch {
             last_mhash_s: 0.0,
             peak_mhash_s: 0.0,
             last_collapse_warn_ms: None,
+            hidden_since_ms: None,
             period_ms,
         }
     }
@@ -3685,8 +3690,16 @@ impl SealWatch {
     /// current template (the caller resets it when the template changes).
     fn update(&mut self, template: Option<u128>, now_ms: u128, batches: u64) -> Option<String> {
         let Some(fp) = template else {
-            // No template: the `TemplateGap` tracker owns that story.
-            self.template = None;
+            // No template: the `TemplateGap` tracker owns that story, but the
+            // search clock must NOT be discarded. The slot check hands a
+            // template back a moment later, and measured on this host every
+            // such flicker restarted the clock (template 0x3e543296… printed
+            // "after 20.1s" six times across one 444 s search) and left the
+            // solve with no slow-solve WARN at all (row 417). Remember when
+            // the pause began and subtract it when the same template returns.
+            if self.template.is_some() && self.hidden_since_ms.is_none() {
+                self.hidden_since_ms = Some(now_ms);
+            }
             return None;
         };
         if self.template != Some(fp) {
@@ -3694,7 +3707,11 @@ impl SealWatch {
             self.since_ms = now_ms;
             self.last_beat_ms = now_ms;
             self.last_batches = batches;
+            self.hidden_since_ms = None;
             return None;
+        }
+        if let Some(hidden_at) = self.hidden_since_ms.take() {
+            self.since_ms = self.since_ms.saturating_add(now_ms.saturating_sub(hidden_at));
         }
         if now_ms.saturating_sub(self.last_beat_ms) < self.period_ms {
             return None;
@@ -5374,6 +5391,30 @@ mod seal_watch_tests {
             .expect("50 s solve must be logged");
         assert!(!line.contains("x the"), "no invented multiple: {line}");
         assert!(!line.contains("Mhash/s"), "no invented rate: {line}");
+    }
+
+    /// Row 417: a transient "no template" between beats is a pause, not a new
+    /// search. Measured 2026-12-13 19:44:08–19:51:32 PT on `openclawassist`:
+    /// template `0x3e543296…` was searched for 444 s (2748 nonce windows at
+    /// 7.7 Mhash/s), the heartbeat printed "after 20.1s" six times because the
+    /// clock restarted on every flicker, and the solve emitted no slow-solve
+    /// line at all — the one line row 218/413 exists to produce.
+    #[test]
+    fn a_slot_flicker_does_not_restart_the_search_or_silence_the_solve() {
+        let mut w = SealWatch::new(20_000);
+        w.update(Some(21), 0, 0);
+        let beat = w.update(Some(21), 25_000, 100).expect("first beat");
+        assert!(beat.contains("after 25.0s"), "beat: {beat}");
+        // The slot check briefly hands back no template, then the same one.
+        assert!(w.update(None, 26_000, 100).is_none());
+        assert!(w.update(Some(21), 27_000, 110).is_none());
+        // 1 s was paused: at 47.1 s wall the search is 46.1 s old, not 20.1 s.
+        let beat = w.update(Some(21), 47_100, 300).expect("second beat");
+        assert!(beat.contains("after 46.1s"), "beat: {beat}");
+        let line = w
+            .solved(Some(21), 449_600, None)
+            .expect("448 s solve must be logged");
+        assert!(line.contains("took 448.6s"), "line: {line}");
     }
 
     /// The watchdog is keyed on the template record, so a solve that belongs to a
