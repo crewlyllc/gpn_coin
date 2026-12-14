@@ -1,3 +1,10 @@
+## 16:46 PT release 0.3.106 §7 — CUT PUBLISHED; live manifest 0.3.106; §7 DONE 3/3
+
+- **CI (A0):** HEAD `c8ea3473` no runs (docs-only sha). Last code sha `c562cc63` = `success`.
+- **Boxes ticked:** §7 `release-cut.sh --timeout 300` — detached run finished exit 0 in the same window (`/tmp/release-cut-0.3.106.log`): mirror → `4c/6` public bytes exact (linux `3e6a9338…f00649`, windows `3f3e235e…bc3b`) → signed manifest (key `78015fab…`, releases.json sha `f2a17e43…`) → commit `e12dd982` → `live manifest is 0.3.106` → anonymous + stranger checks PASS. §7 `network.json latest_version` = `0.3.106` at `e12dd982`. §7 `releases.json twice 10 s apart` = `0.3.106 2026-12-14T00:42:45Z` both polls.
+- **Next:** §7b surfaces (site/GitHub/sitemap) — note `canary.json` still proves 0.3.105, so §7c waits on the canary host updating to 0.3.106.
+- No blockers, no triage.
+
 ## 16:44 PT release 0.3.106 §7 — attestation re-verified on the very bytes the cut publishes; release-cut dispatched
 
 - **CI (A0):** `origin/main` HEAD `c8ea3473` (checklist docs commit) ⇒ runs API `total_count: 0` for that sha (paths-ignored, expected). Last code sha `c562cc63` CI = `success`.
