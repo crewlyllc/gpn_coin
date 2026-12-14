@@ -1,3 +1,10 @@
+## 14:27 PT bundle 0.3.107 opened (416/417/418/419/421); row 421's installer change was NOT in tree — implemented in `7a55211a`
+
+- **A0 CI:** `origin/main` HEAD `5344d756` (list commit) — no run for that SHA by design (`ci.yml` paths-ignore). Code run `172ea1ee` (site/installer) was **in_progress** at 13:47 PT (run 1372, ~80 min at 14:07) — not waited on; the box worked was not a build/publish step, so it was not cancelled.
+- **Found + fixed (row 421):** the row claimed the hidden-update implementation was in tree at `172ea1ee`, but `git show --stat 172ea1ee` shows only `website/faq.html`; the update task XML still ran `powershell.exe -File update-and-restart.ps1`. Implemented in `7a55211a`: installer writes `hidden-update.vbs` (wscript, window style 0) on fresh install and `-UpdateTaskOnly`, task XML `<Command>wscript.exe</Command>`, uninstall removes it. Tests: `test-update-task-elevation.ps1` RESULT PASS (3 new row-421 checks), `test-autostart-installers.sh` all passed.
+- **§C batch:** 5 ready fixes ⇒ opened **0.3.107** (`bump-version.py patch`; lockstep 16 manifests + 15 lockfiles), bundled 416/417/418/419/421 as IN-PROGRESS, CHANGELOG written, checklist `docs/releases/0.3.107.md` (5 in-progress, 9 blocked). Rows 392/420 (website/GSC) and 422 (waits on `pq-accounts`) left NEW.
+- No blockers, no triage. Next run works checklist box 1.
+
 ## 13:47 PT no work available (0 IN-PROGRESS / 6 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS; row 418 target read verified as non-stale by code path
 
 - **A0 CI:** `origin/main` HEAD `43f0b752` (docs: 13:27 loop log) — no run for that SHA by design (`ci.yml` paths-ignore). Latest code run `172ea1ee` (site/installer) **in_progress** at 20:47Z — not waited on. Recent site-commit runs before it are `cancelled` by the `ci-${ref}` concurrency group (superseded by the next push), not failures; last concluded code runs are green: `b1050a66` → 49265607349 success (row 419, 85 min), `1eb5d5b9` → 49232485720 success (rows 417/418).

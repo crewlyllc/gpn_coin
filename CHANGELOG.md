@@ -8,6 +8,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.107] - 2026-12-14
+
+Bumped from 0.3.106 (`scripts/bump-version.py patch`). A five-fix batch: five queued rows (416,
+417, 418, 419, 421), none critical, so they waited for the batch and ship together with one fleet
+restart. Rows 392/420 (website/search-console work) and 422 (waits on the `pq-accounts` runtime
+enactment) are deliberately **not** bundled.
+
+### Added
+- **A slow solve now says how many nonce windows were searched against what the target expected**
+  (row 418, `e56331cc`) — a 444 s search at 7.7 Mhash/s (27x the target's 16 s expectation) had no
+  line that could attribute it; the instrument now records nonce windows vs the expectation so the
+  next occurrence is explained by its own log.
+
+### Fixed
+- **The sealer's search clock no longer resets on a slot flicker** (row 417, `f55cde12` + `1eb5d5b9`) —
+  a template flicker mid-search restarted the 20 s heartbeat, so a 444 s search logged no `slow
+  solve` WARN and repeated "after 20.1s" six times; the clock now spans the flicker.
+- **On a chain still at spec ≤53, an entry refusal names its cause instead of the blanket
+  `BadProof` / "Transaction has a bad signature"** (row 416, `77ee8c9e`) — the legacy fallback is
+  refined from the account's freshly re-read `EntryStatus` (`FreeEntryAccountUsed`,
+  `FreeEntryLimitReached`, or a `SubmitRejected` naming the GPU-fingerprint/already-bound causes).
+- **GPU diagnostic lines no longer double the clock unit** (row 419, `b1050a66`) — `nvidia-smi`
+  already returns `MHz`; the formatter appended another, printing `clocks 2730 MHz/3120 MHz MHz`.
+  The value is stripped to its number and the unit appended once; unit tests now feed the shape
+  the tool actually emits.
+- **The hourly Windows updater no longer flashes a PowerShell console every hour** (row 421,
+  `7a55211a`) — `GPN-Update` ran `powershell.exe -File update-and-restart.ps1` directly; the task
+  XML now runs `wscript.exe "hidden-update.vbs"` (window style 0), which the installer writes and
+  uninstall removes.
+
 ## [0.3.106] - 2026-12-13
 
 Bumped from 0.3.105 (`scripts/bump-version.py patch`). A five-fix batch: four queued node rows
