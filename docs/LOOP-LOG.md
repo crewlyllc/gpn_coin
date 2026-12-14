@@ -1,3 +1,15 @@
+## 06:08 PT AUDIT — clean, fixed (disk cleanup 107G→111G free)
+
+- **Services:** `systemctl --user list-units 'gpn*' --all` ⇒ 10 enabled gpn services active (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider) + ollama active; **0 failed** (`--failed` empty). `gpn-node.service` disabled as designed (node pid 3560490 spawned by fleet supervisor). Ports: :9944 RPC, :8092 404 (models 200), :8093, :8099 200 (gpn_fleet), :11434 200.
+- **Chain:** `system_version` ⇒ **0.3.106**; `system_health` ⇒ peers **2**, `isSyncing:false`; `chain_getHeader` advanced **#467236 → #467238** (`0x72124`→`0x72126`) in 20 s; journal `best: #467238`.
+- **Logs:** `journalctl --user -u gpn-fleet -n 300` (300 lines) grep panic/Reason:/Incompatible pruning/taskkill/error ⇒ **0**; 2000-line scan ⇒ **0**. `~/.gpn/update/update-attempts.json` last entry 0.3.106 outcome **confirmed**, attempts 1. Release loop cron `feff1358` last 8 runs all `status: ok`.
+- **Box 1 (SSH):** `Get-Process gpn-node` ⇒ `C:\gpn\data\update\current\gpn-node.exe`; `system_version` ⇒ **0.3.106**.
+- **Release record:** `0.3.106` present in `docs/releases/INDEX.md`, `docs/releases/archive/0.3.106.md`, and **4** `COMPLETE 0.3.106` rows in `GPN-LIST.md`; `website/releases.json` and https://gpncoin.ai/releases.json ⇒ **0.3.106** == running node (openclawassist + box 1). No mismatch.
+- **Disk cleanup (free was 107G = 24.4% < 25% trigger):** no cargo/rustc running; deleted re-downloadable v0.3.106 verification copies >12 h old with no lsof holder — `/tmp/v106` (1001M), `/tmp/lin106` (1001M), `/tmp/gpn-box3` (1001M), `/tmp/att` (285M), `/tmp/att106` (253M), `/tmp/v106w` (83M), `/tmp/gpn-linux.tar.gz` (340M); caches `~/.cache/gpn-release-cut` (592M), `~/.cache/pip` (31M). **After: 111G free / 439G (74% used, 25.3% free).** Left untouched: `/tmp/fleet.log` (226M, only 2 d old — brief says >7 d), `/tmp` scratch dirs >3 d total only 3.1M, `~/gpn-loop/*/target/debug` (22.6G — not needed once free ≥ 25%, avoids rebuild), models/ci-cache per owner rule.
+- **Resources:** mem avail **23Gi**; load 1.73; NVIDIA RTX 4060 2110/8188 MiB, 100% util.
+- **Hidden space (top five, measured):** `~/.ci-cache` **63G**; `~/.cache/huggingface/hub` **53G** (models — do not delete); `gpn-loop/gpn-node/target/debug` **16G**; `~/.openclaw/workspace/shared` **15G**; `~/ollama` **8.1G**; then `gpn-loop/gpn-agent/target/debug` 6.6G, `plugin-runtime-deps` 1.5G, `agents/main/sessions` 485M, `cron/runs` 36M. Sessions >30 d: **237 files, 212 MB** (reported, not deleted). `state/bin-snapshots` empty.
+- No fixes needed beyond the disk cleanup. Nothing escalated.
+
 ## 05:47 PT no work available (0 IN-PROGRESS / 5 NEW, batch 4/5 code-ready, no bump); fleet clean at 0.3.106, cadence PASS, AI e2e 200
 
 - **A0 CI:** `origin/main` HEAD `bc71452b` is docs-only (05:27 loop-log) ⇒ runs API `total_count: 0` for that SHA (`ci.yml` paths-ignore, intended). Latest code run 49265607349 (`b1050a66`) concluded success; nothing failed, nothing in flight.
