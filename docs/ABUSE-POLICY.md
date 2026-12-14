@@ -61,6 +61,10 @@ id to the account that requested it. Implemented 2026-11-28 (row 303); enforced 
   (`website/abuse.html`, linked from `https://gpncoin.ai/contact`). The `POST /report` route on an
   access point is *not* this intake: it takes a target + category, records no artifact, and cannot
   trace a file to a requester.
+- **2026-12-14 (owner): the job record now carries the requestor's IP address** alongside the job id,
+  provider, model and prompt hash — so a job id says where the request came from, not only who served
+  it. Prompt text is still never stored (hash only). This supersedes the earlier "requestor not
+  recorded" wording on the site; the 12-month retention and the signed-export process are unchanged.
 - Records are released as a **signed export** (a JSON record plus its signature), never as a
   screenshot or a verbal summary, so a third party can verify what we said.
 - Requests that would require disclosing data about a **different** job, an account's history, or a

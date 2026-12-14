@@ -418,9 +418,21 @@ pub struct JobRecord {
     pub prompt_chars: usize,
     /// Unix seconds at job creation.
     pub created_at: u64,
+    /// The IP address the request came from (owner decision, 2026-12-14): a job
+    /// id resolves to where the request was made, not only to which provider
+    /// served it. `None` when the AP could not read a peer address (loopback
+    /// tests, proxied paths) — the record is still written without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requestor_ip: Option<String>,
 }
 
 impl JobRecord {
+    /// Attach the requestor's IP (row 423).
+    pub fn with_ip(mut self, ip: Option<String>) -> Self {
+        self.requestor_ip = ip.filter(|s| !s.trim().is_empty());
+        self
+    }
+
     /// Build a record, hashing the prompt and discarding its text.
     pub fn new(
         job_id: u64,
@@ -441,6 +453,7 @@ impl JobRecord {
             prompt_sha256: format!("sha256:{}", hex::encode(h.finalize())),
             prompt_chars: prompt.chars().count(),
             created_at,
+            requestor_ip: None,
         }
     }
 }
@@ -952,6 +965,25 @@ mod tests {
             !line.contains("secret"),
             "the prompt text must not be stored: {line}"
         );
+    }
+
+    // Row 423 (owner, 2026-12-14): a job id must say WHERE the request came
+    // from, not only who served it.
+    #[test]
+    fn row_423_a_job_record_carries_the_requestor_ip_and_old_records_still_parse() {
+        let rec = JobRecord::new(9, "ImageGeneration", "5FCws", "sdxl", "p", 1000)
+            .with_ip(Some("203.0.113.7".to_string()));
+        assert_eq!(rec.requestor_ip.as_deref(), Some("203.0.113.7"));
+        let line = serde_json::to_string(&rec).unwrap();
+        assert!(line.contains("\"requestor_ip\":\"203.0.113.7\""), "{line}");
+        // No IP → the field is omitted, the record is still valid.
+        let no_ip = JobRecord::new(10, "ImageGeneration", "5FCws", "sdxl", "p", 1000);
+        let line2 = serde_json::to_string(&no_ip).unwrap();
+        assert!(!line2.contains("requestor_ip"), "{line2}");
+        // A record written before this change (no field) parses to None.
+        let old = r#"{"job_id":1,"job_kind":"ImageGeneration","provider":"p","model":"m","prompt_sha256":"sha256:00","prompt_chars":1,"created_at":1}"#;
+        let parsed: JobRecord = serde_json::from_str(old).unwrap();
+        assert_eq!(parsed.requestor_ip, None);
     }
 
     #[test]

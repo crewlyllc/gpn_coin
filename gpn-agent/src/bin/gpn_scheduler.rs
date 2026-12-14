@@ -4200,6 +4200,8 @@ struct ImageCtx {
     client: Arc<ChainClient>,
     /// Ordered candidates (max [`MAX_ROUTE_ATTEMPTS`] are tried).
     routes: Vec<ImageRoute>,
+    /// The caller's IP, recorded with the job id (row 423, owner 2026-12-14).
+    requestor_ip: Option<String>,
 }
 
 /// Resolve the diffusion channel endpoint for a provider.
@@ -4503,7 +4505,8 @@ fn run_image_record(ctx: &ImageCtx, rec: &ImageJob, index: u32, units: u128) -> 
                         &rec.model,
                         &rec.prompt,
                         gpn_agent::abuse::now_secs(),
-                    ),
+                    )
+                    .with_ip(ctx.requestor_ip.clone()),
                 ) {
                     eprintln!("[abuse] job {} not recorded: {e}", out.job_id);
                 }
@@ -4801,7 +4804,8 @@ fn run_audio_record(
                         &rec.model,
                         &rec.input,
                         gpn_agent::abuse::now_secs(),
-                    ),
+                    )
+                    .with_ip(ctx.requestor_ip.clone()),
                 ) {
                     eprintln!("[abuse] job {} not recorded: {e}", out.job_id);
                 }
@@ -8598,6 +8602,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         rt: rt.clone(),
                         client: client.clone(),
                         routes,
+                        requestor_ip: req.remote_addr().map(|a| a.ip().to_string()),
                     };
                     // Per-image price: `n` renders are `n` sequential channel
                     // jobs (one GPU, one job at a time), each priced exactly
@@ -8990,6 +8995,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         rt: rt.clone(),
                         client: client.clone(),
                         routes,
+                        requestor_ip: req.remote_addr().map(|a| a.ip().to_string()),
                     };
                     let units = (price_gpn * pricing::BASE_UNITS_PER_GPN) as u128;
                     if sync {

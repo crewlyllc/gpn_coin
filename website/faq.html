@@ -62,7 +62,7 @@
     {"@type": "Question", "name": "Where can I read more before I commit?",
      "acceptedAnswer": {"@type": "Answer", "text": "Run a node is the step-by-step guide, Deploy is the short version, Docs has the deeper material, and Nodes shows the machines currently online."}},
     {"@type": "Question", "name": "What does GPN store about my prompts?",
-     "acceptedAnswer": {"@type": "Answer", "text": "The AI is anonymous: no account is needed and we do not record who asked. We keep a scrambled fingerprint (a sha256 hash) of the prompt and the job number, never the prompt itself, so an output can be traced to the job that made it without keeping your message."}}
+"acceptedAnswer": {"@type": "Answer", "text": "No account is needed to use the API, but each job is recorded with the IP address the request came from and the GPU that served it, so a job can be traced back to where it was requested. We never store the prompt text: we keep a sha256 hash of it and the job id, so an output can be matched to the job that produced it without keeping your words."}}
   ]
 }
 </script>
@@ -299,9 +299,11 @@
 
       <details>
         <summary><b>What does GPN store about my prompts?</b></summary>
-        <p>The API is <b>anonymous by design</b>: no account is required and the requestor is not recorded.
-          An accountability registry stores a <b>sha256 hash</b> of the prompt and the job id — never the
-          prompt text — so an output can be traced to the job that produced it without keeping the request.</p>
+        <p>No account is needed to use the API, but <b>each job is recorded with the IP address the request
+          came from</b> and the GPU that served it — so a job can be traced back to where it was requested
+          and by whom (by network address).</p>
+        <p>We <b>never store the prompt text</b>. We keep a <b>sha256 hash</b> of it and the job id, so an
+          output can be matched to the job that produced it without keeping your words.</p>
       </details>
 
       <details>
