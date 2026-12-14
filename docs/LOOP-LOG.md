@@ -1,3 +1,11 @@
+## 19:25 PT batch still 2/5 — nothing to open, no box to work
+
+- CI (A0): HEAD `847a4a57` (docs-only checklist/timing commit) ⇒ runs API `total_count: 0` — paths-ignore, expected. Recent list: main run `49193121784` (`45b0671d`, canary commit, ancestor) `in_progress` 106 min behind release builds; not my box (no build/publish step in this run), left alone per A0. Newest completed: `49186829331` success; three older runs `cancelled` (concurrency).
+- Checklist: no `IN-PROGRESS` rows. 0.3.106 fully closed (64/64, archived, INDEX row, timing recorded) — nothing to tick.
+- Batch: NEW **392** (SEO/GSC 28-day window, 3/5) and **416** (`BadProof` wording, patch drafted at `~/.openclaw/workspace/notes/patch-legacy-badproof-refinement.diff`, `git apply --check` clean). 2/5, neither critical ⇒ no version opened per the five-fix rule; no bundle commit pushed.
+- State spot-check: HEAD is docs-only, tree clean after reset, `grep -E '^\| [0-9]+ \| (IN-PROGRESS|NEW) \|'` = exactly rows 392, 416.
+- No blockers, no triage.
+
 ## 19:12 PT release 0.3.106 §10b timing — checklist now 64/64, release fully closed
 
 - CI (A0): `origin/main` HEAD `2d720a8b` ⇒ check-runs `total_count: 1`, `Workers Builds: gpn-coin completed success`. Continue to A.
