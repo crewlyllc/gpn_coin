@@ -41,6 +41,8 @@
      "acceptedAnswer": {"@type": "Answer", "text": "Any ordinary desktop PC or laptop with a graphics card, not a phone or tablet. Plan on 8 GB of memory, 20 GB of free disk space, and Windows 10 or newer or Ubuntu 22.04 or newer. You do not need a server or a fixed internet connection."}},
     {"@type": "Question", "name": "What happens when I want to use my computer for something else, like playing games?",
      "acceptedAnswer": {"@type": "Answer", "text": "Nothing breaks. GPN has a step-aside mode: when it sees another program using the graphics card, like a game, it stops mining by itself and starts again once the card is quiet, at most 30 minutes. Turn it on once with the step-aside switch in the dashboard. You can also just stop the node and start it again later; nothing you earned is lost. AI jobs are short and mining resumes after each one."}},
+    {"@type": "Question", "name": "What is the dashboard, and where do I find it?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Every node comes with a local control panel at http://127.0.0.1:8099, opened in a browser on the same computer. It is loopback-only, so nobody else can reach it and there is no login. It is on by default. From it you can see node status and peers, press Go idle (30 minutes to 6 hours) or Resume now, toggle the step-aside switch, copy your referral code, and set the optional second coin or Solana staking."}},
     {"@type": "Question", "name": "What kind of graphics card do I need?",
      "acceptedAnswer": {"@type": "Answer", "text": "Almost any modern card is enough: 4 GB of video memory, 8 GB of regular memory and 20 GB of free disk space. Older cards work too as long as they have 4 GB of memory. Use Windows 10 or newer, or Ubuntu 22.04 or newer."}},
     {"@type": "Question", "name": "Do I need a special internet connection?",
@@ -178,6 +180,26 @@
           only do it once. <b>You do not have to download the files yourself</b> — the code does that.</p>
         <p>When it finishes, your browser opens a dashboard at <code>http://127.0.0.1:8099</code> that shows
           your node running. If anything looks wrong, <a href="contact">tell us</a> and we will help.</p>
+      </details>
+
+      <details>
+        <summary><b>What is the dashboard, and where do I find it?</b></summary>
+        <p>Every GPN node comes with its own control panel — a small web page served by the node itself.
+          Open <b><code>http://127.0.0.1:8099</code></b> in a browser on the <b>same computer</b>. It only
+          answers on that machine: it is not on the internet, so nobody else can see it and there is no
+          login or password.</p>
+        <p>It is on by default, so after installing there is nothing to switch on. From it you can:</p>
+        <ul>
+          <li>see the node's status — synced or not, peers, whether the GPU is busy, which processes are
+            running</li>
+          <li>press <b>Go idle</b> (30 minutes up to 6 hours) to pause mining and AI work while the node
+            stays online, and <b>Resume now</b> to end it early</li>
+          <li>turn the <b>step-aside</b> switch on or off (see the gaming question above)</li>
+          <li>copy your referral code, and set the optional second coin or Solana staking</li>
+        </ul>
+        <p>If it does not open: check the node is running, and that you are using a browser on the same
+          computer (not your phone). If the node was started with <code>--no-gui</code> or
+          <code>GPN_GUI=0</code>, the dashboard is off — start it again with <code>--gui</code>.</p>
       </details>
 
       <details>
