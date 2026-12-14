@@ -1,3 +1,9 @@
+## 15:27 PT 0.3.107 checklist box 4 — §1 behaviour-names box ticked (1/3); items 416/417/418/419/421 named with observable proofs
+
+- **A0 CI:** `origin/main` HEAD `1d0bea4b` (docs §0 commit) — runs API for that SHA `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing concluded red, nothing waited on.
+- **Checklist 0.3.107 box 4 ticked:** §1 "Name the behaviour in one sentence, and the machine-observable thing that proves it" — each bundled row mapped to its observable: 416 `refine_legacy_refusal` + `a_legacy_bad_proof_is_refined_into_the_cause_a_stranger_can_act_on`; 417 `a_slot_flicker_does_not_restart_the_search_or_silence_the_solve` (`service.rs:5445`); 418 `{batches} nonce window(s) vs the {M} this target expects` (`service.rs:3830`); 419 `format_clock_state` strips driver `MHz` (`service.rs:3620`); 421 `wscript.exe hidden-update.vbs` (`install.ps1:143`, test H checks). All six commits (`77ee8c9e`, `f55cde12`, `1eb5d5b9`, `e56331cc`, `b1050a66`, `7a55211a`) verified ancestors of HEAD `1d0bea4b`. §1 now `(1/3 - test-failing-output unchecked)`.
+- No blockers, no triage. Next run works checklist box 5 (§1 test-failing-output box).
+
 ## 15:07 PT 0.3.107 checklist box 3 — §0e lifecycle-statement box ticked; §0e 3/3 DONE (no clean Windows guest, box1/box3 live at 0.3.106)
 
 - **A0 CI:** `origin/main` HEAD `a255b1fd` (site FAQ commit) — run **49413949046** (`CI`) concluded **cancelled** (superseded by the concurrency group, not a failure); run **49405155992** on `ffde346c` still **in_progress** (~59 min) — not waited on (box worked is docs/checklist, not build/publish).
