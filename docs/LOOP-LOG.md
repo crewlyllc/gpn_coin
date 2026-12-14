@@ -1,3 +1,11 @@
+## 18:46 PT release 0.3.106 §0b filing — archived + INDEX row; release is now filed
+
+- CI (A0): `origin/main` HEAD `8260d138` ⇒ runs API `total_count: 0` (docs-only sha, paths-ignore). Not a fault, nothing waited on. Recent list shows the 01:39Z release-branch run `49193121784` still `pending` and three older runs `cancelled` (concurrency, not a failure).
+- Boxes ticked: §0b filing, both halves — `git mv docs/releases/0.3.106.md docs/releases/archive/0.3.106.md`, and an `INDEX.md` row `0.3.106 | 2026-12-13 | 412,413,414,415 | archive/0.3.106.md`. GPN-LIST rows 412–415 evidence pointers rewritten to `docs/releases/archive/0.3.106.md` (4 occurrences, verified by grep).
+- Stale header fixed: §7c said `(3/4)` while all four boxes were ticked — now `DONE 2026-12-13 (4/4)`; `checklist-status.py` ⇒ `62/64`, the only open section is §10b timing.
+- Remaining in 0.3.106: §10b (`release-timing.py 0.3.106` + name the slowest step) — next run.
+- No blockers, no triage.
+
 ## 18:20 PT release 0.3.106 §10 box 3 — task rows marked COMPLETE
 
 - CI: no run for HEAD `af0cb5a4` (docs-only, paths-ignore) — expected, not a fault.
