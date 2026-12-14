@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>GPN FAQ — what GPN is, what it pays, and which GPU you need</title>
-<meta name="description" content="Plain answers about GPN: what it is, how a GPU earns from mining and AI jobs at the same time, hardware requirements, whether you need a static IP or an account, and what happens when your node is offline." />
+<title>GPN FAQ — how to make money with GPN, and how to install it</title>
+<meta name="description" content="How GPN pays a GPU (block rewards, AI job fees, optional Solana delegation), how to install GPN on Windows or Linux, what hardware you need, and the honest caveats." />
 <meta name="theme-color" content="#07090f" />
 <link rel="canonical" href="https://gpncoin.ai/faq" />
 <meta property="og:site_name" content="GPN" />
@@ -12,11 +12,11 @@
 <meta property="og:image" content="https://gpncoin.ai/assets/og.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://gpncoin.ai/assets/og.png" />
-<meta property="og:title" content="GPN FAQ — what GPN is, what it pays, which GPU you need" />
-<meta property="og:description" content="Plain answers about GPN: mining and AI on one GPU, hardware minimums, no static IP, no account." />
+<meta property="og:title" content="GPN FAQ — how to make money with GPN, and how to install it" />
+<meta property="og:description" content="How GPN pays a GPU, how to install it, what hardware you need, and the honest caveats." />
 <meta property="og:type" content="website" />
 <meta name="twitter:title" content="GPN FAQ" />
-<meta name="twitter:description" content="Plain answers about GPN: mining and AI on one GPU, hardware minimums, no static IP, no account." />
+<meta name="twitter:description" content="How GPN pays a GPU, how to install it, what hardware you need, and the honest caveats." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090f'/%3E%3Ctext x='16' y='22' font-size='18' font-family='Arial' font-weight='700' text-anchor='middle' fill='%2359e0a4'%3EG%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="assets/style.css" />
 <script type="application/ld+json">
@@ -25,30 +25,30 @@
   "@type": "FAQPage",
   "url": "https://gpncoin.ai/faq",
   "mainEntity": [
-    {"@type": "Question", "name": "What is GPN in one sentence?",
-     "acceptedAnswer": {"@type": "Answer", "text": "GPN is a proof-of-work crypto network where every node does two things on one GPU: it mines GPN blocks and it serves AI jobs to whoever asks — and keeps the block reward plus the job fee for itself."}},
-    {"@type": "Question", "name": "How do I earn money with a GPU I already own?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Install the GPN node, leave the machine running, and the node mines blocks and accepts AI jobs. You earn GPN for blocks you find and for AI jobs your GPU serves. Optionally you can also delegate SOL to a Solana vote account from the same node; that is your SOL in your own keys and never counted in GPN totals."}},
-    {"@type": "Question", "name": "Can one GPU mine and run AI at the same time?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Yes, but not the same millisecond. One GPU serves one job at a time: when an AI job is running, mining pauses for the duration of the job and resumes when it finishes. Mining runs the rest of the time."}},
-    {"@type": "Question", "name": "Do I need to buy GPN to start?",
+    {"@type": "Question", "name": "How do I make money with GPN?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Three ways, all from one node on one GPU: you earn GPN block rewards for blocks your card mines, you earn the fee on AI jobs your GPU serves, and optionally you can delegate SOL to a Solana vote account (your SOL, your keys — never counted in GPN totals). Idle hours still mine, so the card earns when nobody is asking for AI."}},
+    {"@type": "Question", "name": "Can one GPU mine and serve AI at the same time?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes, but not the same millisecond. One GPU serves one job at a time: when an AI job is running, mining pauses for that job and resumes when it finishes. Mining runs the rest of the time."}},
+    {"@type": "Question", "name": "Do I need to buy GPN to start earning?",
      "acceptedAnswer": {"@type": "Answer", "text": "No. Registration is free on every path and accepting a job is fee-free. You do not need to buy tokens to run a node or to try the AI endpoint on the public testnet."}},
+    {"@type": "Question", "name": "How is GPN different from GPU rental marketplaces?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Those rent GPU time and pay nothing for idle hours. On GPN the same card mines blocks when no AI job is running, so idle hours still earn, and a job pays a fee on top. One machine, one install, two revenue paths."}},
+    {"@type": "Question", "name": "What happens to my earnings if my node goes offline?",
+     "acceptedAnswer": {"@type": "Answer", "text": "You stop earning while it is down — no block rewards and no job fees. A bonded provider can lose part of its bond for consecutive missed liveness checks; a node that never bonded loses nothing. Nothing is seized from your wallet, and nothing is lost when the node comes back and resyncs."}},
+    {"@type": "Question", "name": "How do I install GPN?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Download the current release and run the installer, one command per platform. On Windows: download gpn-windows.zip from releases.json, verify its size and SHA256 against the manifest, expand it and run install.ps1. On Linux: download gpn-linux.tar.gz, extract it and run ./install.sh. The installer handles Ollama, the wallet, autostart, the dashboard and the access-point connection, then starts the node."}},
     {"@type": "Question", "name": "What GPU do I need to run a node?",
      "acceptedAnswer": {"@type": "Answer", "text": "The published minimum is 250 GFLOPS, 4 GB of VRAM, 8 GB of RAM and 20 GB of disk. Any modern discrete card clears the 250 GFLOPS floor — including older cards — provided it has 4 GB of VRAM. Software: Windows 10 1809 or newer, or Ubuntu 22.04 or newer, with Ollama installed."}},
     {"@type": "Question", "name": "Do I need a static IP or an open port to run a node?",
      "acceptedAnswer": {"@type": "Answer", "text": "No. The node dials out to the network and pulls AI work; nothing inbound is required to earn. Outbound HTTPS (443) and the peer port are what matter. A dialable endpoint is only required for backbone nodes, not for a leaf node."}},
-    {"@type": "Question", "name": "Do I need an account or API key to use GPN for AI?",
-     "acceptedAnswer": {"@type": "Answer", "text": "No. Point any OpenAI-compatible client at https://gpncoin.ai/api/v1 and it works with no signup and no key. It is free while the public testnet runs."}},
-    {"@type": "Question", "name": "What happens to my earnings if my node goes offline?",
-     "acceptedAnswer": {"@type": "Answer", "text": "You stop earning: no block rewards and no job fees while it is down, and consecutive missed liveness checks can cost a bonded provider part of its bond. Nothing is seized from your wallet, and nothing is lost when the node comes back and resyncs."}},
-    {"@type": "Question", "name": "How is GPN different from GPU rental marketplaces?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Those rent GPU time and pay nothing for idle hours. On GPN the same card mines blocks when no AI job is running, so idle hours still earn, and a job pays a fee on top. One machine, one install, two revenue paths."}},
     {"@type": "Question", "name": "Does GPN work on Windows and Linux?",
      "acceptedAnswer": {"@type": "Answer", "text": "Yes. There is a Windows installer (Windows 10 1809 or newer) and a Linux release archive (Ubuntu 22.04 or newer). Both ship the node and the mining agent; auto-update is on by default and checks a signed manifest."}},
-    {"@type": "Question", "name": "What does GPN store about my prompts?",
-     "acceptedAnswer": {"@type": "Answer", "text": "The API is anonymous by design: no account is required and the requestor is not recorded. An accountability registry stores a sha256 hash of the prompt and the job id, never the prompt text, so an output can be traced to the job that produced it without keeping the request."}},
+    {"@type": "Question", "name": "Do I need an account or API key to use GPN for AI?",
+     "acceptedAnswer": {"@type": "Answer", "text": "No. Point any OpenAI-compatible client at https://gpncoin.ai/api/v1 and it works with no signup and no key. It is free while the public testnet runs."}},
     {"@type": "Question", "name": "Is GPN live on mainnet?",
-     "acceptedAnswer": {"@type": "Answer", "text": "No. GPN is a public testnet. Block rewards, job counting and the AI endpoint are real on the testnet, but testnet tokens are not an investment and the genesis parameters are still being finalised."}}
+     "acceptedAnswer": {"@type": "Answer", "text": "No. GPN is a public testnet. Block rewards, job counting and the AI endpoint are real on the testnet, but testnet tokens are not an investment and the genesis parameters are still being finalised."}},
+    {"@type": "Question", "name": "What does GPN store about my prompts?",
+     "acceptedAnswer": {"@type": "Answer", "text": "The API is anonymous by design: no account is required and the requestor is not recorded. An accountability registry stores a sha256 hash of the prompt and the job id, never the prompt text, so an output can be traced to the job that produced it without keeping the request."}}
   ]
 }
 </script>
@@ -82,124 +82,140 @@
   <section class="page-head first">
     <div class="wrap">
       <span class="kicker">FAQ</span>
-      <h1>What GPN is, what it pays, and what you need.</h1>
-      <p>Straight answers to the questions people actually ask before they install anything.
-        If something here is wrong or missing, <a href="contact">tell us</a> — it is worth fixing for the next reader.</p>
+      <h1>How GPN pays you, and how to start.</h1>
+      <p>Two questions first — <a href="#earn">how do I make money with GPN</a>, and
+        <a href="#start">how do I install it</a> — then the hardware, the AI endpoint, and the
+        honest caveats. If something here is wrong or missing, <a href="contact">tell us</a>.</p>
       <div class="hero-cta">
-        <a class="btn" href="download">Download &amp; start mining</a>
+        <a class="btn" href="download">Download &amp; install</a>
         <a class="btn ghost" href="ai">Try the AI endpoint</a>
       </div>
     </div>
   </section>
 
-  <!-- ============ GETTING PAID ============ -->
+  <!-- ============ 1. MAKE MONEY ============ -->
   <section id="earn">
     <div class="wrap">
-      <span class="kicker">Getting paid</span>
-      <h2>How a GPU earns here</h2>
+      <span class="kicker">1 · Make money</span>
+      <h2>How do I make money with GPN?</h2>
 
       <details open>
-        <summary><b>What is GPN in one sentence?</b></summary>
-        <p>GPN is a proof-of-work crypto network where every node does two things on one GPU:
-          <b>it mines GPN blocks and it serves AI jobs</b> — and keeps the block reward plus the job fee for itself.</p>
+        <summary><b>How do I make money with GPN?</b></summary>
+        <p>Three ways, all from one node on one GPU:</p>
+        <ul>
+          <li><b>Block rewards</b> — GPN is proof-of-work. Your card mines, you keep the block reward for
+            the blocks you find.</li>
+          <li><b>AI job fees</b> — the same node accepts AI jobs, and the provider keeps the fee for the
+            job it served.</li>
+          <li><b>Optional Solana delegation</b> — point SOL at a vote account from the same node. Your SOL
+            stays in your own keys, and it is never merged into GPN totals.</li>
+        </ul>
+        <p><b>Idle hours still mine</b>, so the card earns when nobody is asking for AI.</p>
       </details>
 
       <details>
-        <summary><b>How do I earn money with a GPU I already own?</b></summary>
-        <p>Install the node, leave the machine running, and it mines blocks and accepts AI jobs. You earn GPN
-          for blocks you find and for the AI jobs your GPU serves. Optionally you can also delegate SOL to a
-          Solana vote account from the same node — your SOL stays in your own keys, and it is never merged
-          into GPN earnings.</p>
+        <summary><b>Can one GPU mine and serve AI at the same time?</b></summary>
+        <p>Yes, but not the same millisecond. <b>One GPU serves one job at a time</b>: when an AI job is
+          running, mining pauses for that job and resumes when it finishes. Mining runs the rest of the time.</p>
       </details>
 
       <details>
-        <summary><b>Can one GPU mine and run AI at the same time?</b></summary>
-        <p>Yes, but not the same millisecond. <b>One GPU serves one job at a time</b>: when an AI job is running,
-          mining pauses for that job and resumes when it finishes. Mining runs the rest of the time.</p>
-      </details>
-
-      <details>
-        <summary><b>Do I need to buy GPN to start?</b></summary>
-        <p>No. Registration is free on every path and accepting a job is fee-free. You do not need to buy tokens
-          to run a node or to try the AI endpoint on the public testnet.</p>
+        <summary><b>Do I need to buy GPN to start earning?</b></summary>
+        <p>No. Registration is free on every path and accepting a job is fee-free. You do not need to buy
+          tokens to run a node or to try the AI endpoint on the public testnet.</p>
       </details>
 
       <details>
         <summary><b>How is GPN different from GPU rental marketplaces?</b></summary>
-        <p>Those rent GPU time and pay nothing for idle hours. On GPN the same card <b>mines blocks when no AI job
-          is running</b>, so idle hours still earn, and a job pays a fee on top. One machine, one install, two
-          revenue paths.</p>
+        <p>Those rent GPU time and pay nothing for idle hours. On GPN the same card <b>mines blocks when no
+          AI job is running</b>, and a job pays a fee on top. One machine, one install, two revenue paths.</p>
       </details>
 
       <details>
         <summary><b>What happens to my earnings if my node goes offline?</b></summary>
-        <p>You stop earning while it is down — no block rewards and no job fees — and consecutive missed liveness
-          checks can cost a bonded provider part of its bond. Nothing is seized from your wallet, and nothing is
-          lost when the node comes back and resyncs.</p>
+        <p>You stop earning while it is down — no block rewards and no job fees. A <b>bonded</b> provider can
+          lose part of its bond for consecutive missed liveness checks; a node that never bonded loses
+          nothing. Nothing is seized from your wallet, and nothing is lost when the node comes back and
+          resyncs.</p>
       </details>
     </div>
   </section>
 
-  <!-- ============ HARDWARE ============ -->
-  <section id="hardware">
+  <!-- ============ 2. GET STARTED ============ -->
+  <section id="start">
     <div class="wrap">
-      <span class="kicker">Hardware &amp; network</span>
-      <h2>What you need on the machine</h2>
+      <span class="kicker">2 · Get started</span>
+      <h2>How do I start using GPN?</h2>
+
+      <details open>
+        <summary><b>How do I install GPN?</b></summary>
+        <p><b>Download the current release and run the installer — one command per platform.</b> The
+          installer handles Ollama, the wallet, autostart on boot, the dashboard and the access-point
+          connection, then starts the node.</p>
+        <p><b>Windows</b> — PowerShell:</p>
+        <pre><code>New-Item -ItemType Directory -Force C:\gpn | Out-Null
+$m = Invoke-RestMethod https://gpncoin.ai/releases.json
+$asset = $m.assets | Where-Object { $_.os -eq 'windows' }
+curl.exe -fL -o C:\gpn\gpn-windows.zip $asset.url
+if ((Get-FileHash C:\gpn\gpn-windows.zip -Algorithm SHA256).Hash.ToLower() -ne $asset.sha256.ToLower()) { throw "sha256 mismatch" }
+Expand-Archive C:\gpn\gpn-windows.zip -DestinationPath C:\gpn\bin.pending -Force
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\gpn\bin.pending\install.ps1</code></pre>
+        <p><b>Linux</b> — bash:</p>
+        <pre><code>curl -L -o gpn-linux.tar.gz https://github.com/crewlyllc/gpn_coin/releases/download/linux-latest/gpn-linux.tar.gz
+mkdir -p gpn &amp;&amp; tar -xzf gpn-linux.tar.gz -C gpn &amp;&amp; cd gpn
+./install.sh</code></pre>
+        <p>The full walk-through, with what each step does and how to check it worked, is
+          <a href="download">the download page</a> and <a href="docs/run-a-node">Run a node</a>.</p>
+      </details>
 
       <details>
         <summary><b>What GPU do I need to run a node?</b></summary>
-        <p>Published minimum: <b>250 GFLOPS, 4 GB of VRAM, 8 GB of RAM, 20 GB of disk</b>. Any modern discrete card
-          clears the 250 GFLOPS floor — including older cards — provided it has 4 GB of VRAM. Software:
-          Windows 10 1809 or newer, or Ubuntu 22.04 or newer, with <b>Ollama installed</b> (the node refuses to
-          start without it).</p>
+        <p>Published minimum: <b>250 GFLOPS, 4 GB of VRAM, 8 GB of RAM, 20 GB of disk</b>. Any modern discrete
+          card clears the 250 GFLOPS floor — including older cards — provided it has 4 GB of VRAM. Software:
+          Windows 10 1809 or newer, or Ubuntu 22.04 or newer, with <b>Ollama installed</b> (the node refuses
+          to start without it).</p>
       </details>
 
       <details>
         <summary><b>Do I need a static IP or an open port?</b></summary>
-        <p>No. The node dials out and <b>pulls</b> AI work — nothing inbound is required to earn. Outbound HTTPS (443)
-          and the peer port are what matter. A dialable endpoint is required only for backbone nodes, not for a
-          leaf node.</p>
+        <p>No. The node dials out and <b>pulls</b> AI work — nothing inbound is required to earn. Outbound
+          HTTPS (443) and the peer port are what matter. A dialable endpoint is required only for backbone
+          nodes, not for a leaf node.</p>
       </details>
 
       <details>
         <summary><b>Does GPN work on Windows and Linux?</b></summary>
-        <p>Yes. A Windows installer (10 1809+) and a Linux release archive (Ubuntu 22.04+). Both ship the node and
-          the mining agent. Auto-update is on by default and verifies a signed manifest.</p>
+        <p>Yes. A Windows installer (10 1809+) and a Linux release archive (Ubuntu 22.04+). Both ship the node
+          and the mining agent. Auto-update is on by default and verifies a signed manifest.</p>
+      </details>
+
+      <details>
+        <summary><b>How do I use GPN for AI (do I need an account)?</b></summary>
+        <p>No account and no API key. Point any OpenAI-compatible client at
+          <code>https://gpncoin.ai/api/v1</code> — free while the public testnet runs. Or open
+          <a href="chat">the chat page</a> in a browser.</p>
       </details>
     </div>
   </section>
 
-  <!-- ============ AI ============ -->
-  <section id="ai">
-    <div class="wrap">
-      <span class="kicker">Using GPN for AI</span>
-      <h2>Running AI without a server</h2>
-
-      <details>
-        <summary><b>Do I need an account or API key to use GPN for AI?</b></summary>
-        <p>No. Point any OpenAI-compatible client at <code>https://gpncoin.ai/api/v1</code> — no signup, no key.
-          It is free while the public testnet runs.</p>
-      </details>
-
-      <details>
-        <summary><b>What does GPN store about my prompts?</b></summary>
-        <p>The API is <b>anonymous by design</b>: no account is required and the requestor is not recorded. An
-          accountability registry stores a <b>sha256 hash</b> of the prompt and the job id — never the prompt
-          text — so an output can be traced to the job that produced it without keeping the request.</p>
-      </details>
-    </div>
-  </section>
-
-  <!-- ============ TRUST ============ -->
+  <!-- ============ 3. TRUST ============ -->
   <section id="trust">
     <div class="wrap">
-      <span class="kicker">Trust</span>
+      <span class="kicker">3 · Trust</span>
       <h2>The honest caveats</h2>
 
       <details>
         <summary><b>Is GPN live on mainnet?</b></summary>
         <p>No. GPN is a <b>public testnet</b>. Block rewards, job counting and the AI endpoint are real on the
-          testnet, but testnet tokens are not an investment and the genesis parameters are still being finalised.</p>
+          testnet, but testnet tokens are not an investment and the genesis parameters are still being
+          finalised.</p>
+      </details>
+
+      <details>
+        <summary><b>What does GPN store about my prompts?</b></summary>
+        <p>The API is <b>anonymous by design</b>: no account is required and the requestor is not recorded.
+          An accountability registry stores a <b>sha256 hash</b> of the prompt and the job id — never the
+          prompt text — so an output can be traced to the job that produced it without keeping the request.</p>
       </details>
 
       <details>
