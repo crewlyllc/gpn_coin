@@ -123,6 +123,13 @@ An unfiled checklist is a finished release nobody can find later.
 - **While this checklist is open, nothing else may be committed.** Not docs, not fixes, not a
   small correction. The only permitted push is this release's own — every other commit cancels
   a queued CI run for the release that is in flight.
+- **Exception — NEW rows are editable while a release is open (owner, 2026-12-15).**
+  Only `IN-PROGRESS` work is locked. A commit whose staged changes are markdown only
+  (`GPN-LIST.md`, `docs/**` — all `**/*.md` is paths-ignored by CI) cannot change the
+  release being built and does not trigger a CI run, so the pre-commit hook allows it
+  while `~/.gpn/release-in-flight` exists. Anything that touches code, scripts or
+  another non-markdown path is still refused until the release publishes. The lock
+  exists to protect the release's CI run, not to freeze the queue's bookkeeping.
 - **Exception — the website is not the node (owner, 2026-12-14).** `website/**` changes are a
   separate lane and may be committed and pushed while a release checklist is open: the site
   deploys on push (Cloudflare Workers Builds) and cannot change a node, the chain or the fleet.
