@@ -1,3 +1,10 @@
+## 12:29 PT RELEASE LOOP — 0.3.108 in flight: §4 box 4 still waiting on CI run 49628125760 (pending behind 49626478293); no box tickable
+
+A0: origin/main HEAD 6156caba is docs-only → no CI run for that SHA (paths-ignore, expected). Code-side runs (asked GitHub once, 20:31Z): 49626478293 (`fe12e2d1`, row 427) `in_progress` since 19:22:53Z (~68 min) — linux/fmt+clippy/secret-scan success, `Build + unit tests (windows, self-hosted)` on DESKTOP-USBUADL in_progress since 19:22:56Z (normal, prior windows jobs ran 87–97 min; <90 min so no cancel); 49628125760 (bundle `87218cc4`) `pending` since 19:30:53Z behind it. Neither is a failure; not waited on.
+0.3.108 checklist: first unticked work box is §4 box 4 (code-sha run must conclude `success`) — 49628125760 still pending ⇒ cannot tick. §5 prebuild/dispatch blocked by the same single-slot runner (box 1 busy with 49626478293); nothing to dispatch or fix. No other box reachable in order.
+Next run: re-read 49628125760 conclusion (tick §4 box 4 if success; fix + push once if failure), then §5 prebuild/dispatch + END run.
+No blockers, no [TRIAGE].
+
 ## 12:1x PT RELEASE LOOP — 0.3.108 checklist: §3b items 423–427 ticked with fresh evidence; CI bundle run 49628125760 still pending
 
 A0: origin/main HEAD 6aa7bc20 is docs-only → GitHub check-runs: no code run for this SHA (only the Cloudflare `Workers Builds` success). Code-side runs: 49626478293 (`fe12e2d1`, row 427) `in_progress` since 19:22:53Z — linux/fmt+clippy/secret-scan success, `Build + unit tests (windows, self-hosted)` running on DESKTOP-USBUADL since 19:22:56Z; 49628125760 (bundle `87218cc4`) `pending` behind it (single-slot runner). Noted, not waited on; neither is a failure.
