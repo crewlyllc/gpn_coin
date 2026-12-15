@@ -1,3 +1,10 @@
+## 03:3x PT RELEASE LOOP — 0.3.107 §9 completed (4/4): running process reports 0.3.107, update.log chain, rollback retained
+
+A0: origin/main HEAD 3cd98bd2 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. §0e re-checked §9 box 1 live (box 3 RPC system_version ⇒ 0.3.107). Completed §9 boxes 2–4 with fresh box 3 evidence this turn: `Get-Process gpn-node` Path `C:\gpn\data\update\current\gpn-node.exe` pid 15724, RPC `system_version` ⇒ `0.3.107`, `--version` ⇒ `gpn-node.exe 0.3.107`; `C:\gpn\update.log` 01:05:14 check started → 01:08:09 current 0.3.106 / latest 0.3.107 → 01:08:44 prepare staged → 01:08:59 node stopped → 01:19:17 apply installed 0.3.107 (previous: 0.3.106) → 01:20:18 start → 01:20:19 `CONFIRMED: 0.3.107 is running` → `update cycle complete`; `versions\` holds 0.3.106 + 0.3.107, `current` → `versions\0.3.107`. §9 now 4/4 (DONE).
+Committed (docs-only, no CI). Next run: §10 box 1 (behaviour observed on a real machine), then §10 boxes 2–3, §10b timing, filing.
+No blockers, no [TRIAGE].
+
 ## 03:1x PT RELEASE LOOP — 0.3.107 §9 box 1 ticked (box 3 self-updated, no hand-copying)
 
 A0: origin/main HEAD 810fcbcf is a docs commit; latest CI run 8a41e2c2 completed success (not HEAD, docs-only). A: 0.3.107 checklist in progress. First unticked box = §9 box 1. Evidence fresh this run from box 3: `C:\gpn\update.log` 01:05:14 `update check started` -> 01:08:09 current 0.3.106 / latest 0.3.107 -> 01:08:44 prepare staged -> 01:19:17 apply installed 0.3.107 (`current -> versions/0.3.107   previous: 0.3.106`) -> 01:20:19 `CONFIRMED: 0.3.107 is running`; `Get-Process gpn-node` Path `C:\gpn\data\update\current\gpn-node.exe` pid 15724; RPC `system_version` ⇒ 0.3.107.
