@@ -1,3 +1,10 @@
+## 06:3x PT RELEASE LOOP — batch held (2/5); CI run 49548670294 (row 424) still in_progress on windows; fleet healthy
+
+A0: origin/main HEAD 4c563702 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected). Code run 49548670294 on e2e1db4b (row 424) still in_progress since 13:15Z (~74 min): windows self-hosted job not concluded — noted, not waited on, no failure conclusion.
+A/C: no IN-PROGRESS rows; 0.3.107 closed (releases.json serves 0.3.107, node `system_version` ⇒ 0.3.107). NEW rows unchanged: 392, 420 (website/GSC — not bundle), 422 (waits on pq-accounts runtime), 423 (implemented 38d29386), 424 (implemented e2e1db4b). Bundlable = 2/5 < five, none critical ⇒ batch holds, no version opened.
+Evidence/health this run: RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false, height 472991; gpn-fleet / gpn-accesspoint / gpn-provider / gpn-update.timer active; gpn-cadence-gate 06:00:52 (last run, finished ok); gpn-incident-alarm 06:29:47 peers=2 height=472991 `ok: no incident conditions`; disk 131G free (69% used). No new defects to file.
+No blockers, no [TRIAGE]. Next run: A0 (read run 49548670294 once), then continue evidence work while the batch fills.
+
 ## 06:1x PT RELEASE LOOP — batch held (2/5); CI run 49548670294 on e2e1db4b windows still in_progress; fleet healthy
 
 A0: origin/main HEAD dc4249bb is a docs commit (6-hourly audit); GitHub actions runs for that sha = 0 (paths-ignore, expected). Code run 49548670294 on e2e1db4b (row 424) in_progress since 13:15Z: secret-scan success, fmt + clippy success, Build + unit tests (linux) success; Build + unit tests (windows, self-hosted on DESKTOP-USBUADL) still in_progress (~55 min) — noted, not waited on, no failure conclusion.
