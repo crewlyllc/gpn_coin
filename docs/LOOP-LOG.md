@@ -1,3 +1,10 @@
+## 00:05 PT RELEASE LOOP — 0.3.107 §5 + §6 ticked (both release builds success; second miner starts; cosign Verified OK)
+
+A0: origin/main HEAD 99f674c7 is a docs/checklist commit — `GET /actions/runs?head_sha=99f674c702ae56c9084b6716afa52d372bd3fcfa` ⇒ `total_count: 0` (paths-ignore, expected). No failure to act on.
+A: 0.3.107 checklist in progress (37/65). Both dispatched runs finished `completed success` at ffde346c17a45567958e660e4dc4638d3ab3a067: linux 49485569453 (asset gpn-linux.tar.gz 355,322,741 B sha256 2806187e…b633, 07:26:20Z) and windows 49485572870 (gpn-windows.zip 264,816,286 B sha256 1632fab2…14f4, 07:38:50Z). §5 box 4: box 3 via `box3.sh` — POST /api/secondary alephium device 0 intensity 30 ⇒ secondary-status.json `state: mining`, pid 14964 + lolMiner pid 17360, then disabled again (`cards: []`, lolminer_count=0), box clean. §5 attestation: repo private → cosign bundle published; jobs show Sign → Provenance gate → publish; downloaded zip sha256 == API digest, `cosign verify-blob` ⇒ `Verified OK`. §6: literals in binaries (`nonce window(s) vs the`/`sealer: slow solve` in gpn-node.exe; `entry-free-account-used`/`entry-free-per-block-cap` in gpn_node.exe); box 1 (runner deploy) reports `gpn-node.exe 0.3.107` / `gpn_node 0.3.107 (spec 55, ffde346c…)`. §6 now (2/2) DONE, §5 DONE (10/10).
+Committed docs-only (no CI). Next run: §7 cut and publish (release-cut.sh), with the post-cut releases.json re-check of the cosign digest.
+No blockers, no [TRIAGE].
+
 ## 23:32 PT RELEASE LOOP — 0.3.107 §5 box 3 ticked (per-item Windows evidence over SSH)
 
 A0: origin/main HEAD 4c50fe89 (docs/checklist commit) — `GET /actions/runs?head_sha=4c50fe8939113c7ae2dcfdad7136a0bfab686f06` ⇒ `total_count: 0` (paths-ignore, expected). Release SHA CI run 49405155992 remains `success`. No failure to act on.
