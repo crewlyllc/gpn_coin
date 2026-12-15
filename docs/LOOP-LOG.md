@@ -1,3 +1,9 @@
+## 22:55 PT RELEASE LOOP — 0.3.107 §5 box 1 ticked (prebuild gate green via CI run 49405155992 on release SHA ffde346c)
+
+A0: origin/main HEAD 9d43bbfec8b559e6ecbffd5cae1c8f8ea39508fa is a docs/checklist commit; `GET /actions/runs?head_sha=<full sha>` ⇒ `total_count: 0` (paths-ignore, expected). No failure to act on.
+A: 0.3.107 checklist in progress (25→26 ticked). First unticked actionable box = §5 box 1 (local prebuild GREEN before dispatch). Evidence: CI run 49405155992 on release SHA `ffde346c17a45567958e660e4dc4638d3ab3a067` = `success` — jobs: `Build + unit tests (windows, self-hosted)` success 23:06→00:33Z (87 min, gpn-node + gpn-agent release builds + lib tests + clippy `-D warnings` on box 1), `Build + unit tests (linux)` success 23:07→23:36Z, `fmt + clippy` success, `secret-scan` success. Per 0.3.105/0.3.106 precedent this CI leg is the same proof the prebuild gate asks for. Runners API: DESKTOP-USBUADL online, busy=False. §5 now (1/10). Committed docs-only (no CI). Next run: §5 box 2 (exactly one dispatch per version) → then dispatch the two release workflows and END RUN with handles.
+No blockers, no [TRIAGE].
+
 ## 22:35 PT RELEASE LOOP — 0.3.107 §4 box 4 ticked (§4 DONE 4/4 — full-sha run query confirms docs-only sha has no run)
 
 A0: origin/main HEAD 355521d05b4be74048477771472386a4000983e7 is a docs/checklist commit; authenticated `GET /actions/runs?head_sha=355521d05b4be74048477771472386a4000983e7` ⇒ `total_count: 0`, HTTP 200 (paths-ignore, expected). No failure to act on.
