@@ -1,3 +1,10 @@
+## 15:53 PT RELEASE LOOP — 0.3.108 §4 box 4 ticked: CI 49628125760 on bundle SHA 87218cc4 concluded success; §4 closed 4/4
+
+A0: asked GitHub once for run 49628125760 (head 87218cc48dc63a820a0e10fd8c1c0e89f6202b14, the 0.3.108 bundle commit) ⇒ `completed success` (updated 23:44:44Z). Jobs: windows self-hosted success 23:44:44Z, linux success 21:20:12Z, fmt+clippy success 20:51:12Z, secret-scan success 20:49:09Z; macos/manual/GPU skipped as configured.
+A: 0.3.108 checklist — first unticked box = §4 box 4 (code-sha run must conclude `success`). Ticked with the run id, head sha, conclusion and per-job timestamps above; §4 header marked DONE 2026-12-15 (4/4).
+Next run: §5 box 1 (box 1 SSH prebuild before the dispatch), then ONE dispatch with the handle recorded and END the run.
+No blockers, no [TRIAGE].
+
 ## 15:30 PT RELEASE LOOP — 0.3.108 in flight: CI 49628125760 windows job still at step 8, actively compiling (gpn_simulate_autoswitch.exe written 23:28:56Z); §4 box 4 still untickable
 
 A0: origin/main HEAD 9cfe48c5 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub once (23:29Z) for the bundle SHA `87218cc4`: run 49628125760 `in_progress` (created 19:30:53Z). Jobs: fmt + clippy success 20:51:12Z, secret-scan success 20:49:09Z, linux `Build + unit tests` success 21:20:12Z, windows `Build + unit tests` in_progress since 20:48:47Z — step 7 `Build + test gpn-node` success 21:34:11Z (45 min), step 8 `Build + test gpn-agent (release)` in_progress since 21:34:11Z (1h55m). Liveness over SSH (`scripts/box1.sh`): cargo pid 44000 since 22:40Z, rustc 51128/52532 started 23:29:28–23:29:39Z, `gpn-agent/target/release/*.exe` freshly written through 23:28:56Z (`gpn_simulate_autoswitch.exe`, `gpn_set_sudo.exe` 23:28:03Z, `gpn_scheduler.exe` 23:25:57Z) ⇒ actively linking, not stale ⇒ not cancelled. The >90 min stale-run rule applies only to §5–§7 build/publish boxes; current box is §4 box 4 (a conclusion wait), and the job is progressing.
