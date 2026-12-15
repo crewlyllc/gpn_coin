@@ -1,3 +1,14 @@
+## 12:1x PT RELEASE LOOP — 0.3.108 checklist: §3b items 423–427 ticked with fresh evidence; CI bundle run 49628125760 still pending
+
+A0: origin/main HEAD 6aa7bc20 is docs-only → GitHub check-runs: no code run for this SHA (only the Cloudflare `Workers Builds` success). Code-side runs: 49626478293 (`fe12e2d1`, row 427) `in_progress` since 19:22:53Z — linux/fmt+clippy/secret-scan success, `Build + unit tests (windows, self-hosted)` running on DESKTOP-USBUADL since 19:22:56Z; 49628125760 (bundle `87218cc4`) `pending` behind it (single-slot runner). Noted, not waited on; neither is a failure.
+0.3.108 checklist worked (docs/releases/0.3.108.md, §3b now 5/5; file 42 unticked, none in §3b):
+- §3b 423 — `cargo test --lib abuse::` ⇒ 17 passed/0 failed; `JobRecord.requestor_ip` abuse.rs:426, `.with_ip` :432, call sites scheduler :4509/:4808; fix 38d29386 ancestor of HEAD. Live half (§9/§10) pending publish.
+- §3b 424 — `bash scripts/tests/test-release-lock.sh` ⇒ PASS=27 FAIL=0; `take_release_lock` bump-version.py:364/:594, make-release-checklist.py:181-197; `~/.gpn/release-in-flight` holds 0.3.108 since 19:30:28Z; fix e2e1db4b ancestor.
+- §3b 425 — `cargo test --release --bin gpn-node -- fork_choice` ⇒ 18 passed, `-- work_window_tests` ⇒ 4 passed; `common_work_base` service.rs:206, `chain_work_from` :232, call sites :407-408; fix 0c007a57 ancestor.
+- §3b 426 — `cargo test --release --bin gpn-node -- seal_watch_tests` ⇒ 15 passed; fix 61b462d9 ancestor; live half (next long solve logs `slow solve`) in §9/§10.
+- §3b 427 — `cargo check -p gpn-runtime --features pq-accounts --no-default-features --target wasm32-unknown-unknown` ⇒ rc=0 (0 errors, 5 pre-existing warnings); feature still OFF by default (runtime/Cargo.toml:57); fix fe12e2d1 ancestor. Full done-when (dev-chain wasm enact + ML-DSA pq-remark) is spec-56 work — row 422, not claimed here.
+Not done: §4 box 4 stays unticked until run 49628125760 concludes success (then §5). No blockers, no [TRIAGE].
+
 ## 12:06 PT AUDIT — clean (no fixes needed; 0.3.108 release in flight, nothing restarted)
 
 Checked: `systemctl --user list-units 'gpn*' --all` (all enabled units active: gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-provider-heartbeat, gpn-oracle, gpn-explorer, gpn-faucet; gpn-node disabled by design — gpn-fleet supervises the chain), `list-unit-files | grep gpn`, ports 9944/8092/8093/8099/11434 all answer, `system_version`/`system_chain`/`system_peers` (0.3.107, "GPN Public Testnet", 2 peers), block progression #474322 (12:04:51) → #474328 (12:06:23) with one normal `sealer: still searching ... after 20.1s` slow-solve WARN on the way. Chain RPC `chain_getHeader` 474327 → 474328.
