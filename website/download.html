@@ -105,20 +105,7 @@ mkdir -p gpn &amp;&amp; tar -xzf gpn-linux.tar.gz -C gpn &amp;&amp; cd gpn
         </div>
       </div>
 
-      <details style="margin-top:18px">
-        <summary style="cursor:pointer;color:#c0392b;font-weight:600">⚠ Advanced / debugging only — this does NOT install anything (no autostart, no logs, no Ollama)</summary>
-        <div class="field" style="margin-top:12px">
-          <label for="cmd-win-manual">Windows — manual</label>
-          <pre id="cmd-win-manual"><code>cd C:\gpn
-.\bin\gpn_node.exe --setup<span data-ref-arg></span>
-.\bin\gpn_node.exe</code></pre>
-          <button class="btn small ghost no-print" data-copy="#cmd-win-manual" type="button">Copy</button>
-        </div>
-        <p class="small mb-0" style="color:#c0392b">Running <code>gpn_node.exe</code> by hand creates <b>no</b>
-          autostart entry and <b>no logs</b>, will not come back after a reboot, and exits immediately if Ollama
-          is not installed (exit 69) — with nothing to tell you why. If you are setting up a node, use the
-          commands at the top of this page.</p>
-      </details>
+
     </div>
   
       <div class="card" style="margin-top:16px">
@@ -291,6 +278,66 @@ ollama pull llama3.2:1b</code></pre>
         <p class="mb-0" style="margin-top:8px">On <b>Windows</b>, ollama's ROCm support is limited — an AMD box often falls back
           to the <b>CPU</b> (slow) or needs a DirectML build. <b>Mining still works</b>; just expect higher LLM latency.
           Prefer Linux for full AMD GPU serving.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HELP / TROUBLESHOOTING (owner 2026-12-15) ============ -->
+  <section id="help">
+    <div class="wrap">
+      <span class="kicker">Need help?</span>
+      <h2>If the install doesn't work</h2>
+      <p class="sub">Run the built-in check first — it names the broken part and the fix in plain words.</p>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Check the node</h3>
+          <div class="field">
+            <label for="cmd-diagnose">Windows</label>
+            <pre id="cmd-diagnose"><code>C:\gpn\bin\gpn_node.exe --diagnose</code></pre>
+            <button class="btn small ghost no-print" data-copy="#cmd-diagnose" type="button">Copy</button>
+          </div>
+          <div class="field">
+            <label for="cmd-diagnose-linux">Linux</label>
+            <pre id="cmd-diagnose-linux"><code>gpn_node --diagnose</code></pre>
+            <button class="btn small ghost no-print" data-copy="#cmd-diagnose-linux" type="button">Copy</button>
+          </div>
+          <p class="small muted mb-0">Every line is <b>PASS</b> or says what to do. It checks ports, the
+            wallet, the chain spec, disk space, the GPU and Ollama — no keys are printed.</p>
+        </div>
+
+        <div class="card">
+          <h3>Where to look</h3>
+          <ul style="margin:8px 0 0 18px;padding:0">
+            <li><b>Dashboard</b> — <code>http://127.0.0.1:8099</code> in a browser on the same machine: status,
+              peers, GPU, which processes are up.</li>
+            <li><b>Windows log</b> — <code>C:\gpn\node.log</code> (last lines first thing to read).</li>
+            <li><b>Linux</b> — <code>journalctl --user -u gpn-fleet --since -15m</code> (remember <code>--user</code>).</li>
+            <li><b>Still stuck?</b> <a href="contact">Contact us</a> · <a href="https://discord.gg/ANCXERZqz" rel="noopener">Discord</a> · <a href="faq">FAQ</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Common problems, and what each means</h3>
+        <ul style="margin:8px 0 0 18px;padding:0">
+          <li><b>The node exits at once (code 69)</b> — Ollama is not installed. The installer puts it in;
+            if you started the node by hand, install Ollama first.</li>
+          <li><b>“no compute GPU found”</b> — the graphics driver or OpenCL runtime is missing or stale.
+            Update the vendor driver (<code>nvidia-smi</code> must answer on NVIDIA; <code>rocm-smi</code> /
+            <code>rocm-opencl-runtime</code> on AMD), then reboot.</li>
+          <li><b><code>nvidia-smi</code> fails after a system update</b> — the kernel module and the driver
+            disagree (an <code>NVRM: API mismatch</code> line is in the kernel log). A reboot reloads the
+            matching module.</li>
+          <li><b>Connected to peers but the block height does not move</b> — the known silent-wedge; see
+            <a href="docs/run-a-node#troubleshooting-node-connected-but-not-syncing">Troubleshooting — node connected but not syncing</a>.</li>
+          <li><b>AI jobs are slow on a home connection</b> — see
+            <a href="docs/run-a-node#troubleshooting-slow-llm-jobs-on-a-dual-stack-aaaa-laggy-host-the-result-stall">slow LLM jobs on a dual-stack host</a>.</li>
+          <li><b>Windows: PowerShell says “Access is denied”</b> — antivirus is blocking it; add an exclusion
+            for <code>C:\gpn\</code> and Windows PowerShell.</li>
+        </ul>
+        <p class="small muted" style="margin-top:10px">More depth: <a href="docs/run-a-node">Run a node</a> ·
+          <a href="docs">Docs</a> · <a href="faq">FAQ</a></p>
       </div>
     </div>
   </section>
