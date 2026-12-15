@@ -1,3 +1,10 @@
+## 02:1x PT RELEASE LOOP — 0.3.107 §7c box 4 ticked (non-canary box 3 updated unattended)
+
+A0: origin/main HEAD 80d5c541 is checkout-only (docs commit, no workflow run — expected per paths-ignore).
+A: 0.3.107 checklist in progress. First unticked box = §7c box 4. Evidence from box 3 (non-canary; canary-auto runs on openclawassist), `C:\gpn\update.log`: 01:05:14 `update check started` -> 01:08:09 `current 0.3.106` / `latest 0.3.107 published 2026-12-15T08:18:53Z` / `-> update available: 0.3.107` -> 01:08:44 `prepare: staged 0.3.107 ... the node was NOT stopped` -> 01:19:17 `apply: installed 0.3.107` / `current -> versions/0.3.107   previous: 0.3.106` -> 01:20:19 `CONFIRMED: 0.3.107 is running` / `update cycle complete`. No `HELD here`.
+Committed fe02b1fa (docs-only, no CI). Next run: §8 `--verify-published`, then §9, §10, §10b, filing.
+No blockers, no [TRIAGE].
+
 ## 01:49 PT RELEASE LOOP — 0.3.107 §7c box 3 ticked (live canary.json twice 10 s apart)
 
 A0: origin/main HEAD 6e26f75f check-runs ⇒ `Workers Builds: gpn-coin` completed/success.
