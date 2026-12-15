@@ -1,3 +1,10 @@
+## 01:33 PT RELEASE LOOP — 0.3.107 §7c box 2 ticked (canary-publish commit 8a41e2c2 on origin/main)
+
+A0: origin/main HEAD check-runs ⇒ `Workers Builds: gpn-coin` completed/success.
+A: 0.3.107 checklist in progress. First unticked box = §7c box 2 (`scripts/canary-publish.sh --report` commits website/canary.json and pushes). Evidence: canary-auto.sh invokes scripts/canary-publish.sh at scripts/canary-auto.sh:133; commit `8a41e2c2` ("canary: 0.3.107 proven on a node (running + a job served)") is on origin/main (`git log origin/main -- website/canary.json` ⇒ 8a41e2c2); repo and live `https://gpncoin.ai/canary.json` both serve version 0.3.107, ok true, job_served true, job_id 1797307870487.
+Committed (docs-only, no CI). Next run: §7c box 3 (live canary.json twice 10 s apart — already observed 0.3.107/0.3.107, to be ticked with evidence).
+No blockers, no [TRIAGE].
+
 ## 01:11 PT RELEASE LOOP — 0.3.107 §7c box 1 ticked (canary proof generated from the RUNNING process)
 
 A0: origin/main HEAD cb9e0e8c is a checklist/docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
