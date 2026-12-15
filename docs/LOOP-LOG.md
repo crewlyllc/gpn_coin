@@ -1,3 +1,8 @@
+## 20:09 PT RELEASE LOOP — 0.3.107 §3 bump box ticked (version 0.3.107 in lockstep, verified)
+A0: origin/main HEAD c3c36d21 is a checklist/docs commit; GitHub actions runs for that full sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked box = §3 `scripts/bump-version.py patch` (already performed when the batch was cut). Evidence re-derived this turn: `git show --stat ffde346c` = bump 0.3.106 → 0.3.107 across 16 manifests + 15 lockfile entries + network.json; `python3 scripts/bump-version.py --check` ⇒ every row `ok 0.3.107`, `lockstep: 16 manifest(s) and 15 lockfile entry(ies) agree`, `gpn version: 0.3.107`; CHANGELOG `## [0.3.107] - 2026-12-14` section has no `_TODO_` (grep of lines 12–45 rc=1). Committed (docs-only, no CI). Next run: §3 CHANGELOG box.
+No blockers, no [TRIAGE].
+
 ## 19:5x PT RELEASE LOOP — 0.3.107 §3b box 421 ticked (GPN-Update hidden via wscript, installed by installer)
 A0: origin/main HEAD 77633ab7 check-runs ⇒ Workers Builds completed/success (docs commit, no code CI expected).
 A: 0.3.107 checklist in progress. First unticked §3b box = row 421. Evidence this turn on box 3 over SSH: fetched HEAD install.ps1 (sha256 e2ef485a…d723a5) and ran `-UpdateTaskOnly` (exit 0: hidden update launcher + wrapper written); `Get-ScheduledTask GPN-Update` Actions ⇒ Execute `wscript.exe`, Arguments `"C:\gpn\hidden-update.vbs"`; new launcher runs wrapper with window style 0 and propagates rc; `Start-ScheduledTask` ⇒ LastTaskResult 0, update.log `19:55:27 -> up to date (0.3.106)`, no window/process left. Box 2 untouched. §3b now 5/5.
