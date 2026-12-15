@@ -173,6 +173,17 @@ class H(BaseHTTPRequestHandler):
                 "created_at": "2026-11-03T00:00:00Z",
             }]})
 
+        # The canary proof (row 290): a JSON object naming the version the
+        # canary has proven. Defaults to the live site manifest's version.
+        if path == "/site/canary.json":
+            try:
+                d = load()
+                ver = (d.get("canary_version")
+                       or json.loads(Path(d["site_path"]).read_text()).get("version", ""))
+            except Exception:
+                ver = ""
+            return self.js(200, {"version": ver})
+
         m = re.fullmatch(r"/repos/([^/]+/[^/]+)/releases/tags/([^/]+)", path)
         if m:
             repo, tag = m[1], m[2]
@@ -181,11 +192,13 @@ class H(BaseHTTPRequestHandler):
             if side is None:
                 return self.js(404, {"message": "Not Found"})
             base = self.base()
+            body = (d.get("release_body") or {}).get(f"{repo}|{tag}", "")
             return self.js(
                 200,
                 {
                     "id": 900000 + asset_id(repo, tag, "release"),
                     "tag_name": tag,
+                    "body": body,
                     "assets": [asset_json(base, repo, tag, a) for a in side],
                 },
             )
@@ -230,6 +243,26 @@ class H(BaseHTTPRequestHandler):
 
     def do_PATCH(self):
         u = urlparse(self.path)
+        # release-cut step 4d sets the release body (row: release pages name
+        # the build). The fake used to handle only the asset-rename PATCH, so
+        # every cut aborted at 4d with "could not set the body".
+        m_rel = re.fullmatch(r"/repos/([^/]+/[^/]+)/releases/(\d+)", u.path)
+        if m_rel:
+            repo, rid = m_rel[1], int(m_rel[2])
+            try:
+                patch = json.loads(self.body() or b"{}")
+            except json.JSONDecodeError:
+                return self.js(400, {"message": "bad json"})
+            with LOCK:
+                d = load()
+                for tag in d[side_for(repo)]:
+                    if 900000 + asset_id(repo, tag, "release") == rid:
+                        d.setdefault("release_body", {})[f"{repo}|{tag}"] = patch.get("body", "")
+                        save(d)
+                        log(f"BODY {tag} {patch.get('body', '')[:40]}")
+                        return self.js(200, {"id": rid, "tag_name": tag,
+                                              "body": patch.get("body", "")})
+                return self.js(404, {"message": "Not Found"})
         m = re.fullmatch(r"/repos/([^/]+/[^/]+)/releases/assets/(\d+)", u.path)
         if not m:
             return self.js(404, {"message": "Not Found"})

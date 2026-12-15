@@ -131,8 +131,13 @@ An unfiled checklist is a finished release nobody can find later.
   routes, the chat proxy, anything under `worker/` — is a GPN change and waits for the release
   like everything else.
 - **Mechanical, not a promise:** `release-cut` and the driver take `~/.gpn/release-in-flight`;
-  a `pre-commit` hook refuses any commit while it exists. If the hook is missing on a machine,
-  say so rather than relying on discipline.
+  a `pre-commit` hook refuses any commit while it exists. Since row 424 the lock is taken when a
+  version **opens**, not only at the cut: `scripts/bump-version.py` (a real bump) and
+  `scripts/make-release-checklist.py` both take it, so the open→cut window is guarded. The
+  opening commit (bump + CHANGELOG + IN-PROGRESS rows) is the release's own and is made with
+  `--no-verify` (`scripts/commit-paths.sh --no-verify ...`); `release-lock.sh take` is
+  idempotent for the same version, so `release-cut` re-takes it without refusing. If the hook
+  is missing on a machine, say so rather than relying on discipline.
 - **A tick is a claim with evidence**: version string, log line, or commit sha next to it.
   A box ticked without evidence is not ticked.
 

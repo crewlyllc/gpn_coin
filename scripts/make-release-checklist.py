@@ -9,7 +9,7 @@ placed just before the push step, and writes docs/releases/<version>.md.
 
 Idempotent: re-running for the same version preserves any boxes already ticked.
 """
-import os, re, sys
+import os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIST = os.path.join(REPO, "GPN-LIST.md")
@@ -178,6 +178,23 @@ def main():
 
     open(out_path, "w").write(new)
     print(f"wrote {out_path}  ({len(items())} in-progress, {len(blocked())} blocked)")
+    # Row 424: an open checklist IS a release in flight — lock the repo now, not
+    # only at release-cut. Derive the repo from OUTDIR (docs/releases -> repo) so
+    # the generator's unit tests, which point OUTDIR at a tmp dir with no
+    # scripts/release-lock.sh, stay hermetic and never touch a real lock.
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(OUTDIR)))
+    tool = os.path.join(repo_root, "scripts", "release-lock.sh")
+    if os.path.isfile(tool):
+        proc = subprocess.run(["bash", tool, "take", version], cwd=repo_root,
+                              capture_output=True, text=True)
+        out = (proc.stdout or "") + (proc.stderr or "")
+        if proc.returncode != 0:
+            print(out.rstrip(), file=sys.stderr)
+            print(f"release-lock: could not lock the repo for {version} "
+                  f"(exit {proc.returncode}) — the checklist is open but the repo is NOT locked",
+                  file=sys.stderr)
+            return proc.returncode
+        print(out.strip() or f"release-lock: {version} taken")
     unknown = [s for s in _all_statuses() if s not in KNOWN]
     if unknown:
         print(f"WARNING: unrecognised status tokens (not bundled, not blocked): {unknown}")

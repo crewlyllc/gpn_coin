@@ -707,6 +707,13 @@ if [ "$VERIFY_PUBLISHED" = 1 ]; then
   # assets download, and a maintainer should learn that before a 300 MB fetch.
   live_ver="$(curl -sS --max-time 30 --retry 3 "$RELEASES_URL" \
     | "$PY" -c 'import json,sys; print(json.load(sys.stdin).get("version",""))' 2>/dev/null || true)"
+  # A --version assertion is the cheapest check of all (one manifest read) and
+  # must fire before the canary gate: with a stale declared version the canary
+  # otherwise reports "the fleet is HELD" instead of naming the version mismatch.
+  if [ -n "$DECLARED_VERSION" ] && [ -n "$live_ver" ] && [ "$live_ver" != "$DECLARED_VERSION" ]; then
+    echo "ABORT: stranger check: $RELEASES_URL serves version $live_ver, expected $DECLARED_VERSION" >&2
+    exit 1
+  fi
   if ! canary_check "${DECLARED_VERSION:-$live_ver}"; then
     exit 1
   fi
@@ -817,10 +824,21 @@ if [ ! -x "$RELEASE_LOCK_TOOL" ]; then
 elif [ "$DRY" = 1 ]; then
   say "repo lock not taken: --dry-run writes nothing (no upload, no commit, no push)"
 else
+  # Row 424: the version bump already took the lock when the checklist opened.
+  # A same-version lock is OURS to keep, not ours to release on an aborted cut.
+  _inflight_pre="${GPN_RELEASE_LOCK:-$HOME/.gpn/release-in-flight}"
+  LOCK_PREEXISTING=0
+  if [ -f "$_inflight_pre" ] && [ "$(head -n1 "$_inflight_pre" 2>/dev/null)" = "$VER" ]; then
+    LOCK_PREEXISTING=1
+  fi
   if $SCRIPT_DIR/release-lock.sh take "$VER"; then
-    LOCK_TAKEN=1
-    LOCK_TAKEN_VERSION="$VER"
-    say "repo locked for $VER (\$HOME/.gpn/release-in-flight) — no commits may land"
+    if [ "$LOCK_PREEXISTING" = 1 ]; then
+      say "repo already locked for $VER (taken when the checklist opened)"
+    else
+      LOCK_TAKEN=1
+      LOCK_TAKEN_VERSION="$VER"
+      say "repo locked for $VER (\$HOME/.gpn/release-in-flight) — no commits may land"
+    fi
   else
     rc=$?
     echo "REFUSED: another release holds the repo lock (release-lock.sh exit $rc)." >&2

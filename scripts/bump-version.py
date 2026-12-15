@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -356,6 +357,58 @@ def update_changelog(root: Path, version: str, old: str, level: str) -> bool:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# The release lock (row 424)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def take_release_lock(root: Path, version: str) -> int:
+    """Lock the repo the moment a version is opened (row 424).
+
+    The rule "nothing is committed while a release checklist is open" had a hole:
+    release-cut and the driver took $HOME/.gpn/release-in-flight, but a version is
+    opened (bump + checklist) earlier, and 0.3.107's open→cut window let six pushes
+    through and cancelled the release pair's CI run. Bumping the version IS opening
+    the release, so the bump takes the lock.
+
+    The release's own opening commit (bump + CHANGELOG + IN-PROGRESS rows) is the
+    one commit §0 permits while the checklist is open; it passes --no-verify via
+    scripts/commit-paths.sh --no-verify. `release-lock.sh take` is idempotent for
+    the same version, so release-cut can re-take it without refusing.
+
+    A repo without scripts/release-lock.sh (unit-test fixtures, partial copies) is
+    not a release repo: warn and continue rather than failing the bump.
+    """
+    tool = root / "scripts" / "release-lock.sh"
+    if not tool.is_file():
+        print(
+            f"release-lock: {tool} not found — repo NOT locked (only a real clone takes the lock)",
+            file=sys.stderr,
+        )
+        return 0
+    proc = subprocess.run(
+        ["bash", str(tool), "take", version],
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+    )
+    out = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode != 0:
+        print(out.rstrip(), file=sys.stderr)
+        print(
+            f"release-lock: could not take the release lock for {version} "
+            f"(exit {proc.returncode}) — the version was bumped but the repo is NOT locked",
+            file=sys.stderr,
+        )
+        return proc.returncode
+    print(out.strip() or f"release-lock: {version} taken")
+    print(
+        "note: the release's own opening commit is the one commit §0 allows; "
+        "commit it with --no-verify (scripts/commit-paths.sh --no-verify ...)"
+    )
+    return 0
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # CLI
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -385,6 +438,12 @@ def main(argv=None) -> int:
         "for a normal bump",
     )
     ap.add_argument("--no-changelog", action="store_true", help="do not touch CHANGELOG.md")
+    ap.add_argument(
+        "--no-lock",
+        action="store_true",
+        help="do not take ~/.gpn/release-in-flight (a version bump normally locks the repo: "
+        "row 424 — the checklist is open from the bump, not from release-cut)",
+    )
     ap.add_argument(
         "--repo",
         "--root",
@@ -528,6 +587,13 @@ def main(argv=None) -> int:
             print(f"added a {CHANGELOG} entry for {new} (fill in the TODO sections)")
         else:
             print(f"{CHANGELOG} already has an entry for {new} — left alone")
+
+    if args.no_lock:
+        print("release lock NOT taken (--no-lock)")
+    else:
+        rc = take_release_lock(root, new)
+        if rc != 0:
+            return rc
 
     print(
         "\nnext: edit CHANGELOG.md, then build + test, then follow the release\n"

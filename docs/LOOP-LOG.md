@@ -1,3 +1,12 @@
+## 05:1x PT RELEASE LOOP — batch held (2/5); row 424 implemented: the release lock is taken when a version opens
+
+A0: origin/main HEAD d66d72d1 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A/C: 0.3.107 fully closed (checklist archived 65/65, releases.json serves 0.3.107, node reports 0.3.107); no IN-PROGRESS rows. NEW rows = 392, 420 (website/GSC — not bundle), 422 (waits on pq-accounts), 423 (implemented in tree 38d29386), 424. Bundlable fixes = 2 (423, 424) < five, none critical → batch holds, no version opened.
+Work this run — row 424 (release lock not taken when a checklist opens): implemented. `bump-version.py` now takes `~/.gpn/release-in-flight` on a real bump (`take_release_lock`, `--no-lock` to opt out); `make-release-checklist.py` takes it when it writes a checklist; `release-lock.sh take` is idempotent for the same version so `release-cut` re-takes a bump-opened lock without refusing and no longer releases a pre-existing lock on an aborted cut; §0 updated (opening commit uses `commit-paths.sh --no-verify`, the one commit §0 allows).
+Tests: `test-release-lock.sh` 27/27 (bump → lock names 0.1.1, real `git commit` REFUSED in the open→cut window; checklist-open lock), `test-release-cut.sh` 104/104, `test-make-release-checklist.py` 16/16, `test_versioning.py` 36/36. Fixed while proving it (pre-existing on main since 0.3.84/0.3.106): test-release-cut fixture missed the linux provenance bundle (uploads 3→4), fake GitHub API lacked the 4d release-body PATCH and `/site/canary.json` (verify-published now asserts the declared version before the canary gate).
+Committed (code, one push). Row 424 stays NEW — waits for the five-fix batch. Next run: A0, then evidence/measurement work while the batch fills.
+No blockers, no [TRIAGE].
+
 ## 04:5x PT RELEASE LOOP — 0.3.107 §10b timing committed: checklist now 65/65 ticked, release fully closed
 
 A0: origin/main HEAD 58b5ac9f is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).

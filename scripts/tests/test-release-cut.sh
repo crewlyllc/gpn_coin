@@ -110,9 +110,11 @@ setup() { # published_version built_version [--no-published]
   make_bundle "$T/old-windows.zip" "$PUB_VER"
   make_bundle "$T/gpn-linux.tar.gz" "$BUILT_VER"
   make_bundle "$T/gpn-windows.zip" "$BUILT_VER"
-  # The cut mirrors the provenance bundle alongside the zip (2026-11-20): a
-  # source release without one is refused. The fixture must carry it too.
+  # The cut mirrors the provenance bundle alongside the zip (2026-11-20) and the
+  # linux tarball too (2026-11-27, row 299): a source release without one is
+  # refused. The fixture must carry both.
   printf 'fake provenance bundle for %s\n' "$BUILT_VER" > "$T/src-windows.zip.bundle"
+  printf 'fake provenance bundle for %s\n' "$BUILT_VER" > "$T/src-linux.tar.gz.bundle"
   cp "$T/gpn-linux.tar.gz" "$T/src-linux.tar.gz"
   cp "$T/gpn-windows.zip" "$T/src-windows.zip"
 
@@ -131,7 +133,8 @@ PY
 import json, sys, pathlib
 T = pathlib.Path(sys.argv[1])
 state = {
-  "source": {"linux-latest": [{"name": "gpn-linux.tar.gz", "file": str(T/"src-linux.tar.gz")}],
+  "source": {"linux-latest": [{"name": "gpn-linux.tar.gz", "file": str(T/"src-linux.tar.gz")},
+                                 {"name": "gpn-linux.tar.gz.bundle", "file": str(T/"src-linux.tar.gz.bundle")}],
              "windows-latest": [{"name": "gpn-windows.zip", "file": str(T/"src-windows.zip")},
                                 {"name": "gpn-windows.zip.bundle", "file": str(T/"src-windows.zip.bundle")}]},
   "mirror": {"linux-latest": [{"name": "gpn-linux.tar.gz", "file": str(T/"old-linux.tar.gz")}],
@@ -175,6 +178,7 @@ PY
   export GPN_GH_API="$BASE" GPN_GH_UPLOAD="$BASE" \
          GPN_SOURCE_REPO="src/gpn" GPN_MIRROR_REPO="mirror/gpn" \
          GPN_RELEASES_URL="$BASE/site/releases.json" \
+         GPN_CANARY_URL="$BASE/site/canary.json" \
          GPN_RELEASE_DOWNLOAD_BASE="$BASE/download/mirror/gpn" \
          GPN_RELEASE_KEY="$T/key.txt" GPN_VERIFY_KEY="$(cat "$T/pub.txt")" \
          GPN_GPN_PAT_FILE="$T/src.pat" GPN_CREWLYLLC_PAT_FILE="$T/dst.pat" \
@@ -326,7 +330,7 @@ t6_full_publish() {
   check 'grep -q "released 0.3.5" <<< "$OUT"' "announces 0.3.5"
   check 'grep -q "anonymous download" <<< "$OUT"' "ran the anonymous verification"
   check 'grep -q "matches the signed manifest" <<< "$OUT"' "download sha256 matched"
-  check '[ "$(uploads)" = 3 ]' "uploaded two installers + the provenance bundle"
+  check '[ "$(uploads)" = 4 ]' "uploaded two installers + both provenance bundles"
   check '! grep -q "^PATCH .*old-" <(grep -v "^DELETE" "$T/state/actions.log") || grep -q "^DELETE .*\.old-" "$T/state/actions.log"' "superseded copies cleaned up"
   local man_ver; man_ver="$("$PY" -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$R/website/releases.json")"
   check '[ "$man_ver" = 0.3.5 ]' "releases.json now says 0.3.5"

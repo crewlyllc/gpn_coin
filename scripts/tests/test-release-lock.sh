@@ -111,5 +111,48 @@ rc=0
 grep -q 'release-lock.sh release' "$ROOT/release-cut.sh" 2>/dev/null || rc=1
 check "release-cut.sh releases the lock when the manifest is live" "$rc"
 
+# ── row 424: opening a version takes the lock (bump / checklist, not cut) ──
+# The open→cut window was unguarded: 0.3.107's checklist was open for 6 pushes.
+R2="$TMP/repo424"; mkdir -p "$R2/scripts/hooks" "$R2/gpn-agent" "$R2/docs"
+cp "$ROOT/bump-version.py" "$R2/scripts/"
+cp "$ROOT/release-lock.sh" "$R2/scripts/"
+cp "$ROOT/make-release-checklist.py" "$R2/scripts/"
+cp "$ROOT/hooks/pre-commit" "$R2/scripts/hooks/"
+cp "$ROOT/install-git-hooks.sh" "$R2/scripts/"
+chmod +x "$R2/scripts/"*.sh "$R2/scripts/"*.py "$R2/scripts/hooks/pre-commit"
+printf '[package]\nname = "gpn-agent"\nversion = "0.1.0"\nedition = "2021"\n' \
+  > "$R2/gpn-agent/Cargo.toml"
+git -C "$R2" init -q; git -C "$R2" config user.email t@example.com; git -C "$R2" config user.name Test
+rm -f "$LOCK"
+HOME="$TMP/home" python3 "$R2/scripts/bump-version.py" patch --repo "$R2" >/dev/null 2>&1
+rc=$?
+check "bump-version.py patch exits 0" "$([ "$rc" = 0 ] && echo 0 || echo 1)"
+check "opening a version (bump) writes ~/.gpn/release-in-flight with the new version" \
+  "$(contains "$(cat "$LOCK" 2>/dev/null)" '0.1.1' && echo 0 || echo 1)"
+check "the lock taken at bump names a holder and a timestamp" \
+  "$(contains "$(cat "$LOCK" 2>/dev/null)" 'holder: ' && contains "$(cat "$LOCK" 2>/dev/null)" 'since: ' && echo 0 || echo 1)"
+printf 'x\n' > "$R2/opened.txt"; git -C "$R2" add opened.txt >/dev/null 2>&1
+before="$(git -C "$R2" rev-parse HEAD 2>/dev/null)"
+out="$(HOME="$TMP/home" git -C "$R2" commit -m 'commit in the open window' 2>&1)"; rc=$?
+after="$(git -C "$R2" rev-parse HEAD 2>/dev/null)"
+check "with the checklist open (lock from bump, no cut yet), git commit FAILS" \
+  "$([ "$rc" != 0 ] && echo 0 || echo 1)"
+check "the refusal names the version the bump opened" \
+  "$(contains "$out" '0.1.1' && echo 0 || echo 1)"
+check "no commit was created in the open window" "$([ "$before" = "$after" ] && echo 0 || echo 1)"
+# same-version take (release-cut re-taking the bump's lock) is idempotent
+HOME="$TMP/home" "$R2/scripts/release-lock.sh" take 0.1.1 >/dev/null 2>&1
+check "release-lock.sh re-takes the SAME version without refusing" "$([ "$?" = 0 ] && echo 0 || echo 1)"
+rm -f "$LOCK"
+# a checklist opened without a bump also locks the repo
+printf '# Release\n\n## 3b. Items in this release\n\n<!-- make-release-checklist.py replaces this comment -->\n\n## 4. Push (once)\n\n- [ ] push\n' \
+  > "$R2/docs/UPDATE-CHECKLIST.md"
+printf '| 1 | IN-PROGRESS | **x** — done when: y | n |\n' > "$R2/GPN-LIST.md"
+HOME="$TMP/home" python3 "$R2/scripts/make-release-checklist.py" 1.2.3 >/dev/null 2>&1
+rc=$?
+check "make-release-checklist.py takes the lock when it opens a checklist" \
+  "$([ "$rc" = 0 ] && contains "$(cat "$LOCK" 2>/dev/null)" '1.2.3' && echo 0 || echo 1)"
+rm -f "$LOCK"
+
 printf '\nPASS=%d FAIL=%d\n' "$pass" "$fail"
 [ "$fail" = 0 ] || exit 1

@@ -66,12 +66,19 @@ case "$cmd" in
     fi
     if [ -f "$LOCK" ] && [ "$force" != "--force" ]; then
       holder="$(head -n1 "$LOCK")"
-      printf 'release-lock: repo is locked — %s\n' "$holder" >&2
-      printf '  held by: %s\n' "$(sed -n '2p' "$LOCK" | sed 's/^holder: //')" >&2
-      printf '  since:   %s\n' "$(sed -n '3p' "$LOCK" | sed 's/^since:  //')" >&2
-      printf 'release it with: scripts/release-lock.sh release %s\n' "${holder%% *}" >&2
-      printf 'or override deliberately: scripts/release-lock.sh take %s --force\n' "$version" >&2
-      exit 3
+      # Re-taking the SAME version is the normal path since row 424: the bump
+      # opens the checklist and takes the lock, then release-cut takes it again
+      # for the same version. Refresh the holder/timestamp, do not refuse.
+      if [ "$holder" = "$version" ]; then
+        printf 'release-lock: %s already held — refreshing holder\n' "$version"
+      else
+        printf 'release-lock: repo is locked — %s\n' "$holder" >&2
+        printf '  held by: %s\n' "$(sed -n '2p' "$LOCK" | sed 's/^holder: //')" >&2
+        printf '  since:   %s\n' "$(sed -n '3p' "$LOCK" | sed 's/^since:  //')" >&2
+        printf 'release it with: scripts/release-lock.sh release %s\n' "${holder%% *}" >&2
+        printf 'or override deliberately: scripts/release-lock.sh take %s --force\n' "$version" >&2
+        exit 3
+      fi
     fi
     mkdir -p "$(dirname "$LOCK")" || exit 4
     tmp="$LOCK.tmp.$$"
