@@ -1,3 +1,10 @@
+## 05:5x PT RELEASE LOOP — batch held (2/5); CI on e2e1db4b linux/fmt green, windows still in progress; fleet healthy
+
+A0: origin/main HEAD e59c95e0 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected). Code run 49548670294 on e2e1db4b (row 424) in_progress since 13:15Z: secret-scan success, fmt + clippy success, Build + unit tests (linux) success; Build + unit tests (windows, self-hosted) still in_progress (~34 min) — noted, not waited on, no failure conclusion.
+A/C: no IN-PROGRESS rows; 0.3.107 closed (releases.json + node `system_version` ⇒ 0.3.107). NEW rows unchanged: 392, 420 (website/GSC — not bundle), 422 (waits on pq-accounts), 423 (implemented 38d29386), 424 (implemented e2e1db4b). Bundlable = 2/5 < five, none critical ⇒ batch holds, no version opened.
+Evidence/health this run: `gpn-cadence-gate` 13:31:52Z exit 0, 0 violations / 0 must-explain (window 472664..472763, max gap 112.08 s explained); `gpn-incident-alarm` 05:49:17 PT peers=2 height=472845 `ok: no incident conditions`; RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false, `chain_getHeader` #472845; `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` active; disk 131G free (69% used). No new defects to file.
+No blockers, no [TRIAGE]. Next run: A0 (read run 49548670294 once), then continue evidence work while the batch fills.
+
 ## 05:3x PT RELEASE LOOP — batch held (2/5); CI on e2e1db4b in progress (not waited on); fleet healthy, no new defects
 
 A0: origin/main HEAD e2e1db4b (row 424 code, scripts-only) — check-runs: `secret-scan` success, `fmt + clippy` success, `Build + unit tests (linux)` in_progress, `Build + unit tests (windows, self-hosted)` in_progress; no failure conclusion, not waited on.
