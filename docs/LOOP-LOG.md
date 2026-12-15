@@ -1,3 +1,11 @@
+## 13:31 PT RELEASE LOOP — 0.3.108 in flight: CI 49628125760 windows job still building (~40 min in, normal); §4 box 4 still untickable
+
+A0: origin/main HEAD 97a31d4a is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub once (21:31Z): run 49628125760 (bundle `87218cc4`) run-level `in_progress`; jobs: linux `Build + unit tests` completed **success** 21:20:12Z, fmt + clippy success, secret-scan success, windows `Build + unit tests` on DESKTOP-USBUADL in_progress since 20:48:47Z (~40 min of job time; prior windows builds ran 87–97 min, so normal and <90 min ⇒ no cancel). No conclusion ⇒ not a failure, not waited on.
+0.3.108 checklist: first unticked box is still §4 box 4 (code-sha run must conclude `success`) ⇒ cannot tick. §5 prebuild not started — box 1 runner `busy=True` with this job, so SSH prebuild would race it. Nothing else reachable in order.
+Evidence/health: `https://gpncoin.ai/releases.json` ⇒ version 0.3.107; RPC `system_version` ⇒ 0.3.107. Runner DESKTOP-USBUADL online busy=True; openclawassist online idle.
+Next run: re-read 49628125760 conclusion (tick §4 box 4 if success; read log + fix if failure), then §5 prebuild once the runner is free + dispatch (record handle, END run).
+No blockers, no [TRIAGE].
+
 ## 13:09 PT RELEASE LOOP — 0.3.108 in flight: bundle CI 49628125760 still running (windows job 20 min in, normal); §4 box 4 still untickable
 
 A0: origin/main HEAD 802550d9 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub once (21:09Z): run 49628125760 (bundle `87218cc4`) run-level `in_progress` since 19:30:53Z (~98 min) but that is 78 min queued behind 49626478293 — its own jobs started 20:48:47Z: windows `Build + unit tests` on DESKTOP-USBUADL in_progress (step 7 `Build + test gpn-node (release)` since 20:49:37Z), linux `Build + unit tests` in_progress on openclawassist (started 20:51:15Z), fmt+clippy and secret-scan success. No conclusion ⇒ not a failure; not stale (real job time ~20 min ≪ the 87–97 min prior windows builds), so not cancelled; not waited on.
