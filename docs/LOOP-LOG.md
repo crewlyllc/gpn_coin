@@ -1,3 +1,10 @@
+## 04:1x PT RELEASE LOOP — 0.3.107 §0b box 1 ticked: checklist moved to archive/
+
+A0: origin/main HEAD db0efccc is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist open (no IN-PROGRESS rows; rows 416/417/418/419/421 already COMPLETE 0.3.107, releases.json serves 0.3.107, node answers system_version 0.3.107). First unticked box = §0b "The finished checklist is in docs/releases/archive/<version>.md". Done: `git mv docs/releases/0.3.107.md docs/releases/archive/0.3.107.md`, box ticked with evidence. Remaining: §0b box 2 (INDEX.md row), §10b timing (2 boxes).
+Committed (docs-only, no CI). Next run: §0b box 2 — add 0.3.107 row to docs/releases/INDEX.md.
+No blockers, no [TRIAGE].
+
 ## 03:5x PT RELEASE LOOP — 0.3.107 §10 completed (3/3): behaviour proven live, rows 416/417/418/419/421 COMPLETE 0.3.107
 
 A0: origin/main HEAD cbd4b207 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected); latest CI run 8a41e2c2 completed success.
