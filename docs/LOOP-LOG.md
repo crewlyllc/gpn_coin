@@ -1,3 +1,10 @@
+## 04:3x PT RELEASE LOOP — 0.3.107 §0b box 2 ticked: INDEX.md row added — filing complete
+
+A0: origin/main HEAD bfd4b661 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in archive. First unticked box = §0b "`docs/releases/INDEX.md` has a row for this version, with the item ids it carried". Done: added the 0.3.107 row (published 2026-12-15, items 416/417/418/419/421, checklist archive/0.3.107.md), box ticked with evidence. Filing is now complete (archive + INDEX). Remaining: §10b timing (2 boxes).
+Committed (docs-only, no CI). Next run: §10b release-timing.
+No blockers, no [TRIAGE].
+
 ## 04:1x PT RELEASE LOOP — 0.3.107 §0b box 1 ticked: checklist moved to archive/
 
 A0: origin/main HEAD db0efccc is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
