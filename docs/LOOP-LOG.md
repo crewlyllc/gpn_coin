@@ -1,3 +1,9 @@
+## 18:3x PT RELEASE LOOP — 0.3.107 §3b first item box (416) ticked with fresh evidence
+A0: origin/main HEAD 190cf8b9 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked actionable box = §3b row 416 (done when: legacy BadProof refusal refined from freshly re-read EntryStatus). Evidence re-derived this turn: `cargo test --lib a_legacy_bad_proof_is_refined` ⇒ 1 passed / 0 failed; code read onboard.rs:598-600 (re-reads chain.status → refine_legacy_refusal) and :617/:626 (branches FreeEntryAccountUsed / FreeEntryLimitReached / SubmitRejected naming GPU-fingerprint + fee-free re-registration paths); commit 77ee8c9e on onboard.rs.
+Committed 0d18caea (docs-only, no CI). Next run: §3b row 417.
+No blockers, no [TRIAGE].
+
 ## 18:2x PT RELEASE LOOP — 0.3.107 checklist §2 closed (6/6); CI green/none on docs SHA; next box §3 bump
 A0: origin/main HEAD cea7cd4d is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
 A: 0.3.107 checklist in progress — ticked the first unticked box, §2 "change is in the tree you are about to release": `git merge-base --is-ancestor HEAD` true for 77ee8c9e (416), f55cde12 (417), e56331cc (418), b1050a66 (419), 7a55211a (421); file history confirms onboard.rs / node/substrate service.rs / install.ps1. §2 6/6.
