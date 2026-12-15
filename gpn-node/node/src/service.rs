@@ -2847,14 +2847,33 @@ pub async fn new_full<
                                     // pause sealing while it is pending or refused.
                                     {
                                         use crate::fork_choice as fc;
-                                        let ours = fc::Tip {
-                                            genesis: local.genesis.clone(),
-                                            height: local.height,
-                                            hash: local.best_hash.clone(),
-                                            // Same rule as the announce: a work figure
-                                            // that was measured on another tip is not
-                                            // evidence about this one.
-                                            work: fc::work_for_tip(
+                                        // The peer announces the work of ITS own
+                                        // WORK_WINDOW-block window ending at its tip;
+                                        // our cached figure is our window ending at OUR
+                                        // tip. Comparing those two is row 334's
+                                        // inversion again whenever the tips differ in
+                                        // height: measured 2026-12-15 06:20:28 PT —
+                                        // `work ours=55241169637 theirs=55316254433 …
+                                        // reorg=accepted depth=2` rolled the node back
+                                        // onto its own ancestor #472958 and it mined
+                                        // nothing for 178 s (cadence gate FAIL). So when
+                                        // the peer's tip is at or below ours, measure
+                                        // OUR work over the SAME height range
+                                        // `[their_height - WORK_WINDOW, their_height)`.
+                                        // Equal heights ⇒ identical to the cached per-tip
+                                        // window; a taller peer (PeerAhead path) keeps
+                                        // the cached figure since we have no block at
+                                        // their height.
+                                        let work = if remote.work.is_some()
+                                            && remote.height <= local.height
+                                        {
+                                            chain_work_from(
+                                                &client,
+                                                remote.height,
+                                                common_work_base(local.height, remote.height),
+                                            )
+                                        } else {
+                                            fc::work_for_tip(
                                                 fork_shared
                                                     .lock()
                                                     .unwrap()
@@ -2863,7 +2882,16 @@ pub async fn new_full<
                                                     .map(|(h, hash, w)| (*h, hash.as_str(), *w)),
                                                 local.height,
                                                 &local.best_hash,
-                                            ),
+                                            )
+                                        };
+                                        let ours = fc::Tip {
+                                            genesis: local.genesis.clone(),
+                                            height: local.height,
+                                            hash: local.best_hash.clone(),
+                                            // Same rule as the announce: a work figure
+                                            // that was measured on another tip is not
+                                            // evidence about this one.
+                                            work,
                                         };
                                         let theirs = fc::Tip {
                                             genesis: remote.genesis.clone(),
@@ -5581,6 +5609,35 @@ mod work_window_tests {
         let ours = work_at_each(target, ours_tip, base);
         let theirs = work_at_each(target, theirs_tip, base);
         assert!(ours > theirs, "ours={ours} theirs={theirs} base={base}");
+    }
+
+    /// The ANNOUNCE path (2026-12-15 06:20:28 PT, cadence-gate FAIL #472961 →
+    /// #472962 178.34 s): the peer announced the work of ITS 512-block window
+    /// ending at #472958 while our cached figure was OUR window ending at
+    /// #472960 — the taller tip had rolled two expensive blocks out of the
+    /// window, so `theirs > ours` bought a spurious `reorg=accepted depth=2`
+    /// onto our own ancestor and the node sealed nothing for 3 minutes.
+    /// Measuring our side over the SAME height range as the claim makes an
+    /// ancestor equal (not heavier) and a genuine fork still comparable.
+    #[test]
+    fn an_announce_claim_is_compared_over_the_same_height_range_not_a_shifted_window() {
+        let target = |h: u64| target_for(30_000_000_000 + 20_000_000 * h.saturating_sub(396_000));
+        let (ours_tip, theirs_tip) = (397_038u64, 397_036u64);
+        // Old comparison: our per-tip window vs the peer's per-tip window.
+        let ours_per_tip = work_at_each(target, ours_tip, ours_tip - WORK_WINDOW);
+        let theirs = work_at_each(target, theirs_tip, theirs_tip - WORK_WINDOW);
+        assert!(
+            theirs > ours_per_tip,
+            "the shifted windows must invert: ours={ours_per_tip} theirs={theirs}"
+        );
+        // Fix: our work over the peer's own height range.
+        let ours_at_theirs =
+            work_at_each(target, theirs_tip, common_work_base(ours_tip, theirs_tip));
+        assert_eq!(ours_at_theirs, theirs);
+        assert!(
+            theirs <= ours_at_theirs,
+            "a peer whose tip is our ancestor must never read as heavier"
+        );
     }
 
     #[test]
