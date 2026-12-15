@@ -1,3 +1,10 @@
+## 00:31 PT RELEASE LOOP — 0.3.107 §9 box 1 dispatched (canary node self-update)
+
+A0: origin/main HEAD a5ab49de CI run 49496792091 `pending` — noted, not waited on (docs-only checklist commit).
+A: 0.3.107 checklist in progress (65/100 boxes ticked; §7c/§8/§9/§10/§10b + filing open). Root cause of the stalled canary: this host's `gpn-update.timer` last ran 00:15 PT, four minutes BEFORE 0.3.107 was published (08:18:53Z = 00:18:53 PT), so the node was still 0.3.106 and `canary-auto.sh` logged "already bridged: 0.3.106". Verified the canary gate now permits the install (`GPN_CANARY=1 gpn_update --check` ⇒ `canary: this node installs 0.3.107 first` / `-> update available: 0.3.107`), then triggered the node's own updater: `systemctl --user start gpn-update.service`. Observed mid-flight: `~/.gpn/update/current -> versions/0.3.107`, `gpn_update --apply --quiet` running, RPC still reporting 0.3.106 at 00:31 PT. **Ending the run here per the dispatch rule — not waiting inside the run.**
+Handle for next run: gpn-update.service (triggered 00:30 PT) → confirm RPC `system_version` == 0.3.107, check `~/.gpn/update/update-attempts.json` outcome `confirmed`, then §7c canary proof (job served on 0.3.107 → `canary-auto.sh --version 0.3.107`), §8 `--verify-published`, §9, §10.
+No blockers, no [TRIAGE].
+
 ## 00:25 PT RELEASE LOOP — 0.3.107 published (§7 cut + §7b surfaces ticked)
 
 A0: origin/main HEAD ba801358 is a docs audit commit; `GET /actions/runs?head_sha=ba801358…` ⇒ no runs (docs-only).
