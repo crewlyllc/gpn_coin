@@ -1,6 +1,6 @@
 [package]
 name = "pallet-gpn-bridge"
-version = "0.3.107"
+version = "0.3.108"
 license.workspace = true
 edition = "2021"
 

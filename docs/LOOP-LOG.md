@@ -1,3 +1,10 @@
+## 11:3x PT RELEASE LOOP — 0.3.108 opened: five-fix batch (423/424/425/426/427) bundled, checklist generated
+
+A0: origin/main HEAD 47333b5c is a docs commit (GPN-LIST rows) → 0 runs for that sha (paths-ignore, expected). Code run 49626478293 on fe12e2d1 (row 427) `in_progress` since 19:22Z (~6 min) — noted, not waited on; prior run 49591118023 (`61b462d9`, row 426) completed **success**.
+C: no IN-PROGRESS rows; 0.3.107 closed (releases.json 0.3.107, node `system_version` ⇒ 0.3.107). Batch reached five ready fixes (423, 424, 425, 426, 427) → opened **0.3.108**: bumped 0.3.107→0.3.108 (16 manifests + 15 lockfile entries + network.json, `bump-version.py --check` lockstep), CHANGELOG section written, rows 423/424/425/426/427 marked IN-PROGRESS, `docs/releases/0.3.108.md` generated (5 in-progress, 9 blocked), release lock taken. Deliberately NOT bundled: 392/420 (website/GSC), 422 (waits on pq-accounts), 428–433 (PQ roadmap rows added 2026-12-15).
+Evidence/health: RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false; cadence gate 19:01:52Z exit 0 (window 473969..474068, 0 violations / 0 must-explain, max gap 67.91 s, 5 suspect gaps all explained by sealer beats, P=1.0); `https://gpncoin.ai/releases.json` serves 0.3.107.
+No blockers, no [TRIAGE]. Next run: work the first unticked box of docs/releases/0.3.108.md.
+
 ## 11:1x PT RELEASE LOOP — batch held (4/5); no in-flight CI; fleet healthy
 
 A0: origin/main HEAD 72463c0f is a docs commit → 0 runs for that sha (paths-ignore, expected). No code run in flight (rows 425/426 both concluded success: 49568287658, 49591118023).

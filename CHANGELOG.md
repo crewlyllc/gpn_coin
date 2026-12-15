@@ -8,6 +8,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.108] - 2026-12-15
+
+Bumped from 0.3.107 (`scripts/bump-version.py patch`). A five-fix batch: five queued rows (423,
+424, 425, 426, 427), none critical, so they waited for the batch and ship together with one fleet
+restart. Rows 392/420 (website/search-console work) and 422 (waits on the `pq-accounts` runtime
+enactment) are deliberately **not** bundled; the PQ roadmap rows 428–433 remain NEW.
+
+### Added
+- **The accountability registry records the requestor's IP with the job id** (row 423, `38d29386`) —
+  the image and audio paths pass the remote address into the job record, so `/abuse/evidence/<job_id>`
+  can say where a job came from; prompt text is still never stored.
+
+### Fixed
+- **The release lock is taken when a version opens** (row 424, `e2e1db4b`) — bump-version and the
+  checklist generator take `~/.gpn/release-in-flight`, closing the open→cut window where pushes
+  slipped through and cancelled the release's CI run.
+- **Fork choice compares an announce claim over the same height range, not a shifted window**
+  (row 425, `0c007a57`) — a shorter ancestor could read as heavier across a retarget boundary and
+  the node reorged backwards onto its own ancestor; the announce path now uses the peer's height.
+- **A discarded seal no longer resets the sealer's search clock** (row 426, `61b462d9`) — a
+  4-block backwards reorg let discarded seals restart `since_ms`, so a 201 s search logged no
+  `slow solve` WARN and repeated "after 20.1s"; the clock and nonce counter now span discards.
+- **The `pq-accounts` runtime builds for wasm32** (row 427, `fe12e2d1`) — `Vec` was out of scope
+  in `no_std` because `extern crate alloc` was gated on `runtime-benchmarks`; the no_std build now
+  has alloc and `cargo build --release --features pq-accounts --target wasm32` finishes.
+
 ## [0.3.107] - 2026-12-14
 
 Bumped from 0.3.106 (`scripts/bump-version.py patch`). A five-fix batch: five queued rows (416,
