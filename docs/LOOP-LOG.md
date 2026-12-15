@@ -1,3 +1,11 @@
+## 12:49 PT RELEASE LOOP — 0.3.108: CI 49626478293 (row 427) concluded success; bundle run 49628125760 windows job now in_progress; §4 box 4 still untickable
+
+A0: origin/main HEAD 08f57fbf is docs-only → no CI run for that SHA (paths-ignore, expected). Code-side runs (asked GitHub this turn, 20:49Z): 49626478293 (`fe12e2d1`, row 427) completed **success** 20:48:44Z (linux/fmt+clippy/secret-scan/windows all green); 49628125760 (bundle `87218cc4`) status `queued` at the run level but its `Build + unit tests (windows, self-hosted)` job started in_progress ~20:49Z on the freed single-slot runner (secret-scan success, linux/fmt queued) — noted, not waited on, no conclusion yet.
+0.3.108 checklist: first unticked work box is still §4 box 4 (code-sha run must conclude `success`) — 49628125760 has no conclusion ⇒ cannot tick. §5 prebuild/dispatch waits on the same runner (busy with 49628125760's windows job); running the SSH prebuild now would race that job, so not started. Nothing else reachable in order.
+Evidence/health: RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false.
+Next run: re-read 49628125760 conclusion (tick §4 box 4 if success; fix + push once if failure), then §5 prebuild/dispatch + END run.
+No blockers, no [TRIAGE].
+
 ## 12:29 PT RELEASE LOOP — 0.3.108 in flight: §4 box 4 still waiting on CI run 49628125760 (pending behind 49626478293); no box tickable
 
 A0: origin/main HEAD 6156caba is docs-only → no CI run for that SHA (paths-ignore, expected). Code-side runs (asked GitHub once, 20:31Z): 49626478293 (`fe12e2d1`, row 427) `in_progress` since 19:22:53Z (~68 min) — linux/fmt+clippy/secret-scan success, `Build + unit tests (windows, self-hosted)` on DESKTOP-USBUADL in_progress since 19:22:56Z (normal, prior windows jobs ran 87–97 min; <90 min so no cancel); 49628125760 (bundle `87218cc4`) `pending` since 19:30:53Z behind it. Neither is a failure; not waited on.
