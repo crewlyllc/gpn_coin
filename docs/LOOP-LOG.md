@@ -1,3 +1,11 @@
+## 23:32 PT RELEASE LOOP — 0.3.107 §5 box 3 ticked (per-item Windows evidence over SSH)
+
+A0: origin/main HEAD 4c50fe89 (docs/checklist commit) — `GET /actions/runs?head_sha=4c50fe8939113c7ae2dcfdad7136a0bfab686f06` ⇒ `total_count: 0` (paths-ignore, expected). Release SHA CI run 49405155992 remains `success`. No failure to act on.
+A: 0.3.107 checklist in progress. §5 box 3 (per-item Windows evidence over SSH): box 3 via `scripts/box3.sh` (read-only) ⇒ GPN-Update task Execute `wscript.exe` Arguments `"C:\gpn\hidden-update.vbs"`, LastRunTime 12/14/2026 11:00:00 PM, LastTaskResult 0, update.log `[2026-12-14 23:02:58] check: current 0.3.106 -> up to date`. No runner dispatch used for the per-item proof. §5 now (3/10).
+Run status noted (no waiting): linux build run 49485569453 = completed success (07:26:37Z); windows build run 49485572870 = in_progress (box 1 runner busy=True, 19 min in). §5 box 5/6 stay unticked until the artifacts are confirmed.
+Committed docs-only (no CI). Next run: §5 box 4 (row 321 second miner — check a box that ships the feature), and tick the linux artifact box once verified.
+No blockers, no [TRIAGE].
+
 ## 23:10 PT RELEASE LOOP — 0.3.107 §5 box 2 ticked (one dispatch each: linux run 49485569453, windows run 49485572870 at ffde346c)
 
 A0: origin/main HEAD d3347714 is a docs/checklist commit; check-runs on the sha = `Workers Builds: gpn-coin completed success` (website lane); release SHA `ffde346c17a45567958e660e4dc4638d3ab3a067` CI run 49405155992 = `success`. No failure to act on.
