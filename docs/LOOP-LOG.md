@@ -1,3 +1,10 @@
+## 00:25 PT RELEASE LOOP — 0.3.107 published (§7 cut + §7b surfaces ticked)
+
+A0: origin/main HEAD ba801358 is a docs audit commit; `GET /actions/runs?head_sha=ba801358…` ⇒ no runs (docs-only).
+A: 0.3.107 checklist in progress (37/65 at start). §7 box 1: re-downloaded both source assets from the release API (sha256 matched API digests: linux 355,322,741 B `2806187e…`, windows 264,816,286 B `1632fab2…`) and `cosign verify-blob` ⇒ `Verified OK` for both (release-windows.yml / release-linux-selfhosted.yml identities). §7 box 2: `scripts/release-cut.sh --timeout 300` mirrored both assets to crewlyllc, signed `releases.json` (sha256 `ced9401f…`), commit `9bf22e3b`, live manifest 0.3.107 (`published_at 2026-12-15T08:18:53Z`), anonymous GET 206 both assets matching manifest. Its final `--verify-published` gate exited 1 only because `canary.json` still names 0.3.106 (fleet HELD — §7c's gate, expected at this stage). §7 boxes 3–4: `network.json` latest_version 0.3.107; releases.json polled twice 10 s apart ⇒ 0.3.107 both. §7b: site stamps committed `55ab3630` (download.html literal + docs/downloads.md Verified-against re-measured: spec 55, block 471,586 at 08:21Z; site docs regenerated `--date 2026-12-15`); sitemap regen after the commit ⇒ `all 28 entries current`; `check-site-version.sh 0.3.107` OK on releases.json (×2), /download literal, /docs/downloads stamp, /seeds.json; GitHub release bodies name 0.3.107 commit ffde346c; mirror carries same four assets. §7 (4/4) DONE, §7b (5/5) DONE.
+Next run: §7c canary proof — this host's node is still 0.3.106 (hourly update check); `gpn-canary-auto.timer` fires ~00:29 PT and bridges once the node has updated and served a job. Then §8 `--verify-published`, §9, §10.
+No blockers, no [TRIAGE].
+
 ## 00:04 PT AUDIT — clean
 
 Disk: `df -h /` ⇒ 439G size / 269G used / **148G avail (65% used, 34% free)** — above the 25% threshold, no cleanup run. `free -h` ⇒ 25Gi available; load 1.86; GPU RTX 4060 1591/8188 MiB, 100% util, 61°C.
