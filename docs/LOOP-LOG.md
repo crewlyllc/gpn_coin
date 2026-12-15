@@ -1,3 +1,10 @@
+## 00:50 PT RELEASE LOOP — 0.3.107 §7 box 1 re-verified and ticked (cosign attested both assets); §7 now 4/4 checkboxes actually ticked
+
+A0: origin/main HEAD 8a41e2c2 CI run 49499665530 `pending` (queued 08:40Z) — noted, not waited on.
+A: 0.3.107 checklist in progress (next box: §7c canary proof — canary.json now serves 0.3.107, commit 8a41e2c2, published 00:40 PT by canary-auto). First unticked box was §7 box 1 (`Refuse to cut unless §5's attestation checks passed`): its notes from the 00:1x run were present but the checkbox had never been flipped. Re-derived the evidence this run — `cosign verify-blob` on the cached source assets against bundles freshly fetched from the release API ⇒ `Verified OK` for both (linux release-linux-selfhosted.yml, windows release-windows.yml), sha256 of both == API digests (`2806187e…b633` 355,322,741 B; `1632fab2…14f4` 264,816,286 B). Ticked with the re-verification note.
+§0e self-check of previous ticks re-run: live `releases.json` 0.3.107 (`published_at 2026-12-15T08:18:53Z`) polled twice 10 s apart; `canary.json` 0.3.107 ok/job_served; local node RPC `system_version` ⇒ `0.3.107` (canary self-update from 00:30 landed, `~/.gpn/update/current -> versions/0.3.107`).
+No blockers, no [TRIAGE].
+
 ## 00:31 PT RELEASE LOOP — 0.3.107 §9 box 1 dispatched (canary node self-update)
 
 A0: origin/main HEAD a5ab49de CI run 49496792091 `pending` — noted, not waited on (docs-only checklist commit).
