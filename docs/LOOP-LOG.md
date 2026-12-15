@@ -1,3 +1,9 @@
+## 16:55 PT 0.3.107 checklist box 8 — §2 fmt + clippy (-D warnings) clean; 2/6
+
+- **A0 CI:** `origin/main` HEAD `6b583bde` (docs checklist commit) — GitHub runs API for that full SHA ⇒ `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing red, nothing waited on.
+- **Checklist 0.3.107 box 8 ticked:** §2 "cargo fmt --check clean; clippy with CI's `-D warnings` clean" — re-run this turn 2026-12-14 16:5x PT on the release tree with CI's pinned rustc 1.98.1: `cargo fmt --all -- --check` in gpn-node ⇒ rc 0, in gpn-agent ⇒ rc 0; `cargo clippy --release --workspace --all-targets -- <CI CLIPPY_ALLOWS> -D warnings` (CARGO_TARGET_DIR=~/.ci-cache/gpn-node-target) ⇒ rc 0; gpn-agent `--release --all-targets` (gpn-agent-target) ⇒ rc 0. Previous tick self-checked: `cargo test --release --lib onboard::` ⇒ 23 passed / 0 failed; `cargo test --release --bin gpn-node -- a_slot_flicker` ⇒ 1 passed. §2 now 2/6.
+- No blockers, no triage. Next run works checklist box 9 (§2 full affected suites).
+
 ## 16:27 PT 0.3.107 checklist box 7 — §2 "The test passes" ticked (1/6); all five rows' tests re-run green this turn
 
 - **A0 CI:** `origin/main` HEAD `a1d15811` (docs checklist commit) — runs API for that SHA returned no workflow runs (docs-only by design, `ci.yml` paths-ignore); nothing concluded red, nothing waited on.
