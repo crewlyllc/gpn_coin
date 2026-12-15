@@ -3810,6 +3810,14 @@ impl SealWatch {
     /// Record that a solution was found for `template`. Returns a WARN-level
     /// line when the search took longer than `SLOW_SOLVE_WARN_MS` (row 218:
     /// a gap that long must be attributable from our own output).
+    ///
+    /// Row 426: this does NOT clear the template. A seal can be found and then
+    /// discarded (superseded, isolated, forked) while the searcher stays on the
+    /// same template — measured 2026-12-15 07:44–07:47 PT on `openclawassist`:
+    /// 19 discarded seals, and each one reset the search clock, so eight beats
+    /// all said "after 20.1s" while 1204 windows were searched, the slow-solve
+    /// WARN never fired, and the rate read 7.7 Mhash/s against a real 6.0.
+    /// Call [`SealWatch::finished`] only when a seal was actually accepted.
     /// The mean time this miner needs to find a nonce at `target`, from the
     /// throughput it measured for itself. `None` when either side is unknown,
     /// so the line never invents a multiple.
@@ -3836,7 +3844,6 @@ impl SealWatch {
         let fp = template?;
         let looked = self.template == Some(fp);
         let secs = now_ms.saturating_sub(self.since_ms) as f64 / 1000.0;
-        self.template = None;
         if !looked || now_ms.saturating_sub(self.since_ms) < SLOW_SOLVE_WARN_MS {
             return None;
         }
@@ -3867,6 +3874,14 @@ impl SealWatch {
         Some(format!(
             "sealer: slow solve — template 0x{fp:032x} took {secs:.1}s to find a nonce{context}"
         ))
+    }
+
+    /// The seal for this template was accepted and submitted (row 426): the
+    /// search is over, so the next one starts a fresh clock. Called on the
+    /// success path only — a discarded seal keeps the clock running.
+    fn finished(&mut self) {
+        self.template = None;
+        self.hidden_since_ms = None;
     }
 }
 
@@ -4491,10 +4506,6 @@ fn spawn_gpu_miner(
                 }
                 // Attribute a long absence of work instead of leaving it silent.
                 let metadata = worker.metadata();
-                let now_ms = started_at.elapsed().as_millis();
-                if let Some(line) = gap.update(metadata.is_some(), now_ms) {
-                    log_gap_line(line);
-                }
                 // Attribute a long *search* the same way: one INFO line every
                 // SEAL_HEARTBEAT_MS while one template stays unsolved, so a
                 // 2.5-minute stop can never again be invisible (row 218).
@@ -4514,6 +4525,14 @@ fn spawn_gpu_miner(
                 if fp != watch_fp {
                     watch_fp = fp;
                     batches = 0;
+                }
+                // Row 426: sample the clock AFTER the slot check's RPC. The stamp
+                // taken before it excluded that call from every beat window, so a
+                // 25.7 s wall interval printed as 20.1 s and 151 windows read as
+                // 7.7 Mhash/s against the 6.0 they were.
+                let now_ms = started_at.elapsed().as_millis();
+                if let Some(line) = gap.update(metadata.is_some(), now_ms) {
+                    log_gap_line(line);
                 }
                 if let Some(line) = watch.update(fp, now_ms, batches) {
                     if line.contains("throughput collapsed") {
@@ -4559,6 +4578,51 @@ fn spawn_gpu_miner(
                     match miner.mine_batch(&dag, &header, &target_le, nonce, GPU_BATCH) {
                         Ok(Some(seal)) => {
                             let sealing_nonce = seal.nonce;
+                            // Row 426: a seal that is going to be discarded is not the
+                            // end of the search. Record it in the watchdog only when it
+                            // is actually submitted (below), so a discarded seal neither
+                            // restarts the search clock nor silences the slow-solve WARN,
+                            // and the nonce keeps advancing instead of re-searching the
+                            // windows that already produced this seal.
+                            //
+                            // Another authority may have imported a block on this same
+                            // parent while we were solving. `submit()` verifies the seal
+                            // against the *current* template's `pre_hash`, so a solution
+                            // that lost that race comes back as "seal is invalid" — an
+                            // alarming message for a perfectly healthy miner (three debug
+                            // crons mis-attributed ~42 s block gaps to it). Drop the
+                            // doomed submission and re-read the template instead.
+                            if !seal_still_wanted(&pre_hash, worker.metadata().as_ref().map(|m| &m.pre_hash)) {
+                                log::debug!(
+                                    "superseded while solving (pre_hash={pre_hash:?}, nonce={sealing_nonce}); restarting on the current template"
+                                );
+                                nonce = nonce.wrapping_add(GPU_BATCH as u64);
+                                continue;
+                            }
+                            // Owner decision 2026-11-09: never extend a chain we
+                            // cannot see the network on. The peer-watch task writes
+                            // <base-path>/gpn-isolated when connected peers hit 0;
+                            // dropping the seal keeps the work spent (the DAG stays
+                            // warm) without publishing a block into a private fork.
+                            if base_path.join("gpn-isolated").exists() {
+                                log::debug!("isolated (0 peers): not submitting this seal");
+                                nonce = nonce.wrapping_add(GPU_BATCH as u64);
+                                std::thread::sleep(std::time::Duration::from_secs(5));
+                                continue;
+                            }
+                            // Heaviest-chain rule (2026-11-16): a node must
+                            // never extend a branch it knows is losing. While a
+                            // heavier canonical chain is pending or refused as
+                            // too deep, `gpn-forked` exists and the seal is
+                            // dropped after a short pause and re-read.
+                            if base_path.join(FORKED_MARKER).exists() {
+                                log::debug!(
+                                    "forked (heavier chain known, not applied): not submitting this seal"
+                                );
+                                nonce = nonce.wrapping_add(GPU_BATCH as u64);
+                                std::thread::sleep(std::time::Duration::from_secs(5));
+                                continue;
+                            }
                             if let Some(line) =
                                 watch.solved(
                                     Some(seal_fp),
@@ -4575,44 +4639,6 @@ fn spawn_gpu_miner(
                                     gpu_collapse_context(std::process::id()).as_deref(),
                                 );
                                 log::warn!("{line}");
-                            }
-                            // Another authority may have imported a block on this same
-                            // parent while we were solving. `submit()` verifies the seal
-                            // against the *current* template's `pre_hash`, so a solution
-                            // that lost that race comes back as "seal is invalid" — an
-                            // alarming message for a perfectly healthy miner (three debug
-                            // crons mis-attributed ~42 s block gaps to it). Drop the
-                            // doomed submission and re-read the template instead.
-                            if !seal_still_wanted(&pre_hash, worker.metadata().as_ref().map(|m| &m.pre_hash)) {
-                                log::debug!(
-                                    "superseded while solving (pre_hash={pre_hash:?}, nonce={sealing_nonce}); restarting on the current template"
-                                );
-                                last_pre_hash = None;
-                                continue;
-                            }
-                            // Owner decision 2026-11-09: never extend a chain we
-                            // cannot see the network on. The peer-watch task writes
-                            // <base-path>/gpn-isolated when connected peers hit 0;
-                            // dropping the seal keeps the work spent (the DAG stays
-                            // warm) without publishing a block into a private fork.
-                            if base_path.join("gpn-isolated").exists() {
-                                log::debug!("isolated (0 peers): not submitting this seal");
-                                last_pre_hash = None;
-                                std::thread::sleep(std::time::Duration::from_secs(5));
-                                continue;
-                            }
-                            // Heaviest-chain rule (2026-11-16): a node must
-                            // never extend a branch it knows is losing. While a
-                            // heavier canonical chain is pending or refused as
-                            // too deep, `gpn-forked` exists and the seal is
-                            // dropped after a short pause and re-read.
-                            if base_path.join(FORKED_MARKER).exists() {
-                                log::debug!(
-                                    "forked (heavier chain known, not applied): not submitting this seal"
-                                );
-                                last_pre_hash = None;
-                                std::thread::sleep(std::time::Duration::from_secs(5));
-                                continue;
                             }
                             let seal_bytes = seal_with_author(seal.to_seal_bytes(), author);
                             // Row 218's second silence candidate: the seal exists but
@@ -4641,6 +4667,7 @@ fn spawn_gpu_miner(
                                 );
                             }
                             if ok {
+                                watch.finished();
                                 log::info!(
                                     "⛏  GPU sealed block: nonce={sealing_nonce} pre_hash={pre_hash:?}"
                                 );
@@ -4655,7 +4682,7 @@ fn spawn_gpu_miner(
                                 log::debug!(
                                     "seal for pre_hash={pre_hash:?} (nonce={sealing_nonce}) arrived after the template moved on; restarting"
                                 );
-                                last_pre_hash = None;
+                                nonce = nonce.wrapping_add(GPU_BATCH as u64);
                                 continue;
                             }
                             nonce = nonce.wrapping_add(GPU_BATCH as u64);
@@ -5485,6 +5512,43 @@ mod seal_watch_tests {
             .solved(Some(21), 449_600, None, 300)
             .expect("448 s solve must be logged");
         assert!(line.contains("took 448.6s"), "line: {line}");
+    }
+
+    /// Row 426: a seal that is found and then DISCARDED (superseded, isolated,
+    /// forked) is not the end of the search. Measured 2026-12-15 07:44–07:47 PT on
+    /// `openclawassist` (0.3.107): 19 discarded seals, and each one reset the search
+    /// clock — eight beats all read "after 20.1s" while the window counter climbed
+    /// 147 -> 1204 and no slow-solve WARN fired. `solved()` must leave the clock
+    /// alone; only an accepted seal (`finished()`) ends the search.
+    #[test]
+    fn a_discarded_seal_does_not_restart_the_search_clock() {
+        let mut w = SealWatch::new(20_000);
+        w.update(Some(31), 0, 0);
+        let beat = w.update(Some(31), 20_100, 147).expect("first beat");
+        assert!(beat.contains("after 20.1s"), "beat: {beat}");
+        // A seal is found for this template and then discarded (not submitted).
+        assert!(
+            w.solved(Some(31), 26_000, None, 190).is_none(),
+            "a 26 s solve is quiet"
+        );
+        // Still the same template: the clock keeps its 46 s, and the rate is
+        // measured over the real 26 s interval (153 windows ≈ 6.2 Mhash/s), not
+        // over a 20 s window that never happened.
+        let beat = w.update(Some(31), 46_100, 300).expect("second beat");
+        assert!(beat.contains("after 46.1s"), "no 20.1 s reset: {beat}");
+        assert!(beat.contains("6.2 Mhash/s"), "real-rate: {beat}");
+        // A search that keeps finding only discarded seals still warns at 45 s.
+        let line = w
+            .solved(Some(31), 120_000, None, 800)
+            .expect("a 120 s search must be logged");
+        assert!(line.contains("took 120.0s"), "line: {line}");
+        // An accepted seal ends the search; the next template starts fresh.
+        w.finished();
+        assert!(w.update(Some(32), 121_000, 0).is_none());
+        let beat = w
+            .update(Some(32), 141_000, 100)
+            .expect("fresh template beats");
+        assert!(beat.contains("after 20.0s"), "fresh clock: {beat}");
     }
 
     /// The watchdog is keyed on the template record, so a solve that belongs to a
