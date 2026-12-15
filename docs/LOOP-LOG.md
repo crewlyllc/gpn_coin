@@ -1,3 +1,9 @@
+## 19:3x PT RELEASE LOOP — 0.3.107 §3b box 419 ticked (GPU clock unit no longer doubled)
+A0: origin/main HEAD 09e7f3ad is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked actionable box = §3b row 419. Evidence re-derived this turn: `git merge-base --is-ancestor b1050a66 HEAD` ⇒ true; code read `format_clock_state` service.rs:3620-3660 passes both clock fields through `strip_unit(value, "MHz")` before the single ` MHz` suffix (temp/power untouched); test `the_drivers_own_units_are_not_doubled` :5898 uses the driver's real unit-bearing output; `cargo test --release --bin gpn-node -- format_clock_state throttle_free the_drivers_own_units` ⇒ 2 passed / 0 failed / 379 filtered; CI run 49265607349 (`b1050a66`) completed success.
+Committed (docs-only, no CI). Next run: §3b row 421.
+No blockers, no [TRIAGE].
+
 ## 19:09 PT RELEASE LOOP — 0.3.107 §3b box 418 ticked (slow-solve window count vs target expectation)
 A0: origin/main HEAD 87e5592e is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
 A: 0.3.107 checklist in progress. First unticked actionable box = §3b row 418. Evidence re-derived this turn: `git merge-base --is-ancestor e56331cc HEAD` ⇒ true; code read `SealWatch::solved` service.rs:3816-3840 formats `{batches} nonce window(s) vs the {:.0} this target expects` in the `sealer: slow solve` line, live callers SealWatch::new :4441 / watch.solved :4535; `cargo test --release --bin gpn-node -- seal_watch_tests` ⇒ 14 passed / 0 failed / 367 filtered (assertion :5414). CI run 49232485720 success (linux 07:40Z, windows 09:07Z).
