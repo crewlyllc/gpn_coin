@@ -1,3 +1,10 @@
+## 22:09 PT RELEASE LOOP — 0.3.107 §4 box 3 ticked (CI observed once, no run for docs-only HEAD)
+
+A0: origin/main HEAD 34b3c8505315cce7fbb7e51d30331f0c507190a1 is a docs/checklist commit; `GET /actions/runs?head_sha=<full sha>` ⇒ `total_count: 0` (paths-ignore, expected). Check-runs for the sha: `Workers Builds: gpn-coin completed success` (website deploy lane, separate). No failure to act on.
+A: 0.3.107 checklist in progress. First unticked box = §4 "CI is observed, not waited on". Evidence this turn: one runs-API query on the exact full sha ⇒ total_count 0, no queued/in-progress run to note, no wait performed. Committed (docs-only, no CI).
+Next run: §4 box 4 ("The run that matters is the one for this SHA, and a docs-only SHA has none"), then §5 build (local prebuild over SSH on box 1 before any dispatch).
+No blockers, no [TRIAGE].
+
 ## 21:49 PT RELEASE LOOP — 0.3.107 §4 box 2 ticked (docs edits batched into one commit)
 
 A0: origin/main HEAD 6b6a70eb is a checklist/docs commit; GitHub actions runs for that full sha = 0 (paths-ignore, expected) ⇒ continue to A.
