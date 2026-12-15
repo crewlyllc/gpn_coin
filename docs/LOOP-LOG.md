@@ -1,3 +1,10 @@
+## 07:5x PT RELEASE LOOP — batch held (3/5); CI 49568287658 still in_progress on windows; fleet healthy
+
+A0: origin/main HEAD fed396bf is a docs commit → 0 runs for that sha (paths-ignore, expected). Code run 49568287658 on 0c007a57 (row 425) in_progress since 14:52Z (~57 min); noted, not waited on, not a build/publish box ⇒ no cancel. Prior runs 49548670294 (e2e1db4b) and 49499665530 (8a41e2c2) both completed SUCCESS.
+A/C: no IN-PROGRESS rows; 0.3.107 closed (releases.json + node `system_version` ⇒ 0.3.107). NEW unchanged: 392, 420 (website/GSC — not bundle), 422 (waits on pq-accounts runtime), 423/424/425 (implemented). Bundlable = 3/5 < five, none critical ⇒ batch holds, no version opened.
+Evidence/health: RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false, head #473294; gpn-fleet / gpn-accesspoint / gpn-provider / gpn-update.timer / gpn-cadence-gate.timer / gpn-incident-alarm.timer all active; gpn-cadence-gate 15:31:12Z PASS (0 violations, 0 must-explain, max gap 108.13 s explained); gpn-incident-alarm 07:48:57 PT `ok: no incident conditions`; disk 131G free (69% used). No new defects to file.
+No blockers, no [TRIAGE]. Next run: A0 (read run 49568287658 once), then continue evidence work while the batch fills.
+
 ## 07:3x PT RELEASE LOOP — batch held (3/5); CI 49568287658 still in_progress on windows; second backwards reorg found in the 0.3.107 logs; fleet healthy
 
 A0: origin/main HEAD e9570633 is a docs commit; no runs for that sha (paths-ignore, expected). Code run 49568287658 on 0c007a57 (row 425) in_progress since 14:52Z (~37 min): secret-scan success, fmt + clippy success, Build + unit tests (linux) success, Dependency audit / macos / GPU testnet skipped, **Build + unit tests (windows, self-hosted) still in_progress** — noted, not waited on; not a build/publish box so no cancel. Prior run 49548670294 (e2e1db4b, row 424) completed SUCCESS.
