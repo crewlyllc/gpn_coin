@@ -1,3 +1,10 @@
+## 09:2x PT RELEASE LOOP — batch held (4/5); CI 49591118023 (row 426) still in_progress; fleet healthy
+
+A0: origin/main HEAD 0aa326bd is a docs commit → 0 runs for that sha (paths-ignore, expected). Code run 49591118023 (61b462d9, row 426) `in_progress` since 16:35Z (~54 min, windows self-hosted job) — noted, not waited on; not a build/publish box ⇒ no cancel under the 90-min rule. Code run 49568287658 (0c007a57, row 425) completed **success** (17:01:16Z).
+A/C: no IN-PROGRESS rows; 0.3.107 closed (releases.json 0.3.107, `system_version` ⇒ 0.3.107). NEW: 392, 420 (website/GSC — not bundle), 422 (waits on pq-accounts runtime), 423, 424, 425, 426 — all four implemented and confirmed ancestors of main (`38d29386`, `e2e1db4b`, `0c007a57`, `61b462d9`). Bundlable = 4/5 < five, none critical ⇒ batch holds, no version opened.
+Evidence/health: RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false, head #473,701; cadence gate 17:01:51Z exit 0, window 473491..473590, 0 violations / 0 must-explain, max gap 57.39 s, all six suspect gaps explained; gpn-fleet / gpn-accesspoint / gpn-provider / gpn-cadence-gate.timer / gpn-incident-alarm.timer active; slow-solve WARNs firing correctly (3.3–6.3x expected, GPU 2730/3120 MHz, 62C, not throttled); disk 130G free (69% used).
+No blockers, no [TRIAGE]. Next run: A0 (read 49591118023 once it concludes), then evidence work until the fifth fix lands.
+
 ## 09:1x PT RELEASE LOOP — batch held (4/5); CI 49568287658 (row 425) completed SUCCESS; CI 49591118023 (row 426) in_progress; fleet healthy
 
 A0: origin/main HEAD eda81a3c is a docs commit → 0 runs for that sha (paths-ignore, expected). Code run 49568287658 (0c007a57, row 425) completed **success** (17:01:16Z). Code run 49591118023 (61b462d9, row 426) `in_progress` since 16:35Z — noted, not waited on; not a build/publish box ⇒ no cancel.
