@@ -1,3 +1,9 @@
+## 18:2x PT RELEASE LOOP — 0.3.107 checklist §2 closed (6/6); CI green/none on docs SHA; next box §3 bump
+A0: origin/main HEAD cea7cd4d is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress — ticked the first unticked box, §2 "change is in the tree you are about to release": `git merge-base --is-ancestor HEAD` true for 77ee8c9e (416), f55cde12 (417), e56331cc (418), b1050a66 (419), 7a55211a (421); file history confirms onboard.rs / node/substrate service.rs / install.ps1. §2 6/6.
+Committed 28b5c02e (docs-only, no CI). Next run: §3 bump and record.
+No blockers, no [TRIAGE].
+
 ## 18:15 PT AUDIT — fixed 1 (disk cleanup); no fault
 Checked: `systemctl --user list-units 'gpn*' --all` (19 active units incl. gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-faucet, gpn-explorer, gpn-oracle — all enabled units active; gpn-node.service is disabled by design, its node runs under gpn-fleet), ports 9944/8092/8093/8099/11434 all listening, `system_chain` = GPN Public Testnet, `system_version` = 0.3.106, `system_health` peers=2 isSyncing=false at block 469480, journalctl gpn-fleet -n 300: 0 matching panic|banned|Reason:|pruning (300 lines read), gpn-update last check 16:43 OK, update-attempts.json 0.3.106 confirmed (attempts 1), cron release-loop last 10 runs all `ok`.
 Disk: free was 84G / 439G (19%, 80% used) — below the 25% threshold, so cleaned immediately. Removed ~/gpn-loop/gpn-agent/target/debug (7.6G) and ~/gpn-loop/gpn-node/target/debug (18G); no cargo/rustc running. Free now 109G (25%, 74% used). Release targets untouched.
