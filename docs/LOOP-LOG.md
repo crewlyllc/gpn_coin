@@ -1,3 +1,10 @@
+## 02:3x PT RELEASE LOOP — 0.3.107 §8 box 1 ticked (--verify-published exits 0)
+
+A0: origin/main HEAD c1a5b82a is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. §7c is now 4/4 (DONE). First unticked box = §8 box 1. Evidence this turn: `scripts/release-cut.sh --verify-published --version 0.3.107` exit 0 at 10:33Z — canary.json proves 0.3.107; releases.json serves 0.3.107 (anonymous, no token); `linux: 'gpn-linux.tar.gz' 355322741 bytes, sha256 2806187e…b633 matches the manifest`; `windows: 'gpn-windows.zip' 264816286 bytes, sha256 1632fab2…14f4 matches the manifest`; `PASS: both manifest assets are publicly downloadable by exact filename and match their sha256/size`. §8 now 1/4.
+Committed (docs-only, no CI). Next run: §8 box 2 (anonymous download both assets), then boxes 3-4, §9, §10, §10b, filing.
+No blockers, no [TRIAGE].
+
 ## 02:1x PT RELEASE LOOP — 0.3.107 §7c box 4 ticked (non-canary box 3 updated unattended)
 
 A0: origin/main HEAD 80d5c541 is checkout-only (docs commit, no workflow run — expected per paths-ignore).
