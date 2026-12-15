@@ -1,3 +1,15 @@
+## 11:5x PT RELEASE LOOP — 0.3.108 checklist: §0e/§1/§2/§3 ticked on re-run evidence, §4 3/4; CI 49626478293 (427) in_progress, 49628125760 (bundle) pending
+
+A0: origin/main HEAD b44c52bc is a docs commit → GitHub `total_count 0` (paths-ignore, expected). CI run 49626478293 (fe12e2d1, row 427) `in_progress` since 19:22:53Z (~30 min); run 49628125760 (87218cc4, release bundle) `pending` since 19:30:53Z (~22 min) — noted, not waited on, neither is a failure.
+0.3.108 checklist worked (docs/releases/0.3.108.md, now 19/65):
+- §0e 3/3 — no clean Windows guest (box 1 `gpn-node.exe 0.3.107`, box 3 `0.3.107`, both live fleet nodes); stranger-failure gate `test-lifecycle-fail-actions.py` ⇒ PASS 17/17. Same disposition as 0.3.102–0.3.107.
+- §1 3/3 — re-ran every test 11:5x PT: `cargo test --lib abuse::` ⇒ 17 passed (423); `test-release-lock.sh` ⇒ PASS=27 FAIL=0 (424); `work_window_tests` ⇒ 4 passed, `fork_choice` ⇒ 18 passed (425); `seal_watch_tests` ⇒ 15 passed (426); `cargo check -p gpn-runtime --features pq-accounts --no-default-features --target wasm32-unknown-unknown` ⇒ exit 0 (427). All five commits are ancestors of HEAD.
+- §2 6/6 — `cargo test --release --bin gpn-node` ⇒ 380 passed/0 failed/3 ignored; `cargo test --release --lib` (gpn-agent) ⇒ 983 passed/0 failed/16 ignored; fmt clean both workspaces; clippy (CI allow-list, `-D warnings`) rc 0 on gpn-node bin and gpn-agent lib+gpn_scheduler; call sites verified (with_ip :4509/:4808, take_release_lock bump-version.py:594, service.rs:407/2870, watch.finished() :4670/:5546); pq-accounts feature still OFF by default; spec-version/portability/secret-scan green.
+- §3 4/4 — bump + CHANGELOG in 87218cc4; `bump-version.py --check` ⇒ lockstep 16 manifests + 15 lockfile entries agree, gpn version 0.3.108; `test-seed-parity.py` ⇒ PASSED 7/7.
+- §4 3/4 — docs-only HEAD `total_count 0` verified; one docs commit this run; CI observed not waited. Box 4 (code-sha run success) left unticked until 49628125760 concludes.
+Next run: read 49628125760 conclusion (tick §4 box 4 if success; fix if failure), then §5 build dispatch (local prebuild on box 1, release pair dispatch → record handles and END the run).
+No blockers, no [TRIAGE].
+
 ## 11:3x PT RELEASE LOOP — 0.3.108 opened: five-fix batch (423/424/425/426/427) bundled, checklist generated
 
 A0: origin/main HEAD 47333b5c is a docs commit (GPN-LIST rows) → 0 runs for that sha (paths-ignore, expected). Code run 49626478293 on fe12e2d1 (row 427) `in_progress` since 19:22Z (~6 min) — noted, not waited on; prior run 49591118023 (`61b462d9`, row 426) completed **success**.
