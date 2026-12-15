@@ -1,3 +1,9 @@
+## 17:32 PT 0.3.107 checklist box 10 — §2 call-site grep green; 4/6
+
+- **A0 CI:** `origin/main` HEAD `1b67f528` (docs checklist commit) — GitHub runs API for that full SHA ⇒ run `49436940650` `CI` **in_progress** (not concluded, started 01:17 UTC); not waited on (box worked is docs/checklist, not a build/publish step).
+- **Checklist 0.3.107 box 10 ticked:** §2 "A call site exists for anything new — grep the caller, not the definition" — every changed symbol has a live (non-test) caller: 416 `refine_legacy_refusal` at `gpn-agent/src/onboard.rs:598-600` in `run_entry` → `gpn-agent/src/bin/gpn_node.rs:6815` (+ `gpn_register.rs:296`); 417/418 `SealWatch::new` at `gpn-node/node/src/service.rs:4441` in `spawn_gpu_miner`, `watch.update` :4490, `watch.solved` :4535; 419 `format_clock_state` at `service.rs:3524` in `gpu_collapse_context`, called :4497/:4547/:4603; 421 `Write-HiddenUpdate` called at `install.ps1:3849` and :4308, task XML `<Command>wscript.exe</Command>` + `"__HIDDEN__"` (:2492-2493, replaced :2511). §2 now 4/6.
+- No blockers, no triage. Next run works checklist box 11 (§2 nothing off by default behind a flag).
+
 ## 17:10 PT 0.3.107 checklist box 9 — §2 full affected suites green; 3/6
 
 - **A0 CI:** `origin/main` HEAD `82c82cb7` (docs loop-log commit) — GitHub runs API for that full SHA ⇒ `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing red, nothing waited on.
