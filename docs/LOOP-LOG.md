@@ -1,3 +1,10 @@
+## 07:09 PT RELEASE LOOP — batch held (3/5); CI 49548670294 success; fresh CI 49568287658 in_progress; fleet healthy
+
+A0: origin/main HEAD 0c007a57 is a code commit (row 425 fork-choice fix); GitHub actions run 49568287658 (CI, 14:52Z) in_progress — secret-scan/fmt+clippy success, linux+windows self-hosted still running (~17 min) — noted, not waited on. Previous run 49548670294 (e2e1db4b, row 424) completed SUCCESS (windows finished 14:53Z).
+A/C: no IN-PROGRESS rows; 0.3.107 closed (releases.json serves 0.3.107, node `system_version` ⇒ 0.3.107). NEW: 392, 420 (website/GSC — not bundle), 422 (waits on pq-accounts runtime), 423/424/425 (implemented). Bundlable = 3/5 < five, none critical ⇒ batch holds, no version opened.
+Evidence/health: RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false, head #473159; gpn-fleet / gpn-accesspoint / gpn-provider / gpn-provider-heartbeat / gpn-update.timer all active; gpn-cadence-gate 15:00:51Z exit 0, 0 violations / 0 must-explain (window 473038..473137, max gap 81.45 s explained); gpn-incident-alarm `ok: no incident conditions`; disk 131G free (69% used).
+No blockers, no [TRIAGE]. Next run: A0 (read run 49568287658 once), then continue evidence work while the batch fills.
+
 ## 06:5x PT RELEASE LOOP — cadence gate red diagnosed & fixed (row 425); batch holds (3/5, +425); CI 49548670294 windows still in_progress; fleet healthy
 
 A0: origin/main HEAD 9b62e567 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected). Code run 49548670294 on e2e1db4b (row 424) still in_progress since 13:16Z (~95 min): secret-scan/fmt/linux success, windows self-hosted job not concluded — noted, not waited on, no failure conclusion (not a build/publish box this run, so no cancel under the 90-min rule).
