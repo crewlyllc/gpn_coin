@@ -26,6 +26,7 @@
 //! `pallet-gpn-pq-accounts` (`AuthorisedKeys`), which `verify` consults when the derived address
 //! is not the signer.
 
+use alloc::vec::Vec;
 use codec::{Decode, DecodeWithMemTracking, Encode};
 use scale_info::TypeInfo;
 use sp_core::{ecdsa, ed25519, sr25519};

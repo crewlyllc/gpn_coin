@@ -12,6 +12,12 @@
 #[cfg(feature = "runtime-benchmarks")]
 extern crate alloc;
 
+// PQ accounts (row 397/…): `pq.rs` uses `Vec` in a no_std build, and the only
+// `extern crate alloc` above is benchmark-only — so the wasm check failed with
+// "cannot find type Vec". alloc is available on wasm32 without std.
+#[cfg(not(feature = "std"))]
+extern crate alloc;
+
 // Feature-2 spike: confirm a BLS12-381 pairing curve compiles in no_std Wasm.
 // This is the foundation for the shielded-pool zk-SNARK verifier.
 #[allow(dead_code)]
