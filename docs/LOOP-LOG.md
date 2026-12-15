@@ -1,3 +1,9 @@
+## 16:07 PT 0.3.107 checklist box 6 — §1 cannot-be-tested box ticked; §1 DONE (3/3), all five rows testable and re-run green
+
+- **A0 CI:** `origin/main` HEAD `27ad81e3` (docs checklist commit) — runs API for that SHA returned no workflow runs (`total_count: 0`, docs-only by design, `ci.yml` paths-ignore); nothing concluded red, nothing waited on.
+- **Checklist 0.3.107 box 6 ticked:** §1 "If the change cannot be tested, stop and tell Jeremy" — **n/a**, all five rows are testable and tested locally, re-run this turn: `cargo test --lib onboard::` ⇒ **23 passed / 0 failed** (416); `cargo test --bin gpn-node -- a_slot_flicker` ⇒ **1 passed** (417); `... -- the_drivers_own_units_are_not_doubled` ⇒ **1 passed** (419); `... -- seal_watch_tests` ⇒ **14 passed / 0 failed** (418); `pwsh test-update-task-elevation.ps1` ⇒ `RESULT: PASS (all checks)` and `test-autostart-installers.sh` ⇒ `all autostart/installer assertions passed` (421). §1 marked **DONE 2026-12-14 (3/3)**.
+- No blockers, no triage. Next run works checklist box 7 (§2 Implement — test passes).
+
 ## 15:49 PT 0.3.107 checklist box 5 — §1 test-failing-output box ticked (2/3); red-before reproduced for row 419, tests re-run green for 416/417/418/421
 
 - **A0 CI:** `origin/main` HEAD `76522ed5` (docs PROCEDURES commit) — runs API for that SHA `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing concluded red, nothing waited on.
