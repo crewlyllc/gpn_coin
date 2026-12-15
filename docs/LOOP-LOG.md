@@ -1,3 +1,9 @@
+## 21:12 PT RELEASE LOOP — 0.3.107 §3 box 4 ticked (seed parity green, §3 DONE 4/4)
+
+A0: origin/main HEAD af3828c2 is a checklist/docs commit; GitHub actions runs for that full sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked box = §3 seed-list parity. Evidence this turn: `/usr/bin/python3 scripts/tests/test-seed-parity.py` rc=0 — reference `network.json` 2 seeds (/dns4 + /ip4); `OK` for install.sh, install.ps1, scripts/run-windows.cmd, scripts/gpn-autostart.sh, run-windows-provider.ps1, .github/workflows/release-windows.yml, worker/worker.js (2 each) and live https://gpncoin.ai/seeds.json (3 dialable, 1 AP-published provider); final line `seed parity: PASSED (7/7 files match)`. §3 renamed DONE 2026-12-14 (4/4). Committed (docs-only, no CI). Next run: §4 first unticked box.
+No blockers, no [TRIAGE].
+
 ## 20:49 PT RELEASE LOOP — 0.3.107 §3 box 3 ticked (bump-version --check lockstep)
 
 A0: origin/main HEAD 8e8e4fc1 is a checklist/docs commit; GitHub actions runs for that full sha = 0 (paths-ignore, expected).
