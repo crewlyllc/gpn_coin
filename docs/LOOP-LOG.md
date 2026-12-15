@@ -1,3 +1,11 @@
+## 14:29 PT RELEASE LOOP — 0.3.108 in flight: CI 49628125760 windows job past 90 min BUT actively compiling (binaries written 22:17–22:29Z); §4 box 4 still untickable
+
+A0: origin/main HEAD d696c1f2 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub once (22:29Z): run 49628125760 (bundle `87218cc4`) run-level `in_progress`; jobs: linux `Build + unit tests` success 21:20:12Z, fmt + clippy success, secret-scan success; windows `Build + unit tests` on DESKTOP-USBUADL in_progress since 20:48:47Z (~100 min job time, >90 min) — step 8 `Build + test gpn-agent (release)` started 21:34:11Z (~55 min). Verified liveness over SSH (`scripts/box1.sh`): `gpn-agent/target/release/*.exe` freshly written 22:17:26Z → 22:29:34Z (`gpn_node.exe` 22:25:33Z, `gpn_scheduler.exe` 22:20:24Z, `gpn_probe_root_gate.exe` 22:29:34Z). Actively progressing, not stale ⇒ not cancelled (the >90 min cancel rule is for §5–§7 build/publish boxes anyway; current box is §4 box 4). Runner DESKTOP-USBUADL online busy=True.
+0.3.108 checklist: first unticked box is still §4 box 4 (code-sha run must conclude `success`) ⇒ cannot tick. §5 prebuild not started — box 1 runner is mid-build for this very run, so an SSH prebuild would race it. Nothing else reachable in order.
+Evidence/health: not re-measured this run (prior run: releases.json 0.3.107, RPC 0.3.107).
+Next run: re-read 49628125760 conclusion (tick §4 box 4 if success; read log + fix if failure), then §5 prebuild once the runner is free + dispatch (record handle, END run).
+No blockers, no [TRIAGE].
+
 ## 14:09 PT RELEASE LOOP — 0.3.108 in flight: CI 49628125760 windows job still building (~80 min in, under the 90 min threshold); §4 box 4 still untickable
 
 A0: origin/main HEAD cacb30c2 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub once (22:09Z): run 49628125760 (bundle `87218cc4`) run-level `in_progress`; jobs: linux `Build + unit tests` completed **success** 21:20:12Z, fmt + clippy success, secret-scan success, windows `Build + unit tests` on DESKTOP-USBUADL in_progress since 20:48:47Z (~80 min of job time; prior windows builds ran 87–97 min, so normal and <90 min ⇒ no cancel). No conclusion ⇒ not a failure, not waited on.
