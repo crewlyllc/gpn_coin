@@ -1,3 +1,9 @@
+## 17:50 PT 0.3.107 checklist box 11 — §2 no off-by-default flags; 5/6
+
+- **A0 CI:** `origin/main` HEAD `9a23b101` (docs checklist commit) — GitHub runs API for that full SHA ⇒ `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing red, nothing waited on.
+- **Checklist 0.3.107 box 11 ticked:** §2 "Nothing new is off by default behind a flag nobody sets" — grepped the five item commits (77ee8c9e 416, f55cde12 417, e56331cc 418, b1050a66 419, 7a55211a 421): no added `env::var`, `cfg(feature…)`, `GPN_*` toggle, `ENABLE` or flag line; every change is unconditional on the live path. §2 now 5/6.
+- No blockers, no triage. Next run works checklist box 12 (§2 change is in the tree about to be released).
+
 ## 17:32 PT 0.3.107 checklist box 10 — §2 call-site grep green; 4/6
 
 - **A0 CI:** `origin/main` HEAD `1b67f528` (docs checklist commit) — GitHub runs API for that full SHA ⇒ run `49436940650` `CI` **in_progress** (not concluded, started 01:17 UTC); not waited on (box worked is docs/checklist, not a build/publish step).
