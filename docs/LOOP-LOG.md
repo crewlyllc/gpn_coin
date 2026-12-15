@@ -1,3 +1,9 @@
+## 17:10 PT 0.3.107 checklist box 9 — §2 full affected suites green; 3/6
+
+- **A0 CI:** `origin/main` HEAD `82c82cb7` (docs loop-log commit) — GitHub runs API for that full SHA ⇒ `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing red, nothing waited on.
+- **Checklist 0.3.107 box 9 ticked:** §2 "Full affected suites run, not just the new test" — run this turn 2026-12-14 17:1x PT: gpn-agent lib suite ⇒ **983 passed / 0 failed** (16 ignored); gpn-node bin suite ⇒ **378 passed / 0 failed** (3 ignored); update-path PS suites (`test-update-confirm` FAILURES: 0, `test-update-defer`, `test-update-exit-cause`, `test-update-shutdown`, `test-update-start-after-stop`, `test-update-task-elevation`) ⇒ PASS; `test-autostart-installers.sh` ⇒ `all autostart/installer assertions passed`. §2 now 3/6.
+- No blockers, no triage. Next run works checklist box 10 (§2 call-site grep).
+
 ## 16:55 PT 0.3.107 checklist box 8 — §2 fmt + clippy (-D warnings) clean; 2/6
 
 - **A0 CI:** `origin/main` HEAD `6b583bde` (docs checklist commit) — GitHub runs API for that full SHA ⇒ `total_count: 0` (docs-only by design, `ci.yml` paths-ignore); nothing red, nothing waited on.
