@@ -1,3 +1,9 @@
+## 16:27 PT 0.3.107 checklist box 7 — §2 "The test passes" ticked (1/6); all five rows' tests re-run green this turn
+
+- **A0 CI:** `origin/main` HEAD `a1d15811` (docs checklist commit) — runs API for that SHA returned no workflow runs (docs-only by design, `ci.yml` paths-ignore); nothing concluded red, nothing waited on.
+- **Checklist 0.3.107 box 7 ticked:** §2 "The test passes" — re-run this turn 2026-12-14 16:3x PT: `cargo test --lib onboard::` ⇒ **23 passed / 0 failed** (416); `cargo test --bin gpn-node -- tests::a_slot_flicker` ⇒ **1 passed** (417); `cargo test --bin gpn-node -- tests::the_drivers_own_units_are_not_doubled` ⇒ **1 passed** (419); `cargo test --bin gpn-node -- seal_watch_tests` ⇒ **15 passed / 0 failed** (418); `pwsh test-update-task-elevation.ps1` ⇒ `RESULT: PASS (all checks)`; `bash scripts/tests/test-autostart-installers.sh` ⇒ `all autostart/installer assertions passed` (421).
+- No blockers, no triage. Next run works checklist box 8 (§2 fmt/clippy).
+
 ## 16:07 PT 0.3.107 checklist box 6 — §1 cannot-be-tested box ticked; §1 DONE (3/3), all five rows testable and re-run green
 
 - **A0 CI:** `origin/main` HEAD `27ad81e3` (docs checklist commit) — runs API for that SHA returned no workflow runs (`total_count: 0`, docs-only by design, `ci.yml` paths-ignore); nothing concluded red, nothing waited on.
