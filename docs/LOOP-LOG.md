@@ -1,3 +1,9 @@
+## 21:33 PT RELEASE LOOP — 0.3.107 §4 box 1 ticked (docs-only push starts no CI run; paths-ignore intact)
+
+A0: origin/main HEAD 626a5ce5 is a checklist/docs commit; full-sha runs API ⇒ total_count 0 (expected). Note run 49436940650 on docs sha 1b67f528 was event=schedule, not a push.
+A: 0.3.107 checklist in progress. First unticked box = §4 "A docs-only commit must not start a build". Evidence this turn: `git rev-parse HEAD` = 626a5ce55b594600f20a575adca20120a7e21ef9 (docs/releases/0.3.107.md only) ⇒ `/actions/runs?head_sha=<full sha>` total_count 0; `ci.yml:29-35` paths-ignore intact (docs/**, **/*.md, x-campaign/**, link-campaign/**, brand/**, .gpn/**); control code commit ffde346c started run 49405155992 push success. Committed (docs-only, no CI). Next run: §4 batch-docs box.
+No blockers, no [TRIAGE].
+
 ## 21:12 PT RELEASE LOOP — 0.3.107 §3 box 4 ticked (seed parity green, §3 DONE 4/4)
 
 A0: origin/main HEAD af3828c2 is a checklist/docs commit; GitHub actions runs for that full sha = 0 (paths-ignore, expected).
