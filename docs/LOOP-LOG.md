@@ -1,3 +1,9 @@
+## 22:35 PT RELEASE LOOP — 0.3.107 §4 box 4 ticked (§4 DONE 4/4 — full-sha run query confirms docs-only sha has no run)
+
+A0: origin/main HEAD 355521d05b4be74048477771472386a4000983e7 is a docs/checklist commit; authenticated `GET /actions/runs?head_sha=355521d05b4be74048477771472386a4000983e7` ⇒ `total_count: 0`, HTTP 200 (paths-ignore, expected). No failure to act on.
+A: 0.3.107 checklist in progress. First unticked box = §4 box 4 ("The run that matters is the one for this SHA, and a docs-only SHA has none"). Evidence this turn: full 40-char sha query ⇒ total_count 0 HTTP 200; control query with short sha `355521d0` ALSO ⇒ total_count 0 HTTP 200, proving short sha is indistinguishable from no run and only the full sha is authoritative. §4 now DONE 4/4. Committed docs-only (no CI). Next run: §5 build both platforms (local prebuild over SSH on box 1 before any dispatch; dispatch then END RUN with handle).
+No blockers, no [TRIAGE].
+
 ## 22:09 PT RELEASE LOOP — 0.3.107 §4 box 3 ticked (CI observed once, no run for docs-only HEAD)
 
 A0: origin/main HEAD 34b3c8505315cce7fbb7e51d30331f0c507190a1 is a docs/checklist commit; `GET /actions/runs?head_sha=<full sha>` ⇒ `total_count: 0` (paths-ignore, expected). Check-runs for the sha: `Workers Builds: gpn-coin completed success` (website deploy lane, separate). No failure to act on.
