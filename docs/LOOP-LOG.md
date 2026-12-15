@@ -1,3 +1,10 @@
+## 10:3x PT RELEASE LOOP — batch held (4/5); CI 49591118023 (row 426) still in_progress (windows job ~88 min); fleet healthy
+
+A0: origin/main HEAD 3a21c4ff is a docs commit → 0 runs for that sha (paths-ignore, expected). Code run 49591118023 (61b462d9, row 426) `in_progress` since 16:35Z (~114 min; windows self-hosted job since 17:01:18Z, ~88 min on the job; linux / fmt+clippy / secret-scan all success) — noted, not waited on; not a build/publish box ⇒ no cancel under the 90-min rule (previous windows job ran ~97 min). Code run 49568287658 (0c007a57, row 425) remains completed **success**.
+A/C: no IN-PROGRESS rows; 0.3.107 closed (releases.json 0.3.107, node `system_version` ⇒ 0.3.107). NEW unchanged: 392 (next GSC measurement ≥12-16), 420 (website/GSC), 422 (waits on pq-accounts runtime), 423, 424, 425, 426 — all four implemented and ancestors of main. Bundlable = 4/5 < five, none critical ⇒ batch holds, no version opened.
+Evidence/health: RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false, head #473,935; cadence gate 18:00:52Z exit 0 (window 473722..473821, 0 violations / 0 must-explain, max gap 92.22 s, 5 suspect gaps all explained by sealer beats, P=0.487); gpn-fleet / gpn-accesspoint / gpn-provider / gpn-cadence-gate.timer / gpn-incident-alarm.timer active; gpn-incident-alarm 10:28:37 PT peers=2 height=473932 `ok: no incident conditions`; zero ERROR/WARN lines in gpn-fleet over the last 200 lines; disk 130G free (69% used).
+No blockers, no [TRIAGE]. Next run: A0 (read 49591118023 once it concludes), then evidence work until the fifth fix lands.
+
 ## 10:0x PT RELEASE LOOP — batch held (4/5); CI 49591118023 (row 426) still in_progress; fleet healthy
 
 A0: origin/main HEAD 3461b7c4 is a docs commit → 0 runs for that sha (paths-ignore, expected). Code run 49591118023 (61b462d9, row 426) `in_progress` since 16:35Z (~94 min; windows self-hosted job since 17:01:18Z, ~68 min on the job) — noted, not waited on; not a build/publish box ⇒ no cancel under the 90-min rule (the previous windows job ran ~97 min on that job alone). Code run 49568287658 (0c007a57, row 425) remains completed **success**.
