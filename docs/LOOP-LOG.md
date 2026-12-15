@@ -1,3 +1,10 @@
+## 05:3x PT RELEASE LOOP — batch held (2/5); CI on e2e1db4b in progress (not waited on); fleet healthy, no new defects
+
+A0: origin/main HEAD e2e1db4b (row 424 code, scripts-only) — check-runs: `secret-scan` success, `fmt + clippy` success, `Build + unit tests (linux)` in_progress, `Build + unit tests (windows, self-hosted)` in_progress; no failure conclusion, not waited on.
+A/C: no IN-PROGRESS rows; 0.3.107 closed (releases.json + node `system_version` ⇒ 0.3.107, pid 123131). NEW rows unchanged: 392, 420 (website/GSC — not bundle), 422 (waits on pq-accounts), 423 (implemented 38d29386), 424 (implemented e2e1db4b). Bundlable = 2/5 < five, none critical ⇒ batch holds, no version opened.
+Evidence/health check this run: `gpn-cadence-gate` 13:00:32Z `RESULT: PASS` (0 violations, 0 must-explain, max gap 72.84 s explained); `gpn-incident-alarm` 05:29:37 PT peers=2 height=472758 `ok: no incident conditions`; `gpn-deploy-drift` exit 0; `gpn-ap-topup` AP wallet 8345.1686 GPN ≥ 500; `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` active; soak day 20 (2026-12-14) committed by the soak timer. Slow-solve lines carry the new `N nonce window(s) vs the M this target expects` field (max 7.2x / 817 vs 114 in the last 3 h — within the Exp tail, no 20x+ outlier); nothing new to file.
+No blockers, no [TRIAGE]. Next run: A0 (read run on e2e1db4b once), then continue while the batch fills.
+
 ## 05:1x PT RELEASE LOOP — batch held (2/5); row 424 implemented: the release lock is taken when a version opens
 
 A0: origin/main HEAD d66d72d1 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
