@@ -1,3 +1,11 @@
+## 13:09 PT RELEASE LOOP — 0.3.108 in flight: bundle CI 49628125760 still running (windows job 20 min in, normal); §4 box 4 still untickable
+
+A0: origin/main HEAD 802550d9 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub once (21:09Z): run 49628125760 (bundle `87218cc4`) run-level `in_progress` since 19:30:53Z (~98 min) but that is 78 min queued behind 49626478293 — its own jobs started 20:48:47Z: windows `Build + unit tests` on DESKTOP-USBUADL in_progress (step 7 `Build + test gpn-node (release)` since 20:49:37Z), linux `Build + unit tests` in_progress on openclawassist (started 20:51:15Z), fmt+clippy and secret-scan success. No conclusion ⇒ not a failure; not stale (real job time ~20 min ≪ the 87–97 min prior windows builds), so not cancelled; not waited on.
+0.3.108 checklist: first unticked box is still §4 box 4 (code-sha run must conclude `success`) ⇒ cannot tick. §5 prebuild not started — box 1 is mid-build for this very run, so an SSH prebuild would race it. Nothing else reachable in order.
+Evidence/health: `https://gpncoin.ai/releases.json` ⇒ version 0.3.107; RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false.
+Next run: re-read 49628125760 conclusion (tick §4 box 4 if success; fix + push once if failure), then §5 prebuild/dispatch + END run.
+No blockers, no [TRIAGE].
+
 ## 12:49 PT RELEASE LOOP — 0.3.108: CI 49626478293 (row 427) concluded success; bundle run 49628125760 windows job now in_progress; §4 box 4 still untickable
 
 A0: origin/main HEAD 08f57fbf is docs-only → no CI run for that SHA (paths-ignore, expected). Code-side runs (asked GitHub this turn, 20:49Z): 49626478293 (`fe12e2d1`, row 427) completed **success** 20:48:44Z (linux/fmt+clippy/secret-scan/windows all green); 49628125760 (bundle `87218cc4`) status `queued` at the run level but its `Build + unit tests (windows, self-hosted)` job started in_progress ~20:49Z on the freed single-slot runner (secret-scan success, linux/fmt queued) — noted, not waited on, no conclusion yet.
