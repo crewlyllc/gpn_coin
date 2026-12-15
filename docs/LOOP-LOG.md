@@ -1,3 +1,10 @@
+## 11:1x PT RELEASE LOOP — batch held (4/5); no in-flight CI; fleet healthy
+
+A0: origin/main HEAD 72463c0f is a docs commit → 0 runs for that sha (paths-ignore, expected). No code run in flight (rows 425/426 both concluded success: 49568287658, 49591118023).
+A/C: no IN-PROGRESS rows; 0.3.107 closed (releases.json serves 0.3.107, published 08:18:53Z; node `system_version` ⇒ 0.3.107). NEW unchanged: 392 (next GSC measurement ≥12-16), 420 (website/GSC — not bundle), 422 (waits on pq-accounts runtime), 423, 424, 425, 426 — all four implemented and confirmed ancestors of main (`38d29386`, `e2e1db4b`, `0c007a57`, `61b462d9`). Bundlable = 4/5 < five, none critical ⇒ batch holds, no version opened.
+Evidence/health: RPC `system_version` ⇒ 0.3.107, `system_health` peers=2 isSyncing=false, head #474,106; cadence gate 19:01:52Z exit 0 (window 473969..474068, 0 violations / 0 must-explain, max gap 67.91 s, 5 suspect gaps all explained by sealer beats, P=1.0); gpn-fleet / gpn-accesspoint / gpn-provider / gpn-cadence-gate.timer / gpn-incident-alarm.timer / gpn-update.timer all active; gpn-incident-alarm 11:09:07 PT peers=2 height=474104 jobs_seen=1687 `ok: no incident conditions`; zero ERROR/WARN/reorg lines in gpn-fleet over the last 60 min; disk 130G free (69% used).
+No blockers, no [TRIAGE]. Next run: A0 (no in-flight code run), then evidence work until the fifth fix lands.
+
 ## 10:4x PT RELEASE LOOP — CI 49591118023 (row 426) concluded **success**; batch held (4/5); fleet healthy
 
 A0: origin/main HEAD 9efd5b65 is a docs commit → 0 runs for that sha (paths-ignore, expected). Code run 49591118023 for `61b462d9` (row 426) completed **success** 18:37:39Z (linux / fmt+clippy / secret-scan / windows self-hosted all green; the 97-min windows job was single-slot queue time, confirmed not stuck) — recorded in row 426's evidence. Older code run 49568287658 (0c007a57, row 425) success.
