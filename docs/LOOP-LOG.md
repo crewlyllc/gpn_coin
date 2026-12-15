@@ -1,3 +1,11 @@
+## 14:09 PT RELEASE LOOP — 0.3.108 in flight: CI 49628125760 windows job still building (~80 min in, under the 90 min threshold); §4 box 4 still untickable
+
+A0: origin/main HEAD cacb30c2 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub once (22:09Z): run 49628125760 (bundle `87218cc4`) run-level `in_progress`; jobs: linux `Build + unit tests` completed **success** 21:20:12Z, fmt + clippy success, secret-scan success, windows `Build + unit tests` on DESKTOP-USBUADL in_progress since 20:48:47Z (~80 min of job time; prior windows builds ran 87–97 min, so normal and <90 min ⇒ no cancel). No conclusion ⇒ not a failure, not waited on.
+0.3.108 checklist: first unticked box is still §4 box 4 (code-sha run must conclude `success`) ⇒ cannot tick. §5 prebuild not started — box 1 runner is mid-build for this very run, so an SSH prebuild would race it. Nothing else reachable in order.
+Evidence/health: not re-measured this run (prior run: releases.json 0.3.107, RPC 0.3.107).
+Next run: re-read 49628125760 conclusion (tick §4 box 4 if success; read log + fix if failure), then §5 prebuild once the runner is free + dispatch (record handle, END run).
+No blockers, no [TRIAGE].
+
 ## 13:54 PT RELEASE LOOP — 0.3.108 in flight: CI 49628125760 windows job still building (~65 min in, normal); §4 box 4 still untickable
 
 A0: origin/main HEAD c034e3a2 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub once (21:54Z): run 49628125760 (bundle `87218cc4`) run-level `in_progress`; jobs: linux `Build + unit tests` completed **success** 21:20:12Z, fmt + clippy success, secret-scan success, windows `Build + unit tests` on DESKTOP-USBUADL in_progress since 20:48:47Z (~65 min of job time; prior windows builds ran 87–97 min, so normal and <90 min ⇒ no cancel). No conclusion ⇒ not a failure, not waited on.
