@@ -1,3 +1,9 @@
+## 18:5x PT RELEASE LOOP — 0.3.107 §3b box 417 ticked (paused-span search clock + slow-solve WARN)
+A0: origin/main HEAD 74cefdd1 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked actionable box = §3b row 417. Evidence re-derived this turn: `git merge-base --is-ancestor` true for f55cde12 (fix) and 1eb5d5b9 (fmt) at HEAD; code read service.rs:3682/:3712/:3725 (`hidden_since_ms` pause subtracted from the search clock); `cargo test --release -p gpn-node --bin gpn-node -- tests::a_slot_flicker_does_not_restart_the_search_or_silence_the_solve tests::slow_solve` ⇒ 4 passed / 0 failed / 377 filtered; CI run 49232485720 success (fmt+clippy 07:10Z, linux 07:40Z, windows 09:07Z).
+Committed (docs-only, no CI). Next run: §3b row 418.
+No blockers, no [TRIAGE].
+
 ## 18:3x PT RELEASE LOOP — 0.3.107 §3b first item box (416) ticked with fresh evidence
 A0: origin/main HEAD 190cf8b9 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
 A: 0.3.107 checklist in progress. First unticked actionable box = §3b row 416 (done when: legacy BadProof refusal refined from freshly re-read EntryStatus). Evidence re-derived this turn: `cargo test --lib a_legacy_bad_proof_is_refined` ⇒ 1 passed / 0 failed; code read onboard.rs:598-600 (re-reads chain.status → refine_legacy_refusal) and :617/:626 (branches FreeEntryAccountUsed / FreeEntryLimitReached / SubmitRejected naming GPU-fingerprint + fee-free re-registration paths); commit 77ee8c9e on onboard.rs.
