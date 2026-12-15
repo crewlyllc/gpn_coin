@@ -1,3 +1,21 @@
+## 06:05 PT AUDIT — clean (0 fixes; 0 faults)
+
+Checked (all commands run 06:04–06:06 PT):
+- Units: `systemctl --user list-units 'gpn*' --all` ⇒ 35 units; `list-unit-files | grep gpn` ⇒ every enabled service active (`is-active` on fleet, accesspoint, provider, provider-heartbeat, diffusion, finetune, oracle, explorer, faucet, fleet-directive ⇒ all `active`); 0 enabled-but-dead. `gpn-update.service`/`gpn-node.service` disabled by design (timers/fleet own them).
+- Ports: 9944, 8092, 8093, 8099, 11434 all LISTEN (`ss -ltnp`). AP `/v1/models` ⇒ 5 models; heartbeat `/status` ⇒ address `5ENqSp5Q…`, disk_free_pct 29, 5 capabilities; dashboard 200; ollama `/api/tags` answers.
+- Chain: `system_version` ⇒ **0.3.107**; `system_chain` ⇒ GPN Public Testnet; `chain_getHeader` ⇒ #472902 (0x73746) → #472904 (0x73748) in the run; `system_peers` ⇒ 2 AUTHORITY peers (#471760, #471770).
+- Logs: `journalctl --user -u gpn-fleet --since '6 hours ago'` ⇒ **0** lines matching panic / `Reason:` / banned / Incompatible pruning / taskkill / ERROR (300-line tail also clean). Self-heal `divergence verdict: match` 24/24 in last 2 h (last: 06:05:08 #472420).
+- Updater: `~/.gpn/update/update-attempts.json` last entry `0.3.107 … "outcome": "confirmed", attempts 1`; `journalctl --user -u gpn-update` 00:31:28 `confirmed 0.3.107 is running` (12 s). One benign line: `wrapper: could not re-derive update-and-restart.ps1 from the bundle: No such file or directory` — Windows-only step, Linux confirms via RPC.
+- Release loop cron `feff1358…`: last 20 runs all `status: ok` (no timeouts/errors).
+- Box 1 over `scripts/box1.sh`: `gpn-node` path `C:\gpn\data\update\current\gpn-node.exe`, `system_version` ⇒ **0.3.107**.
+- Release-record consistency: 0.3.107 in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.107.md`, `GPN-LIST.md` (6 refs), `gpn-agent/Cargo.toml` `version = "0.3.107"`, `website/releases.json` `"version": "0.3.107"`, running node 0.3.107 (host + box 1). No open checklist, no `~/.gpn/release-in-flight`.
+- Resources: `df -h /` ⇒ 439G size, 287G used, **131G avail, 69% used (30% free)**; `free -h` ⇒ 26 GiB available; load 1.63; GPU RTX 4060 1587/8188 MiB, 100% util, 62 °C (providers active). Swap 2.0/2.0 GiB used, 29 MiB free — monitored, not a fault at 26 GiB available.
+- Hidden space (top consumers, sizes at 06:05 PT): `~/.ci-cache` **61G** (owner: keep), `~/.cache/huggingface` **53G** (models — keep), `~/.openclaw/workspace` **15G** (incl. `shared/` 15G — never delete), `~/ollama` **8.1G** (keep), `~/.openclaw/plugin-runtime-deps` 1.5G (keep), `/tmp` 1.2G (`/tmp/rel107` 675M age 6 h — verification copy <12 h, left; `/tmp/fleet.log` 226M), `~/.cache/gpn-release-cut` 592M (re-downloadable, left), `~/.openclaw/agents/main/sessions` 487M, `~/.openclaw/cron/runs` 36M (keep). No `*/target` debug trees present under projectmanager07 beyond the 15G workspace total.
+
+Disk cleanup: free is 30% ≥ 25% ⇒ per brief no deletion performed; nothing was removed, so free **before = after = 131G (30%)**. Deliberately left: `.ci-cache` (61G), huggingface (53G), ollama (8.1G), `shared/` (15G), `plugin-runtime-deps` (1.5G) — all owner-protected; `/tmp/rel107` <12 h old; `/tmp/*.log` >7 d total ~1.5M (not worth a delete while at 30% free).
+
+Remains: nothing needing action. Open owner decisions unchanged in `docs/NEEDS-TRIAGE.md` (row 392 sitemap disposition, row 273 soak test 3 bar, resolver AAAA option A).
+
 ## 05:5x PT RELEASE LOOP — batch held (2/5); CI on e2e1db4b linux/fmt green, windows still in progress; fleet healthy
 
 A0: origin/main HEAD e59c95e0 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected). Code run 49548670294 on e2e1db4b (row 424) in_progress since 13:15Z: secret-scan success, fmt + clippy success, Build + unit tests (linux) success; Build + unit tests (windows, self-hosted) still in_progress (~34 min) — noted, not waited on, no failure conclusion.
