@@ -1,3 +1,9 @@
+## 21:49 PT RELEASE LOOP — 0.3.107 §4 box 2 ticked (docs edits batched into one commit)
+
+A0: origin/main HEAD 6b6a70eb is a checklist/docs commit; GitHub actions runs for that full sha = 0 (paths-ignore, expected) ⇒ continue to A.
+A: 0.3.107 checklist in progress. First unticked box = §4 "Batch documentation edits into ONE commit". Evidence this turn: this run's only doc changes (checklist tick + this LOOP-LOG entry) are staged in a single docs-only commit/push; no second doc commit made. Committed (docs-only, no CI). Next run: §4 box 3 (CI is observed, not waited on).
+No blockers, no [TRIAGE].
+
 ## 21:33 PT RELEASE LOOP — 0.3.107 §4 box 1 ticked (docs-only push starts no CI run; paths-ignore intact)
 
 A0: origin/main HEAD 626a5ce5 is a checklist/docs commit; full-sha runs API ⇒ total_count 0 (expected). Note run 49436940650 on docs sha 1b67f528 was event=schedule, not a push.
