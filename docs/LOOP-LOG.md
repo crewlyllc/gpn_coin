@@ -1,3 +1,19 @@
+## 00:04 PT AUDIT — clean
+
+Disk: `df -h /` ⇒ 439G size / 269G used / **148G avail (65% used, 34% free)** — above the 25% threshold, no cleanup run. `free -h` ⇒ 25Gi available; load 1.86; GPU RTX 4060 1591/8188 MiB, 100% util, 61°C.
+
+Units: `systemctl --user list-units 'gpn*' --all` ⇒ all enabled units active/running (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`), 0 enabled-but-dead. `gpn-incident-alarm` ran at 00:04:56 ⇒ `peers=2 height=471509 jobs_seen=1636 / ok: no incident conditions`. `gpn-node.service` disabled/dead by design (fleet runs the node).
+
+Ports/RPC: :9944 `system_chain` GPN Public Testnet, `system_version` 0.3.106, `system_peers` 2 (best #471389/#469480, local best #471509); :8092 `/v1/models` 5 models; :8093 `/` 404 (alive); :8099 dashboard 200; :11434 ollama lists models. Box 1 over SSH: `C:\gpn\data\update\current\gpn-node.exe`, `system_version` 0.3.106. GitHub runners: all 3 online, busy=False; `Runner.Listener` count on this host = 1.
+
+Logs: `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines, 0 matches for panic/Reason:/Incompatible pruning/taskkill/update fail/ERROR; `--since '-6h'` same grep ⇒ 0. `~/.gpn/update/update-attempts.json` last entry 0.3.106 `outcome: confirmed`, attempts 1, `reason: ""`. Release-loop cron `feff1358…` latest runs `status: ok` (last 203s at 23:52 PT, no timeouts/errors).
+
+Release record: live `gpncoin.ai/releases.json` 0.3.106 == `website/releases.json` 0.3.106 == running node 0.3.106 (this host + box 1) == `GPN-LIST.md` 4 rows COMPLETE 0.3.106; `docs/releases/INDEX.md` row + `docs/releases/archive/0.3.106.md` present. **Release 0.3.107 checklist is in flight** (37/65, next loop run cuts/publishes) — no restarts or cleanup attempted; disk had no need.
+
+Hidden-space top consumers (measured): `~/.cache/huggingface` 53G (models, left), `~/.ci-cache` 43G (owner-protected, left), `~/gpn-loop` 31G (`gpn-agent/target` 18G, `gpn-node/target` 12G, release artefacts/debug, left — 0 cargo/rustc running), `~/.gpn` 25G (chain data, left), `~/.openclaw` 17G (`workspace/shared` 15G — never delete; `agents/main/sessions` 486M, 247 jsonl >30d = 221M — reported, not deleted; `cron/runs` 36M, 28 files >30d — reported; `plugin-runtime-deps` 1.5G), `/tmp` 816M (10 `*.log` >7d, no big scratch dirs; oldest scratch dirs 19M), `~/ollama` 8.1G (models, left). `~/.openclaw/workspace/state/bin-snapshots` absent (no stale snapshots). Total accounted; no deletion needed at 34% free.
+
+Left deliberately: models (HF 53G, ollama 8.1G), `~/.ci-cache`, `shared/`, chain data, release target dirs, session transcripts >30d (owner decision required). No fixes needed, no [TRIAGE].
+
 ## 00:05 PT RELEASE LOOP — 0.3.107 §5 + §6 ticked (both release builds success; second miner starts; cosign Verified OK)
 
 A0: origin/main HEAD 99f674c7 is a docs/checklist commit — `GET /actions/runs?head_sha=99f674c702ae56c9084b6716afa52d372bd3fcfa` ⇒ `total_count: 0` (paths-ignore, expected). No failure to act on.
