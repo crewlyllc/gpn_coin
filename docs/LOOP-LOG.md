@@ -1,3 +1,10 @@
+## 01:49 PT RELEASE LOOP — 0.3.107 §7c box 3 ticked (live canary.json twice 10 s apart)
+
+A0: origin/main HEAD 6e26f75f check-runs ⇒ `Workers Builds: gpn-coin` completed/success.
+A: 0.3.107 checklist in progress. First unticked box = §7c box 3. Evidence: live `https://gpncoin.ai/canary.json` polled at 09:49:42Z and 09:49:52Z (10 s apart) ⇒ `version 0.3.107, ok true, job_served true, job_id 1797307870487` both times.
+Committed (docs-only, no CI). Next run: §7c box 4 (non-canary node updates unattended), then §8 `--verify-published`, §9, §10, §10b, filing.
+No blockers, no [TRIAGE].
+
 ## 01:33 PT RELEASE LOOP — 0.3.107 §7c box 2 ticked (canary-publish commit 8a41e2c2 on origin/main)
 
 A0: origin/main HEAD check-runs ⇒ `Workers Builds: gpn-coin` completed/success.
