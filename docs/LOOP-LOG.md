@@ -1,3 +1,9 @@
+## 19:5x PT RELEASE LOOP — 0.3.107 §3b box 421 ticked (GPN-Update hidden via wscript, installed by installer)
+A0: origin/main HEAD 77633ab7 check-runs ⇒ Workers Builds completed/success (docs commit, no code CI expected).
+A: 0.3.107 checklist in progress. First unticked §3b box = row 421. Evidence this turn on box 3 over SSH: fetched HEAD install.ps1 (sha256 e2ef485a…d723a5) and ran `-UpdateTaskOnly` (exit 0: hidden update launcher + wrapper written); `Get-ScheduledTask GPN-Update` Actions ⇒ Execute `wscript.exe`, Arguments `"C:\gpn\hidden-update.vbs"`; new launcher runs wrapper with window style 0 and propagates rc; `Start-ScheduledTask` ⇒ LastTaskResult 0, update.log `19:55:27 -> up to date (0.3.106)`, no window/process left. Box 2 untouched. §3b now 5/5.
+Committed (docs-only, no CI). Next run: §3 bump and record.
+No blockers, no [TRIAGE].
+
 ## 19:3x PT RELEASE LOOP — 0.3.107 §3b box 419 ticked (GPU clock unit no longer doubled)
 A0: origin/main HEAD 09e7f3ad is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
 A: 0.3.107 checklist in progress. First unticked actionable box = §3b row 419. Evidence re-derived this turn: `git merge-base --is-ancestor b1050a66 HEAD` ⇒ true; code read `format_clock_state` service.rs:3620-3660 passes both clock fields through `strip_unit(value, "MHz")` before the single ` MHz` suffix (temp/power untouched); test `the_drivers_own_units_are_not_doubled` :5898 uses the driver's real unit-bearing output; `cargo test --release --bin gpn-node -- format_clock_state throttle_free the_drivers_own_units` ⇒ 2 passed / 0 failed / 379 filtered; CI run 49265607349 (`b1050a66`) completed success.
