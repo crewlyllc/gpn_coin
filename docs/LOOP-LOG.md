@@ -1,3 +1,9 @@
+## 19:09 PT RELEASE LOOP — 0.3.107 §3b box 418 ticked (slow-solve window count vs target expectation)
+A0: origin/main HEAD 87e5592e is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked actionable box = §3b row 418. Evidence re-derived this turn: `git merge-base --is-ancestor e56331cc HEAD` ⇒ true; code read `SealWatch::solved` service.rs:3816-3840 formats `{batches} nonce window(s) vs the {:.0} this target expects` in the `sealer: slow solve` line, live callers SealWatch::new :4441 / watch.solved :4535; `cargo test --release --bin gpn-node -- seal_watch_tests` ⇒ 14 passed / 0 failed / 367 filtered (assertion :5414). CI run 49232485720 success (linux 07:40Z, windows 09:07Z).
+Committed (docs-only, no CI). Next run: §3b row 419.
+No blockers, no [TRIAGE].
+
 ## 18:5x PT RELEASE LOOP — 0.3.107 §3b box 417 ticked (paused-span search clock + slow-solve WARN)
 A0: origin/main HEAD 74cefdd1 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
 A: 0.3.107 checklist in progress. First unticked actionable box = §3b row 417. Evidence re-derived this turn: `git merge-base --is-ancestor` true for f55cde12 (fix) and 1eb5d5b9 (fmt) at HEAD; code read service.rs:3682/:3712/:3725 (`hidden_since_ms` pause subtracted from the search clock); `cargo test --release -p gpn-node --bin gpn-node -- tests::a_slot_flicker_does_not_restart_the_search_or_silence_the_solve tests::slow_solve` ⇒ 4 passed / 0 failed / 377 filtered; CI run 49232485720 success (fmt+clippy 07:10Z, linux 07:40Z, windows 09:07Z).
