@@ -1,3 +1,9 @@
+## 20:49 PT RELEASE LOOP — 0.3.107 §3 box 3 ticked (bump-version --check lockstep)
+
+A0: origin/main HEAD 8e8e4fc1 is a checklist/docs commit; GitHub actions runs for that full sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked box = §3 `scripts/bump-version.py --check`. Evidence this turn: `/usr/bin/python3 scripts/bump-version.py --check` rc=0, every row `ok 0.3.107`, `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`, `gpn version: 0.3.107`. Committed (docs-only, no CI). Next run: §3 seed-parity box.
+No blockers, no [TRIAGE].
+
 ## 20:35 PT RELEASE LOOP — 0.3.107 §3 box 2 ticked (CHANGELOG section verified, no _TODO_)
 A0: origin/main HEAD c2065f2c is a checklist/docs commit; GitHub actions runs for that full sha = 0 (paths-ignore, expected). Latest code run 49436940650 (1b67f528) = success.
 A: 0.3.107 checklist in progress. First unticked actionable box = §3 CHANGELOG. Evidence this turn: `CHANGELOG.md:11` `## [0.3.107] - 2026-12-14` covers all five bundled rows with commits (Added 418 `e56331cc`; Fixed 417 `f55cde12`+`1eb5d5b9`, 416 `77ee8c9e`, 419 `b1050a66`, 421 `7a55211a`); `sed -n 11,50p CHANGELOG.md | grep -c _TODO_` ⇒ 0. Also observed `python3 scripts/bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entry(ies) agree` / `gpn version: 0.3.107` (next box, not ticked). Committed 2d47dae2 (docs-only, no CI). Next run: §3 bump-version/seed-parity boxes.
