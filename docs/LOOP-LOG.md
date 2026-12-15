@@ -1,3 +1,11 @@
+## 04:5x PT RELEASE LOOP — 0.3.107 §10b timing committed: checklist now 65/65 ticked, release fully closed
+
+A0: origin/main HEAD 58b5ac9f is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in archive — first unticked boxes were the two §10b timing boxes. Ran `scripts/release-timing.py 0.3.107 --archive --json docs/releases/timing/0.3.107.json` ⇒ 63 of 65 boxes seen, `total: 14h21m from checklist creation to the last tick`; committed `docs/releases/timing/0.3.107.md` + `.json`. Slowest step named: 30m19s §7 `release-cut.sh --timeout 300` (mirror+sign+publish, ran once exit 0, machine/network wait), second 27m41s canary gate (fleet wait). Checklist now 0 unticked boxes (65/65).
+0.3.107 is fully closed: releases.json serves 0.3.107, node reports 0.3.107, rows 416/417/418/419/421 COMPLETE 0.3.107; §0b filing done.
+Committed (docs-only, no CI). Next run: C — 5 NEW rows (392, 420, 422, 423, 424): two are website/search-console (not bundle), 422/423/424 need work — count and decide bundle vs hold under the five-fix batch rule.
+No blockers, no [TRIAGE].
+
 ## 04:3x PT RELEASE LOOP — 0.3.107 §0b box 2 ticked: INDEX.md row added — filing complete
 
 A0: origin/main HEAD bfd4b661 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
