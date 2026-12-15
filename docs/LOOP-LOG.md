@@ -1,3 +1,10 @@
+## 01:11 PT RELEASE LOOP — 0.3.107 §7c box 1 ticked (canary proof generated from the RUNNING process)
+
+A0: origin/main HEAD cb9e0e8c is a checklist/docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked actionable box = §7c box 1 ("Generate the proof from the RUNNING process, never from a file"). Evidence re-derived this turn: local canary node RPC `system_version` ⇒ `0.3.107`; AP `/jobs` id `1797307870487` ⇒ `state: Completed`, provider `5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj`, `channel_id: 23`, payment `channel`, `recorded_at: 1797307870` (00:11 PT, after the 0.3.107 update); journal `gpn-canary-auto.service` 00:40:18: `canary proof: 0.3.107 confirmed by the running node (system_version)` / `green` / `committed 8a41e2c2`. Live `https://gpncoin.ai/canary.json` and repo both serve 0.3.107 (job_id 1797307870487).
+Committed (docs-only, no CI). Next run: §7c box 2 (canary-publish commit sha — already 8a41e2c2, to be ticked with evidence).
+No blockers, no [TRIAGE].
+
 ## 00:50 PT RELEASE LOOP — 0.3.107 §7 box 1 re-verified and ticked (cosign attested both assets); §7 now 4/4 checkboxes actually ticked
 
 A0: origin/main HEAD 8a41e2c2 CI run 49499665530 `pending` (queued 08:40Z) — noted, not waited on.
