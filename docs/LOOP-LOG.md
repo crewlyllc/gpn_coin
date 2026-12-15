@@ -1,3 +1,10 @@
+## 03:5x PT RELEASE LOOP — 0.3.107 §10 completed (3/3): behaviour proven live, rows 416/417/418/419/421 COMPLETE 0.3.107
+
+A0: origin/main HEAD cbd4b207 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected); latest CI run 8a41e2c2 completed success.
+A: 0.3.107 checklist in progress. Completed §10 with live evidence this turn: 417 — `still searching … after 80.4s` then `slow solve … 92.4s` at 03:49:36 PT (clock grows past 20.1s, WARN logged); 418 — same line `675 nonce window(s) vs the 132 this target expects` (also 446/132, 363/132, 338/134); 419 — `clocks 2730/3120 MHz`, 0 `MHz MHz` lines since the 03:20 sample (35 before the 00:31 restart); 421 — box 3 + box 1 GPN-Update action `wscript.exe "C:\gpn\hidden-update.vbs"` Last Result 0, box 3 0.3.107 update cycle silent 01:05→01:20; 416 — spec ≤53-only path (chain spec 55), unit-test covered. Peers 2 held 01:20→03:50 (2.5 h), 0 new `Reason:` bans (last Dec 10), one expected `gpn-isolated` 01:09–01:13 while box 3 was stopped for its own update, recovered. GPN-LIST rows 416/417/418/419/421 → COMPLETE 0.3.107 (2026-12-15), bundle commit ffde346c.
+Committed (docs-only, no CI). Next run: §10b timing, then §0b filing (archive + INDEX).
+No blockers, no [TRIAGE].
+
 ## 03:3x PT RELEASE LOOP — 0.3.107 §9 completed (4/4): running process reports 0.3.107, update.log chain, rollback retained
 
 A0: origin/main HEAD 3cd98bd2 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
