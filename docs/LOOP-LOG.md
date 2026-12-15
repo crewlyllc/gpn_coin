@@ -1,3 +1,9 @@
+## 23:10 PT RELEASE LOOP — 0.3.107 §5 box 2 ticked (one dispatch each: linux run 49485569453, windows run 49485572870 at ffde346c)
+
+A0: origin/main HEAD d3347714 is a docs/checklist commit; check-runs on the sha = `Workers Builds: gpn-coin completed success` (website lane); release SHA `ffde346c17a45567958e660e4dc4638d3ab3a067` CI run 49405155992 = `success`. No failure to act on.
+A: 0.3.107 checklist in progress. First unticked box = §5 box 2 (exactly one dispatch per version). Evidence this turn: created branch `release/0.3.107` at `ffde346c17a45567958e660e4dc4638d3ab3a067` (API 201); runners online busy=False; dispatched once each — `release-linux-selfhosted.yml` run **49485569453**, `release-windows.yml` run **49485572870**, both in_progress 07:10Z. Handles written into the two §5 workflow boxes. §5 now (2/10). END RUN per dispatch-and-end rule (builds not waited on). Committed docs-only (no CI). Next run: §5 box 3 (per-item Windows evidence over SSH) or poll run conclusions if the boxes come first.
+No blockers, no [TRIAGE].
+
 ## 22:55 PT RELEASE LOOP — 0.3.107 §5 box 1 ticked (prebuild gate green via CI run 49405155992 on release SHA ffde346c)
 
 A0: origin/main HEAD 9d43bbfec8b559e6ecbffd5cae1c8f8ea39508fa is a docs/checklist commit; `GET /actions/runs?head_sha=<full sha>` ⇒ `total_count: 0` (paths-ignore, expected). No failure to act on.
