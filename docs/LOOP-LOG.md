@@ -1,3 +1,9 @@
+## 03:1x PT RELEASE LOOP — 0.3.107 §9 box 1 ticked (box 3 self-updated, no hand-copying)
+
+A0: origin/main HEAD 810fcbcf is a docs commit; latest CI run 8a41e2c2 completed success (not HEAD, docs-only). A: 0.3.107 checklist in progress. First unticked box = §9 box 1. Evidence fresh this run from box 3: `C:\gpn\update.log` 01:05:14 `update check started` -> 01:08:09 current 0.3.106 / latest 0.3.107 -> 01:08:44 prepare staged -> 01:19:17 apply installed 0.3.107 (`current -> versions/0.3.107   previous: 0.3.106`) -> 01:20:19 `CONFIRMED: 0.3.107 is running`; `Get-Process gpn-node` Path `C:\gpn\data\update\current\gpn-node.exe` pid 15724; RPC `system_version` ⇒ 0.3.107.
+Committed (docs-only, no CI). Next run: §9 box 2 (running process reports new version), then box 3-4, §10, §10b, filing.
+No blockers, no [TRIAGE].
+
 ## 02:5x PT RELEASE LOOP — 0.3.107 §8 completed (4/4): anonymous downloads, sha256/size, live site version
 
 A0: origin/main HEAD 5cda7475 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
