@@ -1,3 +1,10 @@
+## 02:5x PT RELEASE LOOP — 0.3.107 §8 completed (4/4): anonymous downloads, sha256/size, live site version
+
+A0: origin/main HEAD 5cda7475 is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
+A: 0.3.107 checklist in progress. First unticked box = §8 box 2. Completed the §8 group with fresh evidence this turn: anonymous `curl -sSL -r 0-0` (no token, no cookie jar) on both manifest URLs ⇒ `HTTP/2 206`, `content-range: bytes 0-0/355322741` (linux) and `bytes 0-0/264816286` (windows) matching manifest sizes; the full anonymous downloads + sha256 (`2806187e…b633` linux, `1632fab2…14f4` windows) were made by the `--verify-published` run quoted in box 1; `scripts/check-site-version.sh` exit 0 ⇒ releases.json ×2, /download fallback, /docs/downloads stamp all 0.3.107, sitemap lastmod current, `/seeds.json` live ⇒ `OK — every version-bearing surface serves 0.3.107`. §8 now 4/4 (DONE).
+Committed (docs-only, no CI). Next run: §9 box 1 (one node updates itself — box 3 already did at 01:08–01:20, `C:\gpn\update.log` 0.3.106→0.3.107 CONFIRMED), §10, §10b, filing.
+No blockers, no [TRIAGE].
+
 ## 02:3x PT RELEASE LOOP — 0.3.107 §8 box 1 ticked (--verify-published exits 0)
 
 A0: origin/main HEAD c1a5b82a is a docs commit; GitHub actions runs for that sha = 0 (paths-ignore, expected).
