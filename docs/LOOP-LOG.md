@@ -1,3 +1,10 @@
+## 20:50 PT RELEASE LOOP — 0.3.108 §7c box 1 ticked, with a stale-proof find: canary.json's 0.3.108 job predated the update
+
+A0: origin/main HEAD c839b538 is docs-only (0.3.108 §7b tick + loop log) → no CI run expected for that SHA (paths-ignore).
+A: 0.3.108 checklist §7c box 1 (proof from the RUNNING process). The proof published at 3fdb36d8 used job `1797364220380`, recorded_at `1797364271` = 11:51:11 PT, while the node restarted on 0.3.108 at 19:30:30 PT (ps lstart, `--version` 0.3.108, RPC system_version 0.3.108) — a 0.3.107 job, so it proved nothing about 0.3.108. Cause: `canary-report.py --auto` only requires job_id > the previous proof's job_id, never that the job post-dates the update. Fixed the proof: `POST :8092/v1/chat/completions` model llama3.2:1b ⇒ job `1797396613511` (channel 24, payment channel); AP /jobs ⇒ Completed, provider 5ENqSp5…LamkoUrqj, recorded_at 1797396613 = 20:30:13 PT; `canary-report.py --provider 5ENqSp… --job-id 1797396613511 --out ~/.gpn/canary-report-0.3.108.json` ⇒ `0.3.108 confirmed by the running node (system_version)` / `job #1797396613511 is Completed (channel lane)`, rc 0. Saved at ~/.gpn/canary-report-0.3.108.json. Box ticked with notes; §7c 1/4. Stopped after one box.
+Next run: §7c box 2 — `scripts/canary-publish.sh --report ~/.gpn/canary-report-0.3.108.json` (must re-publish: live canary.json still names the stale job_id). Open follow-up for the first NEW row after this release closes: canary-auto.sh/canary-report.py --auto accept a Completed job recorded before the update (gate should also require recorded_at >= node process start or release published_at).
+No blockers, no [TRIAGE].
+
 ## 20:30 PT RELEASE LOOP — 0.3.108 §7b box 5 ticked (n/a: no capability added), §7b DONE 5/5
 
 A0: origin/main HEAD 3372c7d1 is docs-only (previous loop log) → 0 CI runs for that SHA (`total_count: 0`, paths-ignore expected).
