@@ -1,3 +1,10 @@
+## 18:49 PT RELEASE LOOP — 0.3.108 §7 boxes 3+4: `network.json` matches and `releases.json` serves 0.3.108 twice, 10 s apart
+
+A0: origin/main HEAD 5ba620f2 is docs-only → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §7 boxes 3 and 4 — `network.json` `latest_version` = `0.3.108` == published manifest version; live `https://gpncoin.ai/releases.json` polled twice: `02:49:48Z 0.3.108 published_at 2026-12-16T02:37:14Z`, `02:49:58Z 0.3.108` same published_at. §7 now 4/4. Stopped after these boxes.
+Next run: §7b box 1 — gpncoin.ai serves the new version (download.html, docs/run-a-node, seeds.json, polled twice).
+No blockers, no [TRIAGE].
+
 ## 18:45 PT RELEASE LOOP — 0.3.108 §7 box 2: release cut + published — `scripts/release-cut.sh --timeout 300` exit 0, manifest live at 0.3.108 (commit `0dec9ebb`)
 
 A0: origin/main HEAD 3b5b7771 is docs-only → no CI run for that SHA (paths-ignore, expected).
