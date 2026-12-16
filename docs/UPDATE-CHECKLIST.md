@@ -177,6 +177,7 @@ Rules that follow from this:
 - **Exception — cut immediately** if the fix is *critical*: **people cannot connect** (peering,
   registration, dialability, discovery) or **AI does not work** (chat, images, audio, fine-tuning,
   routing to providers). A critical fix does not wait for a batch.
+- **Critical updates must not exclude new items (owner, 2026-12-16).**
 - **A critical cut does NOT bundle alone (owner, 2026-12-16).** It jumps the waiting queue, but it
   still **bundles every item already in `NEW`** — marking them `IN-PROGRESS` with the critical fix and
   generating the one checklist for all of them. "Cut alone" was read as excluding new items (0.3.109
