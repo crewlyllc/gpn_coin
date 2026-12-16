@@ -1,3 +1,10 @@
+## 08:30 PT RELEASE LOOP — 0.3.109 §5 box 2 ticked (one dispatch per version; builds dispatched, run ended)
+
+A0: origin/main HEAD 313495b6 (docs-only) — Actions API for the full 40-char SHA ⇒ no run (paths-ignore, expected). Code SHA 6b513d30 ⇒ CI run 49783797886 completed success.
+A: 0.3.109 §5 box 2 (exactly one dispatch per version) — ticked. `scripts/dispatch-release.sh 6b513d30bca53767f062024d1dca5c033c0234e9` (tag build/6b513d30bca5): release-linux-selfhosted.yml run 49846758704 in_progress, release-windows.yml run 49846770586 in_progress, release-unix.yml run 49846765144 skipped (macOS not in manifest). SHA carries Cargo.toml 0.3.109, ancestor of HEAD, docs-only diff to HEAD. Runners: DESKTOP-USBUADL online busy=False. Run ended immediately after dispatch (no waiting).
+Next run: read run ids 49846758704 / 49846770586, act on their conclusions when complete; continue §5.
+No blockers, no [TRIAGE].
+
 ## 08:10 PT RELEASE LOOP — 0.3.109 §5 box 1 ticked (Windows prebuild gate green on box 1 for fix SHA)
 
 A0: origin/main HEAD d5a2d843 (docs-only) — Actions API for the full 40-char SHA ⇒ `total_count: 0` (paths-ignore, expected).
