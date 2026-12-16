@@ -1,3 +1,10 @@
+## 23:3x PT RELEASE LOOP — 0.3.108 §9 box 2 ticked (running process reports 0.3.108)
+
+A0: origin/main HEAD 1bc3635c is docs-only (0.3.108 §9 box 1 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §9 box 2 — `scripts/box1.sh` on `DESKTOP-USBUADL`: `(Get-Process gpn-node).Path` ⇒ `C:\gpn\data\update\current\gpn-node.exe` (PID 56784, StartTime 12/15/2026 8:12:26 PM); `--version` on that path ⇒ `gpn-node.exe 0.3.108`; live RPC `system_version` on 127.0.0.1:9944 ⇒ `{"jsonrpc":"2.0","id":1,"result":"0.3.108"}`. Previous tick (§9 box 1) re-derived in the same SSH call (path is versions/current, version 0.3.108). §9 now 2/4. Stopped after one box.
+Committed (docs-only, no CI). Next run: §9 box 3 (update log shows check → stop → download → swap → start → CONFIRMED) then box 4 (previous version retained / failed update leaves node running).
+No blockers, no [TRIAGE].
+
 ## 23:1x PT RELEASE LOOP — 0.3.108 §9 box 1 ticked (one node updates itself — no hand-copying)
 
 A0: origin/main HEAD eeb32290 is docs-only (0.3.108 §8 box 4 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
