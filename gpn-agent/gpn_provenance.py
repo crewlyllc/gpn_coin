@@ -68,7 +68,11 @@ MAP_B = _LAYOUTS[VERSION]["b"]
 STEP = 60.0
 BS = 8
 MIN_MARGIN = 0.2          # aggregate vote margin required to accept a candidate
-OFFSET_STEP = 2           # resync phase granularity, in image pixels (block grid = 16 px)
+DECISIVE_MARGIN = 0.9    # a single hypothesis this unanimous is accepted alone (see decode_channel)
+OFFSET_STEP = 1           # resync phase granularity, in image pixels (block grid = 16 px).
+#   Row 434 follow-up: a 70% crop of a 512 render starts at 77 px -> phase 13 mod 16,
+#   an odd offset the old 2 px grid never tried, so textured renders decoded cleanly
+#   at scale 1 but never after the attack and were refunded by the publish gate.
 MIN_BIT_MARGIN = 0.5      # every individual bit must clear this too
 SCALES = (1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6)
 
@@ -377,13 +381,27 @@ def decode_channel(ch, step: float | None = None, scales=SCALES, offsets=None):
                 results[version] = (None, ev)
                 continue
             need = 2 if ev["candidates"] >= 64 else 1
-            job_id, count = hits[version].most_common(1)[0]
-            if count < need:
+            # Ties at the top count are broken by margin, not insertion order: a
+            # spurious CRC-valid rotation at a weak alignment (margin 0.43) was
+            # being picked over the true payload at margin 0.97 because it was
+            # found first (measured on a seed-0 sd-turbo 512 render).
+            maxcount = max(hits[version].values())
+            job_id = max((j for j, c in hits[version].items() if c == maxcount),
+                         key=lambda j: best[version].get(j, (0.0,))[0])
+            count = maxcount
+            margin, pbm, sc, dx, dy, r, payload_version = best[version][job_id]
+            # The module docstring has always promised "at least two independent
+            # hypotheses agree (or one is decisive on its own)", but the second half
+            # was never implemented: a clean (unattacked) exact alignment is the ONLY
+            # hypothesis that decodes a textured render, so it was rejected with
+            # agreeing_hypotheses=1 and every real image was refunded. A 16-bit CRC
+            # match at margin >= 0.9 over 64 bits does not happen on a random image.
+            decisive = count >= 1 and margin >= DECISIVE_MARGIN and pbm >= 0.1
+            if count < need and not decisive:
                 ev["rejected"] = {"job_id": job_id, "agreeing_hypotheses": count,
                                   "needed": need}
                 results[version] = (None, ev)
                 continue
-            margin, pbm, sc, dx, dy, r, payload_version = best[version][job_id]
             ev.update({"margin": margin, "bit_margin": pbm, "rotation": r, "scale": sc,
                        "phase": [dx, dy], "version": payload_version,
                        "agreeing_hypotheses": count})

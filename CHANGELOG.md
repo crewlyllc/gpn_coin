@@ -8,6 +8,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.110] - 2026-12-16
+
+Bumped from 0.3.109 (`scripts/bump-version.py patch`). A **critical cut under §0f** (AI does not
+work): channel image/audio renders are STILL refused on the published 0.3.109 — the v2 64-bit
+provenance mark from row 434 decodes cleanly at margin 1.0, but the decoder demanded two agreeing
+alignment hypotheses, its `OFFSET_STEP=2` grid missed a 70 % crop's odd phase, and CRC-valid ties
+broke by insertion order. Per the owner rule of 2026-12-16 a critical cut does not bundle alone:
+every `NEW` row queued behind it (361, 392, 420, 422, 428, 429, 430, 431, 432, 433, 435, 436,
+437, 438) is bundled here as `IN-PROGRESS` with row 434.
+
+### Fixed
+- **Textured image renders publish again: the provenance decoder accepts a decisive single
+  hypothesis, covers odd crop phases, and breaks ties by margin** (row 434 follow-up, `241c54ab`)
+  — `decode_channel` now accepts one alignment at margin ≥ 0.9 as its docstring always promised
+  (`OFFSET_STEP=1` so a 70 % crop of a 512 render, starting at 77 px, is reachable; ties broken by
+  decode margin instead of insertion order). New test
+  `test_a_textured_render_publishes_at_512` fails before and passes after; live on this host's
+  provider job `1797461736220` completed and `gpn_provenance.py verify` ⇒ `verified true`.
+
+### Bundled
+- Rows 361, 392, 420, 422, 428, 429, 430, 431, 432, 433, 435, 436, 437, 438 — see
+  `docs/releases/0.3.110.md` §3b for each item's done-when.
+
 ## [0.3.109] - 2026-12-16
 
 Bumped from 0.3.108 (`scripts/bump-version.py patch`). A **critical cut under §0f**: AI does not

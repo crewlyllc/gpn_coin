@@ -1,3 +1,11 @@
+## 15:04 PT RELEASE LOOP — opened 0.3.110: critical cut (AI does not work) bundling all 15 IN-PROGRESS rows
+
+A0: origin/main HEAD 902f6cf1 (docs-only filing commit) — no CI run for a docs SHA (paths-ignore).
+B: 0.3.109 filed (see 14:58 entry); row 434 not COMPLETE, stayed IN-PROGRESS.
+C: opened **0.3.110** as a critical cut under §0f — `AI does not work`: channel image/audio renders still refused on published 0.3.109 (jobs 1797460430620 / 1797460554857). Cherry-picked `241c54ab` from `fix/434-provenance-textured` into the tree (decode_channel decisive single hypothesis, OFFSET_STEP=1, tie-break by margin, new test `test_a_textured_render_publishes_at_512`). Owner rule 2026-12-16: critical cut does not bundle alone → marked ALL 14 `NEW` rows IN-PROGRESS (361, 392, 420, 422, 428, 429, 430, 431, 432, 433, 435, 436, 437, 438) together with row 434; `scripts/bump-version.py patch` 0.3.109→0.3.110 (16 manifests, network.json); CHANGELOG section written; checklist generated (`docs/releases/0.3.110.md`, 15 in-progress, 8 blocked); release lock held for 0.3.110.
+Next run: 0.3.110 checklist box 1 (§1 tests for row 428 PQ runtime first, per the "DO THIS FIRST" order).
+No blockers, no [TRIAGE].
+
 ## 14:58 PT RELEASE LOOP — 0.3.109 filed (§0b boxes ticked: archive + INDEX row)
 
 A0: origin/main HEAD e6b04360 (docs-only post-publish commit) — 0 CI runs for that sha (docs paths-ignore, expected).
