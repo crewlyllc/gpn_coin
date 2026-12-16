@@ -72,6 +72,15 @@ Owner file: `GPN-LIST.md`, copied into `docs/UPDATE-CHECKLIST.md` §3b and `AGEN
   product scope, economics, money, trust/security posture, which machine, anything irreversible.
 - `AWAITING-OWNER` is only for a decision that survived triage.
 
+## After publish (§7): verification boxes tick together (owner, 2026-12-16)
+
+The "one box per run" rule is for the build phase, where each box is real work. **Once
+`releases.json` serves the version, the loop keeps ticking** — every box it can verify from
+measurements taken in that run (7b/7c/8/9/10/10b/0b) — and stops only at one that needs a code
+change or an external wait (a node self-updating, a canary, CI). Measured 2026-12-16: 0.3.109
+published 11:17 PT and 21 filing boxes were still open at 14:22 PT at 1 box per 20-minute run —
+3+ hours of API calls.
+
 ## Filing work
 
 - Every change is a **row in `GPN-LIST.md`** with: what is wrong (measured, with the number), what
