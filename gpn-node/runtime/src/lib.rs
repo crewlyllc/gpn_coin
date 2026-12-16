@@ -7,15 +7,12 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 #![recursion_limit = "256"]
 
-// `alloc` is only referenced by the benchmark runtime API (its return type is
-// `Result<Vec<BenchmarkBatch>, alloc::string::String>`).
-#[cfg(feature = "runtime-benchmarks")]
-extern crate alloc;
-
-// PQ accounts (row 397/…): `pq.rs` uses `Vec` in a no_std build, and the only
-// `extern crate alloc` above is benchmark-only — so the wasm check failed with
-// "cannot find type Vec". alloc is available on wasm32 without std.
-#[cfg(not(feature = "std"))]
+// `alloc` is referenced by the benchmark runtime API (its return type is
+// `Result<Vec<BenchmarkBatch>, alloc::string::String>`), by `pq.rs` (Vec in a
+// no_std build and in a std build with only `pq-accounts` on), and is available
+// on wasm32 without std. Unconditional: gating it on runtime-benchmarks or
+// not(std) broke `cargo build -p gpn-runtime --features pq-accounts` (std host
+// build) with E0433 at pq.rs:29.
 extern crate alloc;
 
 // Feature-2 spike: confirm a BLS12-381 pairing curve compiles in no_std Wasm.
