@@ -1,3 +1,10 @@
+## 17:12 PT RELEASE LOOP — 0.3.108 §5 box 4 ticked: second miner starts on box 3 (`state:mining`), disabled clean; windows release run 49683942731 concluded success
+
+A0: origin/main HEAD f104d0a0 is docs-only → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist — asked GitHub once for the windows dispatch handle: `release-windows.yml` run **49683942731** on 87218cc4 ⇒ `completed success` (updated 2026-12-16T00:58:37Z); linux run 49683908251 already success (ticked in the last run's note). First unticked box = §5 box 4 (second miner on a Windows box, row 321): on box 3 (`gpn-node.exe 0.3.107`), `GET :8099/api/secondary` offered alephium, `POST` enable device 0/intensity 30 ⇒ `ok:true`, 12 s later `secondary-status.json` ⇒ `"state":"mining","pid":11308`, detail quoting `lolMiner.exe (algo ALEPH, pool pool.woolypooly.com:3106…)`, `Get-Process lolMiner` ⇒ pid 6976 started 5:10:07 PM; then disabled (`{"enabled":false,"cards":[]}`, HTTP 200) ⇒ `{"cards":[]}`, 0 lolMiner processes. Box left clean. Ticked with the evidence; stopped after one box.
+Next run: tick the two asset boxes (`release-linux-selfhosted.yml` run 49683908251 and `release-windows.yml` run 49683942731, both `completed success` on 87218cc4), verify same-SHA and attestation ordering from the run logs, then §6.
+No blockers, no [TRIAGE].
+
 ## 16:52 PT RELEASE LOOP — 0.3.108 §5 box 3 ticked (n/a: no Windows-specific per-item proof in this bundle); linux release build 49683908251 concluded success, windows 49683942731 still in progress
 
 A0: origin/main HEAD 7a5a3dd6 is docs-only → no CI run for that SHA (paths-ignore, expected).
