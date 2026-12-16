@@ -1,3 +1,10 @@
+## 19:30 PT RELEASE LOOP — 0.3.108 §7b box 2: GitHub carries the same version (assets, mirror, network.json all match)
+
+A0: origin/main HEAD d5c982ae is docs-only → no CI run for that SHA (paths-ignore, expected); the one check-run is the Cloudflare `Workers Builds: gpn-coin` deploy = success.
+A: 0.3.108 checklist §7b box 2 — GitHub API this run: `jeremyzguo/gpn_coin` `linux-latest` ⇒ `gpn-linux.tar.gz` 355,729,016 B `sha256:41c8da5c…f92` + `.bundle` 9,229 B; `windows-latest` ⇒ `gpn-windows.zip` 264,823,853 B `sha256:7830e332…5cc` + `.bundle` 9,049 B. Mirror `crewlyllc/gpn_coin` holds the same two filenames with the same digests == live `website/releases.json` (0.3.108, published_at 2026-12-16T02:37:14Z). `network.json:25` `latest_version` = `0.3.108`. Ticked §7b box 2, section now 2/5. Stopped after one box.
+Next run: §7b box 3 — both surfaces agree with each other and with the binaries (site version == GitHub release version == `gpn-node --version` of the built artifact).
+No blockers, no [TRIAGE].
+
 ## 19:12 PT RELEASE LOOP — 0.3.108 §7b box 1: gpncoin.ai serves 0.3.108 on every surfac
 
 A0: origin/main HEAD 8bf09408 is docs-only → no CI run for that SHA (paths-ignore, expected).
