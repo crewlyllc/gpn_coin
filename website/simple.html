@@ -35,23 +35,26 @@
 <main id="main">
   <section class="page-head first" id="twojobs">
     <div class="wrap">
-      <span class="kicker">Free to try · In public testing</span>
-      <h1>Your graphics card sits idle most of the day.<br>GPN puts it to work.</h1>
-      <p>Home computers share their graphics cards to answer AI questions. Each one earns
-        <b>GPN</b>, the network's own digital coin.</p>
-      <div class="hero-cta">
-        <a class="btn" href="chat">Try the free AI chat</a>
-        <a class="btn ghost" href="download">Put my computer to work</a>
-      </div>
-      <p class="hint" style="margin-top:10px">No sign-up for the chat. Setup takes about 10 minutes on
-        Windows or Linux.</p>
+      <div class="grid cols-2" style="align-items:start">
+        <!-- left: the hero -->
+        <div>
+          <span class="kicker">Free to try · In public testing</span>
+          <h1>Your graphics card sits idle most of the day.<br>GPN puts it to work.</h1>
+          <p>Home computers share their graphics cards to answer AI questions. Each one earns
+            <b>GPN</b>, the network's own digital coin.</p>
+          <div class="hero-cta">
+            <a class="btn" href="chat">Try the free AI chat</a>
+            <a class="btn ghost" href="download">Put my computer to work</a>
+          </div>
+          <p class="hint" style="margin-top:10px">No sign-up for the chat. Setup takes about 10 minutes on
+            Windows or Linux.</p>
+        </div>
 
-      <!-- One computer, two jobs — same block as the hero (owner 2026-12-16) -->
-      <div style="margin-top:30px">
-        <span class="kicker">One computer, two jobs</span>
-        <h2>It switches on its own. Nothing to manage.</h2>
-        <div class="grid cols-2">
-          <div class="card">
+        <!-- right: one computer, two jobs (owner 2026-12-16: side by side with the hero) -->
+        <div id="twojobs-cards">
+          <span class="kicker">One computer, two jobs</span>
+          <h2>It switches on its own. Nothing to manage.</h2>
+          <div class="card" style="margin-bottom:12px">
             <h3>When it's free</h3>
             <p>It does background work that keeps the network running, and earns coins.</p>
           </div>
