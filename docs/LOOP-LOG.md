@@ -1,3 +1,10 @@
+## 22:5x PT RELEASE LOOP — 0.3.108 §8 box 4 ticked (docs stamp + downloads.md show 0.3.108, live URL polled)
+
+A0: origin/main HEAD 657b6684 is docs-only (0.3.108 §8 box 3 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §8 box 4 — `scripts/check-site-version.sh` exit 0: `releases.json` (1st and 2nd, +10 s) ⇒ 0.3.108, `/download` fallback literal ⇒ 0.3.108, `/docs/downloads` stamp ⇒ 0.3.108, sitemap lastmod current from git, `/seeds.json` live ⇒ `OK — every version-bearing surface serves 0.3.108`. `docs/downloads.md:3` carries `Verified against: chain spec 55 / release 0.3.108`. §8 now 4/4. Stopped after one box.
+Committed (docs-only, no CI). Next run: §9 box 1 (one node updates itself) then boxes 2–4.
+No blockers, no [TRIAGE].
+
 ## 22:3x PT RELEASE LOOP — 0.3.108 §8 box 3 ticked (sha256 + size match the manifest for both assets)
 
 A0: origin/main HEAD 80b9ffa5 is docs-only (0.3.108 §8 box 2 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
