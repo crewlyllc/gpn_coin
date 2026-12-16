@@ -1,3 +1,10 @@
+## 13:08 PT RELEASE LOOP — 0.3.109 §7 last box ticked (releases.json serves 0.3.109 twice, 10 s apart)
+
+A0: origin/main HEAD 60a19cd6 — Actions API: only a queued `CI website` run 49901558337 (website lane); no code CI run for this SHA (docs-only, paths-ignore expected). Not waited on.
+A: §7 box 4 `releases.json` serves 0.3.109 twice 10 s apart — ticked: anonymous `curl https://gpncoin.ai/releases.json` cache-busted 21:08:29Z ⇒ `0.3.109 / published_at 2026-12-16T19:17:45Z`; 21:08:39Z ⇒ identical; served sha256s match §5-verified digests (linux `62c0a1a4…`, windows `3f81b7db…`).
+Next run: §7b surfaces (site/GitHub/sitemap), §7c canary, §8-§10, §0b filing.
+No blockers, no [TRIAGE].
+
 ## 12:49 PT RELEASE LOOP — 0.3.109 §7 network.json box ticked; fixed red website referral test
 
 A0: origin/main HEAD 1d1245a2 (docs-only list row) — Actions API for full 40-char SHA ⇒ total_count 0 (paths-ignore, expected). Also fixed the red `CI website` run on f55f48c3: `website/tests/referral.test.js:138` asserted the manual `gpn_node.exe --setup` snippet that 08c4a7f9 removed from download.html (owner 2026-12-15) — stale test, updated to assert the current `install.ps1<span data-ref-arg>` command; 13/13 pass locally.
