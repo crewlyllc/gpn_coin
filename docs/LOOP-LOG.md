@@ -1,3 +1,10 @@
+## 00:32 PT RELEASE LOOP — 0.3.108 §10 box 1 ticked (behaviour observed live; new row 434 filed)
+
+A0: origin/main HEAD 7f2db871 is docs-only (§9 box 4 tick) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 §10 box 1 — live evidence on this host, node pid 701201 0.3.108 since Dec 15 19:30:35: row 426 ⇒ 13 `sealer: slow solve` WARN lines 23:35–00:29 (`took 54.4s … 3.4x the 16.0s this target expects … 397 nonce window(s) vs the 117`) with wall-true `after Ns`; row 427 is compile-only (enactment is row 428); row 425 unexercised (0 fork-choice/reorg lines since restart); row 423 live attempt FAILED upstream — anonymous `POST :8092/v1/images/generations` (00:30 PT, job 1797409836069) refunded with `ValueError: job id out of range for a 28-bit field` from `gpn_provenance.py:129-131` (28-bit payload vs 41-bit ms channel id). Filed **row 434 NEW** (critical-class: every channel image/audio render refunded on 0.3.108; fix rides the next bundle). No registry record yet so `requestor_ip` evidence waits on 434. Stopped after one box.
+Committed (docs-only, no CI). Next run: §10 box 2 (peers/ban check), box 3 (mark rows DONE), §10b timing, then filing + COMPLETE 0.3.108.
+No blockers, no [TRIAGE].
+
 ## 00:1x PT RELEASE LOOP — 0.3.108 §9 box 4 ticked (previous version retained / failed update leaves node running)
 
 A0: origin/main HEAD dcabdd61 is docs-only (00:06 audit + §9 box 3 tick) → 0 CI runs for that SHA (paths-ignore, expected).
