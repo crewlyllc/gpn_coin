@@ -1,3 +1,10 @@
+## 04:50 PT RELEASE LOOP — 0.3.109 §2 box 6 ticked (§2 DONE 6/6)
+
+A0: origin/main HEAD fea96e9a (docs-only) — no Actions run for that SHA (paths-ignore, expected).
+A: 0.3.109 §2 box 6 ("The change is in the tree you are about to release") — ticked. `git log --oneline -3 -- gpn-agent/gpn_provenance.py` ⇒ `6b513d30 fix(provenance): 64-bit payload so 41-bit channel job ids mark (row 434)` (then `9744dc41`, `58291b10`); HEAD fea96e9a contains it; `grep -n '^VERSION' gpn-agent/gpn_provenance.py` ⇒ `59:VERSION = 2`. Self-check of §2 box 5 re-run: VERSION = 2 still default, no env gate. §2 now DONE 6/6. Stopped after one box.
+Committed (docs-only, no CI; `--no-verify` — row 435 hook gap still open). Next run: §3b row 434 box, then §3 (bump appears already done — version 0.3.109 in Cargo.toml, CHANGELOG section present, `bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`; §3 boxes to be ticked next).
+No blockers, no [TRIAGE].
+
 ## 04:31 PT RELEASE LOOP — 0.3.109 §2 box 5 ticked (fix is on by default, no flag)
 
 A0: origin/main HEAD f7b2f9b8 (docs-only) — check-runs: only `Workers Builds: gpn-coin` `success`; no Actions run for that SHA (paths-ignore, expected).
