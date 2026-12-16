@@ -1,3 +1,10 @@
+## 05:49 PT RELEASE LOOP — 0.3.109 §3 box 2 ticked (CHANGELOG section verified)
+
+A0: origin/main HEAD f266f56d (docs-only) — no Actions run for that SHA (paths-ignore, expected).
+A: 0.3.109 §3 box 2 ("CHANGELOG section written — what a user notices, no `_TODO_`") — ticked. `CHANGELOG.md:11` ⇒ `## [0.3.109] - 2026-12-16`; `### Fixed` carries the row-434 user-facing line; `sed -n '11,26p' CHANGELOG.md | grep -c _TODO_` ⇒ `0` (remaining `_TODO_` lines in the file are older sections). Stopped after one box.
+Next run: §3 box 3 — `scripts/bump-version.py --check` (already observed `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`), then seed parity.
+No blockers, no [TRIAGE].
+
 ## 05:29 PT RELEASE LOOP — 0.3.109 §3 box 1 ticked (version bump verified)
 
 A0: origin/main HEAD 03ad5bd0 (docs-only) — `total_count: 0` runs for that SHA (paths-ignore, expected).
