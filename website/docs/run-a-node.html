@@ -69,7 +69,68 @@ accepting another. All capabilities are ON by default; a constrained box can
 opt a capability out with <code>GPN_DIFFUSION=0</code> / <code>GPN_ML=0</code> / <code>GPN_FINETUNE=0</code>
 (or <code>diffusion = false</code> etc. in the config file), but the default is
 “everything available”.</p>
+<p><strong>Looking for the short install?</strong> → <strong><a href="install">Install — pick your situation</a></strong>: one short
+section per case (Windows PC, Linux, gaming PC, old GPU, behind a router, AMD, headless server,
+just the AI). <strong>This page is the full reference</strong> — use the jump table below.</p>
 </blockquote>
+<table>
+<thead>
+<tr>
+<th>if you want to…</th>
+<th>read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>install on Windows / Linux in one paste</td>
+<td><a href="install">Install — pick your situation</a></td>
+</tr>
+<tr>
+<td>install on a new computer, step by step</td>
+<td><a href="#install-on-a-new-computer">Install on a new computer</a></td>
+</tr>
+<tr>
+<td>let your node be reached from outside (port forward / UPnP / IPv6 / CGNAT)</td>
+<td><a href="#make-your-node-dialable">Make your node dialable</a></td>
+</tr>
+<tr>
+<td>earn behind NAT without any port forwarding</td>
+<td><a href="#pull-vs-push-work-behind-nat">Pull vs push — work behind NAT</a></td>
+</tr>
+<tr>
+<td>skip the long first sync</td>
+<td><a href="#fast-sync-skip-the-200k-block-catch-up">Fast sync</a></td>
+</tr>
+<tr>
+<td>pause the GPU to play a game</td>
+<td><a href="node-gui-and-idle">Node dashboard + Idle mode</a></td>
+</tr>
+<tr>
+<td>run an AMD / Radeon card</td>
+<td><a href="install#6-i-have-an-amd-radeon-card">install — AMD</a></td>
+</tr>
+<tr>
+<td>mine a second coin on the same card</td>
+<td><a href="second-coin-mining">Second-coin mining</a></td>
+</tr>
+<tr>
+<td>stake SOL from the node</td>
+<td><a href="solana-staking">Solana staking</a></td>
+</tr>
+<tr>
+<td>run a seed / bootstrap node</td>
+<td><a href="#how-to-become-a-seed-bootstrap-node">How to become a seed / bootstrap node</a></td>
+</tr>
+<tr>
+<td>fix a node that will not start</td>
+<td><a href="https://gpncoin.ai/download#troubleshooting">Troubleshooting</a> · <a href="#the-node-wont-start-run-diagnose-first"><code>--diagnose</code></a></td>
+</tr>
+<tr>
+<td>fix "connected but not syncing"</td>
+<td><a href="#troubleshooting-node-connected-but-not-syncing">Troubleshooting — node connected but not syncing</a></td>
+</tr>
+</tbody>
+</table>
 <p>Internally the parts stay <strong>separate processes</strong> (fault isolation: a crash in
 the AI stack cannot take the chain node down), but the operator never has to
 manage them individually.</p>
@@ -563,7 +624,7 @@ systemd/Windows service units, snapshots, and troubleshooting.</p>
 inbound peers, relay and serve blocks for the mesh, and earn the
 <code>gpn-liveness</code> uptime credit that gates the Silver/Gold multiplier. The best
 nodes become <strong>seeds</strong> (bootstrap targets) automatically — see
-<a href="#how-to-become-a-seed--bootstrap-node">How to become a seed</a>.</p>
+<a href="#how-to-become-a-seed-bootstrap-node">How to become a seed</a>.</p>
 <p><strong>Inbound reachability is not required to earn.</strong> Publishing an address is
 <strong>best-effort</strong>: the provider heartbeat walks an evidence ladder, publishes
 when it finds a reachable endpoint, and logs exactly which rungs failed when it

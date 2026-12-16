@@ -25,6 +25,25 @@ job's duration, then resumes — see #24).
 > (or `diffusion = false` etc. in the config file), but the default is
 > “everything available”.
 
+> **Looking for the short install?** → **[Install — pick your situation](install)**: one short
+> section per case (Windows PC, Linux, gaming PC, old GPU, behind a router, AMD, headless server,
+> just the AI). **This page is the full reference** — use the jump table below.
+
+| if you want to… | read |
+|---|---|
+| install on Windows / Linux in one paste | [Install — pick your situation](install) |
+| install on a new computer, step by step | [Install on a new computer](#install-on-a-new-computer) |
+| let your node be reached from outside (port forward / UPnP / IPv6 / CGNAT) | [Make your node dialable](#make-your-node-dialable) |
+| earn behind NAT without any port forwarding | [Pull vs push — work behind NAT](#pull-vs-push-work-behind-nat) |
+| skip the long first sync | [Fast sync](#fast-sync-skip-the-200k-block-catch-up) |
+| pause the GPU to play a game | [Node dashboard + Idle mode](node-gui-and-idle) |
+| run an AMD / Radeon card | [install — AMD](install#6-i-have-an-amd-radeon-card) |
+| mine a second coin on the same card | [Second-coin mining](second-coin-mining) |
+| stake SOL from the node | [Solana staking](solana-staking) |
+| run a seed / bootstrap node | [How to become a seed / bootstrap node](#how-to-become-a-seed-bootstrap-node) |
+| fix a node that will not start | [Troubleshooting](https://gpncoin.ai/download#troubleshooting) · [`--diagnose`](#the-node-wont-start-run-diagnose-first) |
+| fix "connected but not syncing" | [Troubleshooting — node connected but not syncing](#troubleshooting-node-connected-but-not-syncing) |
+
 Internally the parts stay **separate processes** (fault isolation: a crash in
 the AI stack cannot take the chain node down), but the operator never has to
 manage them individually.
@@ -509,7 +528,7 @@ Every GPN node can be a **backbone** node: announce its endpoint, accept
 inbound peers, relay and serve blocks for the mesh, and earn the
 `gpn-liveness` uptime credit that gates the Silver/Gold multiplier. The best
 nodes become **seeds** (bootstrap targets) automatically — see
-[How to become a seed](#how-to-become-a-seed--bootstrap-node).
+[How to become a seed](#how-to-become-a-seed-bootstrap-node).
 
 **Inbound reachability is not required to earn.** Publishing an address is
 **best-effort**: the provider heartbeat walks an evidence ladder, publishes
