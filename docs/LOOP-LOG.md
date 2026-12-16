@@ -1,3 +1,10 @@
+## 23:1x PT RELEASE LOOP — 0.3.108 §9 box 1 ticked (one node updates itself — no hand-copying)
+
+A0: origin/main HEAD eeb32290 is docs-only (0.3.108 §8 box 4 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §9 box 1 — re-derived over SSH (`scripts/box1.sh`) on `DESKTOP-USBUADL`: `C:\gpn\update.log` `[20:03:07] GPN-Node stopped (forced)` → `[20:12:25] apply: installed 0.3.108 at C:\gpn\data\update\versions\0.3.108` / `current -> versions/0.3.108 previous: 0.3.107` → `[20:12:27] start (after apply): schtasks` → `[20:12:38] CONFIRMED: 0.3.108 is running (rpc http://127.0.0.1:9944) after 10 s` / `update cycle complete`; `[23:02:37] check: -> up to date (0.3.108)`. `(Get-Process gpn-node).Path` = `C:\gpn\data\update\current\gpn-node.exe`, `--version` ⇒ `gpn-node.exe 0.3.108`, `versions\` retains 0.3.107 + 0.3.108. Previous tick §8 box 4 re-run: `scripts/check-site-version.sh` rc 0 `OK — every version-bearing surface serves 0.3.108`. §9 now 1/4. Stopped after one box.
+Committed (docs-only, no CI). Next run: §9 box 2 (running process reports 0.3.108) then box 3 (update log shows check → stop → download → swap → start → CONFIRMED) and box 4 (previous version retained / failed update leaves node running).
+No blockers, no [TRIAGE].
+
 ## 22:5x PT RELEASE LOOP — 0.3.108 §8 box 4 ticked (docs stamp + downloads.md show 0.3.108, live URL polled)
 
 A0: origin/main HEAD 657b6684 is docs-only (0.3.108 §8 box 3 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
