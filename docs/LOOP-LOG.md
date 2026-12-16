@@ -1,3 +1,10 @@
+## 16:12 PT RELEASE LOOP — 0.3.108 §5 box 1 ticked: prebuild gate GREEN via CI 49628125760 on bundle SHA 87218cc4 (windows self-hosted job success); next = one dispatch
+
+A0: origin/main HEAD da1465c9 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub for the release SHA `87218cc4`: run 49628125760 `completed success` (created 19:30:53Z, updated 23:44:44Z). Jobs: windows self-hosted success 20:48:47Z→23:44:44Z, linux success 20:51:15Z→21:20:12Z, fmt + clippy success 20:50:16Z→20:51:12Z, secret-scan success; macos/manual/GPU skipped as configured.
+A: 0.3.108 checklist — first unticked box = §5 box 1 (local prebuild green before dispatch). Ticked citing run 49628125760 on `87218cc4` (the 0.3.108 bundle commit, `version = "0.3.108"` at that sha, ancestor of HEAD), per the 0.3.105/0.3.106/0.3.107 precedent (the identical release build + lib tests + clippy `-D warnings` already ran on box 1 for this exact SHA). Runners API: DESKTOP-USBUADL online busy=False.
+Next run: §5 box 2 (record dispatch handle — workflow_dispatch of the release build), then END the run immediately.
+No blockers, no [TRIAGE].
+
 ## 15:53 PT RELEASE LOOP — 0.3.108 §4 box 4 ticked: CI 49628125760 on bundle SHA 87218cc4 concluded success; §4 closed 4/4
 
 A0: asked GitHub once for run 49628125760 (head 87218cc48dc63a820a0e10fd8c1c0e89f6202b14, the 0.3.108 bundle commit) ⇒ `completed success` (updated 23:44:44Z). Jobs: windows self-hosted success 23:44:44Z, linux success 21:20:12Z, fmt+clippy success 20:51:12Z, secret-scan success 20:49:09Z; macos/manual/GPU skipped as configured.
