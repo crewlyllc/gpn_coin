@@ -1,3 +1,11 @@
+## 14:58 PT RELEASE LOOP — 0.3.109 filed (§0b boxes ticked: archive + INDEX row)
+
+A0: origin/main HEAD e6b04360 (docs-only post-publish commit) — 0 CI runs for that sha (docs paths-ignore, expected).
+A: 0.3.109 had 2 unticked boxes, both §0b filing. Ticked both with evidence: checklist moved `docs/releases/0.3.109.md` → `docs/releases/archive/0.3.109.md`; `docs/releases/INDEX.md` gained the 0.3.109 row (434, IN-PROGRESS — v2 mark shipped, live image jobs still refunded on 0.3.109; follow-up `241c54ab` on `fix/434-provenance-textured` waits for next bundle). Checklist now fully ticked; releases.json serves 0.3.109 and running node `system_version` ⇒ 0.3.109.
+B: row 434 NOT marked COMPLETE — its done-when (anonymous image job completes + mark verifies) is false on 0.3.109 (jobs 1797460430620/1797460554857 refunded). Row stays IN-PROGRESS.
+Next run: open 0.3.110 as a critical cut (`AI does not work`: channel images/audio still refunded) — merge `fix/434-provenance-textured` (`241c54ab`), bundle every NEW row per owner rule 2026-12-16.
+No blockers, no [TRIAGE].
+
 ## 14:5x PT RELEASE LOOP — 0.3.109 post-publish boxes ticked; live image job STILL refuses on 0.3.109 — fix on branch, row 434 stays IN-PROGRESS
 
 A0: origin/main HEAD 8bf37053 — Actions API: `Workers Builds: gpn-coin` success, `Website tests` success, `secret-scan` success.
