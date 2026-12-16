@@ -1,3 +1,10 @@
+## 14:08 PT RELEASE LOOP — 0.3.109 §7b box 3 ticked: site == GitHub == binaries all 0.3.109
+
+A0: origin/main HEAD 59b5038b — Actions API: `CI` run 49914140834 in_progress (note, not waited on); `CI website` run 49914140793 success.
+A: §7b box 3 `Both surfaces agree with each other and with the binaries` — ticked: anonymous `releases.json` ⇒ `0.3.109 / 2026-12-16T19:17:45Z`, digests linux `62c0a1a4…`, windows `3f81b7db…`; `check-site-version.sh` OK on releases.json ×2, `/download` 0.3.109, `/docs/downloads` 0.3.109 (only sitemap lastmod stale); GitHub `jeremyzguo` + mirror `crewlyllc` `linux-latest`/`windows-latest` same sizes/digests; built artifacts `/tmp/v03109/lin/gpn-node --version` ⇒ `gpn-node 0.3.109`, `gpn_node 0.3.109 (spec 55, 6b513d30…)`; local `gpn-windows.zip` sha256 `3f81b7db…da9e` matches. Previous tick self-check: GitHub releases still carry 0.3.109.
+Next run: §7b box 4 sitemap lastmod regen + `--check`, then capability box, §7c canary, §8-§10, §0b filing.
+No blockers, no [TRIAGE].
+
 ## 13:48 PT RELEASE LOOP — 0.3.109 §7b box 2 ticked: GitHub releases carry 0.3.109
 
 A0: origin/main HEAD e9d2e6ff — Actions API: code `CI` run 49912497792 pending (not waited on); `CI website` run 49912498017 success.
