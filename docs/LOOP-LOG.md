@@ -1,3 +1,10 @@
+## 21:3x PT RELEASE LOOP — 0.3.108 §7c DONE (4/4): a non-canary node updated itself unattended
+
+A0: origin/main HEAD acabf59f is docs-only (0.3.108 §7c box 2+3 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §7c box 4 (last box of §7c) — box 1 (`DESKTOP-USBUADL`, non-canary, `scripts/box1.sh`) `C:\gpn\update.log`: `[19:02:40] check: -> update available 0.3.108 but HELD here: … the published canary proof is for 0.3.107 not 0.3.108 … holding`, then after the proof named 0.3.108: `[20:00:02] update check started` → `[20:02:51] prepare: staged 0.3.108` → `[20:12:25] apply: installed 0.3.108 … previous: 0.3.107` → `[20:12:38] CONFIRMED: 0.3.108 is running (rpc http://127.0.0.1:9944) after 10 s`; `[21:02:32] up to date (0.3.108)`. Re-verified this turn: `--version` ⇒ `gpn-node.exe 0.3.108`, running path `C:\gpn\data\update\current\gpn-node.exe`. Box 3 also `[20:15:15] CONFIRMED: 0.3.108 is running`. Previous tick re-checked: https://gpncoin.ai/canary.json polled twice 10 s apart ⇒ version 0.3.108, job_id 1797396613511, ok true, job_served true. §7c header → DONE (4/4). Stopped after one box.
+Next run: §8 box 1 — `scripts/release-cut.sh --verify-published --version 0.3.108`.
+No blockers, no [TRIAGE].
+
 ## 21:1x PT RELEASE LOOP — 0.3.108 §7c boxes 2+3 ticked: canary proof published (7a91ee8e) and live on gpncoin.ai
 
 A0: origin/main HEAD 3c437083 is docs-only (0.3.108 §7c box 1 tick + loop log) → no CI run for that SHA (paths-ignore, expected).
