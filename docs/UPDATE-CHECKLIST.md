@@ -177,6 +177,12 @@ Rules that follow from this:
 - **Exception — cut immediately** if the fix is *critical*: **people cannot connect** (peering,
   registration, dialability, discovery) or **AI does not work** (chat, images, audio, fine-tuning,
   routing to providers). A critical fix does not wait for a batch.
+- **A critical cut does NOT bundle alone (owner, 2026-12-16).** It jumps the waiting queue, but it
+  still **bundles every item already in `NEW`** — marking them `IN-PROGRESS` with the critical fix and
+  generating the one checklist for all of them. "Cut alone" was read as excluding new items (0.3.109
+  shipped only row 434 while 13 `NEW` rows waited) and that is wrong: one restart carries the critical
+  fix *and* everything queued behind it. Say which critical rule applied in the checklist, and list
+  what else rode along.
 - **Keep testing and collecting data meanwhile.** Testing, measurement, audits, proofs and
   investigations continue exactly as now; they simply *file rows* instead of bumping a version.
 - A batch may include documentation, tests and cleanups only if they came with a fix; a batch of

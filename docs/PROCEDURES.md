@@ -49,6 +49,8 @@ Owner file: `GPN-LIST.md`, copied into `docs/UPDATE-CHECKLIST.md` §3b and `AGEN
 - Wait for **five fixes** before opening the next version.
 - **Exception — cut immediately** for a critical fix: people cannot connect (peering, registration,
   dialability, discovery) or AI does not work (chat, images, audio, fine-tuning, routing).
+  **A critical cut still bundles every `NEW` item with it** — it jumps the queue, it does not
+  exclude the queue (owner, 2026-12-16).
 - Testing, measurement and audits continue meanwhile — they file **rows**, not versions.
 
 ## Gates (`~/.openclaw/workspace/AGENTS.md` — injected every session)
