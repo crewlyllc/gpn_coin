@@ -1,3 +1,10 @@
+## 17:38 PT RELEASE LOOP — 0.3.108 §5 closed 10/10: both release builds success on 87218cc4, both bundles cosign-verified `Verified OK`; provenance gate before publish in both jobs
+
+A0: origin/main HEAD bef2c3fe is docs-only → 0 CI runs for that SHA (paths-ignore, expected). Release SHA 87218cc4 CI run 49628125760 already success.
+A: 0.3.108 checklist — asked GitHub once for the dispatch handles: `release-linux-selfhosted.yml` run **49683908251** (`completed success`, 00:29:53Z→00:43:53Z) and `release-windows.yml` run **49683942731** (`completed success`, 00:30:05Z→00:58:37Z), both `head_sha` 87218cc4; `release-unix.yml` 49683938796 skipped as configured. Assets on the rolling tags: `gpn-linux.tar.gz` 355,729,016 B `sha256:41c8da5c…f92` + `.bundle` 9,229 B; `gpn-windows.zip` 264,823,853 B `sha256:7830e332…5cc` + `.bundle` 9,049 B. Repo visibility `private`; job step order (API): linux 7 availability → 8 attest(public) skipped → 9 keyless sign success → 10 provenance gate success → 12 publish; windows 20→21→22→23→24 same order, gate has no `if:`. Ran `scripts/verify-windows-bundle.sh windows-latest` ⇒ zip hash matches API digest, `cosign verify-blob` ⇒ `Verified OK` / `VERIFIED`; linux bundle likewise `cosign verify-blob` (release-linux-selfhosted.yml identity) ⇒ `Verified OK`. Ticked the 6 remaining §5 boxes with that evidence and marked §5 DONE 10/10. Stopped before §6.
+Next run: §6 (scan the published binaries for the 423–427 string literals; `--version` == 0.3.108).
+No blockers, no [TRIAGE].
+
 ## 17:12 PT RELEASE LOOP — 0.3.108 §5 box 4 ticked: second miner starts on box 3 (`state:mining`), disabled clean; windows release run 49683942731 concluded success
 
 A0: origin/main HEAD f104d0a0 is docs-only → no CI run for that SHA (paths-ignore, expected).
