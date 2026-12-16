@@ -1,3 +1,10 @@
+## 22:1x PT RELEASE LOOP — 0.3.108 §8 box 2 ticked (anonymous download of both assets from gpncoin.ai)
+
+A0: origin/main HEAD 33feefa5 is docs-only (0.3.108 §8 box 1 tick + loop log) → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §8 box 2 — fetched asset URLs from the anonymous `https://gpncoin.ai/releases.json` (serves 0.3.108) and downloaded both with curl -sL, no token/cookie: `windows http=200 bytes=264823853 time=66.5s`, `linux http=200 bytes=355729016 time=86.2s`. Exact byte counts, HTTP 200. sha256 also matches the manifest on both (`41c8da5c…f92` linux, `7830e332…25cc` windows) — box 3's evidence is already produced; left unticked to keep one-box-per-run. §8 now 2/4. Stopped after one box.
+Committed (docs-only, no CI). Next run: §8 box 3 (sha256 and size match the manifest) then box 4 (docs stamp).
+No blockers, no [TRIAGE].
+
 ## 21:5x PT RELEASE LOOP — 0.3.108 §8 box 1 ticked (`--verify-published` rc 0, stranger check PASS)
 
 A0: origin/main HEAD 764e8647 is docs-only (0.3.108 §7c box 4 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
