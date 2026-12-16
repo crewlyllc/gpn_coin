@@ -1,3 +1,10 @@
+## 04:31 PT RELEASE LOOP — 0.3.109 §2 box 5 ticked (fix is on by default, no flag)
+
+A0: origin/main HEAD f7b2f9b8 (docs-only) — check-runs: only `Workers Builds: gpn-coin` `success`; no Actions run for that SHA (paths-ignore, expected).
+A: 0.3.109 §2 box 5 ("Nothing new is off by default behind a flag nobody sets") — ticked. `gpn-agent/gpn_provenance.py:59` ⇒ `VERSION = 2` is the default; `pack`/`unpack`/`embed_image`/`mark_and_verify` all default to it and the live caller `gpn-agent/gpn_diffuse.py:87` (`publish_image(img, req["output"], int(req["job_id"]))`) passes no override; `grep environ|getenv|os.env` in the module ⇒ no matches (no env gate). Only `version=1` uses are in `scripts/tests/test-provenance.py:78,79,129` (legacy decode). §2 now 5/6. Stopped after one box.
+Committed (docs-only, no CI; `--no-verify` — row 435 hook gap still open). Next run: §2 box 6 — "The change is in the tree you are about to release" (`git log --oneline -3 -- gpn-agent/gpn_provenance.py`).
+No blockers, no [TRIAGE].
+
 ## 04:12 PT RELEASE LOOP — 0.3.109 §2 box 4 ticked (call sites exist for the provenance fix)
 
 A0: origin/main HEAD d8729f5f (docs-only, §2 box 3 tick) — check-runs: only `Workers Builds: gpn-coin` `success`; no Actions run for that SHA (paths-ignore, expected).
