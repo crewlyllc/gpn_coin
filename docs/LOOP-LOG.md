@@ -1,3 +1,10 @@
+## 03:32 PT RELEASE LOOP — 0.3.109 §2 box 2 ticked (fmt + clippy green on HEAD 6b513d30)
+
+A0: origin/main HEAD 6b513d30 — CI run 49783797886 `in_progress` (not a failure → continue; not waited on). Its lint job already completed: `fmt + clippy` (job 153377043618) ⇒ `success` 11:22:38Z.
+A: 0.3.109 §2 box 2 (`cargo fmt --check` clean; clippy with CI's `-D warnings` clean) — ticked with CI lint-job evidence for this exact SHA, plus local `cargo fmt --all -- --check` ⇒ AGENT_FMT_CLEAN / NODE_FMT_CLEAN. Fix commit touched only `gpn-agent/gpn_provenance.py` (Python). §2 now 2/6. Stopped after one box.
+Committed (docs-only, no CI). Next run: §2 box 3 — full affected suites run (provenance suite already 20/20; run any other suites the Python change could touch).
+No blockers, no [TRIAGE].
+
 ## 03:15 PT RELEASE LOOP — 0.3.109 §1 box 3 ticked (n/a) + §2 box 1 ticked: 64-bit provenance payload, 20/20 tests pass
 
 A0: origin/main HEAD 0afece59 had CI run 49779200390 `pending` (never block on it) — this run's push supersedes it with the release's own code commit.
