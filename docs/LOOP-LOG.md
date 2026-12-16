@@ -1,3 +1,10 @@
+## 02:36 PT RELEASE LOOP — 0.3.109 §1 box 1 ticked (behaviour + observable proof named for row 434)
+
+A0: origin/main HEAD 2277be72 is docs-only (§0e tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.109 §1 box 1 — named the behaviour and the observable proof for row 434: every channel image/audio job id (epoch-ms ~41-bit, e.g. 1797409836069) round-trips through the provenance mark; proof = unit test `scripts/tests/test-provenance.py` fails before / passes after on a 41-bit id (+ audio), and live anonymous `POST :8092/v1/images/generations` returns `status: ready` with a mark that verifies. Re-confirmed the failure this run: `pack(1797409836069)` ⇒ `FAILS: job id out of range for a 28-bit field` (max packable id 268435455 = 2^28-1, `gpn_provenance.py:129-131`). §1 now 1/3. Stopped after one box.
+Committed (docs-only, no CI). Next run: §1 box 2 — write the failing test for a 41-bit channel id.
+No blockers, no [TRIAGE].
+
 ## 02:10 PT RELEASE LOOP — 0.3.109 §0e stranger gate recorded (n/a: no clean Windows guest)
 
 A0: origin/main HEAD 70641e88 — CI run 49768269230 in_progress (do not block; checklist work is docs/code that does not need it).
