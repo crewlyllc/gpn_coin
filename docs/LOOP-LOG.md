@@ -1,3 +1,10 @@
+## 02:50 PT RELEASE LOOP — 0.3.109 §1 box 2 ticked (failing test written for row 434)
+
+A0: origin/main HEAD 54bc2c88 is docs-only (§1 box 1 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.109 §1 box 2 — wrote the failing test in `scripts/tests/test-provenance.py`: pack/unpack for 41-bit channel id 1797409836069 and 2^41-1, full image mark_and_verify round trip for a 41-bit id, and audio tag-table round trip. Failing output: `ValueError: job id out of range for a 28-bit field` at `gpn-agent/gpn_provenance.py:130` (3 errors; audio tag-table case already passes). §1 now 2/3 (box 3 is conditional/n-a). Stopped after one box.
+Committed (docs-only, no CI). Next run: §2 box 1 — implement the widened payload version so the test passes.
+No blockers, no [TRIAGE].
+
 ## 02:36 PT RELEASE LOOP — 0.3.109 §1 box 1 ticked (behaviour + observable proof named for row 434)
 
 A0: origin/main HEAD 2277be72 is docs-only (§0e tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).

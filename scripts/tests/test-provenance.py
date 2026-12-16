@@ -78,6 +78,46 @@ class PayloadTest(unittest.TestCase):
         self.assertIsNotNone(prov.unpack(val))
         self.assertIsNone(prov.unpack(val ^ 0x0000_0000_0001))
 
+    def test_channel_epoch_ms_job_id_round_trips(self):
+        """Row 434: channel job ids are epoch-ms (~41 bits), not 28-bit counters.
+
+        2026-12-16: every anonymous image render on the deployed AP was refunded with
+        `ValueError: job id out of range for a 28-bit field` (job 1797409836069).
+        The payload must carry a 41-bit channel job id through pack/unpack unchanged.
+        """
+        for job in (1797409836069, (1 << 41) - 1):
+            with self.subTest(job=job):
+                ver, got = prov.unpack(prov.pack(job))
+                self.assertEqual(ver, prov.VERSION)
+                self.assertEqual(got, job)
+
+
+class ChannelJobIdTest(unittest.TestCase):
+    """Row 434: a 41-bit channel job id survives the full embed/decode round trip,
+    on both the image mark and the audio tag table."""
+
+    def test_image_mark_round_trips_a_41_bit_channel_job_id(self):
+        job = 1797409836069
+        marked, report = prov.mark_and_verify(synthetic(seed=41), job)
+        self.assertTrue(report["ok"], report)
+        self.assertEqual(report["clean"]["job_id"], job)
+        self.assertEqual(report["after_crop_resize_jpeg"]["job_id"], job)
+
+    def test_audio_tag_table_round_trips_a_41_bit_channel_job_id(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "gpn_audio_mark", REPO / "gpn-agent" / "gpn_audio_mark.py")
+        am = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(am)
+        with tempfile.TemporaryDirectory() as td:
+            table = am.AudioTagTable(path=str(Path(td) / "tags.json"))
+            job = 1797409836069
+            tag = table.assign(job)
+            row = table.lookup(tag)
+            self.assertIsNotNone(row)
+            self.assertEqual(row["job_id"], job)
+
 
 class PayloadMapTest(unittest.TestCase):
     """The bit map must be linear, so a block-lattice shift is an exact rotation.
