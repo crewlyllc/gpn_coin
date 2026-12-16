@@ -1,3 +1,12 @@
+## 08:55 PT RELEASE LOOP — 0.3.109 §5 boxes 3–4 ticked (per-item Windows n/a; second miner starts on box 3)
+
+A0: origin/main HEAD 07c95c22 (docs-only) — Actions API for full 40-char SHA ⇒ total_count 0 (paths-ignore, expected). Code SHA 6b513d30 ⇒ CI run 49783797886 completed success.
+A: 0.3.109 §5 box 3 (per-item Windows evidence over SSH) — ticked n/a: bundle is row 434 only (Python provenance), verified on Linux; no Windows-specific per-item proof; Windows evidence this turn taken over SSH via scripts/box3.sh.
+§5 box 4 (second miner starts on a Windows box) — ticked on box 3 (RTX 4060, gpn-node 0.3.108, pid 15204): POST /api/secondary enabled device 0 alephium (woolypooly :3106, intensity 30) ⇒ ok:true; status ⇒ state=mining pid=14004 detail "16:50:05Z starting alephium via ...lolMiner.exe"; Get-Process lolMiner pid 11216 started 8:50:05 AM; then disabled (enabled=false, cards=[]), lolMiner count 0; box left clean.
+Builds 49846758704 (linux) / 49846770586 (windows) still in_progress (16:30Z, ~19 min in) — not waited on; next run reads their conclusions.
+Next run: read run 49846758704 / 49846770586 conclusions; tick §5 boxes 5–6 when complete, then §5 boxes 7–10 (same SHA, attestation, verify artifact).
+No blockers, no [TRIAGE].
+
 ## 08:30 PT RELEASE LOOP — 0.3.109 §5 box 2 ticked (one dispatch per version; builds dispatched, run ended)
 
 A0: origin/main HEAD 313495b6 (docs-only) — Actions API for the full 40-char SHA ⇒ no run (paths-ignore, expected). Code SHA 6b513d30 ⇒ CI run 49783797886 completed success.
