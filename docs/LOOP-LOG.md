@@ -1,3 +1,10 @@
+## 21:5x PT RELEASE LOOP — 0.3.108 §8 box 1 ticked (`--verify-published` rc 0, stranger check PASS)
+
+A0: origin/main HEAD 764e8647 is docs-only (0.3.108 §7c box 4 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §8 box 1 — `scripts/release-cut.sh --verify-published --version 0.3.108` ⇒ rc 0: canary.json proves 0.3.108; releases.json serves 0.3.108 anonymously; `linux: 'gpn-linux.tar.gz' downloaded anonymously, 355729016 bytes, sha256 41c8da5cfe36c1739e7659995a678b6457597d46bf27a8271d63409ab87c1f92 matches the manifest`; `windows: 'gpn-windows.zip' downloaded anonymously, 264823853 bytes, sha256 7830e33203996f84ee17e082f3866a606bae74e49dbc9cdb9f7c85af611a25cc matches the manifest`; `PASS: both manifest assets are publicly downloadable by exact filename and match their sha256/size`. §8 now 1/4. Stopped after one box.
+Committed (docs-only, no CI). Next run: §8 box 2 (anonymous download of both assets from gpncoin.ai).
+No blockers, no [TRIAGE].
+
 ## 21:3x PT RELEASE LOOP — 0.3.108 §7c DONE (4/4): a non-canary node updated itself unattended
 
 A0: origin/main HEAD acabf59f is docs-only (0.3.108 §7c box 2+3 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
