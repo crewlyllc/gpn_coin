@@ -1,3 +1,10 @@
+## 01:3x PT RELEASE LOOP — 0.3.108 §0b filing box 1 ticked (checklist archived)
+
+A0: origin/main HEAD 17b73090 is docs-only (loop log + tick) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 §0b filing box 1 — `git mv docs/releases/0.3.108.md docs/releases/archive/0.3.108.md`; ticked inline with notes. Published manifest `website/releases.json` ⇒ version `0.3.108`, published_at `2026-12-16T02:37:14Z`. Checklist now 62/65 (left: §0b INDEX row, §10b timing ×2). Stopped after one box.
+Committed (docs-only, no CI). Next run: §0b box 2 (INDEX.md row), then §10b timing ×2.
+No blockers, no [TRIAGE].
+
 ## 01:20 PT RELEASE LOOP — 0.3.108 §10 box 3 ticked (task rows marked COMPLETE 0.3.108; §10 3/3)
 
 A0: origin/main HEAD ec52142c — check-runs: `Workers Builds: gpn-coin` completed success (docs-only SHA for ci.yml, expected).
