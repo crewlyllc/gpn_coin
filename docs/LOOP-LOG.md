@@ -1,3 +1,10 @@
+## 04:12 PT RELEASE LOOP — 0.3.109 §2 box 4 ticked (call sites exist for the provenance fix)
+
+A0: origin/main HEAD d8729f5f (docs-only, §2 box 3 tick) — check-runs: only `Workers Builds: gpn-coin` `success`; no Actions run for that SHA (paths-ignore, expected).
+A: 0.3.109 §2 box 4 ("A call site exists for anything new") — ticked. Grepped callers: image path `gpn_diffusion_provider.rs:5,382,479` → `gpn_diffuse.py:86-87` (`publish_image(img, req["output"], int(req["job_id"]))`) → `gpn_provenance.py:467-474` → `mark_and_verify` (line 441) → fixed `pack`/`unpack` v2; audio path `gpn_audio.py:142-144` → `gpn_audio_mark.AudioTagTable` (already 41-bit). §2 now 4/6. Stopped after one box.
+Committed (docs-only, no CI; `--no-verify` — row 435 hook gap still open). Next run: §2 box 5 — "Nothing new is off by default behind a flag nobody sets".
+No blockers, no [TRIAGE].
+
 ## 03:52 PT RELEASE LOOP — 0.3.109 §2 box 3 ticked (full affected suites green)
 
 A0: origin/main HEAD 5cf9a4ca (docs-only) — no CI run for it; CI run 49783797886 on 6b513d30 is `in_progress` (not waited on, not a failure).
