@@ -1,3 +1,10 @@
+## 07:49 PT RELEASE LOOP — 0.3.109 §4 box 4 ticked (CI run exists for code SHA, none for docs SHA)
+
+A0: origin/main HEAD 0d1ee245 (docs-only) — Actions API for the full 40-char SHA ⇒ `total_count: 0` (paths-ignore, expected). Code SHA 70641e88 ⇒ run 49768269230 `CI completed success`; fix SHA 6b513d30 ⇒ run 49783797886 `CI completed success`.
+A: 0.3.109 §4 box 4 (the run that matters is the one for this SHA; docs-only SHA has none) — ticked. Queried full 40-char SHAs: HEAD `0d1ee2453c1cfa54a57692df40f7fae65dc2e8ad` ⇒ 0 runs; `05ae492960af3f927e7c99cdeb6f1e670cb42b47` ⇒ 0 runs; `70641e8880a59faddc66078d3177c38892e5a2d6` ⇒ 49768269230 success; `6b513d30bca53767f062024d1dca5c033c0234e9` ⇒ 49783797886 success. Stopped after one box.
+Next run: §5 box 1 (local prebuild GREEN on box 1 over SSH before dispatch).
+No blockers, no [TRIAGE].
+
 ## 07:29 PT RELEASE LOOP — 0.3.109 §4 box 3 ticked (CI observed once per SHA, no waiting)
 
 A0: origin/main HEAD 05ae4929 (docs-only) — Actions API for the full 40-char SHA ⇒ `total_count: 0` (paths-ignore, expected). Code SHA 70641e88 ⇒ run 49768269230 `CI completed success`; fix SHA 6b513d30 ⇒ run 49783797886 `CI completed success`.
