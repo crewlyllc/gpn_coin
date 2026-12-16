@@ -1,3 +1,10 @@
+## 19:5x PT RELEASE LOOP — 0.3.108 §7b box 3: site == GitHub release == built binary version all 0.3.108
+
+A0: origin/main HEAD 3fdb36d8 is docs-only (canary proof commit) → expected no CI from it; the only workflow run for this SHA is `CI` id 49711668658, status pending (not blocking).
+A: 0.3.108 checklist §7b box 3 — `scripts/check-site-version.sh 0.3.108` ⇒ `OK — every version-bearing surface serves 0.3.108` (exit 0; releases.json twice 10 s apart, /download, /docs/downloads, sitemap, seeds). GitHub API: `linux-latest` and `windows-latest` bodies both say `version 0.3.108, commit 87218cc4…` with asset digests `41c8da5c…f92` (355,729,016 B) and `7830e332…5cc` (264,823,853 B) == live manifest == §6 tarball `--version` (`gpn_node 0.3.108 (spec 55, 87218cc4…)`). Ticked §7b box 3, section now 3/5. Stopped after one box.
+Next run: §7b box 4 — `scripts/gen-sitemap-lastmod.py --check` exits 0.
+No blockers, no [TRIAGE].
+
 ## 19:30 PT RELEASE LOOP — 0.3.108 §7b box 2: GitHub carries the same version (assets, mirror, network.json all match)
 
 A0: origin/main HEAD d5c982ae is docs-only → no CI run for that SHA (paths-ignore, expected); the one check-run is the Cloudflare `Workers Builds: gpn-coin` deploy = success.
