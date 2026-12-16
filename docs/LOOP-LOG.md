@@ -1,3 +1,10 @@
+## 18:45 PT RELEASE LOOP — 0.3.108 §7 box 2: release cut + published — `scripts/release-cut.sh --timeout 300` exit 0, manifest live at 0.3.108 (commit `0dec9ebb`)
+
+A0: origin/main HEAD 3b5b7771 is docs-only → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §7 box 2 — ran `scripts/release-cut.sh --timeout 300` ⇒ **EXIT=0**: content scan OK (5 markers in both linux/windows node binaries at `87218cc4`); mirrored `gpn-linux.tar.gz` (355,729,016 B `41c8da5c…f92`) and `gpn-windows.zip` (264,823,853 B `7830e332…5cc`) to crewlyllc/gpn_coin with digest re-verify; signed + published `website/releases.json` in commit `0dec9ebb`; live manifest serves 0.3.108; anonymous stranger check GET 206 both assets matching the signed manifest; release lock released. Ticked §7 box 2, marked §7 (2/4). Stopped after one box.
+Next run: §7 box 3 — `network.json` `latest_version` equals 0.3.108, then box 4 (releases.json twice, 10 s apart).
+No blockers, no [TRIAGE].
+
 ## 18:12 PT RELEASE LOOP — 0.3.108 §7 box 1: both artifacts re-verified by hand (`Verified OK`), attestation gate clear for the cut
 
 A0: origin/main HEAD 039af90c is docs-only → no CI run for that SHA (paths-ignore, expected). Release SHA 87218cc4 CI + both release builds already success.
