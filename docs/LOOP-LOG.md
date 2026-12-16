@@ -1,3 +1,10 @@
+## 19:12 PT RELEASE LOOP — 0.3.108 §7b box 1: gpncoin.ai serves 0.3.108 on every surfac
+
+A0: origin/main HEAD 8bf09408 is docs-only → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §7b box 1 — updated the two stale site surfaces to 0.3.108 in commit `6faf3a8b` (`website/download.html` no-JS fallback literal + `docs/downloads.md` Verified-against stamp: spec 55, block 475,979 at 2026-12-16T03:10Z, linux 355,729,016 B `41c8da5c…f92`, windows 264,823,853 B `7830e332…25cc`; site regenerated `--date 2026-12-15`). After Cloudflare deploy, `scripts/check-site-version.sh 0.3.108` ⇒ `OK — every version-bearing surface serves 0.3.108` (exit 0): releases.json twice 10 s apart 0.3.108, /download 0.3.108, /docs/downloads 0.3.108, sitemap current, seeds.json live. Ticked §7b box 1, section 1/4. Stopped after one box.
+Next run: §7b box 2 — GitHub carries the same version (linux-latest/windows-latest on jeremyzguo, mirror crewlyllc, network.json).
+No blockers, no [TRIAGE].
+
 ## 18:49 PT RELEASE LOOP — 0.3.108 §7 boxes 3+4: `network.json` matches and `releases.json` serves 0.3.108 twice, 10 s apart
 
 A0: origin/main HEAD 5ba620f2 is docs-only → no CI run for that SHA (paths-ignore, expected).
