@@ -27,6 +27,13 @@ TODAY = datetime.date.today().isoformat()
 
 # slug -> (source markdown, nav title, description, notice)
 PAGES = {
+    "install": (
+        "install.md",
+        "Install GPN — pick your situation",
+        "Install GPN by situation: Windows PC, Linux, gaming PC, old GPU, behind a router/CGNAT, "
+        "AMD card, headless server, or just trying the AI. One short section each.",
+        None,
+    ),
     "run-a-node": (
         "run-a-node.md",
         "Run a GPN node — mine and serve AI on one GPU",
@@ -318,6 +325,7 @@ def write_page(slug, src, title, desc, notice):
 def write_index():
     cards = []
     meta = {
+        "install": ("Install — pick your situation", "The install in one page: Windows, Linux, gaming PC, old GPU, router, AMD, server, or just the AI."),
         "run-a-node": ("Start here", "Install and run a node, make it dialable, fix common failures."),
         "downloads": ("Downloads", "Rolling Windows / Linux / macOS release builds."),
         "technical-overview": ("Technical overview", "Node model, mining, marketplace, escrow in a few pages."),

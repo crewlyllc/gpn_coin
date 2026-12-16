@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Install GPN — pick your situation — GPN docs</title>
+<meta name="description" content="Install GPN by situation: Windows PC, Linux, gaming PC, old GPU, behind a router/CGNAT, AMD card, headless server, or just trying the AI. One short section each." />
+<meta name="theme-color" content="#07090f" />
+<link rel="canonical" href="https://gpncoin.ai/docs/install" />
+<meta property="og:site_name" content="GPN" />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://gpncoin.ai/docs/install" />
+<meta property="og:title" content="Install GPN — pick your situation — GPN docs" />
+<meta property="og:description" content="Install GPN by situation: Windows PC, Linux, gaming PC, old GPU, behind a router/CGNAT, AMD card, headless server, or just trying the AI. One short section each." />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Install GPN — pick your situation — GPN docs" />
+<meta name="twitter:description" content="Install GPN by situation: Windows PC, Linux, gaming PC, old GPU, behind a router/CGNAT, AMD card, headless server, or just trying the AI. One short section each." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c6cff'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2307090f'%3EG%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="../assets/style.css" />
+<link rel="stylesheet" href="../assets/docs.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href=".." aria-label="GPN home"><span class="dot" aria-hidden="true">G</span><span>GPN<br><small>GPU-NATIVE NETWORK</small></span></a>
+    <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation">☰</button>
+    <nav class="nav-links" id="nav-links" aria-label="Primary">
+      <a href="..">Home</a>
+      <a href="../download">Download</a>
+      <a href="../deploy">Deploy</a>
+      <a href="../ai">AI</a>
+      <a href="../chat">Chat</a>
+      <a href="../access-points">Access Points</a>
+      <a href="../nodes">Nodes</a>
+      <a href="../buy">Buy GPN</a>
+      <a href="./" aria-current="page">Docs</a>
+      <a href="..#join">Join us</a>
+    </nav>
+    <div class="nav-actions"><button class="theme-toggle" id="theme-toggle" aria-pressed="false" title="Switch theme">☾</button></div>
+  </div>
+</header>
+
+<main id="main" class="doc-main">
+  <div class="wrap doc-wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="..">Home</a> / <a href="./">Docs</a> / <span>Install GPN — pick your situation</span></nav>
+    <article class="prose">
+<h1>Install GPN — pick your situation</h1>
+<p><em>The install in one page, organised by what you actually have. Every section is short; the deeper
+reference is <a href="run-a-node">Run a node</a>.</em></p>
+<p><strong>In one line:</strong> you run one command, it installs a wallet, Ollama, the miner and the AI provider,
+and your computer starts mining GPN and answering AI questions. It takes about 10 minutes.</p>
+<hr />
+<h2 id="1-i-have-a-windows-pc-at-home">1. I have a Windows PC at home</h2>
+<ol>
+<li>Open the <a href="https://gpncoin.ai/download">download page</a> and find <strong>Install a node → Windows</strong>.</li>
+<li>Press <strong>Copy</strong> on the code box.</li>
+<li>Open <strong>PowerShell</strong> (Start → type <em>PowerShell</em> → Enter), paste (right-click), press <strong>Enter</strong>.</li>
+<li>When it asks whether to run, type <code>Y</code> and press Enter.</li>
+</ol>
+<p>The installer installs Ollama, creates a wallet, sets autostart and starts the node. When it
+finishes, the dashboard opens at <strong>http://127.0.0.1:8099</strong>.</p>
+<p><strong>Requires:</strong> Windows 10 (1809+) or newer, a graphics card with 4 GB of memory, 8 GB RAM, 20 GB
+free disk.</p>
+<h2 id="2-i-have-a-linux-pc-or-server">2. I have a Linux PC or server</h2>
+<pre><code class="language-bash">curl -L -o gpn-linux.tar.gz https://github.com/crewlyllc/gpn_coin/releases/download/linux-latest/gpn-linux.tar.gz
+mkdir -p gpn &amp;&amp; tar -xzf gpn-linux.tar.gz -C gpn &amp;&amp; cd gpn
+./install.sh
+</code></pre>
+<p>Ubuntu 22.04 or newer. The installer sets up systemd <strong>user</strong> units and <code>loginctl enable-linger</code>
+so the node starts at boot, not just at login. Logs: <code>journalctl --user -u gpn-fleet -f</code>.</p>
+<h2 id="3-i-have-a-gaming-pc-and-i-play-games">3. I have a gaming PC and I play games</h2>
+<p>Same install as above. Two things to know:</p>
+<ul>
+<li><strong>Press Idle</strong> on the dashboard (or <code>gpn_node idle 60</code>) to pause mining and AI work for a while
+  — the node stays online and synced, it just stops using the GPU.</li>
+<li>Or turn on <strong>step-aside</strong> (dashboard switch): when it sees another program using the graphics
+  card (a game, a render, a local model), it pauses by itself and resumes when the card is quiet.</li>
+</ul>
+<h2 id="4-my-gpu-is-old-or-small">4. My GPU is old (or small)</h2>
+<p>A card at <strong>250 GFLOPS</strong> qualifies — that includes GPUs from around 2014. What matters is
+<strong>4 GB of VRAM</strong>. A 4–6 GB card mines and serves small models; 8 GB+ is recommended if you want to
+serve bigger ones. Integrated graphics cannot. A stale driver — not age — is what usually breaks
+an old card.</p>
+<h2 id="5-im-behind-a-home-router-cgnat-no-port-forwarding">5. I'm behind a home router / CGNAT / no port forwarding</h2>
+<p><strong>You don't need to do anything.</strong> A leaf node dials out and <em>pulls</em> work; no inbound port is
+required to earn. Port-forwarding / UPnP / IPv6 only makes your node <em>dialable</em> (a backbone
+candidate) — it is never a gate on serving. See
+<a href="run-a-node#make-your-node-dialable">Make your node dialable</a> if you want that.</p>
+<h2 id="6-i-have-an-amd-radeon-card">6. I have an AMD / Radeon card</h2>
+<p><strong>Mining works</strong> — it uses OpenCL (<code>rocm-opencl-runtime</code> on Linux, the AMD OpenCL driver on Windows;
+reboot after installing). <strong>Serving LLMs</strong> works on Linux via ROCm for RX 6000/7000 cards; on
+Windows Ollama's ROCm support is limited and an AMD box may fall back to CPU — mining still works,
+AI jobs are just slower. Prefer Linux for full AMD GPU serving.</p>
+<h2 id="7-i-want-to-run-it-on-a-headless-server-over-ssh">7. I want to run it on a headless server / over SSH</h2>
+<p>Same Linux install. <code>install.sh</code> is non-interactive; the wallet is created for you. Add
+<code>GPN_REF=&lt;code&gt;</code> to pass a referral code. Everything after that is the dashboard (bound to
+127.0.0.1 — use <code>ssh -L 8099:127.0.0.1:8099 host</code> to see it) or <code>gpn_node --diagnose</code>.</p>
+<h2 id="8-i-just-want-to-try-the-ai-no-install">8. I just want to try the AI (no install)</h2>
+<p>Open <strong><a href="https://gpncoin.ai/chat">the chat</a></strong> and type. No account, no download, no payment. Or
+point any OpenAI-compatible client at <code>https://gpncoin.ai/api/v1</code> (any placeholder key).</p>
+<h2 id="9-something-went-wrong">9. Something went wrong</h2>
+<p>→ <strong><a href="https://gpncoin.ai/download#troubleshooting">Troubleshooting</a></strong> — the built-in
+<code>gpn_node --diagnose</code>, where the logs are, and the six most common failures with their fix.</p>
+<p>Quick checks, in order:</p>
+<ol>
+<li><code>gpn_node --diagnose</code> — every line is PASS or tells you what to do.</li>
+<li>Dashboard at <code>http://127.0.0.1:8099</code> — status, peers, GPU.</li>
+<li>Windows log <code>C:\gpn\node.log</code> · Linux <code>journalctl --user -u gpn-fleet --since -15m</code>.</li>
+<li>Ask: <a href="https://gpncoin.ai/contact">contact</a> · <a href="https://discord.gg/ANCXERZqz">Discord</a> · <a href="https://gpncoin.ai/faq">FAQ</a>.</li>
+</ol>
+<hr />
+<h2 id="what-is-not-needed">What is NOT needed</h2>
+<ul>
+<li>No account, no signup, no API key.</li>
+<li>No fixed IP, no port forwarding.</li>
+<li>No purchase of any coin.</li>
+<li>No wallet setup by hand — the installer makes one.</li>
+</ul>
+    </article>
+    <p class="doc-updated small muted">Last generated 2026-12-16 from the project documentation set.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><a class="brand" href=".." style="margin-bottom:10px"><span class="dot" aria-hidden="true">G</span> <span>GPN</span></a><p class="muted" style="max-width:320px">A GPU-native network for mining and AI compute. <em>Get paid for the GPU time you're wasting.</em></p></div>
+      <div><h4>Product</h4><a href="../download">Download</a><a href="../deploy">Deploy</a><a href="../ai">Access the AI</a><a href="../access-points">Access Points</a><a href="../nodes">Live nodes</a></div>
+      <div><h4>Learn</h4><a href="./">Docs</a><a href="whitepaper">Whitepaper</a><a href="one-pager">One-pager</a><a href="technical-overview">Technical overview</a><a href="run-a-node">Run a node</a><a href="downloads">Downloads</a><a href="updates">Updates</a></div>
+      <div><h4>Project</h4><a href="https://github.com/crewlyllc/gpn_coin" rel="noopener">Source on GitHub</a><a href="wallet">Wallet</a><a href="provider-address-and-models">Provider address &amp; models</a><a href="second-coin-mining">Second-coin mining</a><a href="solana-staking">Solana staking</a><a href="node-gui-and-idle">Node GUI &amp; idle</a><a href="../buy">Token &amp; purchasing</a><a href="../abuse">Abuse policy</a><a href="..#join">Join the team</a></div>
+    </div>
+    <div class="foot-bottom">
+      <p class="small muted">© <span data-year>2026</span> GPN · Public testnet. Not investment advice.</p>
+      <p class="small muted">Testnet only — tokens here have no monetary value.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/app.js"></script>
+</body>
+</html>
