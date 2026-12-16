@@ -1,3 +1,10 @@
+## 02:10 PT RELEASE LOOP — 0.3.109 §0e stranger gate recorded (n/a: no clean Windows guest)
+
+A0: origin/main HEAD 70641e88 — CI run 49768269230 in_progress (do not block; checklist work is docs/code that does not need it).
+A: 0.3.109 §0e (3/3) — box 1 n/a with measurements: box 1 and box 3 both report `gpn-node.exe 0.3.108` (live fleet nodes; no clean Windows guest, guest GPN-209 has no usable GPU, row 256 BLOCKED on venue); box 2 gate `scripts/tests/test-lifecycle-fail-actions.py` ⇒ `PASS: 17 Fail call site(s) all name a cause and an action to take`; box 3 records the cannot-run reason. Stopped after one section.
+Committed (docs-only, no CI). Next run: §1 box 1 for row 434 (provenance 28-bit job-id overflow).
+No blockers, no [TRIAGE].
+
 ## 01:49 PT RELEASE LOOP — 0.3.109 opened: CRITICAL cut under §0f (AI does not work) for row 434
 
 A0: origin/main HEAD f91897f4 is docs-only (0.3.108 filing + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
