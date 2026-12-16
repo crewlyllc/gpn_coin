@@ -1,3 +1,10 @@
+## 16:52 PT RELEASE LOOP — 0.3.108 §5 box 3 ticked (n/a: no Windows-specific per-item proof in this bundle); linux release build 49683908251 concluded success, windows 49683942731 still in progress
+
+A0: origin/main HEAD 7a5a3dd6 is docs-only → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist — asked GitHub once for the dispatch handles: `release-linux-selfhosted.yml` run **49683908251** on 87218cc4 ⇒ `completed success`; `release-windows.yml` run **49683942731** ⇒ `in_progress` (runners API: DESKTOP-USBUADL online busy=True); `release-unix.yml` 49683938796 `completed skipped` as configured. First unticked box = §5 box 3 (per-item Windows evidence over SSH) — this bundle (rows 423–427) has no Windows-specific item; all are node/server/chain verified on this Linux host, so ticked n/a with that reason (and the note that no per-item runner dispatch occurred). Did not tick the platform boxes out of order (windows run not concluded) and did not poll.
+Next run: read runs 49683908251 / 49683942731 once more; when the windows run succeeds, tick the linux + windows asset boxes (linux box can cite 49683908251 `completed success`) and §5 header, then §6.
+No blockers, no [TRIAGE].
+
 ## 16:30 PT RELEASE LOOP — 0.3.108 §5 box 2 ticked: ONE dispatch of both release builds on SHA 87218cc4 (linux run 49683908251, windows run 49683942731)
 
 A0: origin/main HEAD 1b949b70 is docs-only → no CI run for that SHA (paths-ignore, expected). Release SHA `87218cc4` CI run 49628125760 already `completed success` (ticked last run).
