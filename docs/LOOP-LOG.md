@@ -1,3 +1,10 @@
+## 17:51 PT RELEASE LOOP — 0.3.108 §6 closed 2/2: published linux artifact scanned for the 423–427 literals, `gpn_node --version` = 0.3.108 on 87218cc4
+
+A0: origin/main HEAD c3aec21e is docs-only → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist — re-downloaded `gpn-linux.tar.gz` from the `linux-latest` release API (355,729,016 B, sha256 `41c8da5c…f92` == API digest) and scanned the extracted binaries: `work ours=` 1× and `fork-choice: requesting heavier branch` / `reorg=` / `deep-fork` (425), `gpn-forked` 2× and `sealer: slow solve` (426) in `gpn-node`; `requestor_ip` 2× in `gpn_scheduler` (423 — `gpn-node` doesn't link that path); row 424 is scripts-only (no shippable string) and 427 is the feature-off wasm32 compile fix (no string). `./gpn_node --version` ⇒ `gpn_node 0.3.108 (spec 55, 87218cc4…)`. Ticked both §6 boxes, marked §6 DONE 2/2, stopped before §7.
+Next run: §7 box 1 (re-verify attestation by hand on the asset `release-cut.sh` downloads — §5 already cosign-verified both bundles `Verified OK` on these exact digests), then `scripts/release-cut.sh --timeout 300` (DISPATCH AND END: expect handle/next run).
+No blockers, no [TRIAGE].
+
 ## 17:38 PT RELEASE LOOP — 0.3.108 §5 closed 10/10: both release builds success on 87218cc4, both bundles cosign-verified `Verified OK`; provenance gate before publish in both jobs
 
 A0: origin/main HEAD bef2c3fe is docs-only → 0 CI runs for that SHA (paths-ignore, expected). Release SHA 87218cc4 CI run 49628125760 already success.
