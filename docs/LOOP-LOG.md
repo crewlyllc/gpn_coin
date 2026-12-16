@@ -1,3 +1,10 @@
+## 09:52 PT RELEASE LOOP — 0.3.109 §5 attestation-ordering box ticked (cosign sign → provenance gate → publish verified on run 49846770586)
+
+A0: origin/main HEAD 474a5094 (docs-only) — Actions API for full 40-char SHA ⇒ total_count 0 (paths-ignore, expected). Code SHA 6b513d30.
+A: 0.3.109 §5 box 7 (attestation step runs BEFORE publish, failure blocks) — ticked. Repo visibility `private` (GET /repos/jeremyzguo/gpn_coin ⇒ visibility: private) → cosign path. Run 49846770586 job windows (153594853416) step order: 22 `Sign release artifact keyless` success → 23 `Provenance gate - refuse to publish an unsigned artifact` success → 24 `publish GitHub Release (rolling 'windows-latest')` success; release-windows.yml:839 gate has no step-level `if:` and throws on missing/short bundle or cosign verify-blob failure; :867 publish has no `if: always()`. GitHub-native attest step (21) skipped as expected on private repo.
+Next run: §5 box 8 (bundle exists for the published digest from releases.json) + box 9 (cosign verify-blob the downloaded zip against the releases.json sha256), then §6 scan/--version, then §7 cut.
+No blockers, no [TRIAGE].
+
 ## 09:32 PT RELEASE LOOP — 0.3.109 §5: Linux build ticked + same-SHA ticked (runs 49846758704 / 49846770586 success on 6b513d30)
 
 A0: origin/main HEAD d5cab140 (docs-only) — Actions API for full 40-char SHA ⇒ no run (paths-ignore, expected). Code SHA 6b513d30.
