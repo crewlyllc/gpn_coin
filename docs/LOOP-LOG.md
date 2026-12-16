@@ -1,3 +1,11 @@
+## 10:10 PT RELEASE LOOP — 0.3.109 §5 attestation-exists + cosign verify boxes ticked (digest 3f81b7db, Verified OK)
+
+A0: origin/main HEAD 5147807f (docs-only) — Actions API for full 40-char SHA ⇒ no run (paths-ignore, expected).
+A: 0.3.109 §5 box 8 (attestation exists for the published digest) — ticked. Private repo; rolling `windows-latest` release: gpn-windows.zip 264,825,346 B digest sha256:3f81b7db2fe33d49b883c005edcc8b45325178f752d942755b1cb3ef9c66da9e, gpn-windows.zip.bundle 9,049 B present. Downloaded both via API asset endpoint (releases/download 404s on private repo); sha256sum matches the API digest exactly.
+§5 box 9 (verify downloaded artifact with matching verifier) — ticked: `cosign verify-blob --bundle gpn-windows.zip.bundle --certificate-identity-regexp '^https://github\.com/jeremyzguo/gpn_coin/\.github/workflows/release-windows\.yml@.*$' --certificate-oidc-issuer https://token.actions.githubusercontent.com gpn-windows.zip` ⇒ `Verified OK`, exit 0.
+Next run: §6 scan built binaries for added code literals + `--version` check, then §7 cut (refuse unless attestation checks passed — passed).
+No blockers, no [TRIAGE].
+
 ## 09:52 PT RELEASE LOOP — 0.3.109 §5 attestation-ordering box ticked (cosign sign → provenance gate → publish verified on run 49846770586)
 
 A0: origin/main HEAD 474a5094 (docs-only) — Actions API for full 40-char SHA ⇒ total_count 0 (paths-ignore, expected). Code SHA 6b513d30.
