@@ -1,3 +1,10 @@
+## 20:10 PT RELEASE LOOP — 0.3.108 §7b box 4: sitemap.xml lastmod current (28/28) after the publish commits
+
+A0: origin/main HEAD 2bc8c13c is docs-only (0.3.108 §7b box 3 tick + loop log) → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §7b box 4 — ran `/usr/bin/python3 scripts/gen-sitemap-lastmod.py` AFTER the publish commits (`0dec9ebb`, `6faf3a8b`): `sitemap lastmod: all 28 entries current` (exit 0, no diff — `/download` and `/docs/downloads` both 2026-12-15, matching the 12-15 publish commit); `gen-sitemap-lastmod.py --check` exits 0, same 28/28 line. Also corrected the §7b header count (was stale at 2/5 with 3 ticked → 4/5). Ticked §7b box 4. Stopped after one box.
+Next run: §7b box 5 — every capability added in this bundle is discoverable from gpncoin.ai.
+No blockers, no [TRIAGE].
+
 ## 19:5x PT RELEASE LOOP — 0.3.108 §7b box 3: site == GitHub release == built binary version all 0.3.108
 
 A0: origin/main HEAD 3fdb36d8 is docs-only (canary proof commit) → expected no CI from it; the only workflow run for this SHA is `CI` id 49711668658, status pending (not blocking).
