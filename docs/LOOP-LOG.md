@@ -1,3 +1,10 @@
+## 01:49 PT RELEASE LOOP — 0.3.109 opened: CRITICAL cut under §0f (AI does not work) for row 434
+
+A0: origin/main HEAD f91897f4 is docs-only (0.3.108 filing + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+C: no item IN-PROGRESS (0.3.108 closed, rows 423–427 COMPLETE 0.3.108). Row **434** is critical under §0f — every channel image/audio render is refunded on 0.3.108 (`ValueError: job id out of range for a 28-bit field`, `gpn_provenance.py:129-131`) — so it is cut alone instead of waiting for five. Marked 434 IN-PROGRESS, bumped 0.3.108→0.3.109 (16 manifests + 15 lockfile entries + network.json), CHANGELOG entry written with the critical rationale, checklist generated at `docs/releases/0.3.109.md` (1 in-progress). Rows 392/420 (website/GSC), 422 (waits on pq-accounts enactment) and 428–433 (PQ roadmap) stay NEW, not bundled.
+Committed (release opening commit, CI will run for the bump). Next run: §1 test-first box for row 434.
+No blockers, no [TRIAGE].
+
 ## 01:3x PT RELEASE LOOP — 0.3.108 §0b filing box 1 ticked (checklist archived)
 
 A0: origin/main HEAD 17b73090 is docs-only (loop log + tick) → 0 CI runs for that SHA (paths-ignore, expected).

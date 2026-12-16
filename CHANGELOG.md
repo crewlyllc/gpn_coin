@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.109] - 2026-12-16
+
+Bumped from 0.3.108 (`scripts/bump-version.py patch`). A **critical cut under §0f**: AI does not
+work — every image and audio job on the channel path is refunded, so no render can complete. One
+fix (row 434) ships alone; the website/search-console rows 392/420, row 422 (waits on the
+`pq-accounts` runtime enactment) and the PQ roadmap rows 428–433 remain NEW (not bundled).
+
+### Fixed
+- **Channel image/audio renders are no longer refunded: the provenance mark no longer overflows
+  on a 41-bit channel job id** (row 434) — `gpn_provenance.pack()` raised
+  `ValueError: job id out of range for a 28-bit field` for epoch-ms channel job ids, so every
+  provider-signed render was refunded; the mark now encodes a channel job id consistently.
+
 ## [0.3.108] - 2026-12-15
 
 Bumped from 0.3.107 (`scripts/bump-version.py patch`). A five-fix batch: five queued rows (423,
