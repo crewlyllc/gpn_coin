@@ -1,3 +1,10 @@
+## 06:10 PT RELEASE LOOP — 0.3.109 §3 box 3 ticked (lockstep check)
+
+A0: origin/main HEAD 0ccb5322 (docs-only) — `total_count: 0` Actions runs for that SHA (paths-ignore, expected).
+A: 0.3.109 §3 box 3 (`scripts/bump-version.py --check`) — ticked. `/usr/bin/python3 scripts/bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`, exit 0, `gpn version: 0.3.109` (16 manifests: 15 Cargo.toml + network.json; 15 lockfile entries). Bonus observation (not ticked yet): `scripts/tests/test-seed-parity.py` ⇒ PASSED (7/7 files match, live seeds.json 3 dialable). Stopped after one box.
+Next run: §3 box 4 — seed parity tick (test already green), then §4 push checks.
+No blockers, no [TRIAGE].
+
 ## 06:05 PT AUDIT — fixed 1 (docs: INDEX.md missing the 0.3.108 row); no fault
 
 Checked: `systemctl --user list-units 'gpn*' --all` — all 19 enabled units active (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-faucet, gpn-explorer, gpn-oracle, gpn-fleet-directive, gpn-provider-heartbeat); gpn-node.service is disabled by design (node runs under gpn-fleet). Ports: 9944 `system_chain` ⇒ "GPN Public Testnet", `system_version` ⇒ **0.3.108**, `system_peers` ⇒ 2 (both AUTHORITY, bestNumber 476821/476816), block advancing; 8092 `/v1/models` ⇒ 5 models; 8093 `/health` ⇒ `{"status":"ok"}`; 8099 ⇒ HTTP 200; 11434 `/api/tags` ⇒ models listed. `journalctl --user -u gpn-fleet -n 300 --no-pager` (300 lines read) grep panic|Reason:|banned|Incompatible pruning|restart loop|update fail|taskkill|ERROR|FATAL ⇒ **0 matches**; chain mining blocks every ~1–15 s (GPU sealed, 2 peers). `~/.gpn/update/update-attempts.json` last entry version 0.3.108 outcome `confirmed` attempts 1 (release_id 41c8da5c…). `openclaw cron runs --id feff1358…` last 50 runs: 49 ok, 1 error (older run); last 6 consecutive ok. Cadence gate `~/.gpn/cadence-gate.state` checked 14:00:52Z ⇒ exit 0, 0 violations, 0 must-explain, max gap 76.52 s; deploy-drift 06:00:47 finished; gpn-update last check 05:18:47 finished. Box 1 (`scripts/box1.sh`): gpn-node.exe running from `C:\gpn\data\update\current\gpn-node.exe`, `system_version` RPC ⇒ **0.3.108**.
