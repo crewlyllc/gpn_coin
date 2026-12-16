@@ -1,3 +1,10 @@
+## 01:20 PT RELEASE LOOP — 0.3.108 §10 box 3 ticked (task rows marked COMPLETE 0.3.108; §10 3/3)
+
+A0: origin/main HEAD ec52142c — check-runs: `Workers Builds: gpn-coin` completed success (docs-only SHA for ci.yml, expected).
+A: 0.3.108 §10 box 3 — GPN-LIST.md rows 423/424/425/426/427 set `COMPLETE 0.3.108 (2026-12-16)` with CLOSED evidence clause each. Published: `website/releases.json` serves `0.3.108`; node `system_version` ⇒ `0.3.108` (pid 701201), `system_health` ⇒ peers 2 / isSyncing false. §10 now 3/3. Stopped after one box.
+Committed (docs-only, no CI). Next run: §10b timing, then §0b filing (archive + INDEX) — then the release closes.
+No blockers, no [TRIAGE].
+
 ## 00:49 PT RELEASE LOOP — 0.3.108 §10 box 2 ticked (peers hold >5 min, 0 bans, no unexpected markers)
 
 A0: origin/main HEAD 53cd2c73 is docs-only (§10 box 1 tick) → 0 CI runs for that SHA (paths-ignore, expected).
