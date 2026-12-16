@@ -21,7 +21,7 @@ No fifth state. No "done except the release". No "probably fine".
 
 ## 2. The loop — doing, not checking
 
-Each run takes **one step**, in this order:
+Each run works **in order**, ticking every box it can genuinely complete and verify (owner 2026-12-16: no one-box stop — see §2.A5).
 
 **A. There are `IN-PROGRESS` items** → work the release checklist.
 
@@ -32,7 +32,12 @@ Each run takes **one step**, in this order:
 3. Tick it only with evidence inline: version string, log line, commit sha, command output.
 4. If it cannot be done: tick it as `blocked — <reason>` and set the list item `BLOCKED`
    if the blocker is permanent. A blocked box never holds the release hostage.
-5. Stop after one box.
+5. **Keep going — correctly (owner 2026-12-16; the one-box stop is abolished).** Tick as many boxes as
+   you can genuinely complete and verify in this run, in order, each with evidence from this run.
+   Stop only when: (a) the next box starts something long-running you must not block on — a build
+   dispatch, a CI wait, an update you are waiting for (dispatch and END the run); (b) the next box
+   needs a code change not yet done (make it, push ONCE, stop); (c) about 15 minutes have passed;
+   or (d) a decision needs Jeremy. "Done correctly" is the constraint, not speed.
 
 **B. Every box is ticked** → close the version.
 

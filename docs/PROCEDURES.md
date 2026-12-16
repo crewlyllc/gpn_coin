@@ -72,14 +72,16 @@ Owner file: `GPN-LIST.md`, copied into `docs/UPDATE-CHECKLIST.md` §3b and `AGEN
   product scope, economics, money, trust/security posture, which machine, anything irreversible.
 - `AWAITING-OWNER` is only for a decision that survived triage.
 
-## After publish (§7): verification boxes tick together (owner, 2026-12-16)
+## The one-box rule is abolished — tick as many as you can, correctly (owner, 2026-12-16)
 
-The "one box per run" rule is for the build phase, where each box is real work. **Once
-`releases.json` serves the version, the loop keeps ticking** — every box it can verify from
-measurements taken in that run (7b/7c/8/9/10/10b/0b) — and stops only at one that needs a code
-change or an external wait (a node self-updating, a canary, CI). Measured 2026-12-16: 0.3.109
-published 11:17 PT and 21 filing boxes were still open at 14:22 PT at 1 box per 20-minute run —
-3+ hours of API calls.
+Every run works the checklist **in order** and ticks **as many boxes as it can genuinely complete
+and verify** in that run, each with evidence from that run. It stops only when: the next box
+starts a long-running thing you must not block on (a build dispatch, CI, a node's self-update →
+dispatch and end the run); the next box needs a code change not yet done (make it, push once, stop);
+~15 minutes have passed; or a decision needs Jeremy. **"Done correctly" is the constraint — not one
+box per 20-minute slot.** Measured 2026-12-16: 0.3.109 published 11:17 PT and 21 filing boxes were
+still open at 14:22 PT because the old "stop after one box" rule was applied to one-API-call
+verification boxes.
 
 ## Filing work
 
