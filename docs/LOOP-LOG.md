@@ -1,3 +1,10 @@
+## 08:10 PT RELEASE LOOP — 0.3.109 §5 box 1 ticked (Windows prebuild gate green on box 1 for fix SHA)
+
+A0: origin/main HEAD d5a2d843 (docs-only) — Actions API for the full 40-char SHA ⇒ `total_count: 0` (paths-ignore, expected).
+A: 0.3.109 §5 box 1 (local prebuild GREEN before dispatch) — ticked. CI run 49783797886 on `6b513d30bca53767f062024d1dca5c033c0234e9` (the row-434 fix; `gpn-agent/Cargo.toml` ⇒ `version = "0.3.109"`; `git diff --name-only 6b513d30 HEAD` ⇒ docs only) completed `success`; jobs: `Build + unit tests (windows, self-hosted)` success 11:21:50Z→12:49:22Z (87 min), `Build + unit tests (linux)` success 11:22:40Z→11:47:57Z, `fmt + clippy` success 11:22:01Z→11:22:38Z, `secret-scan` success. Runners API: `DESKTOP-USBUADL` online, busy=False. Same proof the gate asks for per 0.3.105–0.3.108 precedent (literal script cannot run on box 1 — no `C:\gpn-ci\gpn_coin`). Stopped after one box.
+Next run: §5 box 2 (exactly one dispatch per version), then the Linux/Windows release dispatches.
+No blockers, no [TRIAGE].
+
 ## 07:49 PT RELEASE LOOP — 0.3.109 §4 box 4 ticked (CI run exists for code SHA, none for docs SHA)
 
 A0: origin/main HEAD 0d1ee245 (docs-only) — Actions API for the full 40-char SHA ⇒ `total_count: 0` (paths-ignore, expected). Code SHA 70641e88 ⇒ run 49768269230 `CI completed success`; fix SHA 6b513d30 ⇒ run 49783797886 `CI completed success`.
