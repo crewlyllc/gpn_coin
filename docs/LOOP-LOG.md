@@ -1,3 +1,10 @@
+## 06:49 PT RELEASE LOOP — 0.3.109 §4 box 1 ticked (docs-only commits start no CI run)
+
+A0: origin/main HEAD eca81a43 (docs-only) — `total_count: 0` Actions runs for that SHA (paths-ignore, expected). Code SHA 70641e88 ⇒ CI run 49768269230 `completed success`.
+A: 0.3.109 §4 box 1 (a docs-only commit must not start a build) — ticked. `.github/workflows/ci.yml` push/pull_request `paths-ignore` still lists `docs/**`, `**/*.md`, `x-campaign/**`, `link-campaign/**`, `brand/**`, `.gpn/**`; Actions API for docs-only SHAs `d75424ac` and `eca81a43` ⇒ `total_count: 0` each; code SHA `70641e88` ⇒ 1 run, `completed success`. paths-ignore intact. Stopped after one box.
+Next run: §4 box 2 (batch docs edits into ONE commit), then §4 box 3 (CI observed, not waited on).
+No blockers, no [TRIAGE].
+
 ## 06:29 PT RELEASE LOOP — 0.3.109 §3 box 4 ticked (seed list parity)
 
 A0: origin/main HEAD d75424ac (docs-only) — `total_count: 0` Actions runs for that SHA (paths-ignore, expected).
