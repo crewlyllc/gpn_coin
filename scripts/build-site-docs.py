@@ -325,8 +325,8 @@ def write_page(slug, src, title, desc, notice):
 def write_index():
     cards = []
     meta = {
-        "install": ("Install — pick your situation", "The install in one page: Windows, Linux, gaming PC, old GPU, router, AMD, server, or just the AI."),
-        "run-a-node": ("Start here", "Install and run a node, make it dialable, fix common failures."),
+        "install": ("Start here — pick your situation", "The install in one page: Windows, Linux, gaming PC, old GPU, router, AMD, server, or just the AI."),
+        "run-a-node": ("Reference — run a node", "The full node reference: config, dialability, ports, troubleshooting."),
         "downloads": ("Downloads", "Rolling Windows / Linux / macOS release builds."),
         "technical-overview": ("Technical overview", "Node model, mining, marketplace, escrow in a few pages."),
         "whitepaper": ("Whitepaper", "The full design paper (v0.9 draft)."),
