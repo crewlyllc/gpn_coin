@@ -1,3 +1,10 @@
+## 06:29 PT RELEASE LOOP — 0.3.109 §3 box 4 ticked (seed list parity)
+
+A0: origin/main HEAD d75424ac (docs-only) — `total_count: 0` Actions runs for that SHA (paths-ignore, expected).
+A: 0.3.109 §3 box 4 (seed lists agree; parity test green) — ticked. `/usr/bin/python3 scripts/tests/test-seed-parity.py` ⇒ `seed parity: PASSED (7/7 files match)` (install.sh, install.ps1, run-windows.cmd, gpn-autostart.sh, run-windows-provider.ps1, release-windows.yml, worker.js; reference network.json 2 seeds; live seeds.json 3 dialable + 1 AP-published provider). No seed change in this release (row 434 is provenance packing only). Stopped after one box.
+Next run: §4 push checks.
+No blockers, no [TRIAGE].
+
 ## 06:10 PT RELEASE LOOP — 0.3.109 §3 box 3 ticked (lockstep check)
 
 A0: origin/main HEAD 0ccb5322 (docs-only) — `total_count: 0` Actions runs for that SHA (paths-ignore, expected).
