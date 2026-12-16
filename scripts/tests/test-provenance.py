@@ -109,6 +109,25 @@ class ChannelJobIdTest(unittest.TestCase):
         self.assertEqual(report["clean"]["job_id"], job)
         self.assertEqual(report["after_crop_resize_jpeg"]["job_id"], job)
 
+    def test_a_textured_render_publishes_at_512(self):
+        """Found live on 0.3.109 (row 434 follow-up): a real sd-turbo 512x512
+        render was refunded with "the mark could not be read back after
+        crop-to-70% + resize + JPEG Q80" — the v2 mark decoded cleanly at
+        margin 1.0 but only one alignment hypothesis agreed (the rule demanded
+        two), and the 0.7 crop's 13 px phase was not in the 2 px offset grid."""
+        rng = np.random.default_rng(7)
+        yy, xx = np.mgrid[0:512, 0:512] / 512
+        base = 120 + 50 * (np.sin(3 * xx) + np.cos(5 * yy)
+                           + np.sin(11 * xx * yy) + np.cos(17 * xx))
+        arr = np.stack([base + rng.normal(0, 12, base.shape),
+                        base * 0.95 + rng.normal(0, 12, base.shape),
+                        base * 1.05 + rng.normal(0, 12, base.shape)], -1)
+        im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGB")
+        job = 1797460554857
+        marked, report = prov.mark_and_verify(im, job)
+        self.assertTrue(report["ok"], report)
+        self.assertEqual(prov.decode_image(marked)[0], job)
+
     def test_audio_tag_table_round_trips_a_41_bit_channel_job_id(self):
         import importlib.util
 
