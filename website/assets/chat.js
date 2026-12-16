@@ -812,6 +812,19 @@
       }
 
       body.appendChild(actions);
+
+      /* Owner 2026-12-15: after every reply, one line naming the network. */
+      if (msg.role === "assistant" && msg.content) {
+        var credit = doc.createElement("p");
+        credit.className = "msg-credit";
+        credit.appendChild(doc.createTextNode("Answered by a gamer's GPU on GPN. "));
+        var runLink = doc.createElement("a");
+        runLink.href = "download";
+        runLink.textContent = "Run your own node.";
+        credit.appendChild(runLink);
+        body.appendChild(credit);
+      }
+
       article.appendChild(body);
       return { article: article, contentEl: bubble.querySelector(".md") };
     }

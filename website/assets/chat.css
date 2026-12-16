@@ -343,6 +343,13 @@ body.chat-body .site-header { flex: none; }
   font-size: .72rem;
 }
 .msg-user .msg-meta { text-align: right; }
+
+.msg-credit {
+  margin: 8px 2px 0;
+  color: var(--muted-2);
+  font-size: .78rem;
+}
+.msg-credit a { color: var(--accent, #59e0a4); text-decoration: underline; }
 .msg-error {
   margin: 8px 0 0;
   padding: 8px 10px;
