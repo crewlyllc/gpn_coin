@@ -1,3 +1,10 @@
+## 00:49 PT RELEASE LOOP — 0.3.108 §10 box 2 ticked (peers hold >5 min, 0 bans, no unexpected markers)
+
+A0: origin/main HEAD 53cd2c73 is docs-only (§10 box 1 tick) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 §10 box 2 — this host, pid 701201 on 0.3.108: `system_peers` ⇒ 2 AUTHORITY peers, `system_health` ⇒ peers 2 / isSyncing false; 3,829 `Idle (N peers)` lines since restart 19:30:35 with both peer IDs present (539/531 mentions), blocks #476165→#477342; 0 `Reason:` bans; 0 `gpn-forked`; both marker files absent. One transient gpn-isolated window 20:04:11–20:08:11 (both peer substreams closed 20:03:06/20:03:51) cleared by reconnect at 20:08:16 — peer churn, not a fork; peers held 4h41m since. Stopped after one box.
+Committed (docs-only, no CI). Next run: §10 box 3 (mark task rows DONE), §10b timing, then filing + COMPLETE 0.3.108.
+No blockers, no [TRIAGE].
+
 ## 00:32 PT RELEASE LOOP — 0.3.108 §10 box 1 ticked (behaviour observed live; new row 434 filed)
 
 A0: origin/main HEAD 7f2db871 is docs-only (§9 box 4 tick) → 0 CI runs for that SHA (paths-ignore, expected).
