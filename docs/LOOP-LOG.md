@@ -1,3 +1,10 @@
+## 10:50 PT RELEASE LOOP — 0.3.109 §7 attestation pre-cut gate box ticked (next: release-cut.sh)
+
+A0: origin/main HEAD c1c9720e (docs-only) — Actions API total_count 0 for full 40-char SHA (paths-ignore, expected). Code SHA 6b513d30.
+A: §7 box 1 (refuse to cut unless §5 attestation checks passed) — ticked. Verified by hand the exact assets release-cut.sh step 2 downloads: `linux-latest` gpn-linux.tar.gz 355,717,145 B sha256 62c0a1a4…49aa7 (API digest match) + gpn-linux.tar.gz.bundle 9,229 B ⇒ `cosign verify-blob … release-linux-selfhosted.yml@…` ⇒ `Verified OK` exit 0; `windows-latest` gpn-windows.zip 264,825,346 B sha256 3f81b7db…da9e + bundle 9,049 B ⇒ `Verified OK` exit 0. Both re-downloaded bytes hashed locally.
+Next run: §7 box 2 `scripts/release-cut.sh --timeout 300` (dispatch-and-end: it is a long cut), then §7b surfaces, §7c canary, §8-§10, §0b filing.
+No blockers, no [TRIAGE].
+
 ## 10:33 PT RELEASE LOOP — 0.3.109 §6 scan + --version boxes ticked (next: §7 cut)
 
 A0: origin/main HEAD 24bf0643 (docs-only) — Actions API for full 40-char SHA ⇒ no run (paths-ignore, expected). Code SHA 6b513d30.
