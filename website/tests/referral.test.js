@@ -135,9 +135,11 @@ test("the published snippets carry the exact flag order the binary parses", () =
     dl.includes("./install.sh<span data-ref-arg></span>"),
     "download page must append the ref to install.sh"
   );
+  // The manual `gpn_node.exe --setup` block was removed from the download page
+  // (owner 2026-12-15); the Windows path there is the installer, same as index.
   assert.ok(
-    dl.includes(".\\bin\\gpn_node.exe --setup<span data-ref-arg></span>"),
-    "download page must carry the Windows node snippet"
+    dl.includes("-File C:\\gpn\\bin.pending\\install.ps1<span data-ref-arg></span>"),
+    "download page must append the ref to the Windows installer snippet"
   );
   // The placeholder must render empty when there is no code.
   assert.strictEqual(R.argFor(R.validate("")), "");
