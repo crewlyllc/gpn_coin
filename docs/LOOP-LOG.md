@@ -1,3 +1,10 @@
+## 16:30 PT RELEASE LOOP — 0.3.108 §5 box 2 ticked: ONE dispatch of both release builds on SHA 87218cc4 (linux run 49683908251, windows run 49683942731)
+
+A0: origin/main HEAD 1b949b70 is docs-only → no CI run for that SHA (paths-ignore, expected). Release SHA `87218cc4` CI run 49628125760 already `completed success` (ticked last run).
+A: 0.3.108 checklist — first unticked box = §5 box 2 (exactly one dispatch per version). Ran `scripts/dispatch-release.sh 87218cc48dc63a820a0e10fd8c1c0e89f6202b14` (tag `build/87218cc48dc6`): `release-linux-selfhosted.yml` → run **49683908251** (in_progress), `release-windows.yml` → run **49683942731** (in_progress), `release-unix.yml` → run **49683938796** (completed skipped — macOS not in manifest). Runners API before dispatch: DESKTOP-USBUADL online busy=False. Ticked the box with both run handles. No second dispatch; run ended immediately per dispatch rule.
+Next run: ask GitHub once for runs 49683908251 / 49683942731; when both succeed, tick the platform boxes and continue §6.
+No blockers, no [TRIAGE].
+
 ## 16:12 PT RELEASE LOOP — 0.3.108 §5 box 1 ticked: prebuild gate GREEN via CI 49628125760 on bundle SHA 87218cc4 (windows self-hosted job success); next = one dispatch
 
 A0: origin/main HEAD da1465c9 is docs-only → no CI run for that SHA (paths-ignore, expected). Asked GitHub for the release SHA `87218cc4`: run 49628125760 `completed success` (created 19:30:53Z, updated 23:44:44Z). Jobs: windows self-hosted success 20:48:47Z→23:44:44Z, linux success 20:51:15Z→21:20:12Z, fmt + clippy success 20:50:16Z→20:51:12Z, secret-scan success; macos/manual/GPU skipped as configured.
