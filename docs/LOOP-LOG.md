@@ -1,3 +1,10 @@
+## 00:1x PT RELEASE LOOP — 0.3.108 §9 box 4 ticked (previous version retained / failed update leaves node running)
+
+A0: origin/main HEAD dcabdd61 is docs-only (00:06 audit + §9 box 3 tick) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §9 box 4 — `scripts/box1.sh` on `DESKTOP-USBUADL`: versions dir holds `0.3.107` and `0.3.108`; `current` ⇒ `…\versions\0.3.108`; `current.previous` ⇒ `C:\gpn\data\update\versions\0.3.107`; `Test-Path versions\0.3.107\gpn-node.exe` ⇒ `True`; running node PID 56784 at `C:\gpn\data\update\current\gpn-node.exe`. Failed-update-leaves-node-running is exercised by shipped update-gate tests (rows 207/390: `reexec_with_rollback`/`rollback_bundle`, `atomic_switch_and_one_step_rollback`, `a_failed_reexec_without_a_rollback_target_reports_down`); 0.3.108 apply succeeded so no live rollback occurred. §9 now 4/4. Stopped after one box.
+Committed (docs-only, no CI). Next run: §10 (prove the behaviour), §10b (timing), then filing.
+No blockers, no [TRIAGE].
+
 ## 00:06 PT AUDIT — clean
 
 What I checked (commands + output):
