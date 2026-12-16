@@ -1,3 +1,25 @@
+## 00:06 PT AUDIT — clean
+
+What I checked (commands + output):
+- Disk: `df -h /` ⇒ 439G total, 297G used, **121G free = 27.5%** (above the 25% clean trigger, no deletion performed).
+- Memory: `free -h` ⇒ 24Gi available. Load `1.42 1.64 1.66`.
+- Units: `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep -E 'gpn|ollama'` — every enabled unit active (`gpn-accesspoint`, `-diffusion`, `-explorer`, `-faucet`, `-finetune`, `-fleet-directive`, `-fleet`, `-oracle`, `-provider-heartbeat`, `-provider`, and user `ollama`). `gpn-node`/`gpn-update` disabled (expected). No enabled-but-dead unit.
+- Chain: RPC `system_chain`=GPN Public Testnet, `system_version`=**0.3.108**, `system_peers`=2 (AUTHORITY). Block advancing 477150→477152 in the fleet log. Ports 9944/8092/8093/8099/11434 all answering.
+- Box 1 (SSH via `scripts/box1.sh`): `gpn-node.exe` at `C:\gpn\data\update\current\gpn-node.exe`, live RPC `system_version`⇒**0.3.108**.
+- Logs: `journalctl --user -u gpn-fleet -n 300` — 0 panic/`Reason:` bans/restart-loop/`Incompatible pruning`/`taskkill` lines; last lines are healthy block mining (#477151/477152). `journalctl --user -u gpn-update` — `confirmed 0.3.108 is running`. `~/.gpn/update/update-attempts.json` last entry 0.3.108 `outcome: confirmed`.
+- Cron loop `feff1358-…`: recent 50 runs have **1 error** (`Edit: in ~/gpn-loop/docs/releases/0.3.108.md failed`), later runs `ok` — transient, not repeated; loop has progressed to §9.
+- Release record: 0.3.108 is published to `website/releases.json` (2026-12-16T02:37Z) but its checklist `docs/releases/0.3.108.md` is **still open** (§9 3/4, §10, 10b pending) — so INDEX row / `archive/0.3.108.md` / GPN-LIST `COMPLETE 0.3.108` rows are pending loop close-out, NOT a fault. Prior versions 0.3.105/106/107 each have INDEX row + archive file + COMPLETE rows. `site releases.json == running node == 0.3.108`.
+
+Hidden-space top 5 (measured, per owner rule):
+1. `~/.ci-cache` **63G** (41,636 files >7d; growth tracked, not deleted per owner 2026-11-20)
+2. `~/.cache` **54G** (`~/.cache/gpn-release-cut` 592M; HuggingFace models ~53G — never delete)
+3. `~/.openclaw/workspace/shared` **15G** (data, never delete)
+4. `~/ollama` **8.1G** (weights, served by providers)
+5. `/tmp` **4.6G** (scratch dirs all ≤76K each; left in place — disk healthy)
+Also: `plugin-runtime-deps` 1.5G; `agents/main/sessions` 489M (251 files >30d — report only, not deleted); `cron/runs` 36M (28 >30d — report only); `state/bin-snapshots` empty; `projectmanager07/*/target` gone; no `cargo`/`rustc` running.
+
+Fixes: none needed. Verdict: clean.
+
 ## 23:5x PT RELEASE LOOP — 0.3.108 §9 box 3 ticked (update log shows check → stop → download → swap → start → CONFIRMED)
 
 A0: origin/main HEAD aea3c336 is docs-only (0.3.108 §9 box 2 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
