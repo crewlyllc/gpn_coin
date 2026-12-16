@@ -1,3 +1,10 @@
+## 03:15 PT RELEASE LOOP — 0.3.109 §1 box 3 ticked (n/a) + §2 box 1 ticked: 64-bit provenance payload, 20/20 tests pass
+
+A0: origin/main HEAD 0afece59 had CI run 49779200390 `pending` (never block on it) — this run's push supersedes it with the release's own code commit.
+A: 0.3.109 §1 box 3 (conditional) n/a — the change is testable and the failing test was already in the tree. §2 box 1 "The test passes" — implemented the widened payload in `gpn-agent/gpn_provenance.py`: 64-bit v2 = version(4) | job_id(44) | CRC-16, linear map `(8*i + j) mod 64` (8x8-block tile = 128x128 px); decoder tries v2 then the legacy 48-bit v1 layout in the same alignment pass, so marks in the wild still verify. Audio unchanged (`AudioTagTable` already holds the full 41-bit id). `/usr/bin/python3 scripts/tests/test-provenance.py` ⇒ `Ran 20 tests in 96.581s / OK` (before: `Ran 18 tests in 79.361s / FAILED (errors=3)` with `ValueError: job id out of range for a 28-bit field`). `docs/design-provenance-watermark.md` updated to the v2 layout. Stopped after the box.
+Notes: `website/abuse.html:122` still says "a 48-bit mark (version | job id | CRC)" — deferred to a docs/website commit after the release (website/ HTML is not paths-ignored, so editing it now would trigger a CI run). Next run: §2 box 2 (`cargo fmt --check`/clippy — Python-only change but confirm the tree is clean), then §2 boxes 3–6.
+No blockers, no [TRIAGE].
+
 ## 02:50 PT RELEASE LOOP — 0.3.109 §1 box 2 ticked (failing test written for row 434)
 
 A0: origin/main HEAD 54bc2c88 is docs-only (§1 box 1 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).

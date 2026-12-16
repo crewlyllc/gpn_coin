@@ -13,21 +13,24 @@ Pipeline
     green channel -> one-level Haar DWT -> LL quadrant -> 8x8 block DCT -> SVD
     bit b -> S[0] quantisation index modulation (`floor(S0/q) + 0.25 + 0.5*(1-b)`)
 
-The 40+8-bit payload is spread over the LL quadrant by a linear map of the block
-coordinates, `bit(i, j) = (16*i + 3*j) mod 48`, so every tile of 3x16 blocks carries
-the whole payload and a crop that keeps part of the image still sees complete copies.
-The map is linear over Z_48, so a shift of the block lattice by any (di, dj) is an
-*exact cyclic rotation* of the payload (`16*di + 3*dj mod 48`) and one rotation search
-covers it. (The earlier `(i % 32)*32 + (j % 32)` map looked equivalent but was not:
-32*32 = 1024 = 21*48 + 16, so crossing a tile boundary jumped the bit index by 16, and
-an image wider or taller than one 32-block tile mixed two different rotations — which
-is why 768x768 and 1024x1024 renders could not be read back at all.) A verifier
-searches a small set of resync hypotheses (scale x block phase) and that cyclic bit
-rotation, then accepts only a payload whose 16-bit CRC matches *and* whose every bit
-was carried by a clear majority.
+The 64-bit v2 payload is spread over the LL quadrant by a linear map of the block
+coordinates, `bit(i, j) = (8*i + j) mod 64`, so every tile of 8x8 blocks carries the
+whole payload and a crop that keeps part of the image still sees complete copies. The
+map is linear over Z_64, so a shift of the block lattice by any (di, dj) is an *exact
+cyclic rotation* of the payload (`8*di + dj mod 64`) and one rotation search covers
+it. (The v1 map `(16*i + 3*j) mod 48` was linear too; the original
+`(i % 32)*32 + (j % 32)` map looked equivalent but was not: 32*32 = 1024 is not a
+multiple of 48, so crossing a tile boundary jumped the bit index and an image wider
+or taller than one 32-block tile mixed two different rotations — why 768x768 and
+1024x1024 renders could not be read back at all.) A verifier searches a small set of
+resync hypotheses (scale x block phase) and that cyclic bit rotation, then accepts
+only a payload whose 16-bit CRC matches *and* whose every bit was carried by a clear
+majority.
 
-Payload: version(4) | job id(28) | CRC-16. The mark carries an id, never an address;
-resolving an id to a requester is the registry's job (row 303).
+Payload: version(4) | job id(44) | CRC-16 (64 bits, v2). v1 carried a 28-bit chain
+job id in 48 bits; channel job ids are epoch-ms (~41 bits), so v2 widens the field
+and the decoder still reads v1 marks (row 434). The mark carries an id, never an
+address; resolving an id to a requester is the registry's job (row 303).
 
 CLI
 ---
@@ -37,7 +40,7 @@ CLI
 `embed` rewrites the image with the mark and **verifies the round trip** (decode
 after crop-to-70% + resize + JPEG Q80). It exits 1 if the mark cannot be read back,
 which is the reject path: an artifact whose mark cannot be decoded is not published.
-`verify` prints JSON: {"verified": bool, "job_id": int|null, "gpn_version": "1"}.
+`verify` prints JSON: {"verified": bool, "job_id": int|null, "gpn_version": "2"}.
 """
 from __future__ import annotations
 
@@ -50,8 +53,18 @@ import sys
 import numpy as np
 from PIL import Image
 
-VERSION = 1
-NBITS = 48
+# Payload formats. v1 (0.3.86-0.3.108): 48 bits = version(4) | job id(28) | CRC-16.
+# v2 (row 434): 64 bits = version(4) | job id(44) | CRC-16, because channel job ids
+# are epoch-ms (~41 bits) and every channel image/audio render was refunded.
+VERSION = 2
+LEGACY_VERSION = 1
+_LAYOUTS = {
+    1: dict(nbits=48, a=16, b=3, job_bits=28, vshift=44, jshift=16),
+    2: dict(nbits=64, a=8, b=1, job_bits=44, vshift=60, jshift=16),
+}
+NBITS = _LAYOUTS[VERSION]["nbits"]
+MAP_A = _LAYOUTS[VERSION]["a"]
+MAP_B = _LAYOUTS[VERSION]["b"]
 STEP = 60.0
 BS = 8
 MIN_MARGIN = 0.2          # aggregate vote margin required to accept a candidate
@@ -126,42 +139,55 @@ def crc16(data: bytes) -> int:
 
 
 def pack(job_id: int, version: int = VERSION) -> int:
-    if job_id < 0 or job_id >= (1 << 28):
-        raise ValueError("job id out of range for a 28-bit field")
-    body = ((version & 0xF) << 44) | (job_id << 16)
-    return body | crc16(body.to_bytes(6, "big"))
+    layout = _LAYOUTS.get(version)
+    if layout is None:
+        raise ValueError(f"unknown payload version {version}")
+    if job_id < 0 or job_id >= (1 << layout["job_bits"]):
+        raise ValueError(
+            f"job id out of range for a {layout['job_bits']}-bit field")
+    body = ((version & 0xF) << layout["vshift"]) | (job_id << layout["jshift"])
+    return body | crc16(body.to_bytes(layout["nbits"] // 8, "big"))
 
 
-def unpack(val: int):
+def unpack(val: int, version: int = VERSION):
     """Return (version, job_id) or None when the CRC does not match."""
-    if crc16((val & ~0xFFFF).to_bytes(6, "big")) != (val & 0xFFFF):
+    layout = _LAYOUTS.get(version)
+    if layout is None or val < 0 or val >= (1 << layout["nbits"]):
         return None
-    return (val >> 44) & 0xF, (val >> 16) & ((1 << 28) - 1)
+    nbytes = layout["nbits"] // 8
+    if crc16((val & ~0xFFFF).to_bytes(nbytes, "big")) != (val & 0xFFFF):
+        return None
+    got_version = (val >> layout["vshift"]) & 0xF
+    if got_version != version:
+        return None
+    return got_version, (val >> layout["jshift"]) & ((1 << layout["job_bits"]) - 1)
 
 
-def _bits(payload: int):
-    return np.array([(payload >> (NBITS - 1 - k)) & 1 for k in range(NBITS)], dtype=np.float64)
+def _bits(payload: int, nbits: int = NBITS):
+    return np.array([(payload >> (nbits - 1 - k)) & 1 for k in range(nbits)], dtype=np.float64)
 
 
 # --- embed -------------------------------------------------------------------
 
-def _assign_map(hb, wb):
+def _assign_map(hb, wb, version: int = VERSION):
     """bit index carried by each block.
 
-    Linear in the block coordinates, mod NBITS: any block-lattice shift is then an
-    exact rotation of the payload and a single rotation search decodes it at every
-    image size. Any (a, b) with gcd(a, NBITS) and gcd(b, NBITS) coprime to 16 covers
-    all 48 slots; (16, 3) gives a 3x16-block tile, i.e. a full copy of the payload in
-    a 48x256 px patch, which survives a 70% crop of even a 512 px render.
+    Linear in the block coordinates, mod the payload width: any block-lattice shift is
+    then an exact rotation of the payload and a single rotation search decodes it at
+    every image size. v2 uses (8, 1) mod 64, giving an 8x8-block tile (128x128 px) —
+    a full copy of the payload that survives a 70% crop of even a 512 px render. v1
+    used (16, 3) mod 48 (a 3x16-block tile) and is kept for decoding older marks.
     """
+    layout = _LAYOUTS[version]
     bi = np.arange(hb)[:, None]
     bj = np.arange(wb)[None, :]
-    return ((bi * 16 + bj * 3) % NBITS).astype(int).reshape(-1)
+    return ((bi * layout["a"] + bj * layout["b"]) % layout["nbits"]).astype(int).reshape(-1)
 
 
 def embed_channel(ch, job_id: int, step: float | None = None, version: int = VERSION):
     step = STEP if step is None else step
     payload = pack(job_id, version)
+    nbits = _LAYOUTS[version]["nbits"]
     ch = np.asarray(ch, dtype=np.float64)
     h, w = ch.shape
     # Pad (edge-replicate) instead of trimming: an image whose height is not a
@@ -175,18 +201,19 @@ def embed_channel(ch, job_id: int, step: float | None = None, version: int = VER
     A2 = A.copy()
     B, hb, wb = blocks_of(A2[:hh, :ww])
     U, S, Vt = np.linalg.svd(dct2(B))
-    bits = _bits(payload)
-    amap = _assign_map(hb, wb)
+    bits = _bits(payload, nbits)
+    amap = _assign_map(hb, wb, version)
     base = np.floor(S[:, 0] / step) * step
     S[:, 0] = base + step * (0.25 + 0.5 * (1 - bits[amap]))
     A2[:hh, :ww] = unblocks(idct2(U @ (S[:, :, None] * Vt)), hb, wb)
     return ihaar2(A2)[:h, :w]
 
 
-def embed_image(im: Image.Image, job_id: int, step: float | None = None) -> Image.Image:
+def embed_image(im: Image.Image, job_id: int, step: float | None = None,
+                version: int = VERSION) -> Image.Image:
     """Return a copy of `im` (RGB) carrying the mark for `job_id`."""
     arr = np.array(im.convert("RGB"), dtype=np.float64)
-    marked = embed_channel(arr[:, :, 1], job_id, step)
+    marked = embed_channel(arr[:, :, 1], job_id, step, version)
     out = arr.copy()
     out[:, :, 1] = np.clip(np.round(marked), 0, 255)
     return Image.fromarray(out.astype(np.uint8), "RGB")
@@ -194,8 +221,14 @@ def embed_image(im: Image.Image, job_id: int, step: float | None = None) -> Imag
 
 # --- verify ------------------------------------------------------------------
 
-def _votes(ch, step: float, weighted: bool = False):
-    Z = ch[:ch.shape[0] // (BS * 2) * (BS * 2), :ch.shape[1] // (BS * 2) * (BS * 2)]
+def _candidate(ch, step: float):
+    """Per-block bit decisions and confidence for one alignment hypothesis.
+
+    The SVD is the expensive part, so it is done once per candidate and the vote
+    table for any payload layout/weighting in `_tabulate` reuses it.
+    """
+    h, w = ch.shape
+    Z = ch[:h // (BS * 2) * (BS * 2), :w // (BS * 2) * (BS * 2)]
     A = haar2(Z)
     hh, ww = A.shape[0] // 2, A.shape[1] // 2
     B, hb, wb = blocks_of(A[:hh, :ww])
@@ -204,6 +237,14 @@ def _votes(ch, step: float, weighted: bool = False):
     d1 = np.minimum(np.abs(frac - 0.25), 1 - np.abs(frac - 0.25))
     d0 = np.minimum(np.abs(frac - 0.75), 1 - np.abs(frac - 0.75))
     bit = (d1 < d0).astype(int)
+    conf = np.abs(d1 - d0)
+    ac = np.sqrt((S[:, 1:] ** 2).sum(axis=1))
+    return bit, conf, ac, hb, wb
+
+
+def _tabulate(cand, weighted: bool, version: int = VERSION):
+    bit, conf, ac, hb, wb = cand
+    nbits = _LAYOUTS[version]["nbits"]
     if weighted:
         # Row 317: a plain-backdrop 512 px render was refused while 768/1024
         # published. Measured cause: the wrong bits all came from the *busy*
@@ -214,16 +255,13 @@ def _votes(ch, step: float, weighted: bool = False):
         # block on a bin boundary abstains and a textured block barely votes.
         # It is a second pass only (see decode_channel): the majority vote stays
         # the fast path, and this runs when that finds no payload.
-        ac = np.sqrt((S[:, 1:] ** 2).sum(axis=1))
         med = float(np.median(ac)) + 1e-9
-        w = np.abs(d1 - d0) * np.exp(-ac / (0.7 * med))
-        amap = _assign_map(hb, wb)
-        v1 = np.bincount(amap, weights=w * bit, minlength=NBITS)
-        v0 = np.bincount(amap, weights=w * (1 - bit), minlength=NBITS)
-        return np.stack([v0, v1], axis=1)
-    amap = _assign_map(hb, wb)
-    v1 = np.bincount(amap, weights=bit, minlength=NBITS)
-    v0 = np.bincount(amap, weights=1 - bit, minlength=NBITS)
+        w = conf * np.exp(-ac / (0.7 * med))
+    else:
+        w = np.ones_like(conf)
+    amap = _assign_map(hb, wb, version)
+    v1 = np.bincount(amap, weights=w * bit, minlength=nbits)
+    v0 = np.bincount(amap, weights=w * (1 - bit), minlength=nbits)
     return np.stack([v0, v1], axis=1)
 
 
@@ -232,7 +270,7 @@ MAX_WEAK_BITS = 3         # ... and only a candidate with this few of them is re
 MAX_FLIPS = 2
 
 
-def _repair(val: int, per, weak):
+def _repair(val: int, per, weak, version: int = VERSION):
     """Flip up to MAX_FLIPS of the least-confident bits and test the CRC. -> parsed or None
 
     A flat region (a gradient render, a sky) leaves one or two bits' blocks straddling a
@@ -240,13 +278,14 @@ def _repair(val: int, per, weak):
     the 16-bit CRC still rejects everything else, so repairing the doubtful bits is what
     turns "one flipped bit" into a published artifact instead of a refund.
     """
+    nbits = _LAYOUTS[version]["nbits"]
     idx = [int(weak[j]) for j in np.argsort(per[weak])]
     for k in range(1, MAX_FLIPS + 1):
         for comb in itertools.combinations(idx, k):
             v = val
             for i in comb:
-                v ^= 1 << (NBITS - 1 - i)
-            parsed = unpack(v)
+                v ^= 1 << (nbits - 1 - i)
+            parsed = unpack(v, version)
             if parsed is not None:
                 return parsed
     return None
@@ -265,11 +304,15 @@ def decode_channel(ch, step: float | None = None, scales=SCALES, offsets=None):
 
     Two vote schemes are tried, in order: an unweighted majority (the fast path,
     which reads every textured render on its own) and — only if that finds no
-    payload — the confidence x inverse-texture weighting of `_votes(weighted=True)`,
+    payload — the confidence x inverse-texture weighting of `_tabulate(weighted=True)`,
     which reads a render on a plain backdrop where the busy blocks outvote the
     carriers (row 317). Each scheme still has to satisfy the CRC and the
     agreement rule on its own, so the second pass cannot lower the bar for a
     random image; it only gives a flat-backdrop render a second, independent look.
+
+    Both payload layouts are tried in the same pass (one SVD per alignment): the
+    current 64-bit v2 (44-bit job id) first, then the legacy 48-bit v1 (28-bit job
+    id) so marks written by 0.3.86-0.3.108 still verify.
     """
     import collections
 
@@ -277,10 +320,12 @@ def decode_channel(ch, step: float | None = None, scales=SCALES, offsets=None):
     if offsets is None:
         offsets = range(0, BS * 2, OFFSET_STEP)
 
+    versions = (VERSION, LEGACY_VERSION)
+
     def search(weighted: bool):
-        hits = collections.Counter()
-        best = {}
-        evidence = {"candidates": 0, "best_margin": 0.0}
+        hits = {ver: collections.Counter() for ver in versions}
+        best = {ver: {} for ver in versions}
+        evidence = {ver: {"candidates": 0, "best_margin": 0.0} for ver in versions}
         for sc in scales:
             if abs(sc - 1.0) < 1e-9:
                 arr = ch
@@ -291,63 +336,79 @@ def decode_channel(ch, step: float | None = None, scales=SCALES, offsets=None):
                 arr = np.array(tmp, dtype=np.float64)
             for dx in offsets:
                 for dy in offsets:
-                    v = _votes(arr[dy:, dx:], step, weighted)
-                    tot = v.sum()
-                    if tot == 0:
-                        continue
-                    evidence["candidates"] += 1
-                    margin = float(np.abs(v[:, 0] - v[:, 1]).sum() / tot)
-                    evidence["best_margin"] = max(evidence["best_margin"], margin)
-                    if margin < MIN_MARGIN:
-                        continue
-                    bits = (v[:, 1] > v[:, 0]).astype(int)
-                    per_bit = np.abs(v[:, 0] - v[:, 1]) / np.maximum(1, v[:, 0] + v[:, 1])
-                    for r in range(NBITS):
-                        rb = np.roll(bits, -r)
-                        val = 0
-                        for b in rb:
-                            val = (val << 1) | int(b)
-                        parsed = unpack(val)
-                        if parsed is None:
-                            per_r = per_bit[(np.arange(NBITS) + r) % NBITS]
-                            weak = np.where(per_r <= WEAK_BIT)[0]
-                            if len(weak) == 0 or len(weak) > MAX_WEAK_BITS:
-                                continue
-                            parsed = _repair(val, per_r, weak)
+                    cand = _candidate(arr[dy:, dx:], step)
+                    for version in versions:
+                        nbits = _LAYOUTS[version]["nbits"]
+                        v = _tabulate(cand, weighted, version)
+                        ev = evidence[version]
+                        tot = v.sum()
+                        if tot == 0:
+                            continue
+                        ev["candidates"] += 1
+                        margin = float(np.abs(v[:, 0] - v[:, 1]).sum() / tot)
+                        ev["best_margin"] = max(ev["best_margin"], margin)
+                        if margin < MIN_MARGIN:
+                            continue
+                        bits = (v[:, 1] > v[:, 0]).astype(int)
+                        per_bit = np.abs(v[:, 0] - v[:, 1]) / np.maximum(1, v[:, 0] + v[:, 1])
+                        for r in range(nbits):
+                            rb = np.roll(bits, -r)
+                            val = 0
+                            for b in rb:
+                                val = (val << 1) | int(b)
+                            parsed = unpack(val, version)
                             if parsed is None:
-                                continue
-                        job_id = parsed[1]
-                        hits[job_id] += 1
-                        pbm = float(np.min(per_bit[(np.arange(NBITS) + r) % NBITS]))
-                        if margin > best.get(job_id, (0.0,))[0]:
-                            best[job_id] = (margin, pbm, sc, dx, dy, r, parsed[0])
-        if not hits:
-            return None, evidence
-        need = 2 if evidence["candidates"] >= 64 else 1
-        job_id, count = hits.most_common(1)[0]
-        if count < need:
-            evidence["rejected"] = {"job_id": job_id, "agreeing_hypotheses": count,
-                                    "needed": need}
-            return None, evidence
-        margin, pbm, sc, dx, dy, r, version = best[job_id]
-        evidence.update({"margin": margin, "bit_margin": pbm, "rotation": r, "scale": sc,
-                         "phase": [dx, dy], "version": version,
-                         "agreeing_hypotheses": count})
-        return job_id, evidence
+                                per_r = per_bit[(np.arange(nbits) + r) % nbits]
+                                weak = np.where(per_r <= WEAK_BIT)[0]
+                                if len(weak) == 0 or len(weak) > MAX_WEAK_BITS:
+                                    continue
+                                parsed = _repair(val, per_r, weak, version)
+                                if parsed is None:
+                                    continue
+                            job_id = parsed[1]
+                            hits[version][job_id] += 1
+                            pbm = float(np.min(per_bit[(np.arange(nbits) + r) % nbits]))
+                            if margin > best[version].get(job_id, (0.0,))[0]:
+                                best[version][job_id] = (margin, pbm, sc, dx, dy, r, parsed[0])
+        results = {}
+        for version in versions:
+            ev = evidence[version]
+            if not hits[version]:
+                results[version] = (None, ev)
+                continue
+            need = 2 if ev["candidates"] >= 64 else 1
+            job_id, count = hits[version].most_common(1)[0]
+            if count < need:
+                ev["rejected"] = {"job_id": job_id, "agreeing_hypotheses": count,
+                                  "needed": need}
+                results[version] = (None, ev)
+                continue
+            margin, pbm, sc, dx, dy, r, payload_version = best[version][job_id]
+            ev.update({"margin": margin, "bit_margin": pbm, "rotation": r, "scale": sc,
+                       "phase": [dx, dy], "version": payload_version,
+                       "agreeing_hypotheses": count})
+            results[version] = (job_id, ev)
+        return results
 
-    job_id, evidence = search(False)
-    if job_id is not None:
-        return job_id, evidence
-    weighted_job, weighted_ev = search(True)
-    if weighted_job is None:
-        # Report the first pass (the plain majority is the honest number unless
-        # the weighted pass got further).
-        if weighted_ev.get("best_margin", 0.0) > evidence.get("best_margin", 0.0):
-            weighted_ev["weighted_pass"] = True
-            return None, weighted_ev
-        return None, evidence
-    weighted_ev["weighted_pass"] = True
-    return weighted_job, weighted_ev
+    results = search(False)
+    for version in versions:
+        job_id, ev = results[version]
+        if job_id is not None:
+            return job_id, ev
+    weighted_results = search(True)
+    for version in versions:
+        job_id, ev = weighted_results[version]
+        if job_id is not None:
+            ev["weighted_pass"] = True
+            return job_id, ev
+    # Report the first pass (the plain majority is the honest number unless
+    # the weighted pass got further).
+    evidence = results[VERSION][1]
+    weighted_ev = weighted_results[VERSION][1]
+    if weighted_ev.get("best_margin", 0.0) > evidence.get("best_margin", 0.0):
+        weighted_ev["weighted_pass"] = True
+        return None, weighted_ev
+    return None, evidence
 
 
 def decode_image(im: Image.Image, **kw):

@@ -71,7 +71,13 @@ class PayloadTest(unittest.TestCase):
 
     def test_out_of_range_job_is_refused(self):
         with self.assertRaises(ValueError):
-            prov.pack(1 << 28)
+            prov.pack(1 << 44)
+
+    def test_v1_layout_still_unpacks(self):
+        """Marks written before row 434 (48-bit payload, 28-bit job id) still verify."""
+        val = prov.pack(4242, version=1)
+        self.assertEqual(prov.unpack(val, version=1), (1, 4242))
+        self.assertIsNone(prov.unpack(val, version=2))
 
     def test_crc_rejects_a_corrupt_payload(self):
         val = prov.pack(4242)
@@ -118,6 +124,13 @@ class ChannelJobIdTest(unittest.TestCase):
             self.assertIsNotNone(row)
             self.assertEqual(row["job_id"], job)
 
+    def test_decoder_still_reads_a_v1_mark(self):
+        """Older artifacts (48-bit payload, 28-bit job id) must keep verifying."""
+        marked = prov.embed_image(synthetic(seed=51), 4242, version=1)
+        got, ev = prov.decode_image(marked, scales=(1.0,))
+        self.assertEqual(got, 4242, ev)
+        self.assertEqual(ev.get("version"), 1)
+
 
 class PayloadMapTest(unittest.TestCase):
     """The bit map must be linear, so a block-lattice shift is an exact rotation.
@@ -133,7 +146,7 @@ class PayloadMapTest(unittest.TestCase):
         base = prov._assign_map(hb, wb).reshape(hb, wb)
         for di, dj in ((1, 0), (0, 1), (9, 5), (31, 33), (44, 44)):
             shifted = prov._assign_map(hb + di, wb + dj).reshape(hb + di, wb + dj)[di:, dj:]
-            expect = (base + 16 * di + 3 * dj) % prov.NBITS
+            expect = (base + prov.MAP_A * di + prov.MAP_B * dj) % prov.NBITS
             self.assertTrue(np.array_equal(shifted, expect), (di, dj))
 
     def test_repair_recovers_a_single_doubtful_bit(self):

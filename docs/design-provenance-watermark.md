@@ -1,8 +1,10 @@
 # Design — provenance marking for generated images and audio (2026-11-27)
 
 **Status:** §3 (image path) is **implemented** as of 0.3.86 — `gpn-agent/gpn_provenance.py`
-embeds a 48-bit DWT-DCT-SVD mark (version 4 | job id 28 | CRC-16) in the green channel and
-`gpn_diffuse.py` refuses to publish an image whose mark does not read back after
+embeds a DWT-DCT-SVD mark in the green channel: since 0.3.109 a 64-bit payload
+(version 4 | job id 44 | CRC-16) so 41-bit epoch-ms channel job ids fit (row 434);
+the decoder still reads the 0.3.86–0.3.108 48-bit layout (version 4 | job id 28 |
+CRC-16). `gpn_diffuse.py` refuses to publish an image whose mark does not read back after
 crop-to-70% + resize + JPEG Q80; the provider rejects a result without a verified mark
 (`check_provenance` in `gpn_diffusion_provider.rs`). Measured: PSNR 49.0-49.5 dB, the mark
 survives the design attack on synthetic gradients, textured renders and real brand artwork,
@@ -22,6 +24,15 @@ a tile boundary shifted the bit index by 16 and any image larger than one 32-blo
 two rotations at once. The map is now `(16*i + 3*j) mod 48`, where every block-lattice shift is an exact
 rotation; 512/768/1024 all publish and read back after the design attack (81/81 size x seed x content x
 job-id combinations, PSNR 49.2-50.4 dB, 0 false accepts over 48 unmarked images).
+
+**64-bit payload, 2026-12-16 (row 434).** Channel image/audio jobs use epoch-ms ids
+(`1797409836069` ≈ 2^41), which the v1 28-bit field could not hold — every channel
+render on 0.3.108 was refunded at embed. v2 is version(4) | job_id(44) | CRC-16 in
+64 bits, with the linear map `(8*i + j) mod 64` (an 8x8-block tile = 128x128 px, a
+full payload copy that survives a 70% crop of a 512 px render). The decoder tries v2
+then the legacy v1 layout in the same alignment pass, so marks already in the wild
+still verify. Audio needed no change: its 16-bit tag indexes `AudioTagTable`, which
+stores the full 41-bit id.
 
 **Known limit, measured 2026-11-28 (row 317):** a large flat or near-black region defeats the mark — a
 brand asset on a black background is refused at 512 (best 0.43 margin) though the same content publishes
