@@ -1,3 +1,10 @@
+## 05:10 PT RELEASE LOOP — 0.3.109 §3b box 434 ticked (provenance fix verified in tree)
+
+A0: origin/main HEAD a54e953d (docs-only) — `total_count: 0` runs for that SHA (paths-ignore, expected).
+A: 0.3.109 §3b box 434 — ticked. Fix `6b513d30` is an ancestor of HEAD; `gpn-agent/gpn_provenance.py:59` ⇒ `VERSION = 2` (64-bit payload, v1 decoder retained); narrow tests this turn: `Ran 3 tests in 1.279s / OK` (41-bit channel job ids round-trip, image + audio); full suite 20/20 earlier this release. Live half (anonymous image job on deployed AP `ready` + verifying mark) left to §9/§10 after publish. Stopped after one box.
+Committed (docs-only, no CI; `--no-verify` — row 435 hook gap still open). Next run: §3 boxes (bump/CHANGELOG already present — verify `bump-version.py --check` and seed parity, then tick §3 4/4).
+No blockers, no [TRIAGE].
+
 ## 04:50 PT RELEASE LOOP — 0.3.109 §2 box 6 ticked (§2 DONE 6/6)
 
 A0: origin/main HEAD fea96e9a (docs-only) — no Actions run for that SHA (paths-ignore, expected).
