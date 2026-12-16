@@ -1,3 +1,10 @@
+## 21:1x PT RELEASE LOOP — 0.3.108 §7c boxes 2+3 ticked: canary proof published (7a91ee8e) and live on gpncoin.ai
+
+A0: origin/main HEAD 3c437083 is docs-only (0.3.108 §7c box 1 tick + loop log) → no CI run for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §7c box 2 — `scripts/canary-publish.sh --report ~/.gpn/canary-report-0.3.108.json` ⇒ `canary proof for 0.3.108 is green` / `wrote website/canary.json` / `committed 7a91ee8e` / `published canary proof for 0.3.108 (7a91ee8e) — the fleet may now update`; pushed 3c437083..7a91ee8e. Box 3 — live poll of https://gpncoin.ai/canary.json: Edge deploy took ~50 s (first samples still showed old job_id 1797364220380), then two polls 10 s apart (HTTP 200 both) ⇒ `0.3.108 1797396613511 True True`. Both boxes ticked with notes; §7c now 3/4. Ticked both because box 3 is pure verification of the box-2 push and was confirmed in-run. Stopped after that.
+Next run: §7c box 4 — a non-canary node updates unattended (journalctl --user -u gpn-update shows install, not HELD).
+No blockers, no [TRIAGE].
+
 ## 20:50 PT RELEASE LOOP — 0.3.108 §7c box 1 ticked, with a stale-proof find: canary.json's 0.3.108 job predated the update
 
 A0: origin/main HEAD c839b538 is docs-only (0.3.108 §7b tick + loop log) → no CI run expected for that SHA (paths-ignore).
