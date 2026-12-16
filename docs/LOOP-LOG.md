@@ -1,3 +1,10 @@
+## 13:48 PT RELEASE LOOP — 0.3.109 §7b box 2 ticked: GitHub releases carry 0.3.109
+
+A0: origin/main HEAD e9d2e6ff — Actions API: code `CI` run 49912497792 pending (not waited on); `CI website` run 49912498017 success.
+A: §7b box 2 `GitHub carries the same version` — ticked: API shows `jeremyzguo/gpn_coin` `linux-latest` = `gpn-linux.tar.gz` 355,717,145 B `sha256:62c0a1a4…`, `windows-latest` = `gpn-windows.zip` 264,825,346 B `sha256:3f81b7db…` (+ bundles); mirror `crewlyllc/gpn_coin` identical sizes/digests at the manifest URLs; `network.json:25` `latest_version` = `0.3.109`. Both digests match the served 0.3.109 manifest.
+Next run: §7b box 3 (sitemap lastmod regen + check), then capability box, §7c canary, §8-§10, §0b filing.
+No blockers, no [TRIAGE].
+
 ## 13:30 PT RELEASE LOOP — 0.3.109 §7b box 1 ticked: gpncoin.ai version surfaces now 0.3.109
 
 A0: origin/main HEAD 10e5c647 (GPN-LIST.md row edit, docs-only ⇒ no code CI run; Actions in-flight `CI` run 49888178292 was for older 748bff25, not waited on).
