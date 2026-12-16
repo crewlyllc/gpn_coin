@@ -1,3 +1,10 @@
+## 13:30 PT RELEASE LOOP — 0.3.109 §7b box 1 ticked: gpncoin.ai version surfaces now 0.3.109
+
+A0: origin/main HEAD 10e5c647 (GPN-LIST.md row edit, docs-only ⇒ no code CI run; Actions in-flight `CI` run 49888178292 was for older 748bff25, not waited on).
+A: §7b box 1 `gpncoin.ai serves the new version` — the site surfaces were still 0.3.108 (`scripts/check-site-version.sh` FAIL on /download literal + /docs/downloads stamp). Fixed: `214f3d03` `release 0.3.109 §7b: version surfaces 0.108 -> 0.3.109` — `website/download.html` literal, `docs/downloads.md` stamp re-measured (spec 55, block 480,325 at 21:28Z; linux 355,717,145 B `62c0a1a4…`, windows 264,825,346 B `3f81b7db…`, anonymous HTTP 206 range GETs match), `docs/run-a-node.md` stamp, site regenerated `--date 2026-12-16`. Live poll after deploy: 13:30:24 `download=0.3.109 docs/downloads=0.3.109` (page was 0.3.108 at 13:29:38, deploy lag ~45 s). `check-site-version.sh` now OK on releases.json ×2, /download, /docs/downloads, /seeds.json; sitemap lastmod STALE (14 entries) = next box.
+Next run: §7b box 2 (GitHub carries 0.3.109), then sitemap lastmod, capabilities, §7c canary, §8-§10, §0b filing.
+No blockers, no [TRIAGE].
+
 ## 13:08 PT RELEASE LOOP — 0.3.109 §7 last box ticked (releases.json serves 0.3.109 twice, 10 s apart)
 
 A0: origin/main HEAD 60a19cd6 — Actions API: only a queued `CI website` run 49901558337 (website lane); no code CI run for this SHA (docs-only, paths-ignore expected). Not waited on.
