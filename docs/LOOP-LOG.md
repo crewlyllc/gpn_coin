@@ -1,3 +1,10 @@
+## 20:30 PT RELEASE LOOP — 0.3.108 §7b box 5 ticked (n/a: no capability added), §7b DONE 5/5
+
+A0: origin/main HEAD 3372c7d1 is docs-only (previous loop log) → 0 CI runs for that SHA (`total_count: 0`, paths-ignore expected).
+A: 0.3.108 checklist §7b box 5 — n/a: bundle rows 423–427 are all reliability/security/ops fixes (requestor_ip, release lock, fork-choice work window, slow-solve WARN, wasm32 pq compile); none adds or changes a user-facing capability (chat/image/video/audio/fine-tune/ML), so no site page is owed. Ticked with notes, §7b header → DONE (5/5). Stopped after one box.
+Next run: §7c box 1 — canary proof generated from the RUNNING 0.3.108 node (`scripts/canary-report.py`).
+No blockers, no [TRIAGE].
+
 ## 20:10 PT RELEASE LOOP — 0.3.108 §7b box 4: sitemap.xml lastmod current (28/28) after the publish commits
 
 A0: origin/main HEAD 2bc8c13c is docs-only (0.3.108 §7b box 3 tick + loop log) → no CI run for that SHA (paths-ignore, expected).
