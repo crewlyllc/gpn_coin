@@ -1,3 +1,11 @@
+## 09:32 PT RELEASE LOOP — 0.3.109 §5: Linux build ticked + same-SHA ticked (runs 49846758704 / 49846770586 success on 6b513d30)
+
+A0: origin/main HEAD d5cab140 (docs-only) — Actions API for full 40-char SHA ⇒ no run (paths-ignore, expected). Code SHA 6b513d30.
+A: §5 linux build box — ticked: run 49846758704 `completed`/`success` (head_sha 6b513d30, updated 17:12:35Z). Release `linux-latest`: gpn-linux.tar.gz 355,717,145 B @17:12:23Z, .bundle 9,229 B @17:12:25Z.
+§5 same-SHA box — ticked: both runs head_sha 6b513d30 (linux + windows success), no macOS in manifest.
+Next run: §5 attestation boxes (bundle verify), then §6 scan/--version, then §7 cut.
+No blockers, no [TRIAGE].
+
 ## 09:09 PT RELEASE LOOP — 0.3.109 §5 box 5 ticked (Windows build run 49846770586 success, assets published)
 
 A0: origin/main HEAD 17c3917c (docs-only) — Actions API for full 40-char SHA ⇒ total_count 0 (paths-ignore, expected). Code SHA 6b513d30.
