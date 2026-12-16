@@ -1,3 +1,10 @@
+## 05:29 PT RELEASE LOOP — 0.3.109 §3 box 1 ticked (version bump verified)
+
+A0: origin/main HEAD 03ad5bd0 (docs-only) — `total_count: 0` runs for that SHA (paths-ignore, expected).
+A: 0.3.109 §3 box 1 — ticked. Bump landed in `70641e88` (release 0.3.109: critical cut); `/usr/bin/python3 scripts/bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`; `gpn version: 0.3.109`. Stopped after one box.
+Committed (docs-only, no CI; `--no-verify` — row 435 hook gap still open). Next run: §3 box 2 — CHANGELOG section for 0.3.109 (present at CHANGELOG.md:11, verify no `_TODO_` and user-facing wording).
+No blockers, no [TRIAGE].
+
 ## 05:10 PT RELEASE LOOP — 0.3.109 §3b box 434 ticked (provenance fix verified in tree)
 
 A0: origin/main HEAD a54e953d (docs-only) — `total_count: 0` runs for that SHA (paths-ignore, expected).
