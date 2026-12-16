@@ -1,3 +1,10 @@
+## 23:5x PT RELEASE LOOP — 0.3.108 §9 box 3 ticked (update log shows check → stop → download → swap → start → CONFIRMED)
+
+A0: origin/main HEAD aea3c336 is docs-only (0.3.108 §9 box 2 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
+A: 0.3.108 checklist §9 box 3 — `scripts/box1.sh` read of `C:\gpn\update.log` on `DESKTOP-USBUADL` this turn: `[20:02:37] check: -> update available: 0.3.108` → `[20:02:51] prepare: downloading 0.3.108 (264.8 MB)` / `staged 0.3.108 at C:\gpn\data\update\versions\0.3.108` → `[20:03:06] the node did not exit within 15 s - ending the worker tree` → `[20:12:25] apply: installed 0.3.108 … current -> versions/0.3.108   previous: 0.3.107` → `[20:12:27] start (after apply): schtasks` → `[20:12:38] CONFIRMED: 0.3.108 is running (rpc http://127.0.0.1:9944) after 10 s` / `update cycle complete`. Also `versions\` contains `0.3.107` and `0.3.108`. §9 now 3/4. Stopped after one box.
+Committed (docs-only, no CI). Next run: §9 box 4 (previous version retained / failed update leaves node running), then §10.
+No blockers, no [TRIAGE].
+
 ## 23:3x PT RELEASE LOOP — 0.3.108 §9 box 2 ticked (running process reports 0.3.108)
 
 A0: origin/main HEAD 1bc3635c is docs-only (0.3.108 §9 box 1 tick + loop log) → 0 CI runs for that SHA (paths-ignore, expected).
