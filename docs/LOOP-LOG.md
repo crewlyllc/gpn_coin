@@ -1,3 +1,11 @@
+## 09:09 PT RELEASE LOOP — 0.3.109 §5 box 5 ticked (Windows build run 49846770586 success, assets published)
+
+A0: origin/main HEAD 17c3917c (docs-only) — Actions API for full 40-char SHA ⇒ total_count 0 (paths-ignore, expected). Code SHA 6b513d30.
+A: 0.3.109 §5 windows build box — ticked. Run 49846770586 `completed`/`success` (head_sha 6b513d30, updated 16:58:48Z); steps: windows job success, provenance gate success, publish rolling `windows-latest` success. Release assets: gpn-windows.zip 264,825,346 B @16:58:40Z + gpn-windows.zip.bundle 9,049 B @16:58:41Z.
+Linux run 49846758704 still in_progress (~37 min in at 17:09Z; under the 90-min stale threshold) — not waited on; next run reads its conclusion.
+Next run: read linux run 49846758704 conclusion; if success tick its box + same-SHA box, then §5 attestation boxes (bundle verify), then §6.
+No blockers, no [TRIAGE].
+
 ## 08:55 PT RELEASE LOOP — 0.3.109 §5 boxes 3–4 ticked (per-item Windows n/a; second miner starts on box 3)
 
 A0: origin/main HEAD 07c95c22 (docs-only) — Actions API for full 40-char SHA ⇒ total_count 0 (paths-ignore, expected). Code SHA 6b513d30 ⇒ CI run 49783797886 completed success.
