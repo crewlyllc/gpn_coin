@@ -1,0 +1,108 @@
+name: CI website
+
+# Website changes are a separate lane (owner, 2026-12-14) and must not displace a
+# release build. This workflow runs the pure-Node website tests (no browser, no
+# compute) on the same self-hosted Linux runner; the main CI ignores `website/**`
+# and `worker/**`, so a page or copy edit never starts a 100-minute build and never
+# shares its concurrency group with a release run.
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'website/**'
+      - 'worker/**'
+  pull_request:
+    paths:
+      - 'website/**'
+      - 'worker/**'
+
+concurrency:
+  group: ci-website-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Secret hygiene also covers the site: the main CI no longer runs on website
+  # changes (paths-ignore), so this gate runs here too (owner, 2026-12-15).
+  secret-scan:
+    name: secret-scan
+    runs-on: [self-hosted, linux, gpu]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan tracked files for committed secrets
+        run: python3 scripts/check_no_secrets.py
+
+  website-tests:
+    name: Website tests (node, no browser)
+    runs-on: [self-hosted, linux, gpu]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node version
+        run: node --version
+
+      # Referral download links (`?ref=CODE`): the page-side half. Pure Node,
+      # no browser: validation rule, URL parsing, and the XSS boundary (the
+      # code is only ever written as text, never as markup).
+      - name: Referral links (website ?ref= validation)
+        run: node website/tests/referral.test.js
+
+      # Row 225: the share link is /join?ref=CODE (alias /r/CODE), a landing page
+      # with the code baked into four install commands -- never a /download URL.
+      # Also runs the page's own script against a stub DOM, so "a malformed code
+      # is named as invalid" is observed, not merely written down.
+      - name: Referral join page (/join + /r alias + four commands)
+        run: node website/tests/join.test.js
+
+      # Join form: exactly one success message and exactly one failure address
+      # (crewlyllc@gmail.com, never shown on success). Pure Node, no browser.
+      - name: Join form copy + fallback address
+        run: node website/tests/join-form.test.js
+
+      # Chat page (/chat): the markdown renderer's escape boundary (script tags,
+      # javascript:/data: links, nested fences), the SSE chunk parser, the
+      # conversation cap, and the API error copy. Pure Node, no browser.
+      - name: Chat page (markdown + SSE + storage caps)
+        run: node website/tests/chat.test.js
+
+      # /nodes directory: renders from /api/network, deduped by peer id, with
+      # a clearly-labelled "cached - live data unavailable" fallback. Pure Node.
+      - name: Nodes directory (live counts + cached fallback)
+        run: node --test website/tests/nodes-directory.test.js
+
+      # /access-points bootnode table (queue #114). The page had hand-copied
+      # multiaddrs and they drifted (30334 + retired peer ids), so a reader who
+      # copied a row could not join. Now generated from /seeds.json, and this
+      # check fails the build if any published multiaddr disagrees with the
+      # live seed list in network.json - exact port and /p2p/ id - or if a live
+      # seed is missing from the page. Pure Node, no browser.
+      - name: Access points (published multiaddrs match the live seed list)
+        run: node --test website/tests/access-points.test.js
+
+      # Row 255: Cloudflare serves clean URLs (/docs/<slug>, /download, ...), but
+      # scripts/build-site-docs.py regenerates the committed pages and once put
+      # every .html URL back. The guard existed only as a test nobody ran, so it
+      # is wired here: fails if a generated page or the generator's own
+      # templates emit a .html URL.
+      - name: Docs generator clean URLs (no .html links in pages or templates)
+        run: node --test website/tests/docs-clean-urls.test.js
+
+      # Row 305: the abuse / lawful-request policy is public only if the page says
+      # exactly what the policy permits (verbatim wording, the 5-business-day
+      # deadline, the 12-month retention) and keeps the forbidden claims inside the
+      # explicit "what we do not claim" block.
+      - name: Abuse policy page (permitted wording, intake, no overclaiming)
+        run: node --test website/tests/abuse-policy.test.js
+
+      # Row 303: artifacts carry a job id, so the site must disclose the mark, say
+      # a job id is not an address, and name the restricted resolution path and
+      # the 12-month retention window (design design-provenance-watermark.md section 6.1).
+      - name: Artifact-mark disclosure (job id, no identity, retention)
+        run: node --test website/tests/provenance-disclosure.test.js
+
+      # The Worker's /api/join path: proxies to the AP, keeps the always-200
+      # JSON shape, and falls back to email only when nothing was stored.
+      - name: Worker unit tests (/api/join + proxies)
+        run: node --test worker/worker.test.mjs
