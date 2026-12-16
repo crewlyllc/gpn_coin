@@ -15,6 +15,14 @@ if [ ! -f "$LOCK" ]; then
   exit 0
 fi
 
+# Owner rule 2026-12-15: only IN-PROGRESS work is locked. Markdown (NEW rows,
+# docs) and website/** (presentation, its own CI lane) cannot change the release
+# being built, so they are allowed while a release is in flight.
+staged="$(git diff --cached --name-only)"
+if [ -n "$staged" ] && ! printf '%s\n' "$staged" | grep -qvE '\.md$|^website/|\.github/workflows/ci-website\.yml$'; then
+  exit 0
+fi
+
 version="$(head -n1 "$LOCK" 2>/dev/null)"
 holder="$(sed -n '2p' "$LOCK" 2>/dev/null)"
 since="$(sed -n '3p' "$LOCK" 2>/dev/null)"
