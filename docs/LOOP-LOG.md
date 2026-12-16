@@ -1,3 +1,10 @@
+## 11:24 PT RELEASE LOOP — 0.3.109 §7 release-cut.sh box ticked (published 0.3.109)
+
+A0: origin/main HEAD 6d6a4764 (docs-only) — Actions API total_count 0 for full 40-char SHA (paths-ignore, expected).
+A: §7 box 2 `scripts/release-cut.sh --timeout 300` — ticked. Ran `./scripts/release-cut.sh --version 0.3.109 --timeout 300`: signed+pushed `3995105b` `release: sign 0.3.109 (linux 355.7MB 62c0a1a4, windows 264.8MB 3f81b7db)`; `origin/main` = `3995105b`; anonymous `curl https://gpncoin.ai/releases.json` ⇒ `version 0.3.109` `published_at 2026-12-16T19:17:45Z`; `network.json:25` `latest_version` = `0.3.109`.
+Next run: §7 box 3 (`network.json latest_version` — already 0.3.109, verify), §7 box 4 (`releases.json` serves 0.3.109 twice 10 s apart), then §7b surfaces, §7c canary, §8-§10, §0b filing.
+No blockers, no [TRIAGE].
+
 ## 10:50 PT RELEASE LOOP — 0.3.109 §7 attestation pre-cut gate box ticked (next: release-cut.sh)
 
 A0: origin/main HEAD c1c9720e (docs-only) — Actions API total_count 0 for full 40-char SHA (paths-ignore, expected). Code SHA 6b513d30.
