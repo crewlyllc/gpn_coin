@@ -1,3 +1,10 @@
+## 12:49 PT RELEASE LOOP — 0.3.109 §7 network.json box ticked; fixed red website referral test
+
+A0: origin/main HEAD 1d1245a2 (docs-only list row) — Actions API for full 40-char SHA ⇒ total_count 0 (paths-ignore, expected). Also fixed the red `CI website` run on f55f48c3: `website/tests/referral.test.js:138` asserted the manual `gpn_node.exe --setup` snippet that 08c4a7f9 removed from download.html (owner 2026-12-15) — stale test, updated to assert the current `install.ps1<span data-ref-arg>` command; 13/13 pass locally.
+A: §7 box 3 (`network.json latest_version`) — ticked: `network.json:25` = `0.3.109` == live `releases.json` version `0.3.109` (published 2026-12-16T19:17:45Z) == crate 0.3.109.
+Next run: §7 box 4 (`releases.json` serves 0.3.109 twice 10 s apart), then §7b surfaces, §7c canary, §8-§10, §0b filing.
+No blockers, no [TRIAGE].
+
 ## 12:13 PT AUDIT — fixed 1 (box 1 update helper), otherwise clean
 
 **Disk** `df -h /` ⇒ 439G total, 286G used, **132G free (30%)** (>= 20%, no cleanup run). `free -h` ⇒ 25Gi available. Load 2.72. GPU 3188/8188 MiB, 100% util.
