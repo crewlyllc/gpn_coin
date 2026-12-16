@@ -58,9 +58,10 @@ fn record(hash: [u8; 32]) -> AttestationRecord {
 /// a bad signature" (#243).
 /// · 55 free entry is repeatable once per `FreeEntryCooldown` (5 760 blocks) per
 /// GPU fingerprint — `FreeEntryGpuLastEntry` + `FreeEntryGpuRateLimited` (#251).
+/// · 56 post-quantum accounts: ML-DSA-65 signatures + `PqAccounts` pallet (#428).
 #[test]
 fn spec_version_matches_live_chain() {
-    assert_eq!(VERSION.spec_version, 55);
+    assert_eq!(VERSION.spec_version, 56);
 }
 
 /// `testnet-no-stake` actually flips the runtime constant to zero; the default

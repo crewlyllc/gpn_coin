@@ -150,7 +150,7 @@ pub const VERSION: sp_version::RuntimeVersion = sp_version::RuntimeVersion {
     // refusal: fee-free entry is repeatable once per `FreeEntryCooldown`
     // (5 760 blocks) per GPU fingerprint instead of permanent (`FreeEntryGpus`).
     // Requires set_code; the genesis WASM stays frozen.
-    spec_version: 55,
+    spec_version: 56,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
     transaction_version: 1,

@@ -1,3 +1,11 @@
+## 15:13 PT RELEASE LOOP — 0.3.110: §0e ticked; row 428 spec 56 (pq-accounts) spec bump landed, wasm build dispatched
+
+A0: origin/main HEAD df1f014b (release-open commit) — Actions API: `CI` run 49927549681 for this sha is `pending` (noted, not waited on).
+A: 0.3.110 checklist §0e ticked (3/3) with this turn's measurements — box 1 version on box 1 and box 3 ⇒ `gpn-node.exe 0.3.109` (no clean Windows guest; same disposition as 0.3.102–0.3.109), box 2 `test-lifecycle-fail-actions.py` ⇒ PASS 17/17, box 3 cannot-run recorded.
+Row 428 (DO THIS FIRST) started: spec bump 55→56 in `gpn-node/runtime/src/lib.rs:153` + `network.json:5` (`check-spec-version.sh` OK), spec pin `attestation_identity_spec46.rs:63` updated, new `gpn-node/scripts/build-spec56-wasm.sh` with `pq-accounts,testnet-zero-ed,testnet-no-stake,testnet-fast-timelock`; commit pushed once. Wasm build DISPATCHED 15:13 PT detached (`setsid`, cargo pid 1286346, log `~/.gpn/loop/spec56-build.log`); run ends here per dispatch-and-end.
+Next run: read `~/.gpn/loop/spec56-build.log` (`SPEC56 BUILD OK`), dev-chain pq-remark test, then set_code + `state_getRuntimeVersion` 56.
+No blockers, no [TRIAGE].
+
 ## 15:04 PT RELEASE LOOP — opened 0.3.110: critical cut (AI does not work) bundling all 15 IN-PROGRESS rows
 
 A0: origin/main HEAD 902f6cf1 (docs-only filing commit) — no CI run for a docs SHA (paths-ignore).
