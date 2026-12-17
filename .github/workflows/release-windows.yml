@@ -99,8 +99,12 @@ jobs:
         # owned by BUILTIN\Administrators, so build.rs's `git rev-parse` can
         # return nothing and the artifact stamps `sha=unknown` -- which
         # release-cut then refuses to sign (run 46758085743, 2026-12-01).
+        # Row 436: a persistent target dir OUTSIDE the checkout -- actions/checkout
+        # runs `git clean -ffdx`, which deletes a target/ inside the workspace, so
+        # every release rebuilt the whole workspace cold (87-240 min).
         env:
           GPN_GIT_SHA: ${{ github.sha }}
+          CARGO_TARGET_DIR: C:\ci-cache\gpn-agent-target
         run: cargo build --release --bins
       # Win32 long paths for cargo's git checkouts. The body lives in
       # scripts/prepare-polkadot-sdk-checkout.ps1 because ci.yml's Windows job
@@ -117,6 +121,7 @@ jobs:
         working-directory: gpn-node
         env:
           GPN_GIT_SHA: ${{ github.sha }}
+          CARGO_TARGET_DIR: C:\ci-cache\gpn-node-target
         run: cargo build --release -p gpn-node --features pq-accounts
       - name: prune old artifacts (keep newest 2)
         if: ${{ always() }}
@@ -142,8 +147,8 @@ jobs:
           name: gpn-windows
           retention-days: 3
           path: |
-            gpn-agent/target/release/*.exe
-            gpn-node/target/release/gpn-node.exe
+            C:\ci-cache\gpn-agent-target\release\*.exe
+            C:\ci-cache\gpn-node-target\release\gpn-node.exe
           if-no-files-found: error
 
       - name: ollama pre-flight (REQUIRED - refuse to deploy a node that cannot serve)
@@ -553,8 +558,8 @@ jobs:
           $autostart = '${{ vars.GPN_AUTOSTART_NODE }}' -ne 'false'
           $psx = if (Test-Path 'C:\Program Files\PowerShell\7\pwsh.exe') { 'C:\Program Files\PowerShell\7\pwsh.exe' } else { 'powershell' }
           & $psx -NoProfile -ExecutionPolicy Bypass -File 'scripts\deploy-windows-binaries.ps1' `
-            -AgentDir 'gpn-agent\target\release' `
-            -NodeExe 'gpn-node\target\release\gpn-node.exe' `
+            -AgentDir 'C:\ci-cache\gpn-agent-target\release' `
+            -NodeExe 'C:\ci-cache\gpn-node-target\release\gpn-node.exe' `
             -Dest $dst -RestartOnFailure $(if ($autostart) { 1 } else { 0 })
           if ($LASTEXITCODE -ne 0) { throw "binary deploy failed (rc=$LASTEXITCODE) - see the robocopy log above" }
 
@@ -744,8 +749,8 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP 'gpn-windows-stage'
           if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item 'gpn-agent\target\release\*.exe' $stage -Force
-          Copy-Item 'gpn-node\target\release\gpn-node.exe' $stage -Force
+          Copy-Item 'C:\ci-cache\gpn-agent-target\release\*.exe' $stage -Force
+          Copy-Item 'C:\ci-cache\gpn-node-target\release\gpn-node.exe' $stage -Force
           New-Item -ItemType Directory -Force -Path (Join-Path $stage 'scripts') | Out-Null
           foreach ($f in @('scripts\install-ollama.ps1','scripts\install-ollama.sh','scripts\install-ollama-amd.sh','scripts\gpn-autostart.sh','scripts\second-miner-lolminer.ps1')) {
             if (Test-Path $f) { Copy-Item $f (Join-Path $stage 'scripts') -Force } else { throw "missing required package file: $f" }

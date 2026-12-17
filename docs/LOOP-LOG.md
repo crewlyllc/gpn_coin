@@ -1,3 +1,12 @@
+## 21:0x PT RELEASE LOOP — 0.3.110: row 436 — Windows release build gets a persistent CARGO_TARGET_DIR outside the checkout
+
+A0: origin/main HEAD 0abee5d9 (row 437 code) — CI run 49976732973 on that SHA `in_progress` (noted, not waited on). Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) preserved untouched.
+A (§3b row 436 — Windows cold rebuild; code changed, box stays open for the incremental proof):
+- Measured on box 1 over SSH: `C:\ci-cache` does not exist; `C:\actions-runner\_work\gpn_coin\gpn_coin\gpn-agent\target` MISSING; `...\gpn-node\target` 2.6 GB leftover. `release-windows.yml` (now the only runner Windows build after `ci.yml`'s `build-windows` was removed) sets no `CARGO_TARGET_DIR`, and `actions/checkout`'s default `git clean -ffdx` deletes in-workspace target dirs — every release is cold.
+- Change: build-agent step env `CARGO_TARGET_DIR: C:\ci-cache\gpn-agent-target`, build-node step env `C:\ci-cache\gpn-node-target`; the three readers (upload-artifact paths, deploy-windows-binaries `-AgentDir`/`-NodeExe`, zip staging Copy-Item) point at those paths.
+- Checks: `bash scripts/check-workflow-ascii.sh` ⇒ OK; YAML parses (`jobs: ['windows']`). Remaining for the tick: a release run whose log shows the second build incremental (cold fallback is the default when the dir is absent).
+- Checklist §3b row 436 notes + GPN-LIST row 436 updated (row stays IN-PROGRESS).
+
 ## 20:4x PT RELEASE LOOP — 0.3.110: row 437 code done — "Share your node" button + /api/share post from measured stats
 
 A0: origin/main HEAD 04cee854 (row 432 docs commit) — no CI run exists for that SHA (paths-ignore, docs-only by design). Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) preserved untouched.
