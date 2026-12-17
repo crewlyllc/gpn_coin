@@ -1,3 +1,15 @@
+## 21:1x PT RELEASE LOOP — 0.3.110 §3 "Bump and record" closed 4/4 (bump, CHANGELOG, lockstep, seed parity)
+
+A0: origin/main HEAD caad3c73 (row 436 code) — CI run 49979173020 (`CI`, caad3c73) `pending`, previous run 49976732973 (0abee5d9) `in_progress`; neither failed, noted and not waited on. Local uncommitted edits (`docs/NEEDS-TRIAGE.md`, `docs/pools.json`) stashed + restored around the mandatory reset (loop-preserve), nothing lost.
+A: 0.3.110 checklist in progress (release lock held since 23:03Z). First actionable unticked section = §3 Bump and record; all four boxes verified with fresh evidence this turn and ticked (docs-only commit, no CI expected):
+- `scripts/bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree` / `gpn version: 0.3.110`; `gpn-agent/Cargo.toml:3` `version = "0.3.110"`.
+- `CHANGELOG.md:11` `## [0.3.110] - 2026-12-16` names the critical §0f cut (row 434 provenance mark) and lists all 14 bundled rows; no `_TODO_` in the section.
+- `/usr/bin/python3 scripts/tests/test-seed-parity.py` ⇒ `seed parity: PASSED (7/7 files match)` (network.json 2 seeds, all 7 files OK, live seeds.json 3 dialable).
+- Section header renamed `## 3. Bump and record  DONE 2026-12-16  (4/4)`.
+Remaining §3b: 429 (9 exposed keys not held, remaining verifier sites, referral [TRIAGE]), 430, 431, 433, 434 (needs 0.3.110 deployed), 436, 437 (panel proof after deploy), 438; then §4 push/CI, §5 builds.
+Next run: §3b row 429 remaining verifier sites or row 430 (node auto-rekey on upgrade); §4 CI observation for caad3c73.
+No blockers, no [TRIAGE].
+
 ## 21:0x PT RELEASE LOOP — 0.3.110: row 436 — Windows release build gets a persistent CARGO_TARGET_DIR outside the checkout
 
 A0: origin/main HEAD 0abee5d9 (row 437 code) — CI run 49976732973 on that SHA `in_progress` (noted, not waited on). Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) preserved untouched.
