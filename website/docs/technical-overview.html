@@ -178,7 +178,7 @@ conversion reads that bond-weighted median; only an unreadable chain falls back 
 <h2 id="governance-upgrades">Governance &amp; upgrades</h2>
 <ul>
 <li><strong>The design:</strong> a <strong>5-member council with 3-of-5 approvals</strong> governs root calls after a timelock (<strong>3 days on mainnet</strong>). Treasury <em>spending</em> is a <strong>different body</strong> — the 13-of-25 treasury spend roster.</li>
-<li><strong>LIVE on testnet (spec 51; governance values verified at spec 45, block 236,144, unchanged since):</strong> 5 members, <strong>3 approvals required</strong> (max 8), <strong>10-block (~2 min) timelock</strong> from the <code>testnet-fast-timelock</code> build. Governance hardening (spec 42) is <strong>applied</strong>. There is <strong>no cancel/veto extrinsic</strong> and no referendum / fast-track / preimage pallet track — an approved proposal cannot be recalled in the current runtime. The mainnet sudo key is inert; genesis is immutable; runtime upgrades go forklessly via <code>set_code</code>.</li>
+<li><strong>LIVE on testnet (spec 51; governance values verified at spec 45, block 236,144, unchanged since):</strong> 5 members, <strong>3 approvals required</strong> (max 8), <strong>10-block (~2 min) timelock</strong> from the <code>testnet-fast-timelock</code> build. Governance hardening (spec 42) is <strong>applied</strong>. There is <strong>no cancel/veto extrinsic</strong> and no referendum / fast-track / preimage pallet track — an approved proposal cannot be recalled in the current runtime. The mainnet genesis keys (3 council, 25 treasury roster, 1 sudo) are fresh ML-DSA-65 keys held offline (row 361, 2026-12-16); genesis is immutable; runtime upgrades go forklessly via <code>set_code</code>.</li>
 <li><strong>Testnet governance is a bootstrap, not a security guarantee</strong> — it runs under operator control, and the testnet imposes <strong>no member-count requirement</strong>. Present 5/3-of-5 as the design, not as a rule the chain enforces.</li>
 </ul>
 <h2 id="network">Network</h2>
@@ -240,7 +240,7 @@ conversion reads that bond-weighted median; only an unreadable chain falls back 
 <li><a href="updates">Updates</a> — version floor, auto-update and what a failed update rolls back to.</li>
 </ul>
     </article>
-    <p class="doc-updated small muted">Last generated 2026-12-16 from the project documentation set.</p>
+    <p class="doc-updated small muted">Last generated 2026-12-17 from the project documentation set.</p>
   </div>
 </main>
 
