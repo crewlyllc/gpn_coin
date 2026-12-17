@@ -1,3 +1,19 @@
+## 07:17 PT RELEASE LOOP — 0.3.111 §5 prebuild GREEN on box 1; ONE release dispatch at 17e82616 (linux 50086344145, windows 50086354806) — ENDED
+
+A0: HEAD `25d4fbd1` docs-only (0 ci runs); code SHA `17e82616` ci.yml run 50078877252 still
+`in_progress` (fmt+clippy success, Build+unit tests linux in_progress) — noted, not waited on.
+
+A (§5 box 1+2 TICKED): `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-17T07:16:11-08:00`;
+box 1 HEAD `17e8261`; log `RESULT: GREEN - the runner should succeed; one dispatch is justified.`
+(no CI build-windows job exists — prebuild was the SSH task on box 1).
+A (§5 box 3 TICKED): `scripts/dispatch-release.sh 17e82616fe07…59e` (tag `build/17e82616fe07`):
+release-linux-selfhosted.yml run **50086344145** queued; release-windows.yml run **50086354806**
+in_progress; release-unix.yml 50086350212 skipped. Runners pre-dispatch: DESKTOP-USBUADL online
+busy=False; openclawassist online busy=True (CI). ONE dispatch, no second.
+A (§4 box 4 still open): ci conclusion for 17e82616 not yet known.
+Dirty `docs/pools.json` (pools-refresh lane) left unstaged as before. **ENDED THE RUN** — next run
+polls the two build runs (§5 boxes 5–9) then release-cut (§6–§7). NO_REPLY.
+
 ## 06:54 PT RELEASE LOOP — 0.3.111 §0e/§3b(429,431,433 deferred)/§3/§4 ticked; §5 prebuild dispatched on box 1 (HEAD 17e82616) — ENDED
 
 A0: HEAD `17e82616` — ci.yml run **50078877252** `in_progress` (fmt+clippy success, Build+unit tests
