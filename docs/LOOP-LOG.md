@@ -1,3 +1,12 @@
+## 09:12 PT RELEASE LOOP — 0.3.111 §7c 4/4 + §8 + §9 ticked (both non-canary nodes self-updated to 0.3.111, stranger check PASS); §10 1/3 — ENDED
+
+A0: origin/main `8ea5ac66` docs-only ⇒ 0 ci.yml runs (full 40-char sha query, paths-ignore intact).
+A (§7c box 4 TICKED): triggered `schtasks /Run /TN GPN-Update` on box 1 and box 3 (08:51 PT; the 08:00 timers had checked before the 08:19 publish and would not fire again until 09:03). box 1 `update.log`: `08:53:33 check: latest 0.3.111` → `08:53:47 staged 0.3.111` → `08:54:03 GPN-Node stopped (forced)` → `09:02:58 apply: current -> versions/0.3.111 previous: 0.3.110` → `09:05:06 CONFIRMED: 0.3.111 is running (rpc http://127.0.0.1:9944) after 123 s`. box 3: same sequence, `09:06:11 CONFIRMED: 0.3.111 is running … after 0 s`. Both `current\gpn-node.exe --version` ⇒ `gpn-node.exe 0.3.111`, running path `C:\gpn\data\update\current\gpn-node.exe`.
+A (§8 TICKED 4/4): `scripts/release-cut.sh --verify-published --version 0.3.111` rc=0 — canary proof 0.3.111, linux 356,032,521 B `ae854798…2af8aa`, windows 265,026,023 B `e1fcca96…67e3da`, both anonymous and matching; `check-site-version.sh` ⇒ `OK — every version-bearing surface serves 0.3.111` (download literal, /docs/downloads stamp, releases.json ×2, sitemap).
+A (§9 TICKED 4/4): both boxes updated themselves (update.log sequence above); running process reports 0.3.111 on the RPC (`system_version` host ⇒ 0.3.111; box1/box3/this host all `#484891 parentHash 0x822593e3…6fa7`, peers 2); versions dirs retain `0.3.110` + `0.3.111`, `current.previous` present, no node left down.
+A (§10 box 2 TICKED; 1/3): peers held at 2 on host (09:09:00/15/30) and both boxes (box1 09:05:11→09:09:01, box3 09:09:06), zero `Reason:`/ban lines and no `gpn-forked`/`gpn-isolated` since the restart; last `not asking again … Replaying the earlier answer` lines are 04:06:10 (box1) / 04:07:34 (box3), pre-fix.
+OPEN: §3b 439 + §10 box 1 — deep-fork live proof still owed (needs driving a >288-deep fork on box 1/box 3 against this host, then observing convergence); §10 box 3, §10b timing, §0b filing follow it. **ENDED THE RUN.** NO_REPLY.
+
 ## 08:42 PT RELEASE LOOP — 0.3.111 §7c (3/4) ticked: canary updated to 0.3.111, proof published `843d341c`, live; fixed a gpn-provider crash-loop caused by a stale `node-account.json` — ENDED
 
 A0: origin/main `843d341c` ci.yml run 50103751008 `completed success` (website/canary.json push). Previous HEAD `b636ac19` docs-only ⇒ 0 runs (paths-ignore intact).
