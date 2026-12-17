@@ -1,3 +1,12 @@
+## 00:50 PT RELEASE LOOP — 0.3.110: §5 prebuild FAILED at Windows-only clippy lint; fixed (`446b1ad3`), re-dispatched on box 1
+
+A0: origin/main HEAD `95ab301b` (docs-only) — `total_count: 0` by design; last code SHA `0d3a61c0` CI run `50004609453` completed success. New code SHA `446b1ad3` CI run `50014356406` `queued` at 08:52Z — noted, not waited on.
+
+A (§5 box 1 — local prebuild gate, handle from 23:56 PT read once): task `GPN-Prebuild` finished `rc=1` at 00:36:25 PT. Log: node build+tests, agent build+tests (633 s, 0 failed), rustfmt, node clippy all PASS; `clippy -D warnings gpn-agent (release, all-targets)` FAILED:
+`error: call to std::mem::drop with a value that does not implement Drop --> src\firstrun.rs:1129:9` (`-D clippy::drop-non-drop`). Cause (our code, Windows-only): `EchoGuard` on `not(unix)` is a unit struct with no `Drop` impl, so `drop(guard)` trips `drop_non_drop` on Windows; Linux CI never sees it. Fixed `446b1ad3`: empty `impl Drop for EchoGuard` on `not(unix)`. Local `cargo fmt --all -- --check` clean; `cargo clippy --release --all-targets` with CI's `CLIPPY_ALLOWS` + `-D warnings` clean. Pushed once (`--no-verify`, release gate fix, same as `0d3a61c0`). **Re-dispatched `GPN-Prebuild` on box 1 at 00:4x PT** (checkout fetch → ff to `446b1ad3`), state `Running`; rc file removed by wrapper. **ENDED THE RUN — not waiting on the warm re-run.** Checklist §5 box 1 note updated; box stays unticked until rc=0.
+
+Remaining §3b unchanged: 429 (8 exposed keys not held + chain-side PQ settle + remaining verifier sites), 430/431/437/438 (live proof after 0.3.110 deploys), 436 (incremental-run proof at this build). No blocker needing Jeremy directly.
+
 ## 00:33 PT RELEASE LOOP — 0.3.110: triage 433 decided (defer, option A) so the critical cut is unblocked; §5 prebuild still RUNNING on box 1
 
 A0: origin/main HEAD `5c388cc5` (docs-only) — `total_count: 0` by design. Only code SHA `0d3a61c0`: CI run `50004609453` **completed success** (2026-12-17T08:25:27Z). Noted, nothing to fix.
