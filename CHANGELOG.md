@@ -8,6 +8,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.112] - 2026-12-17
+
+Bumped from 0.3.111 (`scripts/bump-version.py patch`). A batch of four (owner 2026-12-17: opened at
+four, below the five-fix threshold, at the owner's instruction); no critical rule applied.
+
+### Fixed
+- **A scratch node no longer clobbers the real node's identity file** (row 440) —
+  `provider_identity::node_account_path()` ignored the node's `--base-path` and always wrote
+  `<GPN_PREFIX>/node-account.json`, so a scratch instance could rewrite the fleet's
+  `node-account.json` and the real provider crash-looped on `this provider signs with … but the
+  node on this machine signs with …`.
+- **PQ accounts, continued** (row 429) — the remainder of the rekey work and the chain-side settle
+  for accounts rekeyed in the 2026-12-16/17 ceremony; the 8 exposed accounts with no surviving key
+  are recorded as a permanent testnet residual (owner 2026-12-17).
+
+### Changed
+- **New GPN wallets are post-quantum by default** (row 431) — ML-DSA-65 with the hashed off-curve
+  address; sr25519 only as an explicit legacy choice.
+- **PQ key agreement for node-to-node transport** (row 433) — the libp2p handshake offers a
+  hybrid X25519 + ML-KEM group so a recorded session cannot be decrypted by a future CRQC.
+
+### Bundled
+- Rows 429, 431, 433, 440 — see `docs/releases/0.3.112.md` §3b for each item's done-when.
+
+### Fixed
+- _TODO_
+
 ## [0.3.111] - 2026-12-17
 
 Bumped from 0.3.110 (`scripts/bump-version.py patch`). A **critical cut under §0f** (nodes cannot
