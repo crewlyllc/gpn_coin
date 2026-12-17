@@ -1,3 +1,15 @@
+## 04:16 PT RELEASE LOOP — §10 peers box TICKED (split healed, 2 peers held >5 min); host fleet forced to the signed 0.3.110 bundle (stale 0.3.109 binaries); row 438 warm-channel live check
+
+A0: origin/main HEAD `b658122a` is a docs/checklist commit → no CI runs (expected, paths-ignore).
+
+A (§10 box 2 — TICKED): the network split from 03:53 PT healed via the supervisor's signed-snapshot self-heal, not the deadlocked row-388 catch-up: box 1 node.log `[supervisor 2026-12-17 12:06:45Z] self-heal: … moved forked DB to C:\gpn\data\chains-fork-1797509162` → `imported signed snapshot from block 483670; node started` (04:06:52 PT), then `divergence verdict: match` at lockstep #483,723. Host `system_health` peers=2 continuously 04:08:43→04:16:45; box 1 + box 3 peers=2 at #483,733–483,744, `canonical/anchor-match=true`, `[win] Imported #483734…`; no `gpn-forked`/`gpn-isolated`, 0 `Reason:` bans since 01:10. Row 439 (row-388 catch-up deadlock) stays NEW — the deadlock is unfixed; self-heal merely rescued the nodes.
+
+A (host fleet update): gpn_update had refused 0.3.110 at 04:09 PT because this host's manual PQ gpn-node build (sha `1d403b7`) differs from the signed release (`fba94bd6`) — every other binary on the host was still 0.3.109. Applied with `gpn_update --apply --force` (GPN_CANARY=1, same restart cmd as the unit): 66 binaries reinstalled from the signed 0.3.110 bundle, services restarted, `confirmed 0.3.110 is running`; AP now logs `[hub] channel warmer started (every 30s)`.
+
+A (§3b row 438 — still open, notes appended): warm-channel chat on the deployed 0.3.110 AP — `POST /v1/chat/completions model=qwen2.5:7b` ⇒ 200, `payment: channel`, `channel_id: 25`, `channel settle: job 1797509696689 on channel 25 in 21673 ms` (21.7 s = 7B inference, not an open wait; no `opening channel` line). Two earlier requests with `deepseek-r1:7b` fell back to `payment: onchain` (15.5 s / 33.4 s) because box 1/box 3 advertise `status_url pull://…` (pull-only) and the only channel-capable candidate is the local provider, which doesn't hold deepseek-r1:7b. Cold-state proof still not exercised: AP hot wallet `5Ft5q2AV…` free balance 0.000000 GPN (50 GPN locked in channel 25).
+
+Open 0.3.110 boxes: §3b 429/430/431/438, §7b capability discoverability, §10 task-row DONE, §10b timing, §0b filing. Local dirty `docs/NEEDS-TRIAGE.md` + `docs/pools.json` left untouched (other lane). NO_REPLY — no owner decision needed.
+
 ## 03:56 PT RELEASE LOOP — §1/§2 ticked from §3b evidence; deep-fork catch-up deadlock re-measured and filed as row 439; §10 peers box still unticked
 
 A0: origin/main HEAD `6d58aa62` is a docs/checklist commit → no CI runs (expected, paths-ignore).
