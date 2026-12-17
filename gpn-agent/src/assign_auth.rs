@@ -63,7 +63,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use crate::chain::signer::Sr25519Signer;
-use crate::provider_heartbeat::{pubkey_to_ss58, ss58_to_pubkey, verify_signature};
+use crate::provider_heartbeat::{pubkey_to_ss58, ss58_to_pubkey, verify_signature_with_authorised};
 
 /// Domain string of the canonical signed message.
 pub const DOMAIN: &str = "gpn-assign-v1";
@@ -446,12 +446,32 @@ pub fn authorize<F>(
 where
     F: FnMut(&str) -> Option<[u8; 32]>,
 {
+    authorize_with_authorised(mode, creds, now, expected_token, resolve, None, replay)
+}
+
+/// Row 429: as [`authorize`], plus the account's on-chain authorised
+/// ML-DSA-65 key (`PqAccounts::AuthorisedKeys`), so a rekeyed legacy account
+/// (address-preserving rekey) can sign pull requests with its PQ key.
+/// `authorised` is resolved OUTSIDE any lock by the caller; `None` leaves the
+/// sr25519-only behaviour unchanged.
+pub fn authorize_with_authorised<F>(
+    mode: AuthMode,
+    creds: &Credentials<'_>,
+    now: u64,
+    expected_token: &str,
+    resolve: F,
+    authorised: Option<(u8, u8, &[u8])>,
+    replay: &mut ReplayCache,
+) -> Result<AuthMethod, AssignAuthError>
+where
+    F: FnMut(&str) -> Option<[u8; 32]>,
+{
     match mode {
         AuthMode::Token => check_token(creds.token, expected_token),
-        AuthMode::Signature => verify_signed(creds, now, resolve, replay),
+        AuthMode::Signature => verify_signed(creds, now, resolve, authorised, replay),
         AuthMode::Both => {
             if creds.has_signature() {
-                verify_signed(creds, now, resolve, replay)
+                verify_signed(creds, now, resolve, authorised, replay)
             } else {
                 check_token(creds.token, expected_token)
             }
@@ -479,6 +499,7 @@ fn verify_signed<F>(
     creds: &Credentials<'_>,
     now: u64,
     mut resolve: F,
+    authorised: Option<(u8, u8, &[u8])>,
     replay: &mut ReplayCache,
 ) -> Result<AuthMethod, AssignAuthError>
 where
@@ -516,7 +537,7 @@ where
         creds.target,
         creds.body,
     );
-    if !verify_signature(creds.sig, &msg, &onchain) {
+    if !verify_signature_with_authorised(creds.sig, &msg, &onchain, authorised) {
         return Err(AssignAuthError::BadSignature);
     }
     // Authenticated: only now may this request consume replay budget.
@@ -601,6 +622,85 @@ mod tests {
 
     const TARGET: &str =
         "/assignments?provider=5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY&since=0&wait=25000";
+
+    #[test]
+    fn a_rekeyed_accounts_authorised_pq_signature_authorizes_a_pull() {
+        // Row 429: an address-preserving rekey keeps the legacy account
+        // address, so an ML-DSA-65 signature from the authorised PQ key is
+        // accepted only when the caller supplies the on-chain key.
+        let p = pair("//Alice");
+        let legacy = p.public().0;
+        let account = pubkey_to_ss58(&legacy);
+        let ts = 1_700_000_000u64;
+        let nonce = "a1b2c3d4e5f60719";
+        let msg = canonical_message(&account, ts, nonce, "GET", TARGET, b"");
+        let key = crate::pq::PqKey::from_seed([21u8; 32]).unwrap();
+        let sig = key.sign(msg.as_bytes());
+        let tagged = format!(
+            "mldsa65:{}:{}:{}",
+            key.salt,
+            hex::encode(&key.pk),
+            hex::encode(&sig)
+        );
+        let creds = Credentials {
+            account: &account,
+            ts,
+            nonce,
+            sig: &tagged,
+            method: "GET",
+            target: TARGET,
+            body: b"",
+            token: "",
+        };
+        let auth = (crate::pq::PQ_SCHEME_ML_DSA_65, key.salt, key.pk.as_slice());
+        let mut replay = ReplayCache::new();
+        assert_eq!(
+            authorize(
+                AuthMode::Signature,
+                &creds,
+                ts + 10,
+                "",
+                resolve_for(&p, true),
+                &mut replay
+            )
+            .unwrap_err(),
+            AssignAuthError::BadSignature
+        );
+        let mut replay = ReplayCache::new();
+        assert_eq!(
+            authorize_with_authorised(
+                AuthMode::Signature,
+                &creds,
+                ts + 10,
+                "",
+                resolve_for(&p, true),
+                Some(auth),
+                &mut replay
+            )
+            .unwrap(),
+            AuthMethod::Signature
+        );
+        // A different authorised key is refused.
+        let other = crate::pq::PqKey::from_seed([22u8; 32]).unwrap();
+        let mut replay = ReplayCache::new();
+        assert_eq!(
+            authorize_with_authorised(
+                AuthMode::Signature,
+                &creds,
+                ts + 10,
+                "",
+                resolve_for(&p, true),
+                Some((
+                    crate::pq::PQ_SCHEME_ML_DSA_65,
+                    other.salt,
+                    other.pk.as_slice()
+                )),
+                &mut replay
+            )
+            .unwrap_err(),
+            AssignAuthError::BadSignature
+        );
+    }
 
     #[test]
     fn canonical_message_is_the_documented_format() {

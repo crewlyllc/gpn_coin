@@ -7069,14 +7069,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         // Pure in-memory work under the lock now: signature
                         // verify + nonce record. Bounded acquisition, never a
                         // `lock()` that can park forever.
+                        // Row 429: the account's authorised PQ key is resolved
+                        // here, outside the lock, like the identity lookup. A
+                        // miss is `None` (sr25519 path unchanged).
+                        let authorised: Option<(u8, u8, Vec<u8>)> = if resolved.is_some() {
+                            account_auth.resolve_authorised_wait(&account_hdr, now, IDENTITY_WAIT)
+                        } else {
+                            None
+                        };
                         let result = match lock_bounded(&assign_replay, LOCK_WAIT) {
-                            Some(mut replay) => aa::authorize(
+                            Some(mut replay) => aa::authorize_with_authorised(
                                 assign_auth_mode,
                                 &creds,
                                 now,
                                 &assign_token_expected,
                                 // Cache-only: cannot block, cannot touch the chain.
                                 &mut |_addr: &str| resolved,
+                                authorised
+                                    .as_ref()
+                                    .map(|(s, sl, pk)| (*s, *sl, pk.as_slice())),
                                 &mut replay,
                             ),
                             None => {
@@ -7580,7 +7591,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let mut why = String::from("signature does not verify for that wallet");
                     let mut verified: Option<String> = None;
                     for a in &candidates {
-                        match gpn_agent::referral::verify_count_request(&code, a, &sig) {
+                        // Row 429: a rekeyed wallet signs with its on-chain
+                        // authorised ML-DSA-65 key; this route is rare, so
+                        // the read is taken inline (bounded by the deadline).
+                        let authorised: Option<(u8, u8, Vec<u8>)> = deadline
+                            .block(&rt, async {
+                                let account = gpn_agent::provider_heartbeat::ss58_to_pubkey(a)?;
+                                gpn_agent::pq::fetch_authorised_key(
+                                    &client.endpoint().to_string(),
+                                    &account,
+                                )
+                                .await
+                                .ok()
+                                .flatten()
+                            })
+                            .flatten();
+                        match gpn_agent::referral::verify_count_request_with_authorised(
+                            &code,
+                            a,
+                            &sig,
+                            authorised
+                                .as_ref()
+                                .map(|(s, sl, pk)| (*s, *sl, pk.as_slice())),
+                        ) {
                             Ok(c) => {
                                 verified = Some(c);
                                 break;

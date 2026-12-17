@@ -1,3 +1,12 @@
+## 12:5x PT RELEASE LOOP — 0.3.112 §3b 429 third slice: pull-auth + referral count now verify a rekeyed account's authorised ML-DSA-65 signature; lib 1006 passed, fmt clean
+
+A0: origin/main `4f4c068f` ⇒ CI run `50149108993` status `pending` — noted, did not wait (per A0).
+A: 0.3.112 checklist open (rows 429 431 433 440; 440 ticked).
+- **§3b 429 (first unticked box) — progressed, not ticked**: the last two off-chain verifier sites refused a real rekeyed signature (their `mldsa65` arm demanded `pq_account_id(pk) == account`, impossible for an address-preserving rekey). Pull-auth: `assign_auth::authorize_with_authorised(.., authorised, ..)` → `verify_signed` → `verify_signature_with_authorised`; the scheduler resolves `AuthorisedKeys` **outside** the replay lock via `AccountAuthority::resolve_authorised_wait` (same cache as the push lane; miss ⇒ `None`, sr25519 path unchanged). Referrals: `referral::verify_count_signature_with_authorised` / `verify_count_request_with_authorised` accept `mldsa65:` when PQ-native **or** the on-chain authorised key matches the tag (scheme, salt, pk); `/api/referrals` fetches it per candidate via `deadline.block(&rt, pq::fetch_authorised_key(..))`. Commit `fix(429): verify rekeyed accounts' authorised ML-DSA-65 signatures in pull-auth and referral counts` pushed once.
+- Tests: `assign_auth::tests::a_rekeyed_accounts_authorised_pq_signature_authorizes_a_pull` and `referral::tests::a_rekeyed_wallets_authorised_pq_signature_verifies_the_count` (refused without / accepted with / refused with a different key); full `cargo test --release --lib` ⇒ **1006 passed; 0 failed; 16 ignored** (14.16 s); `cargo fmt -- --check` exit 0; `cargo check --release --bin gpn_scheduler` ok. Local clippy 1.98 shows 4 pre-existing lints in untouched files (empty-line-after-doc-comment ×3, manual_clamp) — none in the changed files; CI on `e7a5ca11` was `success`.
+- Still open on 429: client signing paths still emitting sr25519 (heartbeat `sign_in_place`, `assign_auth::sign_headers`, `hub_channel` — now unblocked, their verifiers carry the authorised key), chain-side PQ settle (`close_channel` `[u8;64]`), and the live `pq-accounts.py` zero-sr25519 reading after release.
+No blockers, no [TRIAGE].
+
 ## 12:2x PT RELEASE LOOP — 0.3.112 §3b 429 second slice: rekeyed-account PQ signatures verify off-chain (authorised-key lookup + push-lane cache); lib 1004 passed, fmt/clippy clean
 
 A0: origin/main `4a8e7de3` (docs/website) ⇒ CI run `50143931962` status `pending` — noted, did not wait (per A0).

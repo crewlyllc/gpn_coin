@@ -929,6 +929,19 @@ pub fn verify_count_signature(
     sig: &str,
     msgs: &[String],
 ) -> Result<(), String> {
+    verify_count_signature_with_authorised(account, sig, msgs, None)
+}
+
+/// Row 429: as [`verify_count_signature`], plus the wallet's on-chain
+/// authorised ML-DSA-65 key (`PqAccounts::AuthorisedKeys`), so a rekeyed
+/// legacy wallet (address-preserving rekey) can prove ownership with its PQ
+/// key. Without `authorised` only a PQ-native wallet verifies, as before.
+pub fn verify_count_signature_with_authorised(
+    account: &[u8; 32],
+    sig: &str,
+    msgs: &[String],
+    authorised: Option<(u8, u8, &[u8])>,
+) -> Result<(), String> {
     let sig = sig.trim();
     let (scheme, payload) = match sig.split_once(':') {
         Some((s, p)) => (s.to_ascii_lowercase(), p.trim()),
@@ -970,7 +983,16 @@ pub fn verify_count_signature(
                     sig_bytes.len()
                 ));
             }
-            if crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, salt, &pk) != *account {
+            let pq_native =
+                crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, salt, &pk) == *account;
+            let authorised_match = matches!(
+                authorised,
+                Some((sch, auth_salt, auth_pk))
+                    if sch == crate::pq::PQ_SCHEME_ML_DSA_65
+                        && auth_salt == salt
+                        && auth_pk == pk.as_slice()
+            );
+            if !pq_native && !authorised_match {
                 return Err("mldsa65 key does not derive that wallet address".into());
             }
             if msgs
@@ -996,6 +1018,17 @@ pub fn verify_count_signature(
 /// on refusal (the route answers `401` to every failure, so the wording must
 /// not leak whether the code exists).
 pub fn verify_count_request(code: &str, address: &str, sig_hex: &str) -> Result<String, String> {
+    verify_count_request_with_authorised(code, address, sig_hex, None)
+}
+
+/// Row 429: as [`verify_count_request`], with the wallet's on-chain
+/// authorised PQ key supplied by the caller (resolved outside any lock).
+pub fn verify_count_request_with_authorised(
+    code: &str,
+    address: &str,
+    sig_hex: &str,
+    authorised: Option<(u8, u8, &[u8])>,
+) -> Result<String, String> {
     let address = address.trim();
     if address.is_empty() {
         return Err("no wallet address supplied".into());
@@ -1004,7 +1037,12 @@ pub fn verify_count_request(code: &str, address: &str, sig_hex: &str) -> Result<
         .map_err(|_| "that code does not derive from the wallet that signed".to_string())?;
     let pubkey = crate::provider_heartbeat::ss58_to_pubkey(address)
         .ok_or_else(|| "wallet address is not a valid ss58 account".to_string())?;
-    verify_count_signature(&pubkey, sig_hex, &count_messages(&compact))?;
+    verify_count_signature_with_authorised(
+        &pubkey,
+        sig_hex,
+        &count_messages(&compact),
+        authorised,
+    )?;
     Ok(compact)
 }
 
@@ -1417,6 +1455,45 @@ mod tests {
         // A malformed address is a refusal, not a panic.
         assert!(verify_count_request(&alice, "5NotAnAddress", &alice_sig).is_err());
         assert!(!bob.is_empty());
+    }
+
+    /// Row 429: a rekeyed legacy wallet (address-preserving rekey) proves
+    /// ownership with its on-chain authorised ML-DSA-65 key; without the
+    /// authorised key the tag is refused.
+    #[test]
+    fn a_rekeyed_wallets_authorised_pq_signature_verifies_the_count() {
+        let alice = derive_code(ALICE).unwrap();
+        let msg = count_message(&alice);
+        let key = crate::pq::PqKey::from_seed([23u8; 32]).unwrap();
+        let sig = key.sign(msg.as_bytes());
+        let tagged = format!(
+            "mldsa65:{}:{}:{}",
+            key.salt,
+            hex::encode(&key.pk),
+            hex::encode(&sig)
+        );
+        let auth = [(crate::pq::PQ_SCHEME_ML_DSA_65, key.salt, key.pk.as_slice())];
+        let auth_ref = Some((auth[0].0, auth[0].1, auth[0].2));
+        // Without the on-chain authorised key: refused.
+        assert!(verify_count_request(&alice, ALICE, &tagged).is_err());
+        // With it: accepted.
+        assert_eq!(
+            verify_count_request_with_authorised(&alice, ALICE, &tagged, auth_ref).unwrap(),
+            alice
+        );
+        // A different authorised key: refused.
+        let other = crate::pq::PqKey::from_seed([24u8; 32]).unwrap();
+        assert!(verify_count_request_with_authorised(
+            &alice,
+            ALICE,
+            &tagged,
+            Some((
+                crate::pq::PQ_SCHEME_ML_DSA_65,
+                other.salt,
+                other.pk.as_slice()
+            ))
+        )
+        .is_err());
     }
 
     /// Row 422: the count proof carries a scheme tag and verifies both
