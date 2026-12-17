@@ -1,3 +1,13 @@
+## 18:30 PT RELEASE LOOP — 0.3.110: row 429 verifier sites first slice — central account-signature verifier accepts ML-DSA-65
+
+A0: origin/main HEAD 7413e4a9 is docs/code from the 429 third pass; no CI run for it (docs-only). Latest CI run e679a6c9 is in_progress ~45 min — not blocking, continue.
+A (§3b row 429, the open box) — **not ticked; progress**:
+- `gpn-agent/src/provider_heartbeat.rs` `verify_signature` now accepts tagged ML-DSA-65 account signatures `mldsa65:<salt>:<pk_hex>:<sig_hex>` (and `sr25519:<hex>`) beside the legacy bare sr25519 hex. The carried PQ key must derive the account via `pq_account_id(PQ_SCHEME_ML_DSA_65, salt, pk)`, then `verify_ml_dsa_65` verifies the message.
+- That helper is the verifier for heartbeat ingest, `assign_auth::verify_signed`, and the referral path — all three now accept a rekeyed account's PQ signature.
+- Tests: `provider_heartbeat::tests::a_pq_account_signature_verifies_with_the_tagged_scheme` ok; module 34 passed; `referral::tests` 27 passed; `cargo fmt --check` clean.
+Remaining for 429: 11 exposed accounts whose keys no reachable machine holds, `hub_channel::verify_sig` fixed `Signature64` wire type + remaining verifier sites, referral clause [TRIAGE].
+Next run: §3b row 429 verifier sites (hub_channel wire variant) — or row 430 (node auto-rekey on upgrade).
+
 ## 18:15 PT RELEASE LOOP — 0.3.110: row 429 third pass — box 1 and box 3 provider accounts rekeyed to ML-DSA-65 on testnet (16 rekeyed, 11 exposed remain)
 
 A0: origin/main HEAD 3912e24c is the docs-only LOOP-LOG audit commit — no CI run for this SHA (paths-ignore), continue.

@@ -141,7 +141,9 @@ pub struct Heartbeat {
     pub started_at: u64,
     /// Unix seconds, when the signature was made.
     pub ts: u64,
-    /// Hex sr25519 signature over [`canonical_message`], `0x` prefix optional.
+    /// Hex sr25519 signature over [`canonical_message`], `0x` prefix optional,
+    /// or an ML-DSA-65 account signature tagged
+    /// `mldsa65:<salt>:<pk_hex>:<sig_hex>` (row 429).
     pub sig: String,
 }
 
@@ -344,8 +346,29 @@ pub fn sign_in_place(signer: &crate::chain::signer::Sr25519Signer, hb: &mut Hear
     hb.sig = hex::encode(sig.0);
 }
 
-/// Verify a hex sr25519 signature over `msg` with a raw 32-byte public key.
+/// Verify a signature over `msg` against `pubkey` (the on-chain account id).
+///
+/// Accepts the bare hex sr25519 signature clients have always sent,
+/// `sr25519:<hex>` (the row 422 tag convention), and
+/// `mldsa65:<salt>:<pk_hex>:<sig_hex>` — an ML-DSA-65 signature from the
+/// account's authorised PQ key (row 429). The PQ public key is carried because
+/// it cannot be recovered from the hashed account address; the address is
+/// re-derived from it and must match.
 pub fn verify_signature(sig_hex: &str, msg: &str, pubkey: &[u8; 32]) -> bool {
+    let sig = sig_hex.trim();
+    if let Some((scheme, payload)) = sig.split_once(':') {
+        if scheme.eq_ignore_ascii_case("mldsa65") {
+            return verify_mldsa65_account_signature(payload, msg, pubkey);
+        }
+        if scheme.eq_ignore_ascii_case("sr25519") {
+            return verify_sr25519_hex(payload, msg, pubkey);
+        }
+        return false;
+    }
+    verify_sr25519_hex(sig, msg, pubkey)
+}
+
+fn verify_sr25519_hex(sig_hex: &str, msg: &str, pubkey: &[u8; 32]) -> bool {
     use sp_core::crypto::Pair as _;
     let raw = sig_hex.trim().trim_start_matches("0x");
     let bytes = match hex::decode(raw) {
@@ -357,6 +380,32 @@ pub fn verify_signature(sig_hex: &str, msg: &str, pubkey: &[u8; 32]) -> bool {
     let sig = sp_core::sr25519::Signature::from_raw(sig);
     let public = sp_core::sr25519::Public::from_raw(*pubkey);
     sp_core::sr25519::Pair::verify(&sig, msg.as_bytes(), &public)
+}
+
+/// Verify an `mldsa65:<salt>:<pk_hex>:<sig_hex>` account signature.
+fn verify_mldsa65_account_signature(payload: &str, msg: &str, account: &[u8; 32]) -> bool {
+    let mut parts = payload.split(':');
+    let (Some(salt_s), Some(pk_hex), Some(sig_hex), None) =
+        (parts.next(), parts.next(), parts.next(), parts.next())
+    else {
+        return false;
+    };
+    let Ok(salt) = salt_s.parse::<u8>() else {
+        return false;
+    };
+    let Ok(pk) = hex::decode(pk_hex.trim().trim_start_matches("0x")) else {
+        return false;
+    };
+    let Ok(sig_bytes) = hex::decode(sig_hex.trim().trim_start_matches("0x")) else {
+        return false;
+    };
+    if pk.len() != crate::pq::ML_DSA_65_PK_LEN || sig_bytes.len() != crate::pq::ML_DSA_65_SIG_LEN {
+        return false;
+    }
+    if crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, salt, &pk) != *account {
+        return false;
+    }
+    crate::pq::verify_ml_dsa_65(msg.as_bytes(), &pk, &sig_bytes)
 }
 
 /// Decode an SS58 address into its raw 32-byte account public key.
@@ -983,6 +1032,40 @@ mod tests {
         let mut hb = payload(ts);
         sign_in_place(&signer(), &mut hb);
         hb
+    }
+
+    #[test]
+    fn a_pq_account_signature_verifies_with_the_tagged_scheme() {
+        // Row 429: a rekeyed account signs with its authorised ML-DSA-65 key;
+        // the signature is tagged `mldsa65:<salt>:<pk_hex>:<sig_hex>` so the
+        // verifier re-derives the account address from the carried PQ key.
+        let key = crate::pq::PqKey::from_seed([7u8; 32]).unwrap();
+        let msg = "gpn-hb-v1|test|pq";
+        let sig = key.sign(msg.as_bytes());
+        let tagged = format!(
+            "mldsa65:{}:{}:{}",
+            key.salt,
+            hex::encode(&key.pk),
+            hex::encode(&sig)
+        );
+        assert!(verify_signature(&tagged, msg, &key.account));
+        // Wrong message, wrong account, and a malformed tag are all refused.
+        assert!(!verify_signature(&tagged, "another message", &key.account));
+        let mut other = key.account;
+        other[0] ^= 0xff;
+        assert!(!verify_signature(&tagged, msg, &other));
+        assert!(!verify_signature("mldsa65:not-a-salt", msg, &key.account));
+        // The bare and tagged sr25519 paths still work.
+        use sp_core::crypto::Pair as _;
+        let s = signer();
+        let sr_msg = "hello";
+        let sr_sig = hex::encode(s.pair().sign(sr_msg.as_bytes()).0);
+        assert!(verify_signature(&sr_sig, sr_msg, &s.public_key()));
+        assert!(verify_signature(
+            &format!("sr25519:{sr_sig}"),
+            sr_msg,
+            &s.public_key()
+        ));
     }
 
     fn resolver(addr: &str) -> Option<[u8; 32]> {
