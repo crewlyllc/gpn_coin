@@ -106,8 +106,14 @@ impl Config for GpnConfig {
 /// for a rekeyed account (the permanent overlap).
 #[derive(Clone)]
 pub struct Sr25519Signer {
-    pair: sr25519::Pair,
+    /// `None` for a PQ-native account (row 431): its address is derived from
+    /// the ML-DSA-65 key, so there is no sr25519 pair to carry.
+    pair: Option<sr25519::Pair>,
     pq_key: Option<std::sync::Arc<crate::pq::PqKey>>,
+    /// The 32-byte account this signer speaks for. For a rekeyed legacy
+    /// account this is the sr25519 address (authorised via `PqAccounts`);
+    /// for a PQ-native account it is `pq_key.account`.
+    account: [u8; 32],
 }
 
 impl Sr25519Signer {
@@ -126,7 +132,24 @@ impl Sr25519Signer {
             &crate::pq::ss58(&account),
         )
         .map(std::sync::Arc::new);
-        Ok(Self { pair, pq_key })
+        Ok(Self {
+            pair: Some(pair),
+            pq_key,
+            account,
+        })
+    }
+
+    /// Build a signer for a **PQ-native** account (row 431): the account id
+    /// is derived from the ML-DSA-65 key (`blake2_256("PQA"||scheme||salt||pk)`)
+    /// and there is no sr25519 pair at all. `sign` emits the
+    /// `GpnSignature::MlDsa65` envelope, which the runtime verifies
+    /// statelessly against the derived address.
+    pub fn from_pq_key(key: crate::pq::PqKey) -> Self {
+        Self {
+            pair: None,
+            account: key.account,
+            pq_key: Some(std::sync::Arc::new(key)),
+        }
     }
 
     /// Attach an ML-DSA-65 key to this signer explicitly (tests, and callers
@@ -136,15 +159,25 @@ impl Sr25519Signer {
         self
     }
 
+    /// True when this signer speaks for a PQ-native account (no sr25519 pair).
+    pub fn is_pq_native(&self) -> bool {
+        self.pair.is_none()
+    }
+
     /// Build a signer from an already-constructed sr25519 pair (used by the
     /// off-chain channel manager when both parties co-sign in one process).
     pub fn from_pair(pair: sr25519::Pair) -> Self {
-        Self { pair, pq_key: None }
+        Self {
+            account: pair.public().0,
+            pair: Some(pair),
+            pq_key: None,
+        }
     }
 
-    /// Borrow the underlying pair (for `Pair::verify` and public-key reads).
-    pub fn pair(&self) -> &sr25519::Pair {
-        &self.pair
+    /// Borrow the underlying sr25519 pair (for `Pair::verify` and public-key
+    /// reads). `None` for a PQ-native signer — there is no sr25519 key.
+    pub fn pair(&self) -> Option<&sr25519::Pair> {
+        self.pair.as_ref()
     }
 
     /// Sign an arbitrary message for an off-chain verifier, returning the
@@ -164,7 +197,11 @@ impl Sr25519Signer {
             );
         }
         use sp_core::crypto::Pair as _;
-        hex::encode(self.pair.sign(msg).0)
+        let pair = self
+            .pair
+            .as_ref()
+            .expect("a signer with no PQ key is sr25519 by construction");
+        hex::encode(pair.sign(msg).0)
     }
 }
 
@@ -176,7 +213,11 @@ impl Sr25519Signer {
     /// so the subxt `Signer` trait's extrinsic-signing path does not apply.
     pub fn sign_raw(&self, payload: &[u8; 32]) -> [u8; 64] {
         use sp_core::crypto::Pair as _;
-        self.pair.sign(payload).0
+        self.pair
+            .as_ref()
+            .expect("sign_raw is sr25519-only; a PQ-native signer signs via pq_sign")
+            .sign(payload)
+            .0
     }
 
     /// Row 429: sign an arbitrary payload with the authorised ML-DSA-65 key
@@ -191,18 +232,17 @@ impl Sr25519Signer {
 
     /// The account's ss58-less 32-byte public key (for `Channel` party matching).
     pub fn public_key(&self) -> [u8; 32] {
-        use sp_core::crypto::Pair as _;
-        self.pair.public().0
+        self.account
     }
 }
 
 impl Signer<GpnConfig> for Sr25519Signer {
     fn account_id(&self) -> AccountId32 {
-        AccountId32(self.pair.public().0)
+        AccountId32(self.account)
     }
 
     fn address(&self) -> AccountId32 {
-        AccountId32(self.pair.public().0)
+        AccountId32(self.account)
     }
 
     fn sign(&self, signer_payload: &[u8]) -> GpnSignature {
@@ -215,7 +255,11 @@ impl Signer<GpnConfig> for Sr25519Signer {
                 sig,
             };
         }
-        let sig = self.pair.sign(signer_payload);
+        let pair = self
+            .pair
+            .as_ref()
+            .expect("a signer with no PQ key is sr25519 by construction");
+        let sig = pair.sign(signer_payload);
         GpnSignature::Sr25519(sig.0)
     }
 }
@@ -1488,6 +1532,50 @@ mod pq_signature_tests {
                 &tagged, msg, &account, None,
             )
         );
+    }
+
+    /// Row 431: a PQ-native account has no sr25519 pair — its address is the
+    /// ML-DSA-65-derived hash, and its signature verifies statelessly against
+    /// that address exactly as the runtime's `GpnSignature::verify` does.
+    #[test]
+    fn a_pq_native_signer_speaks_for_its_derived_account() {
+        let key = crate::pq::PqKey::from_seed([11u8; 32]).expect("pq key");
+        let account = key.account;
+        let salt = key.salt;
+        let pk = key.pk.clone();
+        let signer = Sr25519Signer::from_pq_key(key);
+        assert!(signer.is_pq_native());
+        assert!(signer.pair().is_none());
+        assert_eq!(signer.public_key(), account);
+        assert_eq!(signer.account_id(), AccountId32(account));
+        assert_eq!(signer.address(), AccountId32(account));
+
+        let payload = b"gpn row 431 pq-native signing payload";
+        let sig = signer.sign(payload);
+        let GpnSignature::MlDsa65 {
+            sch,
+            salt: s,
+            pk: p,
+            sig: sig_bytes,
+        } = &sig
+        else {
+            panic!("a PQ-native signer must sign ML-DSA-65");
+        };
+        assert_eq!(*sch, crate::pq::PQ_SCHEME_ML_DSA_65);
+        assert_eq!(*s, salt);
+        assert_eq!(*p, pk);
+        assert!(crate::pq::verify_ml_dsa_65(payload, p, sig_bytes));
+        // The runtime's stateless PQ-native branch: the envelope derives the
+        // signer's account itself, so no AuthorisedKeys lookup is needed.
+        let derived = crate::pq::pq_account_id(*sch, *s, p);
+        assert_eq!(derived, account);
+
+        // Off-chain message form carries the tag for a PQ-native signer too.
+        let tagged = signer.sign_message(b"hello");
+        assert!(tagged.starts_with("mldsa65:"));
+        assert!(crate::provider_heartbeat::verify_signature(
+            &tagged, "hello", &account
+        ));
     }
 
     /// The classical variants keep the exact `sp_runtime::MultiSignature`

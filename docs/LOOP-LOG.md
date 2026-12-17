@@ -1,3 +1,13 @@
+## 15:0x PT RELEASE LOOP — 0.3.112 §3b 431: PQ-native signer (Sr25519Signer::from_pq_key) landed; tests 4/4; next: PQ keystore in --ensure-wallet
+
+A0: origin/main `096aeb2e` ⇒ CI run `50176192042` status `pending` — noted, did not wait (per A0).
+A: 0.3.112 checklist open (rows 429 431 433; 440 ticked). 429's open half is the published binary + live pq-accounts.py reading (waits on this release), so per last run's note the box worked is 431.
+- **§3b 431 — progressed, not ticked**: `chain/signer.rs` `Sr25519Signer` now holds `pair: Option<sr25519::Pair>` + `account`; new `from_pq_key(PqKey)` builds a PQ-native signer (no sr25519 pair, account = derived PQ address); `sign()` emits `GpnSignature::MlDsa65` (runtime verifies statelessly), `sign_message()` emits the `mldsa65:` tag, `pub fn pair()` now returns `Option` (one test caller updated in `provider_heartbeat.rs`).
+- Tests: `cargo test --release --lib chain::signer::pq_signature_tests` ⇒ **4 passed** incl. new `a_pq_native_signer_speaks_for_its_derived_account` (pk/salt/account derive, ML-DSA verify, wrong-msg refused, tagged message verifies); `cargo fmt -- --check` exit 0; `cargo clippy --release --lib --tests` no errors.
+- Still open on 431: `--ensure-wallet` still creates an sr25519 keystore, node signer does not load an ML-DSA-65 keystore, fresh-install proof.
+- Left untouched: `docs/pools.json` local modification.
+No blockers, no [TRIAGE].
+
 ## 14:5x PT RELEASE LOOP — 0.3.112 §3b 429: spec 57 runtime built, rehearsed and enacted live (set_code, specVersion 57 verified twice); next run: 431
 
 A0: origin/main `d7220cfc` (docs) ⇒ Actions API `total_count: 0` for that sha (docs-only, paths-ignore intact).

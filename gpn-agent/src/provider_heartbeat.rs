@@ -1134,7 +1134,7 @@ mod tests {
         use sp_core::crypto::Pair as _;
         let s = signer();
         let sr_msg = "hello";
-        let sr_sig = hex::encode(s.pair().sign(sr_msg.as_bytes()).0);
+        let sr_sig = hex::encode(s.pair().expect("sr25519 signer").sign(sr_msg.as_bytes()).0);
         assert!(verify_signature(&sr_sig, sr_msg, &s.public_key()));
         assert!(verify_signature(
             &format!("sr25519:{sr_sig}"),
