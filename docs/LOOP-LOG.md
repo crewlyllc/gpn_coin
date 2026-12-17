@@ -1,3 +1,11 @@
+## 01:52 PT RELEASE LOOP — 0.3.110: §5 prebuild GREEN on `fba94bd6` (rc=0); RELEASE BUILDS DISPATCHED (linux 50025004765, windows 50025012458) — ENDED
+
+A0: origin/main HEAD `4425f087` (docs-only: triage row 429 + loop log) — Actions API `total_count: 0` by design; code SHA `fba94bd6` CI run `50021419727` `pending` (prior tree `8813c078` CI `50017853634` still in_progress on linux job) — noted, not waited on.
+
+A (§4 + §5): §4 all 4 boxes ticked (paths-ignore intact: docs SHAs `ca290c7e`/`4425f087` have 0 runs; one docs commit per run). §5 box 1 **TICKED GREEN**: box 1 `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-17T01:48:05-08:00`, log HEAD `fba94bd6` (`8813c078` fast-forwarded), `PASS` for git state, build gpn-node (pq-accounts), build gpn-agent, unit tests gpn-node, unit tests gpn-agent (621 s, 0 failed), rustfmt, clippy -D warnings node + agent, `RESULT: GREEN`. `git diff --stat fba94bd6..4425f087` = docs only. §5 box 2 **TICKED — ONE dispatch** `scripts/dispatch-release.sh fba94bd61bf4f70e8c43dc3d6867f8fc6ca2ef74` (tag `build/fba94bd61bf4`): `release-linux-selfhosted.yml` run **50025004765** queued; `release-windows.yml` run **50025012458** in_progress; `release-unix.yml` run 50025008350 skipped. **ENDED THE RUN — not waiting on the builds.** Next run queries those two run ids once; success ⇒ §5 artifact checks, then §6/§7.
+
+Remaining §3b: 429 (8 exposed keys not held + chain-side PQ settle + remaining verifier sites), 430/431/437/438 (live proof after 0.3.110 deploys), 436 (incremental-run proof at this build). No blocker needing Jeremy directly.
+
 ## 01:33 PT RELEASE LOOP — 0.3.110: §5 prebuild FAILED on Windows-only clippy `needless_return`; fixed `fba94bd6`, re-dispatched on box 1
 
 A0: origin/main HEAD before this run `20c8c91d` (docs-only) — `total_count: 0` by design. This run pushed code `fba94bd6`; CI run `50021419727` `pending` — noted, not waited on.
