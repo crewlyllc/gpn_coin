@@ -1,3 +1,13 @@
+## 16:1x PT RELEASE LOOP — 0.3.110: row 428 spec 56 wasm BUILT (alloc fix) + dev-chain rehearsal surfaced two pq-remark encoding bugs (fixed) and the node-feature gap
+
+A0: origin/main HEAD — CI run for a2ddeee3 started by the code push (noted; the same run built in the shared ci-cache and blocked local cargo briefly).
+A (§3b row 428, DO THIS FIRST):
+- spec-56 wasm build from 15:13 had FAILED: `error[E0433]: cannot find module or crate alloc --> runtime/src/pq.rs:29:5` (std host build with only pq-accounts). Fixed: `extern crate alloc` unconditional in `gpn-node/runtime/src/lib.rs` — commit `a2ddeee3`, pushed once. Rebuild ⇒ `SPEC56 BUILD OK`, spec_version 56, canonical wasm restored `76f37b23…16fa97`; artifact `wasm/gpn_runtime_spec56_pq_accounts.compact.compressed.wasm` 549,117 B sha256 `f11679118285271c15c52f53ecaf852a353e256f8fc5bbac372d3694cd9301e0`, blake2_256 `0x532ae03cdf0e1a88741ed3eb95fcddcbabed18ded0957573993fa20606d333ef`.
+- Two-node dev chain rehearsed (`/tmp/gpn-spec56-rehearsal/`, node1 RPC 9966 p2p 30366, node2 9967/30367 — single node pauses sealing by design, hence two): `gpn_upgrade_runtime … spec56 wasm //Alice` ⇒ `state_getRuntimeVersion` **56**, chain kept sealing. PQ key `5G2zEyV…TaN6P` generated + funded 1 GPN.
+- `pq-remark` (ML-DSA-65) revealed two bugs in `gpn-agent/src/pq.rs` — fixed, commit `671dcf9e`, pushed: (1) `compact()` omitted `<< 2` in single-byte mode (26 ⇒ 0x1a, runtime: `Could not decode Call::remark::remark: Not enough data to decode vector`); (2) `build_extrinsic()` lacked the SCALE `Vec<u8>` length prefix `UncheckedExtrinsic::decode` reads first (`Invalid transaction version`). `cargo test --lib pq::` ⇒ 8 passed / 0 failed (new tests: compact vectors, remark-call byte).
+- REMAINING (found, not yet fixed): the node binary (0.3.109) compiles the runtime crate WITHOUT `pq-accounts`, so its static `Block::Extrinsic` has `MultiSignature` and reads `GpnSignature::MlDsa65` (variant 3) as `Ecdsa` ⇒ `Could not decode CheckMortality.0`. Next run: add a node feature enabling `gpn-runtime/pq-accounts` (+ release workflow flag), rebuild the node, re-submit `pq-remark` onto the still-running dev chain, then testnet `set_code` + verify spec 56 and the accepted ML-DSA extrinsic hash.
+No blockers, no [TRIAGE].
+
 ## 15:13 PT RELEASE LOOP — 0.3.110: §0e ticked; row 428 spec 56 (pq-accounts) spec bump landed, wasm build dispatched
 
 A0: origin/main HEAD df1f014b (release-open commit) — Actions API: `CI` run 49927549681 for this sha is `pending` (noted, not waited on).
