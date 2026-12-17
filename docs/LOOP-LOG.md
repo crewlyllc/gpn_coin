@@ -1,3 +1,9 @@
+## 09:51 PT RELEASE LOOP — 0.3.111 filed & healthy; batch holds (3 NEW < five, none critical) — no version opened
+
+A0: origin/main `f308be5e` docs-only (release 0.3.111 filed) => Actions API `total_count: 0` for that sha (paths-ignore intact; last runs are website commits `843d341c`, `199dd547`, `92f432ff`, all success).
+A/C: 0 IN-PROGRESS rows. 0.3.111 closed — `website/releases.json` serves `0.3.111` (published_at 2026-12-17T16:19:01Z), host RPC `system_version` => `0.3.111`, `system_health` peers=2 isSyncing=false, `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all active, disk 132G free. NEW rows = **429, 431, 433** (all PQ); count 3 < five and none is a critical cut (no peering/AI outage) per the 2026-11-25 batch policy => batch holds, no version opened. The remaining work on all three is next-version PQ code (node/PQ signer paths, remaining verifier sites, PQ Noise) — no bounded slice to ship in this run without a bundle.
+No blockers, no [TRIAGE].
+
 ## 09:52 PT RELEASE LOOP — 0.3.111 §3b 439 + §10 + §10b + §0b FILED: live deep-fork proof PASS on box 1 AND box 3 — 0.3.111 CHECKLIST COMPLETE (65/65)
 
 A0: origin/main `29e4eea2` docs-only (soak day 23) => 0 ci.yml runs (paths-ignore intact).
