@@ -15,7 +15,7 @@ use sp_core::{crypto::Pair as _, sr25519};
 use subxt::{
     backend::{legacy::LegacyRpcMethods, rpc::RpcClient},
     config::{
-        substrate::{BlakeTwo256, MultiSignature, SubstrateHeader, H256},
+        substrate::{BlakeTwo256, SubstrateHeader, H256},
         Config, DefaultExtrinsicParams,
     },
     dynamic::Value,
@@ -23,6 +23,65 @@ use subxt::{
     utils::AccountId32,
     OnlineClient,
 };
+
+/// The GPN runtime's `Signature` enum (`gpn-node/runtime/src/pq.rs`,
+/// `GpnSignature`) — the three classical variants byte-identical to
+/// `sp_runtime::MultiSignature`, plus `MlDsa65 { sch, salt, pk, sig }` as
+/// SCALE variant 3, which exists on every spec-56+ chain (row 428).
+///
+/// subxt's `MultiSignature` has no variant 3, so a rekeyed account's
+/// authorised ML-DSA-65 key could never sign an extrinsic the node accepts
+/// (row 429). The encoding below mirrors the runtime enum exactly — the
+/// fixed-size arrays are written raw, with NO length prefix (a `Vec`'s SCALE
+/// encoding would add one and the runtime would decode the signature as
+/// garbage).
+#[derive(Clone, Debug)]
+pub enum GpnSignature {
+    Ed25519([u8; 64]),
+    Sr25519([u8; 64]),
+    Ecdsa([u8; 65]),
+    MlDsa65 {
+        sch: u8,
+        salt: u8,
+        pk: Vec<u8>,
+        sig: Vec<u8>,
+    },
+}
+
+impl subxt::ext::codec::Encode for GpnSignature {
+    fn size_hint(&self) -> usize {
+        match self {
+            Self::Ed25519(_) | Self::Sr25519(_) => 65,
+            Self::Ecdsa(_) => 66,
+            Self::MlDsa65 { pk, sig, .. } => 3 + pk.len() + sig.len(),
+        }
+    }
+
+    fn encode_to<T: subxt::ext::codec::Output + ?Sized>(&self, dest: &mut T) {
+        match self {
+            Self::Ed25519(s) => {
+                dest.push_byte(0);
+                dest.write(s);
+            }
+            Self::Sr25519(s) => {
+                dest.push_byte(1);
+                dest.write(s);
+            }
+            Self::Ecdsa(s) => {
+                dest.push_byte(2);
+                dest.write(s);
+            }
+            Self::MlDsa65 { sch, salt, pk, sig } => {
+                dest.push_byte(3);
+                dest.push_byte(*sch);
+                dest.push_byte(*salt);
+                dest.write(pk);
+                dest.write(sig);
+            }
+        }
+    }
+}
+
 /// Custom config matching the GPN runtime: `Address = AccountId32` (bare).
 #[derive(Clone, Copy, Eq, PartialEq, Debug)]
 pub enum GpnConfig {}
@@ -31,7 +90,7 @@ impl Config for GpnConfig {
     type Hash = H256;
     type AccountId = AccountId32;
     type Address = AccountId32;
-    type Signature = MultiSignature;
+    type Signature = GpnSignature;
     type Hasher = BlakeTwo256;
     type Header = SubstrateHeader<u32, BlakeTwo256>;
     type ExtrinsicParams = DefaultExtrinsicParams<Self>;
@@ -39,24 +98,48 @@ impl Config for GpnConfig {
 }
 
 /// A `Signer` backed by an `sp_core::sr25519::Pair` (v28), mapped into the GPN
-/// runtime's types (AccountId32 / MultiSignature).
+/// runtime's types (AccountId32 / GpnSignature).
+///
+/// Row 429: when the account has a completed PQ rekey record in the node's
+/// base dir (`pq-rekey.json` + `pq-keystore.json`), this signer signs with the
+/// **authorised ML-DSA-65 key** instead of sr25519 — the runtime accepts either
+/// for a rekeyed account (the permanent overlap).
 #[derive(Clone)]
 pub struct Sr25519Signer {
     pair: sr25519::Pair,
+    pq_key: Option<std::sync::Arc<crate::pq::PqKey>>,
 }
 
 impl Sr25519Signer {
     /// Build a signer from a Substrate dev URI (e.g. `//Alice`).
+    ///
+    /// Row 429: if the node's base dir holds a completed PQ rekey record for
+    /// *this* account (`pq-rekey.json` + `pq-keystore.json`), the authorised
+    /// ML-DSA-65 key is attached and used to sign from then on. A dev URI or
+    /// an account with no rekey record is an ordinary sr25519 signer.
     pub fn from_uri(uri: &str) -> Result<Self, Box<dyn std::error::Error>> {
         let pair = sr25519::Pair::from_string(uri, None)
             .map_err(|e| format!("invalid signer URI '{}': {}", uri, e))?;
-        Ok(Self { pair })
+        let account = pair.public().0;
+        let pq_key = crate::pq::load_authorised_pq_key(
+            &crate::pq::pq_base_dir(),
+            &crate::pq::ss58(&account),
+        )
+        .map(std::sync::Arc::new);
+        Ok(Self { pair, pq_key })
+    }
+
+    /// Attach an ML-DSA-65 key to this signer explicitly (tests, and callers
+    /// that already hold the authorised key).
+    pub fn with_pq_key(mut self, key: crate::pq::PqKey) -> Self {
+        self.pq_key = Some(std::sync::Arc::new(key));
+        self
     }
 
     /// Build a signer from an already-constructed sr25519 pair (used by the
     /// off-chain channel manager when both parties co-sign in one process).
     pub fn from_pair(pair: sr25519::Pair) -> Self {
-        Self { pair }
+        Self { pair, pq_key: None }
     }
 
     /// Borrow the underlying pair (for `Pair::verify` and public-key reads).
@@ -92,9 +175,18 @@ impl Signer<GpnConfig> for Sr25519Signer {
         AccountId32(self.pair.public().0)
     }
 
-    fn sign(&self, signer_payload: &[u8]) -> MultiSignature {
+    fn sign(&self, signer_payload: &[u8]) -> GpnSignature {
+        if let Some(key) = &self.pq_key {
+            let sig = key.sign(signer_payload);
+            return GpnSignature::MlDsa65 {
+                sch: crate::pq::PQ_SCHEME_ML_DSA_65,
+                salt: key.salt,
+                pk: key.pk.clone(),
+                sig,
+            };
+        }
         let sig = self.pair.sign(signer_payload);
-        MultiSignature::Sr25519(sig.0)
+        GpnSignature::Sr25519(sig.0)
     }
 }
 
@@ -1286,6 +1378,76 @@ mod tests {
                 !should_heal_and_retry(chain, false),
                 "a chain answer is not a dead socket: {chain}"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod pq_signature_tests {
+    use super::*;
+    use subxt::ext::codec::Encode as _;
+
+    /// Row 429: an authorised ML-DSA-65 key signs through the standard subxt
+    /// signer path, and the encoded signature is byte-identical to the envelope
+    /// `pq::ml_dsa_signature_scale` produces — the same bytes accepted on the
+    /// spec-56 testnet (block #480997).
+    #[test]
+    fn a_rekeyed_signer_signs_with_mldsa65_and_matches_the_runtime_encoding() {
+        let key = crate::pq::PqKey::from_seed([7u8; 32]).expect("pq key");
+        let salt = key.salt;
+        let pk = key.pk.clone();
+        let signer = Sr25519Signer::from_uri("//Alice")
+            .expect("alice")
+            .with_pq_key(key);
+        let payload = b"gpn row 429 signing payload";
+        let sig = signer.sign(payload);
+        let GpnSignature::MlDsa65 {
+            sch,
+            salt: s,
+            pk: p,
+            sig: sig_bytes,
+        } = &sig
+        else {
+            panic!("a signer with an authorised PQ key must sign ML-DSA-65");
+        };
+        assert_eq!(*sch, crate::pq::PQ_SCHEME_ML_DSA_65);
+        assert_eq!(*s, salt);
+        assert_eq!(*p, pk);
+        assert!(crate::pq::verify_ml_dsa_65(payload, p, sig_bytes));
+        assert!(!crate::pq::verify_ml_dsa_65(b"tampered", p, sig_bytes));
+
+        // Same key, same deterministic signature, same bytes as the proven path.
+        let expected = crate::pq::ml_dsa_signature_scale(
+            crate::pq::PQ_SCHEME_ML_DSA_65,
+            salt,
+            &pk,
+            &key_again_sign(&signer, payload),
+        );
+        assert_eq!(sig.encode(), expected);
+        assert_eq!(sig.encoded_size(), 3 + 1952 + 3309);
+    }
+
+    fn key_again_sign(signer: &Sr25519Signer, payload: &[u8]) -> Vec<u8> {
+        match signer.sign(payload) {
+            GpnSignature::MlDsa65 { sig, .. } => sig,
+            _ => panic!("expected ML-DSA-65"),
+        }
+    }
+
+    /// The classical variants keep the exact `sp_runtime::MultiSignature`
+    /// encoding the runtime had before spec 56 (variant byte + fixed array),
+    /// so an un-rekeyed signer is unchanged on the wire.
+    #[test]
+    fn sr25519_signing_encodes_as_variant_one() {
+        let signer = Sr25519Signer::from_uri("//Alice").expect("alice");
+        match signer.sign(b"msg") {
+            GpnSignature::Sr25519(s) => {
+                assert_eq!(s.len(), 64);
+                let enc = GpnSignature::Sr25519(s).encode();
+                assert_eq!(enc.len(), 65);
+                assert_eq!(enc[0], 1);
+            }
+            _ => panic!("no PQ key attached: a dev URI must sign sr25519"),
         }
     }
 }

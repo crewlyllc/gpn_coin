@@ -550,6 +550,54 @@ pub fn pq_rekey_record_path(base: &std::path::Path) -> std::path::PathBuf {
     base.join(PQ_REKEY_RECORD_FILE)
 }
 
+/// Directory the node's PQ keystore and rekey record live in: `GPN_BASE_PATH`,
+/// then `GPN_PREFIX`, then `~/.gpn` — the same precedence as
+/// `provider_identity::prefix_dir` (row 440), so a scratch `--base-path` node
+/// reads only its own tree.
+pub fn pq_base_dir() -> std::path::PathBuf {
+    let chosen = std::env::var("GPN_BASE_PATH")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| {
+            std::env::var("GPN_PREFIX")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+        })
+        .unwrap_or_else(|| "~/.gpn".to_string());
+    let raw = chosen.trim();
+    if let Some(rest) = raw.strip_prefix("~/") {
+        if let Ok(home) = std::env::var("HOME") {
+            return std::path::PathBuf::from(home).join(rest);
+        }
+    }
+    std::path::PathBuf::from(raw)
+}
+
+/// Row 429: load the ML-DSA-65 key authorised for `account` when `base` holds a
+/// **completed** PQ rekey for that same account.
+///
+/// `pq-rekey.json` is written only after `AuthorisedKeys(account)` confirmed
+/// the key on chain (see `auto_rekey_from_secret`), so its presence is the
+/// signal that this account's PQ signing path is live. It must name the same
+/// account and the same PQ address as the keystore — anything else is a
+/// different node's tree and returns `None` rather than signing for the wrong
+/// account (the runtime would reject it anyway, but silently).
+pub fn load_authorised_pq_key(base: &std::path::Path, account: &str) -> Option<PqKey> {
+    let record = std::fs::read_to_string(pq_rekey_record_path(base)).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&record).ok()?;
+    if v.get("account").and_then(|s| s.as_str())? != account {
+        return None;
+    }
+    let raw = std::fs::read_to_string(pq_keystore_path(base)).ok()?;
+    let key = pq_keystore_from_json(&raw).ok()?;
+    if let Some(stored) = v.get("pq_address").and_then(|s| s.as_str()) {
+        if stored != ss58(&key.account) {
+            return None;
+        }
+    }
+    Some(key)
+}
+
 /// The completed auto-rekey, as the dashboard shows it. `account` is the
 /// existing address, which never changes on a rekey; `pq_address` is the PQ
 /// identity derived from the ML-DSA-65 key authorised to sign for it.
@@ -1020,6 +1068,34 @@ mod tests {
         let back: PqRekeyRecord =
             serde_json::from_value(read_rekey_record(&dir).expect("record present")).unwrap();
         assert_eq!(back, rec);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn load_authorised_pq_key_only_for_the_account_its_record_names() {
+        let dir = std::env::temp_dir().join(format!("gpn-pq-load-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("tmp dir");
+        let k = key(9);
+        write_private(&pq_keystore_path(&dir), &pq_keystore_json(&k)).expect("keystore");
+        let acct = ss58(&[3u8; 32]);
+        let rec = PqRekeyRecord {
+            account: acct.clone(),
+            pq_address: ss58(&k.account),
+            pq_pk_hex: format!("0x{}", hex::encode(&k.pk)),
+            scheme: PQ_SCHEME_ML_DSA_65,
+            salt: k.salt,
+            tx_hash: "0xabc".into(),
+            rekeyed_at: 7,
+        };
+        write_private(
+            &pq_rekey_record_path(&dir),
+            &serde_json::to_string(&rec).unwrap(),
+        )
+        .expect("record");
+        let loaded = load_authorised_pq_key(&dir, &acct).expect("matching account loads");
+        assert_eq!(loaded.account, k.account);
+        assert!(load_authorised_pq_key(&dir, &ss58(&[4u8; 32])).is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

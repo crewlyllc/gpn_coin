@@ -1,3 +1,12 @@
+## 11:5x PT RELEASE LOOP — 0.3.112 §3b 429 first slice: live signer path now signs ML-DSA-65 (GpnSignature + authorised PQ key); tests 1002 passed, fmt/clippy clean
+
+A0: origin/main `d586d12d` (row 441 list edit, docs-only) ⇒ Actions API `total_count: 0` for that sha (paths-ignore intact).
+A: 0.3.112 checklist open (rows 429 431 433 440; 440 ticked).
+- **§3b 429 (first unticked box) — progressed, not ticked**: `chain/signer.rs` `GpnConfig::Signature` is now `GpnSignature` (Ed25519/Sr25519/Ecdsa byte-identical to `MultiSignature`, `MlDsa65` variant 3 encoded exactly like the runtime's `GpnSignature`); `Sr25519Signer::from_uri` attaches the authorised ML-DSA-65 key when the base dir's `pq-rekey.json` + `pq-keystore.json` name that account (`pq::load_authorised_pq_key`, `pq::pq_base_dir` uses GPN_BASE_PATH → GPN_PREFIX → ~/.gpn), and `sign()` emits ML-DSA-65. Commit `fix(429): …` pushed once.
+- Tests: `chain::signer::pq_signature_tests` 2 passed — encoded signature `== pq::ml_dsa_signature_scale(...)` (5264 B) and `verify_ml_dsa_65` ok / tamper rejected; `pq::tests::load_authorised_pq_key_only_for_the_account_its_record_names` ok; `cargo test --release --lib` ⇒ **1002 passed; 0 failed; 16 ignored**; `cargo fmt -- --check` exit 0; clippy (ci.yml CLIPPY_ALLOWS + `-D warnings`) exit 0.
+- Still open on 429: remaining non-runtime verifier sites (`hub_ap` HTTP auth, `onboard`, `abuse`, signer non-runtime checks), chain-side PQ settle (`close_channel` `[u8;64]`), and the live `pq-accounts.py` zero-sr25519 reading after this release ships and the fleet updates.
+No blockers, no [TRIAGE].
+
 ## 11:3x PT RELEASE LOOP — 0.3.112 §1/§2/§3 ticked (full lib suite 999 passed, clippy CI-allowlist clean); §3b 440 ticked; CHANGELOG _TODO_ stub removed
 
 A0: origin/main HEAD `e7a5ca11` CI run `50135880032` status `pending` — noted, did not wait (per A0).
