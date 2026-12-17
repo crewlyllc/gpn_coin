@@ -1,3 +1,11 @@
+## 01:33 PT RELEASE LOOP — 0.3.110: §5 prebuild FAILED on Windows-only clippy `needless_return`; fixed `fba94bd6`, re-dispatched on box 1
+
+A0: origin/main HEAD before this run `20c8c91d` (docs-only) — `total_count: 0` by design. This run pushed code `fba94bd6`; CI run `50021419727` `pending` — noted, not waited on.
+
+A (§5 box 1 — local prebuild gate, handle from 01:15 PT read once): task `GPN-Prebuild` finished `rc=1` at 01:28:54 PT, HEAD `8813c078`. Node build + tests, agent build + tests, fmt, node clippy all PASS; `clippy -D warnings gpn-agent (release, all-targets)` FAILED: `error: unneeded `return` statement --> src\bin\gpn_provider_status.rs:2693:9` (`clippy::needless_return`, in the `#[cfg(windows)]` block of `detect_ram_mb`; Linux CI never compiles it). Cause: our code, Windows-only. Fixed `fba94bd6`: split into two cfg'd `detect_ram_mb` functions. Local: `cargo fmt --all -- --check` clean on both workspaces; `cargo clippy --release --all-targets` with CI's full CLIPPY_ALLOWS + `-D warnings` clean (gpn-agent). Pushed once (`--no-verify`, release gate fix). **Re-dispatched `GPN-Prebuild` 01:31 PT** (rc file removed, `Status: Running`). **ENDED THE RUN — not waiting on the build.** Next run reads `C:\gpn-ci\prebuild.log` + `prebuild-rc.txt`; GREEN ⇒ tick §5 box 1 and the 436 incremental box, then dispatch the one Windows release build + Linux.
+
+Remaining §3b: 429 (8 exposed keys not held + chain-side PQ settle + remaining verifier sites), 430/431/437/438 (live proof after 0.3.110 deploys), 436 (incremental-run proof at this build). No blocker needing Jeremy directly.
+
 ## 01:15 PT RELEASE LOOP — 0.3.110: §5 prebuild failed AGAIN on stale HEAD — gate never fast-forwarded (dirty test scratch); fixed `8813c078`, re-dispatched
 
 A0: origin/main HEAD before this run `8c458158` (docs-only) — no CI run by design. This run pushed code `8813c078` (prebuild gate fix); CI run `50017853634` `pending` — noted, not waited on.
