@@ -315,20 +315,37 @@ pub fn build_extrinsic(
     out
 }
 
-/// Build a `remark` extrinsic signed by a PQ key. `signer` overrides the account
-/// the extrinsic is *from* — that is the rekey path, where the account id is a
-/// pre-existing (sr25519-born) address and the PQ key is merely authorised for it.
+/// Build an arbitrary call extrinsic signed by a PQ key. `signer` overrides the
+/// account the extrinsic is *from* — that is the rekey path, where the account
+/// id is a pre-existing (sr25519-born) address and the PQ key is merely
+/// authorised for it. `None` means the key's own hashed off-curve address
+/// (a brand-new PQ wallet, row 431).
+pub fn pq_signed_call_extrinsic(
+    key: &PqKey,
+    signer: Option<[u8; 32]>,
+    call: &[u8],
+    p: &ExtrinsicParams,
+) -> Vec<u8> {
+    let payload = signing_payload(call, p);
+    let sig = key.sign(&payload);
+    let account = signer.unwrap_or(key.account);
+    build_extrinsic(&account, &key.signature_scale(&sig), call, p)
+}
+
+/// Build an arbitrary call extrinsic signed by a PQ key from the key's own
+/// hashed address (e.g. `Balances.transfer_allow_death`).
+pub fn pq_call_extrinsic(key: &PqKey, call: &[u8], p: &ExtrinsicParams) -> Vec<u8> {
+    pq_signed_call_extrinsic(key, None, call, p)
+}
+
+/// Build a `remark` extrinsic signed by a PQ key (see [`pq_signed_call_extrinsic`]).
 pub fn pq_remark_extrinsic(
     key: &PqKey,
     signer: Option<[u8; 32]>,
     message: &[u8],
     p: &ExtrinsicParams,
 ) -> Vec<u8> {
-    let call = remark_call(message);
-    let payload = signing_payload(&call, p);
-    let sig = key.sign(&payload);
-    let account = signer.unwrap_or(key.account);
-    build_extrinsic(&account, &key.signature_scale(&sig), &call, p)
+    pq_signed_call_extrinsic(key, signer, &remark_call(message), p)
 }
 
 /// Build an arbitrary call extrinsic signed by an sr25519 pair, encoded in the
@@ -885,6 +902,29 @@ mod tests {
         );
 
         // Extrinsic tail = extra (era, nonce, tip) then the call.
+        let tail = &xt[36 + ML_DSA_65_PK_LEN + ML_DSA_65_SIG_LEN..];
+        assert_eq!(tail, [extra_bytes(&p), call].concat());
+    }
+
+    #[test]
+    fn call_extrinsic_signs_any_call_from_the_pq_address() {
+        // Row 431: a brand-new PQ wallet submits a real call (Balances transfer
+        // shape: pallet 4, call 0, dest, amount) from its own hashed address.
+        let k = key(31);
+        let p = params();
+        let call = vec![4u8, 0u8, 0xAB, 0xCD];
+        let xt = pq_call_extrinsic(&k, &call, &p);
+        let xt = strip_len_prefix(&xt);
+        let mut account = [0u8; 32];
+        account.copy_from_slice(&xt[1..33]);
+        assert_eq!(account, k.account, "signer is the PQ wallet's own address");
+        let pk = &xt[36..36 + ML_DSA_65_PK_LEN];
+        let sig = &xt[36 + ML_DSA_65_PK_LEN..36 + ML_DSA_65_PK_LEN + ML_DSA_65_SIG_LEN];
+        let payload = signing_payload(&call, &p);
+        assert!(
+            verify_ml_dsa_65(&payload, pk, sig),
+            "the ML-DSA-65 signature covers the arbitrary call"
+        );
         let tail = &xt[36 + ML_DSA_65_PK_LEN + ML_DSA_65_SIG_LEN..];
         assert_eq!(tail, [extra_bytes(&p), call].concat());
     }

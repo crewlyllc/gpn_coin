@@ -1,17 +1,19 @@
 //! gpn_wallet — a lightweight, **node-free** GPN wallet.
 //!
 //! Lets an AI user / trader create, hold and move GPN **without running a full
-//! GPN node**: standard Substrate sr25519 keygen (mnemonic → ss58 address), an
-//! optional JSON keystore, balance reads and signed transfers, plus raw signing
-//! so a client can authorize off-chain job payments. The only network touch is a
-//! plain RPC endpoint (a public access point / node); keygen/address/sign are
-//! pure-local and need no connection at all.
+//! GPN node**: an ML-DSA-65 post-quantum wallet by default (row 431; `--legacy`
+//! makes the old sr25519 mnemonic wallet), an optional JSON keystore, balance
+//! reads and signed transfers, plus raw signing so a client can authorize
+//! off-chain job payments. The only network touch is a plain RPC endpoint (a
+//! public access point / node); keygen/address/sign are pure-local and need no
+//! connection at all.
 //!
-//! Standard Substrate key derivation ⇒ the address is interoperable with any
-//! Substrate wallet (Polkadot.js, subkey, …); no GPN-specific crypto.
+//! Standard Substrate key derivation for sr25519 ⇒ the address is interoperable
+//! with any Substrate wallet (Polkadot.js, subkey, …); a PQ address is the
+//! hashed off-curve account `blake2_256("PQA" || scheme || salt || pk)`.
 //!
 //! Usage:
-//!   gpn_wallet keygen [--out <file>] [--words N] [--password <pw>]
+//!   gpn_wallet keygen [--out <file>] [--legacy] [--words N] [--password <pw>]
 //!   gpn_wallet address  <keystore.json|mnemonic|//URI> [--password <pw>]
 //!   gpn_wallet balance  [<endpoint>] [<ss58|0xhex|keystore.json|//URI>] [--password <pw>]
 //!     with no arguments it reads the local node and the local keystore.
@@ -184,9 +186,57 @@ fn extract_flags(args: &[String]) -> (Vec<String>, Option<String>, bool) {
     (positional, password, hex_mode)
 }
 
+/// Write a keystore file owner-only (0600 on Unix) and say so.
+fn write_keyfile(path: &str, contents: &str) -> Result<(), String> {
+    std::fs::write(path, contents).map_err(|e| format!("cannot write keystore '{path}': {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    println!("  keystore: {path} (mode 0600)");
+    Ok(())
+}
+
+/// Create a brand-new wallet. **ML-DSA-65 by default** (row 431): once the
+/// runtime is spec 56+ a new account should be post-quantum without the user
+/// having to choose a scheme; `--legacy` is the explicit opt-in to sr25519.
+fn generate_wallet(out: Option<&str>, legacy: bool) -> Result<String, String> {
+    if legacy {
+        let (pair, phrase, _seed) = sr25519::Pair::generate_with_phrase(None);
+        let ks = keystore_from_pair(&pair, &phrase);
+        println!("🔑 New GPN wallet (sr25519 legacy)");
+        println!("  address : {}", ks.address);
+        println!("  hex     : 0x{}", hex::encode(pair.public().0));
+        println!("  mnemonic: {}", ks.mnemonic);
+        println!("  ⚠  the mnemonic IS the private key — back it up offline, never share it.");
+        if let Some(path) = out {
+            write_keyfile(path, &keystore_to_json(&ks))?;
+        }
+        Ok(ks.address)
+    } else {
+        let key = gpn_agent::pq::PqKey::generate()?;
+        let address = gpn_agent::pq::ss58(&key.account);
+        println!("🔐 New GPN wallet (ML-DSA-65 post-quantum)");
+        println!("  address : {address}");
+        println!("  hex     : 0x{}", hex::encode(key.account));
+        println!(
+            "  scheme  : ML-DSA-65 (id {}), off-curve salt {}",
+            gpn_agent::pq::PQ_SCHEME_ML_DSA_65,
+            key.salt
+        );
+        println!("  ⚠  the keystore seed IS the private key — back it up offline, never share it.");
+        if let Some(path) = out {
+            write_keyfile(path, &gpn_agent::pq::pq_keystore_json(&key))?;
+        }
+        Ok(address)
+    }
+}
+
 fn cmd_keygen(args: &[String]) -> Result<(), String> {
     let mut out: Option<String> = None;
     let mut words: usize = 12;
+    let mut legacy = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -198,32 +248,36 @@ fn cmd_keygen(args: &[String]) -> Result<(), String> {
                 words = args.get(i + 1).and_then(|w| w.parse().ok()).unwrap_or(12);
                 i += 2;
             }
+            "--legacy" => {
+                legacy = true;
+                i += 1;
+            }
             _ => i += 1,
         }
     }
     // sp-core's `generate_with_phrase` emits a 12-word phrase; document that
     // `--words` is accepted for forward-compat (non-12 values fall back to 12).
     let _ = words;
-    let (pair, phrase, _seed) = sr25519::Pair::generate_with_phrase(None);
-    let ks = keystore_from_pair(&pair, &phrase);
-
-    println!("🔑 New GPN wallet (sr25519)");
-    println!("  address : {}", ks.address);
-    println!("  hex     : 0x{}", hex::encode(pair.public().0));
-    println!("  mnemonic: {}", ks.mnemonic);
-    println!("  ⚠  the mnemonic IS the private key — back it up offline, never share it.");
-
-    if let Some(path) = out {
-        std::fs::write(&path, keystore_to_json(&ks))
-            .map_err(|e| format!("cannot write keystore '{path}': {e}"))?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
-        }
-        println!("  keystore: {path} (mode 0600)");
-    }
+    generate_wallet(out.as_deref(), legacy)?;
     Ok(())
+}
+
+/// The PQ key in a keystore file, if it is one (row 431: `keygen` now writes
+/// a PQ keystore by default, so every source-taking command must accept it).
+fn pq_source(source: &str) -> Result<Option<gpn_agent::pq::PqKey>, String> {
+    if !(looks_like_path(source) && Path::new(source).is_file()) {
+        return Ok(None);
+    }
+    let raw = std::fs::read_to_string(source)
+        .map_err(|e| format!("cannot read keystore '{source}': {e}"))?;
+    let v: serde_json::Value = match serde_json::from_str(&raw) {
+        Ok(v) => v,
+        Err(_) => return Ok(None),
+    };
+    if v.get("crypto").and_then(|c| c.as_str()) != Some("ml-dsa-65") {
+        return Ok(None);
+    }
+    Ok(Some(gpn_agent::pq::pq_keystore_from_json(&raw)?))
 }
 
 fn cmd_address(args: &[String]) -> Result<(), String> {
@@ -231,6 +285,10 @@ fn cmd_address(args: &[String]) -> Result<(), String> {
     let source = pos
         .first()
         .ok_or("usage: address <keystore.json|mnemonic|//URI>")?;
+    if let Some(key) = pq_source(source)? {
+        println!("{}", gpn_agent::pq::ss58(&key.account));
+        return Ok(());
+    }
     let pair = load_pair(source, password.as_deref())?;
     println!("{}", pair.public().to_ss58check());
     Ok(())
@@ -300,7 +358,9 @@ async fn cmd_balance(args: &[String]) -> Result<(), String> {
 
     // Resolve the queried address: a wallet source derives it; an ss58/hex is
     // taken as-is.
-    let addr32: [u8; 32] = if looks_like_path(target) && Path::new(target).is_file() {
+    let addr32: [u8; 32] = if let Some(key) = pq_source(target)? {
+        key.account
+    } else if looks_like_path(target) && Path::new(target).is_file() {
         load_pair(target, password.as_deref())?.public().0
     } else if target.starts_with("0x") || target.starts_with("0X") {
         parse_dest(target)?
@@ -343,6 +403,34 @@ async fn cmd_send(args: &[String]) -> Result<(), String> {
 
     let dest_bytes = parse_dest(dest)?;
     let amount_raw = gpn_to_raw(amount_gpn)?;
+
+    // Row 431: a PQ keystore (the default from `keygen`) sends with the same
+    // command — the user never chooses a scheme.
+    if let Some(key) = pq_source(source)? {
+        let from = gpn_agent::pq::ss58(&key.account);
+        let client = signer::connect(&endpoint)
+            .await
+            .map_err(|e| format!("cannot connect to {endpoint}: {e}"))?;
+        let call = subxt::dynamic::tx(
+            "Balances",
+            "transfer_allow_death",
+            vec![Value::from_bytes(dest_bytes), Value::u128(amount_raw)],
+        );
+        let call_data = client
+            .tx()
+            .call_data(&call)
+            .map_err(|e| format!("cannot encode the transfer call: {e}"))?;
+        let p = gpn_agent::pq::fetch_params(&endpoint, &key.account, None).await?;
+        println!(
+            "sending {amount_gpn} GPN from {from} → {dest} (nonce {}, ML-DSA-65)…",
+            p.nonce
+        );
+        let xt = gpn_agent::pq::pq_call_extrinsic(&key, &call_data, &p);
+        let hash = gpn_agent::pq::submit_extrinsic(&endpoint, &xt).await?;
+        println!("✅ sent {amount_gpn} GPN → {dest} (tx {hash})");
+        return Ok(());
+    }
+
     let pair = load_pair(source, password.as_deref())?;
     let from = sr25519::Public::from_raw(pair.public().0).to_ss58check();
     let signer_obj = signer::Sr25519Signer::from_pair(pair);
@@ -370,6 +458,25 @@ fn cmd_sign(args: &[String]) -> Result<(), String> {
         .first()
         .ok_or("usage: sign <keystore|mnemonic|//URI> <message> [--hex]")?;
     let message = pos.get(1).ok_or("missing <message>")?;
+    if let Some(key) = pq_source(source)? {
+        let payload: Vec<u8> = if hex_mode {
+            let body = message.trim_start_matches("0x").trim_start_matches("0X");
+            hex::decode(body).map_err(|e| format!("invalid hex message: {e}"))?
+        } else {
+            message.as_bytes().to_vec()
+        };
+        let signature = key.sign(&payload);
+        println!(
+            "signer   : {} (ML-DSA-65)",
+            gpn_agent::pq::ss58(&key.account)
+        );
+        println!(
+            "blake2_256: 0x{}",
+            hex::encode(sp_core::hashing::blake2_256(&payload))
+        );
+        println!("signature: 0x{}", hex::encode(&signature));
+        return Ok(());
+    }
     let pair = load_pair(source, password.as_deref())?;
 
     let payload: Vec<u8> = if hex_mode {
@@ -393,7 +500,7 @@ fn cmd_sign(args: &[String]) -> Result<(), String> {
 fn print_usage() {
     eprintln!("gpn_wallet — lightweight, node-free GPN wallet (sr25519 + ML-DSA-65)");
     eprintln!();
-    eprintln!("  gpn_wallet keygen  [--out <file>] [--password <pw>]");
+    eprintln!("  gpn_wallet keygen  [--out <file>] [--legacy]   # ML-DSA-65 by default; --legacy = sr25519");
     eprintln!("  gpn_wallet address <keystore.json|mnemonic|//URI> [--password <pw>]");
     eprintln!("  gpn_wallet balance                    # local node + local keystore");
     eprintln!(
@@ -792,6 +899,37 @@ mod tests {
         let parsed = keystore_from_json(&json).expect("parse");
         assert_eq!(parsed, ks);
         assert_eq!(parsed.crypto, "sr25519");
+    }
+
+    #[test]
+    fn keygen_is_post_quantum_by_default_and_legacy_is_opt_in() {
+        let dir = std::env::temp_dir().join(format!("gpn-wallet-keygen-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        // Default: ML-DSA-65, hashed off-curve address, PQ keystore on disk.
+        let pq_path = dir.join("wallet.json");
+        let pq_addr = generate_wallet(Some(pq_path.to_str().unwrap()), false).unwrap();
+        let raw = std::fs::read_to_string(&pq_path).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(v["crypto"], "ml-dsa-65");
+        let key = gpn_agent::pq::pq_keystore_from_json(&raw).expect("PQ keystore parses");
+        assert_eq!(pq_addr, gpn_agent::pq::ss58(&key.account));
+        assert!(!gpn_agent::pq::is_curve_point(&key.account));
+        // The same wallet is readable through every source-taking command.
+        let from_file = pq_source(pq_path.to_str().unwrap())
+            .unwrap()
+            .expect("is PQ");
+        assert_eq!(from_file.account, key.account);
+
+        // `--legacy`: sr25519 stays available as an explicit choice.
+        let legacy_path = dir.join("legacy.json");
+        let legacy_addr = generate_wallet(Some(legacy_path.to_str().unwrap()), true).unwrap();
+        let lraw = std::fs::read_to_string(&legacy_path).unwrap();
+        let lv: serde_json::Value = serde_json::from_str(&lraw).unwrap();
+        assert_eq!(lv["crypto"], "sr25519");
+        assert!(pq_source(legacy_path.to_str().unwrap()).unwrap().is_none());
+        assert_ne!(legacy_addr, pq_addr);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -15,8 +15,8 @@ RPC endpoint (a public access point or any node) for **balance** and **send**. E
 
 | Command   | Needs a node? | What it does |
 |-----------|---------------|--------------|
-| `keygen`  | no            | fresh sr25519 mnemonic → ss58 address; optional 0600 JSON keystore |
-| `address` | no            | derive the ss58 address from a keystore / mnemonic / URI |
+| `keygen`  | no            | fresh ML-DSA-65 wallet by default (`--legacy` = sr25519 mnemonic); optional 0600 JSON keystore |
+| `address` | no            | derive the ss58 address from a keystore (PQ or sr25519) / mnemonic / URI |
 | `sign`    | no            | sign a message/payload (e.g. authorize a job payment) → signature |
 | `balance` | yes (RPC)     | read the free balance of an address |
 | `send`    | yes (RPC)     | sign + submit `Balances.transfer_allow_death` |
@@ -24,7 +24,7 @@ RPC endpoint (a public access point or any node) for **balance** and **send**. E
 ## Usage
 
 ```bash
-gpn_wallet keygen  [--out <file>] [--password <pw>]
+gpn_wallet keygen  [--out <file>] [--legacy] [--password <pw>]
 gpn_wallet address <keystore.json|mnemonic|//URI> [--password <pw>]
 gpn_wallet balance <endpoint> <ss58|0xhex|keystore.json|//URI> [--password <pw>]
 gpn_wallet send    <endpoint> <keystore.json|mnemonic|//URI> <dest> <amount_gpn> [--password <pw>]
@@ -35,7 +35,19 @@ Environment: `ENDPOINT` (default `ws://127.0.0.1:9944`), `GPN_WALLET_PASSWORD`.
 
 ### Keystore format
 
-`keygen --out` writes a JSON document (mode `0600`):
+`keygen --out` writes a JSON document (mode `0600`). Since row 431 (spec 56+) the default key
+is **post-quantum** (ML-DSA-65):
+
+```json
+{
+  "address": "0x…",
+  "crypto": "ml-dsa-65",
+  "seed": "0x…",
+  "salt": 0
+}
+```
+
+Pass `--legacy` to `keygen` for the old sr25519 mnemonic wallet:
 
 ```json
 {
@@ -45,10 +57,12 @@ Environment: `ENDPOINT` (default `ws://127.0.0.1:9944`), `GPN_WALLET_PASSWORD`.
 }
 ```
 
-The mnemonic is the private key — back it up offline, never share it. A wallet source can be a
-keystore path, a raw mnemonic, or a dev/derivation URI (`//Alice`, `phrase//hard//soft`). A
-password-protected source uses `--password` (or `GPN_WALLET_PASSWORD`); a password changes the
-derived address, so it must be supplied on every use.
+The seed / mnemonic is the private key — back it up offline, never share it. Every source-taking
+command (`address`, `balance`, `send`, `sign`) accepts either kind of keystore, so a new user
+never has to choose a scheme. A raw mnemonic or a dev/derivation URI (`//Alice`,
+`phrase//hard//soft`) is sr25519 only. A password-protected source uses `--password` (or
+`GPN_WALLET_PASSWORD`); a password changes the derived address, so it must be supplied on every
+use.
 
 ## Examples
 

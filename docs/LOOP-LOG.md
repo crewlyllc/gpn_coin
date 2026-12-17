@@ -1,3 +1,15 @@
+## 22:4x PT RELEASE LOOP — 0.3.110: row 431 first slice — `gpn_wallet` is post-quantum by default
+
+A0: origin/main HEAD 84d74240 — no CI run exists for that SHA (docs-only by design); noted, not waited on.
+A (§3b row 431 — new accounts PQ by default; wallet half done in tree, box stays open for the fresh-install proof):
+- `gpn_wallet keygen` now generates an **ML-DSA-65** wallet by default (hashed off-curve address, PQ keystore `{address, crypto: "ml-dsa-65", seed, salt}` 0600); `--legacy` keeps the old sr25519 mnemonic wallet as an explicit choice. `address` / `balance` / `send` / `sign` accept either keystore kind (`pq_source()`), so a new user never picks a scheme.
+- `gpn-agent/src/pq.rs`: new `pq_signed_call_extrinsic` / `pq_call_extrinsic` (any call signed from the key's own PQ address; `pq_remark_extrinsic` refactored onto it). `gpn_wallet send` with a PQ keystore encodes `Balances.transfer_allow_death` from the chain metadata (`client.tx().call_data`) and submits the ML-DSA-65 extrinsic via `pq::submit_extrinsic`.
+- Evidence: `cargo test --bin gpn_wallet` ⇒ 11 passed / 0 failed (new `keygen_is_post_quantum_by_default_and_legacy_is_opt_in`); `cargo test --lib pq::` ⇒ 12 passed (new `call_extrinsic_signs_any_call_from_the_pq_address`); real binary: `gpn_wallet keygen --out w.json` ⇒ `address 5DSUm6fYxQLfYtRkSwvGhE88DFd8VTHFstae5PQoFdZqUJsT`, `sign` ML-DSA-65 ok, `--legacy` ⇒ `crypto: sr25519` keystore. `cargo fmt --check` clean; clippy (CI allow-list, `-D warnings`) clean. `docs/wallet.md` updated.
+- Checklist §3b row 431 notes + GPN-LIST row 431 evidence updated; box stays unticked — node/installer side (`--ensure-wallet` / `provision_wallet` still sr25519, auto-rekeyed on start by row 430) and a live PQ `send` remain.
+Remaining §3b: 429 (8 exposed keys not held, remaining verifier sites, referral [TRIAGE]), 430 (live proof), 431 (node/installer half + live proof), 433, 434 (needs 0.3.110 deployed), 436, 437 (panel proof after deploy), 438 (live proof); then §4 push/CI, §5 builds.
+Next run: §3b row 431 node/installer half (`--ensure-wallet` default PQ) or row 433 (PQ Noise); else §4 CI observation for this SHA.
+No blockers, no new [TRIAGE].
+
 ## 22:21 PT RELEASE LOOP — 0.3.110: row 429 sixth pass — exposed `5Fh75o8N…` rekeyed (19 total, 8 exposed remain)
 
 A0: origin/main HEAD 59e86d4e — CI run 49987463553 (`CI`, 59e86d4e) `pending` at 06:10Z; noted, not waited on (checklist work is code/docs, not a build).
