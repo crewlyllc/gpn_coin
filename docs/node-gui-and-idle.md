@@ -115,6 +115,15 @@ radio group, `Space` to select, `Enter` on a button), and readable at 1280 px
 and at phone width (the cards wrap, the buttons go full width). Dark theme
 matches gpncoin.ai (`#07090f` background, `#7c6cff` → `#22d3ee` accent).
 
+### Referral card and "Share your node"
+
+The referral card shows your node's referral code and link. **Share your node** composes a
+ready-to-post message from the node's own live stats (GPU model, chain height, peer count,
+version, and "serving AI jobs" only when the provider reports it is serving) and copies it in
+one click; unknown stats are omitted rather than invented (`POST /api/share`). If the node
+rekeyed a legacy wallet to ML-DSA-65 on start, the card also shows the post-quantum address
+and marks the old account rekeyed.
+
 ---
 
 ## 2. Idle semantics — precisely what stops and what does not

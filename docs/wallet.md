@@ -112,6 +112,13 @@ gpn_wallet pq-revoke    ws://127.0.0.1:9944 wallet.json
 The PQ keystore is `{address, crypto: "ml-dsa-65", seed, salt}` written `0600`; the 32-byte
 seed **is** the private key, exactly like the mnemonic above.
 
+**Node auto-rekey.** A node upgrading a legacy (sr25519) wallet to spec 56 or later rekeys it
+automatically on first start: it generates an ML-DSA-65 key at `<base>/pq-keystore.json`,
+submits `pq-authorise` signed by the legacy account, records the result in
+`<base>/pq-rekey.json` and shows the new PQ address with the old account marked rekeyed on
+the dashboard. It refuses before spec 56, is idempotent when the same key is already
+authorised, and never overwrites a different authorised key.
+
 ## Security notes
 
 - **Never log or transmit the mnemonic.** The keystore is written `0600`; keep it that way.

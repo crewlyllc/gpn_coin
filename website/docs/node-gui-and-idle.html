@@ -133,6 +133,13 @@ each poll). Everything is labelled, keyboard reachable (<code>Tab</code> to the 
 radio group, <code>Space</code> to select, <code>Enter</code> on a button), and readable at 1280 px
 and at phone width (the cards wrap, the buttons go full width). Dark theme
 matches gpncoin.ai (<code>#07090f</code> background, <code>#7c6cff</code> → <code>#22d3ee</code> accent).</p>
+<h3 id="referral-card-and-share-your-node">Referral card and "Share your node"</h3>
+<p>The referral card shows your node's referral code and link. <strong>Share your node</strong> composes a
+ready-to-post message from the node's own live stats (GPU model, chain height, peer count,
+version, and "serving AI jobs" only when the provider reports it is serving) and copies it in
+one click; unknown stats are omitted rather than invented (<code>POST /api/share</code>). If the node
+rekeyed a legacy wallet to ML-DSA-65 on start, the card also shows the post-quantum address
+and marks the old account rekeyed.</p>
 <hr />
 <h2 id="2-idle-semantics-precisely-what-stops-and-what-does-not">2. Idle semantics — precisely what stops and what does not</h2>
 <table>
