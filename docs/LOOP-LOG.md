@@ -1,3 +1,22 @@
+## 23:45 PT RELEASE LOOP — 0.3.110: NETWORK SPLIT — host alone on a fork, box1/box3 stuck at #481177; 0.3.110 (PQ build) is the fix  [TRIAGE]
+
+A0: origin/main HEAD f4777df1 (docs-only) — no Actions run exists for that SHA (`total_count: 0`; the only check-run is Cloudflare Workers Builds, success). Last code SHA 2cb2b0d6 CI run 49995135165 `completed success`; runs for 59e86d4e / 133af95d / caad3c73 all `success`. Noted, not waited on.
+
+INCIDENT (measured this run — the `no peers` alarms in NEEDS-TRIAGE since 01:18:57Z are real and explained):
+- **Host (:9944 `system_health`) `peers: 0`**, best **#482650**, still sealing every ~13 s alone (chain-work 58.4e9), journal: `💤 Idle (0 peers), best: #482650`. Alarm `ALARM-2026-12-17T07:09Z` = no peers 350.2 min.
+- **Box 1 and box 3 (`C:\gpn\data\update\current\gpn_node.exe`, 0.3.109-class, no `pq-accounts` feature): best #481177, 1 peer (each other)**, NOT yielding: box 1 log 23:32:08 `fork-choice: work ours=47883229697 theirs=58432728624 peer=12D3KooWAFt…; reorg=accepted depth=0; head #481177 … -> #482651 …` then `requesting heavier branch` and **nothing follows** — they cannot decode the spec-56 ML-DSA-signed blocks (exactly the fork note in §3b row 428: a 0.3.109 node reads signature variant 3 as Ecdsa).
+- Cause: the spec-56 `set_code` (block 480997) is incompatible with 0.3.109 binaries; the fix is the 0.3.110 PQ binary (`--features pq-accounts`).
+- What was done: box 1's `C:\gpn-ci\gpn_coin` checkout fast-forwarded from `133af95d` to `f4777df1`. **No Windows PQ binary exists to copy**: this host's built binary is Linux ELF (`gpn-node 0.3.110`), and box 1 has no warm node target (`C:\gpn-ci\gpn_coin\gpn-node\target\release` False, `C:\ci-cache` False) — a Windows PQ build is cold (1–2 h). Also found: `scripts/prebuild-windows.ps1` **cannot run as written** on box 1 — it requires `Cargo.toml` at `$RepoDir` (repo root has none; the repo split is gpn-node/ + gpn-agent/) and builds `gpn-node` **without** `--features pq-accounts`, i.e. it would not prove the release workflow's build.
+
+A (§3b row 429 — first unticked box): nothing completable here this run. Remaining: 8 exposed accounts whose keys no reachable machine holds; chain-side `close_channel` settle is sr25519-only (runtime change, later spec); the done-when clause "pq-accounts.py lists zero accounts still signing sr25519" needs the deployed PQ binaries. Checklist untouched.
+
+[TRIAGE] 433 (PQ Noise) is in this critical bundle unimplemented; the whole 0.3.110 (incident fix + image/audio refunds) sits behind it.
+[TRIAGE] 429's 8 exposed accounts: owner — are those keys on machines we cannot reach, or are the accounts abandoned?
+
+Remaining §3b: 429 (8 keys, chain-side settle), 430/431/437/438 (live proof after 0.3.110 deploys), 433 (not started — [TRIAGE]), 436 (incremental proof at next build); then §4/§5.
+Next run: (1) get a Windows `gpn-node --features pq-accounts` build going on box 1 (detached) so box 1 + box 3 can be restored onto the PQ chain, and/or fix prebuild-windows.ps1 for the two-crate layout + `--features pq-accounts`; (2) after 433 is triaged, push §4/§5.
+No blocker needing Jeremy directly; two triage items filed.
+
 ## 23:1x PT RELEASE LOOP — 0.3.110: row 429 referral-clause triage decided (assistant, option A)
 
 A0: origin/main HEAD c8c161a6 (docs-only, 0.3.110 box 434 tick) — no CI run exists for that SHA by design; the last code SHA 2cb2b0d6 has CI run 49995135165 `in_progress` since 06:48Z (~35 min in), box 1 runner `DESKTOP-USBUADL online busy=False`. Noted, not waited on. Local uncommitted `docs/NEEDS-TRIAGE.md` alarm lines (from `incident-alarm.py`, +3 at 06:38Z/07:09Z) left in place and committed here with the triage edit.
