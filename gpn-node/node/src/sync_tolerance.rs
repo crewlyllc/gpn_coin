@@ -124,6 +124,23 @@ pub fn is_inflight_abandon(rep: &ReputationChange) -> bool {
     rep.reason == INFLIGHT_ABANDON_REASON
 }
 
+/// The SDK's report for a block request answered with no blocks.
+///
+/// `chain_sync.rs:120` — `Rep::new(-(1 << 29), "No requested block data")`.
+/// Row 439: our block server answers a *throttled* full request with an empty
+/// `BlockResponse` on purpose, and our downloader declines a request it will
+/// not send with the same empty answer; the SDK's `DownloadingStale` branch
+/// turns an empty response into this report and `DropPeer`, which disconnects
+/// the peer. That disconnect-on-empty is the churn that kept the deep-fork
+/// catch-up deadlocked (the host disconnected box1 then too). An empty answer
+/// is not misbehaviour: keep the link.
+pub const NO_BLOCK_REASON: &str = "No requested block data";
+pub const NO_BLOCK_VALUE: i32 = -(1 << 29);
+
+pub fn is_no_block(rep: &ReputationChange) -> bool {
+    rep.reason == NO_BLOCK_REASON && rep.value == NO_BLOCK_VALUE
+}
+
 /// What to write to the journal for one observation.
 ///
 /// The counters are kept for every abort; only the *logging* is bounded, so a
@@ -346,6 +363,14 @@ pub fn screen(
     net: &NetworkServiceHandle,
     now: Instant,
 ) -> bool {
+    if is_no_block(rep) {
+        // An empty block answer (our throttle, or our own decline) — keep
+        // the peer, charge nothing. See [`is_no_block`].
+        log::debug!(
+            "sync: peer {peer} answered a block request with no blocks — kept connected (row 439)"
+        );
+        return false;
+    }
     if !is_inflight_abandon(rep) {
         // Everything else stays fatal, and is named in the log so a
         // reason-string drift above is visible rather than silent.
@@ -501,6 +526,24 @@ mod tests {
 
     fn sdk_inflight() -> Rep {
         Rep::new_fatal(INFLIGHT_ABANDON_REASON)
+    }
+
+    /// Row 439: an empty block answer (our throttle or our own decline) reached
+    /// the SDK's `DownloadingStale` branch as `NO_BLOCK`, which `DropPeer`s and
+    /// disconnects the peer. The link must stay up and nothing be charged.
+    #[test]
+    fn an_empty_block_answer_keeps_the_link() {
+        let mut tol = tolerance();
+        let (net, mut rx) = channel();
+        let peer = PeerId::random();
+        let rep = Rep::new(NO_BLOCK_VALUE, NO_BLOCK_REASON);
+        assert!(is_no_block(&rep));
+        assert!(
+            !screen(&mut tol, peer, &rep, &net, Instant::now()),
+            "an empty block answer must not drop the peer"
+        );
+        drop(net);
+        assert!(rx.try_recv().is_err(), "no report and no disconnect");
     }
 
     /// The counter the wrapper owns, bare, because `screen()` is generic-free.

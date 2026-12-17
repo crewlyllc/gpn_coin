@@ -772,7 +772,13 @@ where
             block_response.encode(&mut data)?;
             Ok(data)
         } else {
-            Err(())
+            // Throttled full request: answer with an EMPTY BlockResponse.
+            // `Err(())` sends no response at all, so the requester times out —
+            // and `sc-network-sync` reacts to a timeout with report_peer +
+            // disconnect_peer, so the throttle itself killed the link and the
+            // peer restarted its sync from scratch (row 439 deadlock). An
+            // empty answer is a normal response and costs a few bytes.
+            Ok(BlockResponse { blocks: Vec::new() }.encode_to_vec())
         };
 
         pending_response
@@ -1244,6 +1250,25 @@ impl<Block: BlockT> PoliteDownloader<Block> {
         allowed
     }
 
+    /// Decline a request with a well-formed EMPTY block response.
+    ///
+    /// Returning `RequestFailure::Refused` here caused the row-439 deadlock:
+    /// `sc-network-sync` reads ANY `RequestFailure` as the *peer* misbehaving
+    /// (`process_response_event`: `Refused` ⇒ `report_peer(REFUSED)` +
+    /// `disconnect_peer`), so our own gate tore down the link every time it
+    /// declined to ask. Measured 2026-12-17: the host disconnected box1 on
+    /// every stale-fork request (`sync: peer 12D3KooWP1JAF… abandoned 961 more
+    /// request(s) mid-flight`) before box1's catch-up could finish. An empty
+    /// `BlockResponse` is an ordinary answer: the link stays up, no reputation
+    /// is charged, and the engine proceeds without blocks.
+    fn decline(
+        &self,
+    ) -> Result<Result<(Vec<u8>, sc_network::ProtocolName), RequestFailure>, oneshot::Canceled>
+    {
+        let bytes = BlockResponse { blocks: Vec::new() }.encode_to_vec();
+        Ok(Ok((bytes, self.inner.protocol_name().clone())))
+    }
+
     /// Fetch a whole accepted heavier branch, `MAX_BLOCKS_IN_RESPONSE` blocks
     /// at a time, and return it as one wire response (#228).
     ///
@@ -1445,7 +1470,7 @@ impl<Block: BlockT> BlockDownloader<Block> for PoliteDownloader<Block> {
         // 21:37:54, both against a peer that had done nothing wrong). An
         // immediate refusal has no window to fall into.
         if !self.should_ask(&who) {
-            return Ok(Err(RequestFailure::Refused));
+            return self.decline();
         }
 
         // Row 228: the accepted heavier branch is downloaded by the SDK as ONE
@@ -1542,14 +1567,13 @@ impl<Block: BlockT> BlockDownloader<Block> for PoliteDownloader<Block> {
             return outcome;
         }
 
-        // Refuse, do not replay. Replaying the peer's earlier bytes was tried
-        // and is worse than useless: the engine re-imports the same blocks,
-        // fails again, restarts sync and asks again — a tight loop with no
-        // network delay to slow it (2026-11-13 21:15, hundreds of ancestor
-        // searches per second). A refusal makes the engine give up on this
-        // request, which is the truth: we are not going to ask again.
+        // Do not replay the earlier bytes: the engine re-imports the same
+        // blocks, fails again, restarts sync and asks again — a tight loop
+        // with no network delay to slow it (2026-11-13 21:15, hundreds of
+        // ancestor searches per second). Decline with an empty answer
+        // instead — see `decline`.
         let _ = replay;
-        Ok(Err(RequestFailure::Refused))
+        self.decline()
     }
 
     fn block_response_into_blocks(
@@ -1771,6 +1795,24 @@ mod tests {
             direction: sc_network_common::sync::message::Direction::Descending,
             max: Some(128),
         }
+    }
+
+    /// What a declined request must look like: `Ok(Ok(...))` carrying a
+    /// well-formed EMPTY `BlockResponse`. A `RequestFailure` (the old
+    /// `Refused`) makes `sc-network-sync` report the peer and disconnect it.
+    fn is_empty_decline(
+        out: &Result<
+            Result<(Vec<u8>, sc_network::ProtocolName), RequestFailure>,
+            oneshot::Canceled,
+        >,
+    ) -> bool {
+        let Ok(Ok((bytes, _))) = out else {
+            return false;
+        };
+        let Ok(response) = BlockResponse::decode(&bytes[..]) else {
+            return false;
+        };
+        response.blocks.is_empty()
     }
 
     fn request_at(id: u64, number: u32) -> BlockRequest<Block> {
@@ -2063,10 +2105,16 @@ mod tests {
 
         // The ancestor search `chain_sync` sends for an unknown best hash…
         let out = polite.download_blocks(peer, request_at(1, 280_600)).await;
-        assert!(matches!(out, Ok(Err(RequestFailure::Refused))));
+        assert!(
+            is_empty_decline(&out),
+            "declined with an empty answer: {out:?}"
+        );
         // …and an ordinary-looking request: neither reaches the wire.
         let out = polite.download_blocks(peer, request_at(2, 297_000)).await;
-        assert!(matches!(out, Ok(Err(RequestFailure::Refused))));
+        assert!(
+            is_empty_decline(&out),
+            "declined with an empty answer: {out:?}"
+        );
         assert_eq!(
             inner.calls.lock().unwrap().len(),
             0,
@@ -2219,7 +2267,10 @@ mod tests {
         let out = polite
             .download_blocks(peer, branch_request(hash_of(200), 200))
             .await;
-        assert!(matches!(out, Ok(Err(RequestFailure::Refused))));
+        assert!(
+            is_empty_decline(&out),
+            "declined with an empty answer: {out:?}"
+        );
         assert_eq!(inner.calls.lock().unwrap().len(), 0, "nothing on the wire");
     }
 
@@ -2238,7 +2289,10 @@ mod tests {
         let polite = PoliteDownloader::new(inner.clone(), Arc::new(source));
 
         let out = polite.download_blocks(fork, request_at(1, 0)).await;
-        assert!(matches!(out, Ok(Err(RequestFailure::Refused))));
+        assert!(
+            is_empty_decline(&out),
+            "declined with an empty answer: {out:?}"
+        );
         let out = polite.download_blocks(honest, request_at(2, 0)).await;
         assert!(matches!(out, Ok(Ok(_))));
         let calls = inner.calls.lock().unwrap();
@@ -2355,7 +2409,13 @@ mod tests {
             if i < MAX_IDENTICAL_REQUESTS_PER_CONNECTION as u64 {
                 assert!(matches!(out, Ok(Ok(_))), "the first attempts still go out");
             } else {
-                assert!(matches!(out, Ok(Err(RequestFailure::Refused))));
+                // A suppression is an empty answer, never `RequestFailure::Refused`:
+                // the SDK reads `Refused` as the PEER refusing and disconnects it
+                // (row 439 — the gate used to tear down the link on every retry).
+                assert!(
+                    is_empty_decline(&out),
+                    "suppressed with an empty answer: {out:?}"
+                );
             }
         }
 

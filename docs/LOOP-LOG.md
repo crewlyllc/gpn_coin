@@ -1,3 +1,22 @@
+## 06:48 PT RELEASE LOOP — 0.3.111 §1/§2 ticked; row 439 deadlock cause fixed (empty-answer decline, no SDK disconnect)
+
+A0: origin/main HEAD `55d663d0` is the 06:11 release commit; ci.yml run `50072566485` in_progress
+(not waited on — the box worked needs no CI).
+
+A (§1/§2 — 9 boxes ticked with evidence; §3b 439 noted, box left open for live proof): root cause of
+the 439 deadlock read from the pinned SDK: `sc-network-sync` `engine.rs:1113` maps
+`RequestFailure::Refused` to `report_peer(REFUSED)` + `disconnect_peer`, so our own PoliteDownloader
+gate/repeat-cap refusal tore the link down on every decline (host disconnected box1 on each stale-fork
+ask → the 961 `abandoned … mid-flight` lines; box1 disconnected the host on its repeat-cap in
+return). The serving throttle compounded it: a throttled full request returned `Err(())` (no response
+at all) ⇒ requester timeout ⇒ `report_peer(TIMEOUT)` + `disconnect_peer`. Fix: `decline()` returns a
+well-formed EMPTY `BlockResponse`; the server does the same for a throttled full request;
+`TolerantSyncStrategy::screen` keeps the peer on the SDK `NO_BLOCK` report an empty answer provokes.
+Tests: `cargo test --release -p gpn-node --bin gpn-node` ⇒ 382 passed / 0 failed / 3 ignored
+(new `an_empty_block_answer_keeps_the_link`; four PoliteDownloader tests updated to
+`is_empty_decline`); fmt clean; clippy (CI allow-list, -D warnings) clean. One code commit pushed.
+Remaining on 439: live proof after 0.3.111 ships. NO_REPLY.
+
 ## 06:11 PT RELEASE LOOP — 0.3.111 opened: critical cut (row 439 deep-fork catch-up deadlock) bundles every NEW row
 
 A0: origin/main HEAD `da6195bb` is the 06:07 docs-only audit commit — no ci.yml run on it (expected).
