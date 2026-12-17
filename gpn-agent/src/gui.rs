@@ -90,6 +90,93 @@ fn referral_json(status: &Value) -> Value {
     }
 }
 
+/// The `GET /api/share` body (row 437): a ready-to-paste post built from the
+/// node's own referral link and only the stats the status actually measured.
+///
+/// Unknown stats are **omitted**, never filled in: the row forbids invented
+/// numbers, so a box that has not reported a GPU / height / peer count yet
+/// simply gets a shorter post. The link comes from [`referral_json`] so the
+/// dashboard and the post can never advertise two different codes.
+fn share_json(status: &Value) -> Value {
+    let refj = referral_json(status);
+    if refj.get("wallet").and_then(Value::as_bool) != Some(true) {
+        return json!({
+            "ok": false,
+            "wallet": false,
+            "error": refj
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("this node has no referral code yet"),
+        });
+    }
+    let link = refj.get("link").and_then(Value::as_str).unwrap_or("");
+    let code = refj.get("code").and_then(Value::as_str).unwrap_or("");
+
+    let mut facts: Vec<String> = Vec::new();
+    let mut stats = serde_json::Map::new();
+
+    // GPU model — the status card's own string; "—" is the dashboard's
+    // placeholder for unknown and must not leak into a post.
+    if let Some(gpu) = status
+        .get("gpu")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && *s != "\u{2014}")
+    {
+        facts.push(format!("GPU: {gpu}"));
+        stats.insert("gpu".into(), json!(gpu));
+    }
+    // Version — the running supervisor's own reading (row 344), not a
+    // compiled-in guess.
+    if let Some(v) = status
+        .get("versions")
+        .and_then(|v| v.get("supervisor"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        facts.push(format!("version {v}"));
+        stats.insert("version".into(), json!(v));
+    }
+    // Chain height and peers — measured numbers, shown only when numeric.
+    if let Some(best) = status.get("best").and_then(Value::as_u64) {
+        facts.push(format!("chain height #{best}"));
+        stats.insert("height".into(), json!(best));
+    }
+    if let Some(peers) = status.get("peers").and_then(Value::as_u64) {
+        facts.push(format!(
+            "{} peer{}",
+            peers,
+            if peers == 1 { "" } else { "s" }
+        ));
+        stats.insert("peers".into(), json!(peers));
+    }
+    // AI serving — only when the pull loop's own evidence says ok.
+    if status
+        .get("serving")
+        .and_then(|s| s.get("reason"))
+        .and_then(Value::as_str)
+        == Some("ok")
+    {
+        facts.push("serving AI jobs".to_string());
+        stats.insert("serving".into(), json!(true));
+    }
+
+    let mut text = format!("I'm running a GPN node \u{2014} join the network: {link}");
+    if !facts.is_empty() {
+        text.push('\n');
+        text.push_str(&facts.join(" \u{00b7} "));
+    }
+    json!({
+        "ok": true,
+        "wallet": true,
+        "code": code,
+        "link": link,
+        "stats": Value::Object(stats),
+        "text": text,
+    })
+}
+
 /// GUI runtime options.
 #[derive(Debug, Clone)]
 pub struct GuiOptions {
@@ -489,6 +576,10 @@ pub fn handle(
         // Derived from the account the status already reports, so the dashboard
         // can never advertise a code the node itself would not publish.
         ("GET", "/api/referral") => Reply::json(200, referral_json(&source.status())),
+
+        // GET /api/share (row 437) — the "Share your node" post: the node's
+        // own referral link plus the stats its status actually reported.
+        ("GET", "/api/share") => Reply::json(200, share_json(&source.status())),
 
         // POST /api/idle/auto {"enabled": true|false} — the dashboard toggle.
         ("POST", "/api/idle/auto") => {
@@ -991,6 +1082,105 @@ mod tests {
                 .unwrap_or("")
                 .contains("--ensure-wallet"),
             "the message must name the fix: {v}"
+        );
+    }
+
+    #[test]
+    fn share_endpoint_builds_a_post_from_the_nodes_own_stats() {
+        // Row 437: the post carries the live referral link and the stats the
+        // status actually reported — never copied from a template.
+        let src = || {
+            json!({
+                "node": "up",
+                "account": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+                "gpu": "RTX 4060 8 GB",
+                "best": 481353,
+                "peers": 2,
+                "serving": {"reason": "ok"},
+                "versions": crate::nodestatus::versions_doc("0.3.110", Some("0.3.110"), None),
+            })
+        };
+        let r = handle("GET", "/api/share", "", &src, &opts("share"), 1_000);
+        assert_eq!(r.code, 200);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["ok"], true, "{v}");
+        assert_eq!(
+            v["link"], "https://gpncoin.ai/join?ref=GPN-AX3R-YC7C-KV",
+            "{v}"
+        );
+        assert_eq!(v["stats"]["gpu"], "RTX 4060 8 GB", "{v}");
+        assert_eq!(v["stats"]["version"], "0.3.110", "{v}");
+        assert_eq!(v["stats"]["height"], 481353, "{v}");
+        assert_eq!(v["stats"]["peers"], 2, "{v}");
+        assert_eq!(v["stats"]["serving"], true, "{v}");
+        let text = v["text"].as_str().unwrap();
+        assert!(
+            text.contains("https://gpncoin.ai/join?ref=GPN-AX3R-YC7C-KV"),
+            "{text}"
+        );
+        assert!(text.contains("RTX 4060 8 GB"), "{text}");
+        assert!(text.contains("0.3.110"), "{text}");
+        assert!(text.contains("#481353"), "{text}");
+        assert!(text.contains("2 peers"), "{text}");
+    }
+
+    #[test]
+    fn share_endpoint_omits_unknown_stats_instead_of_inventing_them() {
+        // A box that has reported nothing but its wallet gets a shorter post:
+        // no placeholders, no null/None words, no zeroes standing in for data.
+        let src =
+            || json!({"node": "up", "account": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"});
+        let r = handle("GET", "/api/share", "", &src, &opts("sharebare"), 1_000);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["ok"], true, "{v}");
+        assert_eq!(v["stats"], json!({}), "{v}");
+        let text = v["text"].as_str().unwrap();
+        for bad in [
+            "null",
+            "None",
+            "undefined",
+            "0 peers",
+            "GPU",
+            "version",
+            "height",
+        ] {
+            assert!(!text.contains(bad), "post invented {bad:?}: {text}");
+        }
+    }
+
+    #[test]
+    fn share_endpoint_refuses_without_a_wallet() {
+        // No account: no link may be built from a placeholder.
+        let r = handle(
+            "GET",
+            "/api/share",
+            "",
+            &source(Some(1)),
+            &opts("shareno"),
+            1_000,
+        );
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["ok"], false, "{v}");
+        assert!(v.get("link").is_none(), "{v}");
+        assert!(v.get("text").is_none(), "{v}");
+    }
+
+    #[test]
+    fn the_dashboard_has_the_share_button_and_a_one_click_copy() {
+        let r = handle("GET", "/", "", &source(Some(1)), &opts("sharehtml"), 1_000);
+        assert!(r.body.contains("id=\"shareBtn\""), "missing the button");
+        assert!(r.body.contains("Share your node"), "missing the label");
+        assert!(
+            r.body.contains("/api/share"),
+            "must read the post from the API"
+        );
+        assert!(
+            r.body.contains("id=\"shareText\""),
+            "missing the post textarea"
+        );
+        assert!(
+            r.body.contains("id=\"shareCopy\"") && r.body.contains("navigator.clipboard"),
+            "the post must be copyable in one click"
         );
     }
 

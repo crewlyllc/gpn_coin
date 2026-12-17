@@ -1,3 +1,13 @@
+## 20:4x PT RELEASE LOOP — 0.3.110: row 437 code done — "Share your node" button + /api/share post from measured stats
+
+A0: origin/main HEAD 04cee854 (row 432 docs commit) — no CI run exists for that SHA (paths-ignore, docs-only by design). Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) preserved untouched.
+A (§3b row 437 — the dashboard share button; code done, box stays open until the panel is observed on a deployed 0.3.110):
+- `gpn-agent/src/gui.rs`: new `GET /api/share` (`share_json`) — builds a ready-to-paste post from `referral_json` (same code/link the referral card shows) plus only stats the status actually reported: GPU model, supervisor version, chain height, peers, and "serving AI jobs" only when `serving.reason == "ok"`. Missing/unknown stats are omitted — no placeholders, zeroes, null/None.
+- `gpn-agent/src/gui/index.html`: **Share your node** button in the referral card (disabled without a wallet) — click fetches `/api/share`, fills a readonly `#shareText` textarea and copies it in one click (clipboard API + select/copy fallback); `#shareCopy` re-copies.
+- Tests: 4 new `gui::tests` (post from real stats, unknown stats omitted, refuses without wallet, button + one-click copy in the page) ⇒ `cargo test --lib gui::` 25 passed / 0 failed; `cargo fmt --check` clean; clippy (CI allow-list, `-D warnings`) clean.
+- Checklist §3b row 437 notes updated; GPN-LIST row 437 evidence updated (row stays IN-PROGRESS).
+Remaining §3b: 429 (9 exposed keys not held, remaining verifier sites, referral [TRIAGE]), 430, 431, 433, 434 (needs 0.3.110 deployed), 436, 437 (panel proof after deploy), 438.
+
 ## 20:1x PT RELEASE LOOP — 0.3.110: row 432 ticked — gpncoin.ai TLS negotiates hybrid X25519MLKEM768
 
 A0: origin/main HEAD 7e398ec0, CI run on it = `success` (Workers Builds gpn-coin). Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) preserved untouched.
