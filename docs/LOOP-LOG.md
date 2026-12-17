@@ -1,3 +1,13 @@
+## 00:33 PT RELEASE LOOP — 0.3.110: triage 433 decided (defer, option A) so the critical cut is unblocked; §5 prebuild still RUNNING on box 1
+
+A0: origin/main HEAD `5c388cc5` (docs-only) — `total_count: 0` by design. Only code SHA `0d3a61c0`: CI run `50004609453` **completed success** (2026-12-17T08:25:27Z). Noted, nothing to fix.
+
+[TRIAGE] 433 DECIDED by the assistant (option A) — entry in `docs/NEEDS-TRIAGE.md` marked [x]: defer PQ Noise to the next version. Defence-in-depth against a future CRQC, not the live outage; the critical 0.3.110 exists to restore the spec-56 chain (host 0 peers since 01:18Z, measured >411 min) and the image/audio refunds. Checklist §3b 433 box ticked `DEFERRED to the next version`; GPN-LIST row 433 set back to NEW (not in this release). The Windows dispatch is no longer ordered behind it.
+
+A (§5 box 1 — local prebuild gate, handle from 23:5x PT still live): checked box 1 once via SSH — task `GPN-Prebuild` State `Running`, `C:\gpn-ci\prebuild-rc.txt` absent, `prebuild.log` actively written (1,873 KB, last write 00:32:04 PT), cargo pid 55820 (started 00:22:40) running the gpn-agent test suites (node build + node tests + agent build already passed, 0 failures in the log). fmt/clippy still to come. **Not waited on** — next run reads `prebuild.log`/`prebuild-rc.txt`; if GREEN, ticks §5 box 1 and the 436 incremental box, then dispatches the one Windows release build (and the Linux one).
+
+Remaining §3b: 429 (8 exposed keys — triage 429-keys open; chain-side PQ settle), 430/431/437/438 (live proof after 0.3.110 deploys), 436 (incremental-run proof at this build). No blocker needing Jeremy directly.
+
 ## 00:15 PT RELEASE LOOP — 0.3.110: §5 prebuild still RUNNING on box 1 (handle live); 433 + 429-keys triages still unanswered
 
 A0: origin/main HEAD `1c69ce44` (docs-only audit commit) — `total_count: 0` for that SHA by design. Only code SHA in flight: `0d3a61c0`, CI run `50004609453` `in_progress` since 07:52Z (~22 min) — noted, not waited on.
