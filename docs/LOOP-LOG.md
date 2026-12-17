@@ -1,3 +1,12 @@
+## 23:1x PT RELEASE LOOP — 0.3.110: row 429 referral-clause triage decided (assistant, option A)
+
+A0: origin/main HEAD c8c161a6 (docs-only, 0.3.110 box 434 tick) — no CI run exists for that SHA by design; the last code SHA 2cb2b0d6 has CI run 49995135165 `in_progress` since 06:48Z (~35 min in), box 1 runner `DESKTOP-USBUADL online busy=False`. Noted, not waited on. Local uncommitted `docs/NEEDS-TRIAGE.md` alarm lines (from `incident-alarm.py`, +3 at 06:38Z/07:09Z) left in place and committed here with the triage edit.
+A (§3b row 429 — referral clause [TRIAGE] resolved by the assistant; row stays IN-PROGRESS):
+- Decided **option A**: a rekey keeps the account address (`pallet-gpn-pq-accounts::AuthorisedKeys` is address-preserving; `docs/design-pq-accounts.md` §3.2), so a rekeyed legacy account's referral code stays the code derived from its unchanged account address and there is nothing to migrate; a code derived from the PQ address exists only for a PQ-native account (address = PQ address). Recorded in `docs/NEEDS-TRIAGE.md` (`ROW-429-referral-clause` marked resolved), GPN-LIST row 429 evidence, and the checklist §3b row 429 notes.
+- Row 429 box stays unticked: 8 of the 25 exposed accounts still have no key on this host (19 rekeyed), and the chain-side settle is still sr25519-only (`close_channel` takes `[u8;64]`; `hub_ap.rs:1395` skips PQ-signed states).
+Remaining §3b: 429 (8 exposed keys not held, chain-side PQ settle), 430 (live proof), 431 (node/installer half + live proof), 433 (PQ Noise, not started), 436 (incremental-run proof at the next build), 437 (panel proof after deploy), 438 (live proof); then §4 push/CI, §5 builds — the dispatch waits on CI 49995135165 being green for the §5 prebuild gate.
+No blockers needing Jeremy, no new [TRIAGE].
+
 ## 22:5x PT RELEASE LOOP — 0.3.110: §3b row 434 box ticked (the critical provenance fix, evidence re-run this turn)
 
 A0: origin/main HEAD 2cb2b0d6 (`0.3.110 row 431: gpn_wallet keygen is ML-DSA-65 by default`) — CI run 49995135165 (`CI`, 2cb2b0d6) `pending` at 06:48Z; noted, not waited on (checklist work is docs/code, not a build). Local uncommitted edit from another lane (`docs/NEEDS-TRIAGE.md` alarm lines, +3) left untouched.
