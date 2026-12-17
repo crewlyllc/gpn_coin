@@ -6188,9 +6188,13 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
         });
 
         // Provider loop: claims + runs + settles assigned jobs.
+        let node_base_env = cfg.base_path.to_string_lossy().into_owned();
         let mut penvs = vec![
             ("OLLAMA_URL".to_string(), cfg.ollama.clone()),
             ("SIGNER_URI".to_string(), cfg.signer.clone()),
+            // Row 440: the identity check reads the same base path the node
+            // writes, so a scratch base-path node is checked against its own file.
+            ("GPN_BASE_PATH".to_string(), node_base_env.clone()),
             // One resolved AP URL for the whole supervision tree. Resolved here
             // (unset → canonical) rather than in each child so the "defaulting"
             // line is logged ONCE by the node, not five times; an explicit
@@ -6230,6 +6234,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
                     envs: vec![
                         ("SIGNER_URI".to_string(), cfg.signer.clone()),
                         ("GPN_AP_URL".to_string(), ap_env.clone()),
+                        ("GPN_BASE_PATH".to_string(), node_base_env.clone()),
                         // Item #202: the media provider only SERVES speech when
                         // this box advertises the engine, and that engine's
                         // interpreter is a venv path, not the system python3.
@@ -6270,6 +6275,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
                         ("SIGNER_URI".to_string(), cfg.signer.clone()),
                         ("OLLAMA_URL".to_string(), cfg.ollama.clone()),
                         ("GPN_AP_URL".to_string(), ap_env.clone()),
+                        ("GPN_BASE_PATH".to_string(), node_base_env.clone()),
                     ],
                     prune_base: None,
                     prune_learn: None,
@@ -6298,6 +6304,7 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
                     envs: vec![
                         ("SIGNER_URI".to_string(), cfg.signer.clone()),
                         ("GPN_AP_URL".to_string(), ap_env.clone()),
+                        ("GPN_BASE_PATH".to_string(), node_base_env.clone()),
                     ],
                     prune_base: None,
                     prune_learn: None,
@@ -7359,11 +7366,17 @@ async fn main() {
         } else {
             gpn_agent::firstrun::ss58_of_uri(&cfg.signer).unwrap_or_default()
         };
-        if let Err(e) = gpn_agent::provider_identity::publish_node_account(&node_account) {
+        // Row 440: publish inside THIS node's own base path, never `<prefix>` —
+        // a scratch node started with `--base-path` used to overwrite the real
+        // node's `~/.gpn/node-account.json` and make the fleet provider
+        // crash-loop `status=78/CONFIG` (2026-12-17 08:42 PT).
+        if let Err(e) =
+            gpn_agent::provider_identity::publish_node_account_at(&node_account, &cfg.base_path)
+        {
             asciieprintln!(
                 "[gpn_node] ! could not record the node account at {} ({e}) — providers will \
                  not be checked for a duplicate identity this run",
-                gpn_agent::provider_identity::node_account_path().display()
+                gpn_agent::provider_identity::node_account_path_in(&cfg.base_path).display()
             );
         }
     }

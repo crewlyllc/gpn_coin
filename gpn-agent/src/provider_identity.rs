@@ -21,24 +21,47 @@
 
 use std::path::{Path, PathBuf};
 
-/// `$GPN_PREFIX` (default `~/.gpn`), expanded the same way the supervisor does.
-fn prefix_dir() -> PathBuf {
-    let prefix = std::env::var("GPN_PREFIX")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "~/.gpn".to_string());
-    if let Some(rest) = prefix.strip_prefix("~/") {
+/// Expand a `~/`-prefixed path against `$HOME`, the same way the supervisor does.
+fn expand_home(p: &str) -> PathBuf {
+    if let Some(rest) = p.strip_prefix("~/") {
         match std::env::var("HOME") {
             Ok(home) => PathBuf::from(home).join(rest),
-            Err(_) => PathBuf::from(&prefix),
+            Err(_) => PathBuf::from(p),
         }
     } else {
-        PathBuf::from(&prefix)
+        PathBuf::from(p)
     }
+}
+
+/// The base directory the identity file lives in.
+///
+/// Row 440: the node writes to its own **base path** (`--base-path` /
+/// `GPN_BASE_PATH`, row 382), so `GPN_BASE_PATH` wins here exactly as it does
+/// in `resolve_effective_base`; `GPN_PREFIX` is the legacy fallback, then
+/// `~/.gpn`. Before this a scratch node started with a scratch base path still
+/// wrote `<prefix>/node-account.json` and made the real fleet provider refuse
+/// to start (CONFIG 78).
+fn prefix_dir() -> PathBuf {
+    let chosen = std::env::var("GPN_BASE_PATH")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| {
+            std::env::var("GPN_PREFIX")
+                .ok()
+                .filter(|s| !s.trim().is_empty())
+        })
+        .unwrap_or_else(|| "~/.gpn".to_string());
+    expand_home(chosen.trim())
 }
 
 fn path_in(prefix: &Path) -> PathBuf {
     prefix.join("node-account.json")
+}
+
+/// `<base>/node-account.json` — the file a node whose base path is `base`
+/// owns (row 440).
+pub fn node_account_path_in(base: &Path) -> PathBuf {
+    path_in(base)
 }
 
 /// `<prefix>/node-account.json` — where the supervisor records the account this
@@ -80,9 +103,20 @@ pub fn publish_node_account(account: &str) -> std::io::Result<()> {
     publish_at(account, &node_account_path())
 }
 
+/// Publish into an explicit base path — what the supervisor uses so the file
+/// can only ever be written inside the node's own tree (row 440).
+pub fn publish_node_account_at(account: &str, base: &Path) -> std::io::Result<()> {
+    publish_at(account, &node_account_path_in(base))
+}
+
 /// The account recorded by the supervisor, if any.
 pub fn published_node_account() -> Option<String> {
     read_at(&node_account_path())
+}
+
+/// The account recorded for an explicit base path (row 440).
+pub fn published_node_account_at(base: &Path) -> Option<String> {
+    read_at(&node_account_path_in(base))
 }
 
 fn check_signer(signer_uri: &str, node: Option<String>) -> Result<(), String> {
@@ -182,6 +216,40 @@ mod tests {
             "message must cite the defect: {err}"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Row 440: the identity file follows the node's own base path. A scratch
+    /// node started with `--base-path`/`GPN_BASE_PATH` must never write the
+    /// real node's `<prefix>/node-account.json`.
+    #[test]
+    fn the_identity_file_follows_the_nodes_base_path() {
+        let base = scratch("basepath");
+        std::env::set_var("GPN_BASE_PATH", &base);
+        let got = prefix_dir();
+        std::env::remove_var("GPN_BASE_PATH");
+        assert_eq!(got, base, "GPN_BASE_PATH must win over the prefix");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// Row 440: two base paths are two distinct identity files, so a scratch
+    /// node can never touch the real node's file.
+    #[test]
+    fn two_base_paths_are_two_distinct_identity_files() {
+        let a = scratch("base-a");
+        let b = scratch("base-b");
+        assert_ne!(node_account_path_in(&a), node_account_path_in(&b));
+        publish_node_account_at(&alice(), &a).unwrap();
+        publish_node_account_at(&bob(), &b).unwrap();
+        assert_eq!(
+            published_node_account_at(&a).as_deref(),
+            Some(alice().as_str())
+        );
+        assert_eq!(
+            published_node_account_at(&b).as_deref(),
+            Some(bob().as_str())
+        );
+        let _ = std::fs::remove_dir_all(&a);
+        let _ = std::fs::remove_dir_all(&b);
     }
 
     #[test]

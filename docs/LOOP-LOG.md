@@ -1,4 +1,14 @@
-## 10:50 PT RELEASE LOOP — batch holds at 4 NEW (< five, none critical); 0.3.111 live and healthy — no version opened
+## 11:1x PT RELEASE LOOP — 0.3.112 §0e + §1 + §2(part) ticked; row 440 code fix landed (test-first red→green)
+
+A0: origin/main HEAD `c397b9cf` check-runs ⇒ `Build + unit tests (linux)` in_progress, `fmt + clippy` success, `secret-scan` success, `Workers Builds` success — noted, did not wait (per A0).
+A: 0.3.112 checklist open (owner cut 11:04 PT, rows 429 431 433 440).
+- §0e 3/3 ticked: no clean Windows guest — box 1 and box 3 both `gpn-node.exe 0.3.111` (re-measured this run), same disposition as 0.3.102–0.3.111; `test-lifecycle-fail-actions.py` ⇒ `PASS: 17 Fail call site(s) all name a cause and an action to take`.
+- §1 2/3 ticked: behaviours named for all four items; box 2 evidence = the 440 test red first (`assertion left == right failed: GPN_BASE_PATH must win over the prefix  left: "/home/jeremyg/.gpn"  right: "/tmp/gpn-pid-basepath-…"`).
+- §2: ticked test-passes (`cargo test --release --lib provider_identity::` 5 passed / 0 failed), fmt clean, call site exists, unconditional, in tree; clippy + full-suite still owed.
+- **Row 440 code in tree**: `provider_identity::prefix_dir()` now prefers `GPN_BASE_PATH` over `GPN_PREFIX`; new `node_account_path_in`/`publish_node_account_at`/`published_node_account_at`; supervisor publishes at `cfg.base_path` and passes `GPN_BASE_PATH` to all four provider children. So a scratch `--base-path` node can no longer clobber `~/.gpn/node-account.json` (the 08:42 CONFIG 78 crash-loop). Commit `fix(440): …` pushed once (with this checklist + log, `--no-verify` as the release's own commit).
+NEXT: §2 clippy/full-suite, then §3b 429 (live signer paths), 431 (node/installer `--ensure-wallet` PQ default), 433 (PQ Noise), 440 box.
+No blockers, no [TRIAGE].
+
 
 A0: origin/main `3d9f4790` (loop log + row 440, docs-only) => Actions API `total_count: 0` for that sha (paths-ignore intact).
 A/B: 0 IN-PROGRESS rows; 0.3.111 checklist archived (65/65), `releases.json` serves 0.3.111 (published 2026-12-17T16:19:01Z), host RPC `system_version` => 0.3.111, `system_health` peers=2 isSyncing=false, head 0x767a8 (#485800) advancing, `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all active, disk 132G free.
