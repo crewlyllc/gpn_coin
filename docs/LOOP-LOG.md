@@ -1,3 +1,12 @@
+## 20:1x PT RELEASE LOOP — 0.3.110: row 432 ticked — gpncoin.ai TLS negotiates hybrid X25519MLKEM768
+
+A0: origin/main HEAD 7e398ec0, CI run on it = `success` (Workers Builds gpn-coin). Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) preserved untouched.
+A (§3b row 432 — a box completable with live evidence this run):
+- Measured with Node 24 (OpenSSL 3.5) TLS client forcing `ecdhCurve:"X25519MLKEM768"`: `gpncoin.ai:443` ⇒ `TLSv1.3`, ephemeral key group `X25519MLKEM768`; `www.gpncoin.ai:443` same; two consecutive connects hybrid; forcing classical `X25519` ⇒ `X25519` (control). Local `openssl 3.0.13` cannot name the group (too old), noted in the box.
+- Zone setting recorded: Cloudflare has no per-zone toggle — hybrid PQ key agreement is enabled for all Cloudflare zones on TLS 1.3 (developers.cloudflare.com/ssl/post-quantum-cryptography/: "all websites and APIs served through Cloudflare over TLS 1.3 support post-quantum hybrid key agreement", X25519MLKEM768 TLS id 0x11ec).
+- Checklist §3b row 432 ticked with evidence; GPN-LIST row 432 note updated (row stays IN-PROGRESS until 0.3.110 is published).
+Remaining §3b: 429 (9 exposed keys not held, remaining verifier sites, referral [TRIAGE]), 430, 431, 433, 434 (needs 0.3.110 deployed), 436, 437, 438.
+
 ## 19:5x PT RELEASE LOOP — 0.3.110: row 429 fourth+fifth passes — oracle-1 and the zero-balance probe rekeyed (18 total, 9 exposed remain)
 
 A0: CI run 49965513509 on 25073657 (the ci.yml em-dash fix) = `success`; run 49968528320 on dbf9043e (row 435 commit) in_progress — noted, not waited on; HEAD 133af95d is docs-only (no run by design).
