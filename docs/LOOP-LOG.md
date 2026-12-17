@@ -1,3 +1,11 @@
+## 02:31 PT RELEASE LOOP — 0.3.110: §7 release-cut still refused — CI 50021419727 still `in_progress` (linux build+unit tests 18 min into ~31) — ENDED, nothing to tick
+
+A0: origin/main HEAD `974a7b79` (docs-only) — 0 CI runs by design. Code SHA `fba94bd6` CI run **50021419727** asked once: `in_progress` — secret-scan success 10:12:49Z, fmt+clippy success 10:13:26Z, `Build + unit tests (linux)` job 154221442553 started 10:13:29Z and still running at 10:31Z (previous CI run's linux job took 31 min ⇒ ~13 min left). Not waited on; not stale (<90 min), so not cancelled.
+
+A: first unticked box = §7 `scripts/release-cut.sh --timeout 300`, which aborts on `CI ... 'in_progress:None' -- refusing to sign an unverified build` (gate added for run 50021419727). Cannot tick before CI `completed:success`. Sequenced checklist ⇒ no later box may be worked; no other commit permitted while the release is open. Local dirty files `docs/NEEDS-TRIAGE.md` (incident-alarm append) and `docs/pools.json` left untouched (other lane). Next run: ask run 50021419727 once; `completed/success` ⇒ re-run release-cut and continue §7–§10.
+
+Remaining §3b: 429 (8 exposed keys not held + chain-side PQ settle + remaining verifier sites), 430/431/437/438 (live proof after 0.3.110 deploys), 436 (incremental-run proof). No blocker needing Jeremy directly.
+
 ## 02:2x PT RELEASE LOOP — 0.3.110: §5 both builds GREEN + artifacts verified (§5 8/10, §6 2/2); §7 release-cut refused while CI 50021419727 in flight — ENDED
 
 A0: origin/main HEAD `b924f268` (docs-only) — Actions API 0 runs by design. Code SHA `fba94bd6` CI run **50021419727** was `in_progress` (queued behind the release builds; at 10:13Z fmt+clippy success, Build+unit tests linux running) — noted, not waited on.
