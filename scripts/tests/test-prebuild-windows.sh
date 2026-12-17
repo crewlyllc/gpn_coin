@@ -29,6 +29,11 @@ grep -q 'C:\\ci-cache\\gpn-agent-target' "$ps1" && ok "agent persistent target d
 grep -q "CLIPPY_ALLOWS\|ClippyAllows" "$ps1" && ok "clippy allow-list present (CI flags)" || bad "no clippy allow-list"
 grep -q -- "-D warnings" "$ps1" && ok "clippy is -D warnings" || bad "clippy missing -D warnings"
 grep -q "cargo fmt --all -- --check" "$ps1" && ok "fmt --check present" || bad "fmt --check missing"
+# 2026-12-17: box 1's test run left gpn-agent/.gpn/channel-jobs.json untracked; the
+# dirty check refused to ff, and the script built stale HEAD anyway (second failed prebuild).
+grep -q "git clean -fdq.*gpn-agent/.gpn" "$ps1" && ok "cleans test scratch gpn-agent/.gpn before dirty check" || bad "test scratch dir blocks ff"
+grep -q "untracked-files=no" "$ps1" && ok "dirty check limited to tracked changes" || bad "dirty check still trips on untracked scratch"
+grep -q "FAILED at git state" "$ps1" && ok "aborts instead of building a stale tree" || bad "continues building after git-state failure"
 
 # ASCII only: Windows PowerShell 5.1 decodes the file as ANSI.
 if LC_ALL=C grep -qP '[^\x00-\x7F]' "$ps1"; then bad "non-ASCII bytes in prebuild-windows.ps1"; else ok "ASCII only (PS 5.1 safe)"; fi

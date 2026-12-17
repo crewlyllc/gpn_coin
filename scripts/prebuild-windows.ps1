@@ -97,8 +97,11 @@ $nodeTarget = 'C:\ci-cache\gpn-node-target'
 $agentTarget = 'C:\ci-cache\gpn-agent-target'
 
 Step 'git state is clean and fetched' {
+  # Test runs leave scratch under gpn-agent/.gpn (channel-jobs.json); it is not
+  # repo state and must not block the fetch/ff to origin/main.
+  if (Test-Path (Join-Path $agentDir '.gpn')) { git clean -fdq -- 'gpn-agent/.gpn' }
   git fetch --quiet origin main
-  $dirty = git status --porcelain
+  $dirty = git status --porcelain --untracked-files=no
   if ($dirty) { throw "working tree is dirty: $($dirty -join '; ')" }
   $head = (git rev-parse HEAD)
   $main = (git rev-parse origin/main)
@@ -111,6 +114,13 @@ Step 'git state is clean and fetched' {
   $script:GpnSha = $head
   $env:GPN_GIT_SHA = $head
   Write-Host "  HEAD $($head.Substring(0,8))"
+}
+
+# A broken git state means every build below would test stale code - stop now,
+# do not spend an hour compiling a tree that is not the one about to ship.
+if ($fail -ne 0) {
+  Write-Host "\nRESULT: FAILED at git state - do not build or dispatch on a stale tree." -ForegroundColor Red
+  exit 1
 }
 
 Step 'rust toolchain' {
