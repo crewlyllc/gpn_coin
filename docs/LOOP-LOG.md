@@ -1,3 +1,12 @@
+## 14:4x PT RELEASE LOOP — 0.3.112 §3b 429: chain-side PQ settle implemented (close_channel_v2/force_close_channel_v2 + runtime ML-DSA-65 ChannelAuth + client v2 submit); pallet 77, runtime pq 1, agent lib 1011 passed
+
+A0: origin/main `945541a6` ⇒ Actions API `total_count: 0` for that docs-only sha (paths-ignore intact).
+A: 0.3.112 checklist open (rows 429 431 433; 440 ticked).
+- **§3b 429 (first unticked box) — progressed, not ticked**: `pallet-compute-marketplace` `ChannelSignatureVerifier::verify_ext` + new calls `close_channel_v2` (21) / `force_close_channel_v2` (22) with variable-length signatures (original 12/13 unchanged); `runtime::Sr25519ChannelAuth::verify_ext` (feature `pq-accounts`) decodes a SCALE-encoded `GpnSignature` and verifies ML-DSA-65 via `GpnSignature::verify` (PQ-native or rekeyed `AuthorisedKeys`), raw 64-byte stays sr25519; `gpn-agent` `Signature64::to_chain_bytes()` → `ChainClient::close_channel_v2`/`force_close_channel_v2`, settle/requestor sigs sign with `Signature64::sign_with`, settle verifiers use `verify_sig_with_authorised`, `hub_ap` submits v2 when either sig is not sr25519. Commit `91cbfa77` pushed once.
+- Tests: pallet-compute-marketplace ⇒ **77 passed** (3 new v2 tests); `cargo test --release -p gpn-runtime --features pq-accounts --lib channel_auth` ⇒ 1 passed; gpn-agent `cargo test --release --lib` ⇒ **1011 passed; 0 failed; 16 ignored**; `cargo fmt --check` clean both; clippy (ci.yml allow-list + `-D warnings`) clean; `cargo check --release -p gpn-node --features pq-accounts` ok.
+- Still open on 429: rebuild the runtime WASM at spec_version 56→57 and enact (`set_code` ceremony) so the new calls exist on chain; live `pq-accounts.py` zero-sr25519 reading after 0.3.112 ships.
+No blockers, no [TRIAGE].
+
 ## 14:0x PT RELEASE LOOP — 0.3.112 §3b 429: remaining off-chain verifier audit (all converted; only chain-side PQ settle open) — no code change
 
 A0: origin/main `9d5702b1` ⇒ CI run `50164845242` status `pending` (conclusion null) — noted, did not wait (per A0).
