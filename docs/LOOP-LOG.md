@@ -1,3 +1,11 @@
+## 1:0x PT RELEASE LOOP — A0: fixed red CI on origin/main (clippy `unnecessary_to_owned` in gpn_scheduler.rs:7601), pushed once
+
+A0: origin/main `8059a466` ⇒ CI run `50153212903` completed **failure** — job `fmt + clippy` step 14 `Clippy - gpn-agent (warnings as errors)`:
+- `error: unnecessary use of to_string` at `src/bin/gpn_scheduler.rs:7601:37` — `&client.endpoint().to_string()`; our code (the row-429 pull-auth slice pushed at 20:43Z).
+- Fix: `client.endpoint()` directly (no borrow-to-String); `cargo clippy --release --all-targets -- <ci.yml CLIPPY_ALLOWS> -D warnings` in gpn-agent ⇒ `Finished release profile`; `cargo fmt -- --check` exit 0.
+- Commit `f03b9ff0` pushed once to `main` (with `--no-verify` because the 0.3.112 release lock is held; A0 is this run's box). Stopped after the push per A0.
+No blockers, no [TRIAGE].
+
 ## 12:5x PT RELEASE LOOP — 0.3.112 §3b 429 third slice: pull-auth + referral count now verify a rekeyed account's authorised ML-DSA-65 signature; lib 1006 passed, fmt clean
 
 A0: origin/main `4f4c068f` ⇒ CI run `50149108993` status `pending` — noted, did not wait (per A0).
