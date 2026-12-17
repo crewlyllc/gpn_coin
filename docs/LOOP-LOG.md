@@ -1,3 +1,17 @@
+## 04:44 PT RELEASE LOOP — 0.3.110 published & healthy; re-checked the 4 open §3b boxes (429/430/431/438) — none completable in this run; no boxes ticked, no code touched
+
+A0: origin/main HEAD `817721bf` — check-runs for that sha: `Workers Builds: gpn-coin` completed success (docs commit, no ci.yml run, expected).
+
+A (state re-measured, checklist still 9 open: §3b 429/430/431/438, §10 task-row DONE, §10b timing, §0b filing):
+- Chain/fleet healthy: host RPC `system_version` 0.3.110, `system_health` peers=2 isSyncing=false at #483,793; `releases.json` serves 0.3.110 (published 2026-12-17T10:57:30Z).
+- **429** still open: `/usr/bin/python3 scripts/pq-accounts.py` at head #483,793 (500-block window) ⇒ 25 signed extrinsics, 4 distinct signers, **4 have an authorised PQ key, 0 signing ML-DSA, 4 still signing sr25519** — the zero-sr25519 done-when is not met. Remaining parts are code for the next version (verifier sites, chain-side PQ `close_channel`) plus 8 exposed accounts whose keys are not on this host.
+- **430** still open — no live `Authorise` observation possible on the fleet boxes: box 3 `C:\gpn\data\pq-rekey.json` = `{"account":"5HVtpozG…","pq_address":"5CB7bEV1…","tx_hash":"already-authorised"}` (rekeyed by the ceremony), box 1 has no record (auto-rekey refused `Conflict` as designed), and the host runs `gpn_fleet` (no `spawn_auto_rekey` there; it lives in `gpn_node.rs`). Needs a scratch legacy-keystore node on spec 56 to observe the real self-rekey; box 4 over tailnet returned nothing (unreachable).
+- **431** still open: wallet PQ-default is in the tree; node/installer `--ensure-wallet` still creates sr25519 and a live PQ `send` is unproven — code change for the next version + a live proof.
+- **438** still open: warm path re-verified live — AP journal `04:21:09 [chat] served by 5ENqSp5Q… — channel settle: job 1797510066599 on channel 25 in 3002 ms` (3.0 s on the warm channel); no `[hub] channel warmed for` line yet because channel 25 has not turned over (24 h scheduled settle, opened 12-16 14:17 PT). Cold-state proof still needs the channel to turn over.
+- §7b already ticked last run; no `[TRIAGE]`, no owner decision needed. Local dirty `docs/NEEDS-TRIAGE.md` + `docs/pools.json` left untouched (other lane).
+
+Next run: box 438's cold proof needs a channel turnover (or the AP wallet funded so the warmer can open a fresh channel) — watch for that; otherwise tick the next box that gains live evidence, and raise a [TRIAGE] for deferring 429/430/431 remainder to the next batch if the proofs stay out of reach.
+
 ## 04:16 PT RELEASE LOOP — §10 peers + §7b discoverability boxes TICKED; host fleet forced to the signed 0.3.110 bundle; row 438 warm-channel live check
 
 A0: origin/main HEAD `b658122a` is a docs/checklist commit → no CI runs (expected, paths-ignore).
