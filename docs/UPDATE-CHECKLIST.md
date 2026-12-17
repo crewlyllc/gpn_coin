@@ -292,12 +292,13 @@ finds in minutes):
       `powershell -ExecutionPolicy Bypass -File scripts/prebuild-windows.ps1`
       It builds `gpn-node` + `gpn-agent` (release), runs the lib tests and clippy with CI's exact
       `-D warnings` flags. **Red there means no dispatch** — fix, re-run, and only then dispatch.
-- [ ] **The CI `build-windows` job is NOT the prebuild gate (owner, 2026-12-16).** It runs on the
-      self-hosted Windows runner for every push, and the loop used it as the prebuild proof in
-      0.3.105–0.3.109 ("same cold-checkout warm-build proof"). That is wrong: **only the final
-      release build goes through the runner; every other Windows build is done over SSH on box 1
-      (Tailscale)** — `scripts/prebuild-windows.ps1`. Using the runner for per-push Windows builds
-      burns the runner and blurs the one artefact that carries the attestation.
+- [ ] **The prebuild gate is the SSH build, and no CI job substitutes for it (owner, 2026-12-16).**
+      The CI `build-windows` job was **removed from ci.yml** on 2026-12-16 — it ran on the
+      self-hosted Windows runner for every push, and 0.3.105–0.3.109 used it as the prebuild proof
+      ("same cold-checkout warm-build proof"); that is wrong. **Only the final release build goes
+      through the runner; every other Windows build is done over SSH on box 1 (Tailscale)** —
+      `scripts/prebuild-windows.ps1` on `C:\gpn-ci\gpn_coin`. Nothing is dispatched by the owner:
+      the loop dispatches the one release build at §5.
 - [ ] **Exactly one dispatch per version.** A second dispatch is allowed only after cancelling the
       first **and** recording why in this file. A fix that arrives mid-build becomes the next patch
       version; it does not get a re-dispatch.

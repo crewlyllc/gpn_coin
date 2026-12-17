@@ -13,9 +13,11 @@ name: CI
 #   * CARGO_TARGET_DIR points at a persistent per-repo cache, so re-runs are
 #     incremental instead of rebuilding from scratch (and never touch the
 #     developer's own target/ dirs)
-# The paid macOS/Windows matrix and the dependency audit are manual-only now
-# (workflow_dispatch / weekly schedule) so a blocked hosted runner can never
-# make `main` red again. A red run from here on means the code is red.
+# The paid macOS/Windows matrix and the dependency audit run on dispatch or a
+# weekly schedule only, so a blocked hosted runner can never make `main` red
+# again. A red run from here on means the code is red. (The Windows compile
+# proof is the release loop's scripts/prebuild-windows.ps1 over SSH on box 1;
+# the only Windows build on the runner is the final release artifact.)
 # ---------------------------------------------------------------------------
 
 on:
@@ -413,106 +415,6 @@ jobs:
         run: python3 scripts/tests/test-install-python-deps.py
 
 
-  # ---------------------------------------------------------------------------
-  # Windows - runs on the SELF-HOSTED Windows runner on every push (2026-11-10).
-  #
-  # It used to be manual-only because windows-latest is a paid GitHub-hosted
-  # runner this account cannot use. That reasoning expired: DESKTOP-USBUADL is a
-  # self-hosted runner with labels [self-hosted, Windows, X64], it is the same
-  # machine that builds the Windows release, and the launcher/parenthesis class of
-  # bug only appears at compile time on Windows. So a Windows break must be caught
-  # here in ~20 min, not at publish time three versions later.
-  #
-  # macOS stays manual: there is no self-hosted macOS runner and the hosted
-  # minutes are still unavailable (billing-blocked).
-  # ---------------------------------------------------------------------------
-  build-windows:
-    name: Build + unit tests (windows, self-hosted)
-    # Owner 2026-12-16: only the FINAL release build goes through the runner.
-    # Per-push Windows builds run over SSH on box 1 (Tailscale) via
-    # scripts/prebuild-windows.ps1 -- so this job is manual-only now.
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: [self-hosted, Windows]
-    # A full cold polkadot-sdk release build legitimately takes 60-110 min, but a
-    # wedged rustc can sit at 0 CPU forever if the job has no cap (2026-12-05: run
-    # 47519142090 sat 124 min at step 7 with cargo holding 2.4 CPU-seconds and no
-    # child doing work). Cap it so a hang fails fast instead of starving the loop.
-    # 150 was too tight: run 47535346335 attempt 2 was progressing (step 7 done at
-    # 67 min, step 8 still linking at 149 min) and its own cap killed it at 150.05
-    # min. The cap must exceed a two-step cold build on a slow box (~175 min), so
-    # 240 keeps the wedged-rustc guard while letting a healthy build finish.
-    timeout-minutes: 240
-    # NOT continue-on-error: a red Windows build is a real signal about `main`.
-    strategy:
-      fail-fast: false
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install system deps (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          brew install protobuf cmake llvm || brew upgrade protobuf cmake llvm
-          echo "LIBCLANG_PATH=$(brew --prefix llvm)/lib" >> "$GITHUB_ENV"
-
-      - name: Install system deps (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          choco install -y protoc llvm cmake
-          echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> "$env:GITHUB_ENV"
-
-      # PowerShell 5.1 on this runner: NO `||` or `&&` statement separators, and
-      # `shell: bash` is not usable either (C:\WINDOWS\system32\bash.exe is the
-      # WSL launcher, so it cannot execute the Windows-path script GitHub writes:
-      # "/bin/bash: C:actions-runner_work_temp...sh: No such file or directory").
-      # So the steps below are written in 5.1-compatible PowerShell with explicit
-      # $LASTEXITCODE checks instead of POSIX `&&`.
-      - name: Install Rust toolchain
-        run: |
-          rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          rustup default $env:RUST_TOOLCHAIN
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          rustup target add wasm32-unknown-unknown
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          rustc --version
-
-      # cargo's git backend (libgit2) cannot create the >260-char paths inside the
-      # polkadot-sdk tree on Windows: run 46749934101 (job 143009900674) died here with
-      #   cannot checkout to invalid path
-      #     'polkadot/node/test-sim/src/aux/availability_store.rs'; class=Checkout (20)
-      # The git CLI honours core.longpaths, so pre-check the tree out with git and write
-      # .cargo-ok; cargo then skips its own checkout. Same script the Windows release
-      # build runs.
-      - name: Windows long paths + pre-checkout polkadot-sdk
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          git config --global core.longpaths true
-          git config --global core.protectNTFS false
-          try { & (Join-Path $env:GITHUB_WORKSPACE 'scripts\prepare-polkadot-sdk-checkout.ps1') -RepoDir 'gpn-node' }
-          catch { Write-Host $_.Exception.Message; exit 1 }
-
-      - name: Build + test gpn-node (release)
-        working-directory: gpn-node
-        run: |
-          cargo build --release --workspace
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          cargo test --release --workspace
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-
-      - name: Build + test gpn-agent (release)
-        working-directory: gpn-agent
-        run: |
-          cargo build --release
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          cargo test --release
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-
-  # ---------------------------------------------------------------------------
-  # Supply-chain audit: RustSec advisories (cargo-audit) + licences/bans/sources
-  # (cargo-deny). Informational until the dependency-tree licence list is frozen
-  # for mainnet; runs weekly and on demand.
-  # ---------------------------------------------------------------------------
   audit:
     name: Dependency audit (cargo-audit / cargo-deny)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -581,7 +483,7 @@ jobs:
         run: bash scripts/gpn_two_node_testnet.sh --binary /home/jeremyg/.ci-cache/gpn-node-target/release/gpn-node
 
 
-  # Manual only - see the note above build-windows for why macOS is different.
+  # Dispatch only - there is no self-hosted macOS runner (see the notes above).
   build-macos:
     name: Build + unit tests (macos, manual)
     if: github.event_name == 'workflow_dispatch'
