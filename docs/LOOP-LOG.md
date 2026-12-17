@@ -1,3 +1,19 @@
+## 03:33 PT RELEASE LOOP — 0.3.110 §5 (2/2), §7c (4/4), §9 (4/4), §3b 436+437 ticked; §10 live proof of 434 (anonymous image job + provenance verify); network still split (box1/3 forked at 481628)
+
+A0: origin/main HEAD `1dee1777` is a docs commit (0 CI runs by design, checked). No code CI to act on; release-windows run `50025012458` on `fba94bd6` `completed success` (09:51:49Z→10:05:44Z = 13 m 55 s) — evidence for row 436.
+
+A (§7c box 4 + §9 4/4): box 1 and box 3 updated themselves over the canary-published manifest with no hand action — box 1 `C:\gpn\update.log`: `03:09:19 check … update available: 0.3.110` → `03:09:31 prepare: staged 0.3.110` → `03:09:47 GPN-Node stopped (forced)` → `03:18:53 apply: copied 68 binaries` → `03:19:04 CONFIRMED: 0.3.110 is running (rpc http://127.0.0.1:9944) after 8 s`; box 3: `03:09:18 check` → `03:10:10 stopped (forced)` → `03:20:38 installed 0.3.110 … current -> versions/0.3.110 previous: 0.3.109` → `03:21:39 CONFIRMED: 0.3.110 is running … after 0 s` (note: box 3's supervisor re-spawned the node at 03:14:22 during --apply; confirm accepted live pid 148 answering 0.3.110 — `start not needed`). Running processes: box 1 path `C:\gpn\data\update\current\gpn-node.exe` `--version` 0.3.110, RPC 0.3.110; box 3 same; this host RPC 0.3.110 spec 56. Rollback retained: versions `0.3.109`+`0.3.110`, current.previous → versions/0.3.109. Ticked §7c box 4 and four §9 boxes.
+
+A (§5 2/2): per-item Windows evidence all SSH (box1.sh/box3.sh); second miner started on box 3 (0.3.110, RTX 4060): POST `:8099/api/secondary` alephium card ⇒ ok:true, 14 s later status `state":"mining","pid":15060,"detail":"11:22:44Z starting alephium via C:\gpn\lolminer\1.98a\1.98a\lolMiner.exe …"`; disabled again ⇒ enabled:false. Ticked both.
+
+A (§3b): row 436 ticked — worktree `fba94bd6` release-windows.yml lines 107/124 set `CARGO_TARGET_DIR` to `C:\ci-cache\gpn-{agent,node}-target`; Windows run 50025012458 13m55s (cold 87–240 min); box 1 `C:\ci-cache` holds both dirs (mtime 12:20–12:22 AM). Row 437 ticked — box 1 `GET http://127.0.0.1:8099/api/share` on 0.3.110 ⇒ code `GPN-KK4V-FL49-MC`, link, stats `{"gpu":"NVIDIA GeForce RTX 5070 Ti","height":481628,"peers":1,"serving":true,"version":"0.3.110"}`, text includes referral link + stats; `shareBtn` markup in shipped gpn_node.exe (§6 scan).
+
+A (§10 box 1 ticked): anonymous 512 image job on this host (0.3.110) POST `:8092/v1/images/generations` ⇒ 202, id `e3e68029f7c994cb9e498046528e3402`, `payment_hint: channel`; poll ⇒ `status: completed`, job_id 1797506581936, artifact sha256 `2c589cb4…0596c` (575,066 B); `gpn_provenance.py verify` ⇒ `{"verified": true, "job_id": 1797506581936, "gpn_version": "2", "evidence": {"margin": 1.0, "agreeing_hypotheses": 1}}`. Row 434's live half is proven.
+
+OPEN — §10 box 2 NOT ticked: network is still split at 03:25 PT. Host RPC `system_health` peers 0 (journal shows `connected peers = 2 (sync 1)` flapping, best #483,530); box 1 & box 3 at #481,628, peers 1 (each other), isSyncing false, `C:\gpn\data\gpn-forked` present ("block sealing paused: a heavier canonical chain is known, peer=12D3KooWAFt… reason=accepted"). Nodes updated and imported 481,177→481,628 then stalled. The host's 0-peer alarm (row 276) continues in docs/NEEDS-TRIAGE.md. Next run: diagnose why box1/3 don't sync past 481,628 (fork-heal? dial to host?) before ticking §10 box 2; then 0.3.110 §10 row-mark DONE + §0b filing + 10b timing.
+
+Local dirty files `docs/NEEDS-TRIAGE.md` (incident-alarm appends) and `docs/pools.json` left untouched (other lane). No [TRIAGE].
+
 ## 03:08 PT RELEASE LOOP — 0.3.110 PUBLISHED + canary live; §7, §7b, §7c (3/4), §8 ticked — 0.3.110 live on gpncoin.ai
 
 A0: origin/main code SHA `fba94bd6` CI run **50021419727** asked once ⇒ `completed success` (10:49:02Z, linux build+unit tests green). Noted, nothing to fix.
