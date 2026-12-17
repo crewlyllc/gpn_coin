@@ -7597,13 +7597,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let authorised: Option<(u8, u8, Vec<u8>)> = deadline
                             .block(&rt, async {
                                 let account = gpn_agent::provider_heartbeat::ss58_to_pubkey(a)?;
-                                gpn_agent::pq::fetch_authorised_key(
-                                    &client.endpoint().to_string(),
-                                    &account,
-                                )
-                                .await
-                                .ok()
-                                .flatten()
+                                gpn_agent::pq::fetch_authorised_key(client.endpoint(), &account)
+                                    .await
+                                    .ok()
+                                    .flatten()
                             })
                             .flatten();
                         match gpn_agent::referral::verify_count_request_with_authorised(
