@@ -1,3 +1,14 @@
+## 18:15 PT RELEASE LOOP — 0.3.110: row 429 third pass — box 1 and box 3 provider accounts rekeyed to ML-DSA-65 on testnet (16 rekeyed, 11 exposed remain)
+
+A0: origin/main HEAD 3912e24c is the docs-only LOOP-LOG audit commit — no CI run for this SHA (paths-ignore), continue.
+A (§3b row 429, the open box) — **not ticked; progress**:
+- Box 1 (`5HgbpiTY…`) and box 3 (`5HVtpozG…`) each hold their provider account's mnemonic in `C:\gpn\data\keystore.json`; read over the tailnet SSH (`scripts/box1.sh` / `scripts/box3.sh`), verified to derive the expected SS58 with `gpn_wallet address`, appended to `~/.gpn/pq-rekey-manifest.tsv` (`box1-provider`, `box3-provider`).
+- `scripts/pq-rekey-ceremony.py` ⇒ `rekeyed=2 already=14 errors=0 of 16` (`docs/pq-rekey-2026-12-16-pass3.json`): box1 → PQ `5EBUhppc…CvB4S` tx `0x020ba088…e43c56b` (nonce 66→67, 2.55265 GPN), box3 → PQ `5CaCZvJT…tmXVD` tx `0xe4f12f2f…06d4b66a` (nonce 46→47, 2.10490 GPN).
+- On-chain proof at head 481,381 spec 56: `AuthorisedKeys(account)` ⇒ `{sch:1, slt:3/4, pk:1952 B}` deriving each keystore's PQ address.
+- Alarms ALARM-2026-12-17T01:28Z + 01:59Z closed in NEEDS-TRIAGE: `system_health` peers 0 is the RPC artifact; fleet log `conn: connected peers = 2`, blocks importing to #481381.
+Remaining for 429: 11 exposed accounts whose keys no reachable machine holds, 32 non-runtime verifier sites, referral clause [TRIAGE].
+Next run: §3b row 429 verifier sites — or row 430 (node auto-rekey on upgrade).
+
 ## 18:06 PT AUDIT — fixed 8 (disk 90G→94G free; all units up; 0.3.110 bundle open)
 
 Disk first: `/dev/sdb3 439G 328G 90G 79%` = **20.5% free** (<25% ⇒ clean before anything else).
