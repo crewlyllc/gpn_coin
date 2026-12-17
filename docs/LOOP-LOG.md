@@ -1,3 +1,15 @@
+## 05:58 PT RELEASE LOOP — 0.3.110 CLOSED AND FILED: §3b 438 cold-path proof ticked on the live AP; §10 task rows, §10b timing, §0b archive+INDEX done
+
+A0: origin/main HEAD `82256ea5` is the 05:35 docs commit — CI: no ci.yml run on it (docs-only, expected).
+
+A (§3b **438** — TICKED, live cold-state proof on the deployed 0.3.110 AP): forced channel 25's scheduled settle with a temporary `GPN_HUB_SETTLE_SECS=1` drop-in on `gpn-accesspoint` — journal `05:55:09 [hub] channel 25 due for scheduled settlement (1s interval)` → `05:55:45 [hub] channel 25 settled on chain` (registry ⇒ `{"channels":{}}`); removed the drop-in (settle back to 86400s) and restarted at 05:55:50 cold (`[hub] capital: 0 channel(s) × 50 GPN = 0 GPN locked`). The warmer opened a fresh channel OFF the request path: `05:56:20 opening channel → 5ENqSp5Q…` → `05:56:46 channel 26 ready` → `05:56:46 [hub] channel warmed for 5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj (off the request path)`. First (cold) chat request on channel 26: `POST :8092/v1/chat/completions qwen2.5:7b` ⇒ **HTTP 200 in 2.728 s**, `gpn.payment: channel`, `channel_id: 26`, `[chat] served … in 2727 ms`, no `opening channel` wait in the request window.
+
+A (§10 task-row box — TICKED): GPN-LIST rows 428, 361, 422, 430, 432, 434, 435, 436, 437, 438 ⇒ `COMPLETE 0.3.110 (2026-12-17)` with CLOSED evidence clauses; rows 392, 420 ⇒ `BLOCKED` (awaiting [TRIAGE]); 429/431/433 already back to `NEW`; 0 IN-PROGRESS rows remain.
+
+A (§10b — TICKED): `scripts/release-timing.py 0.3.110 --json docs/releases/timing/0.3.110.json` (69 of 75 boxes seen, 14h31m) + `docs/releases/timing/0.3.110.md` committed; slowest step 2h13m at row 435 (loop turn cadence, not rework).
+
+A (§0b filing — TICKED): checklist moved to `docs/releases/archive/0.3.110.md`; `docs/releases/INDEX.md` row added. Local dirty `docs/pools.json` left unstaged (other lane). Committed in ONE docs-only commit. NO_REPLY.
+
 ## 05:33 PT RELEASE LOOP — 429/431 deferred to next version (assistant triage option A); rows back to NEW; 438 still waits on channel turnover
 
 A0: origin/main HEAD `1a819bb7` — check-runs: `Workers Builds: gpn-coin` completed skipped; no ci.yml run (docs-only commit, expected).
