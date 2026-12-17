@@ -288,10 +288,16 @@ SSH on box 1.** No per-attempt dispatches, no install tests through CI, no queue
 times in a day and the runner found a long-path failure and a failing test that a warm local build
 finds in minutes):
 
-- [ ] **Local prebuild is GREEN before the dispatch.** On box 1 over SSH:
+- [ ] **Local prebuild is GREEN before the dispatch.** On box 1 over SSH (Tailscale):
       `powershell -ExecutionPolicy Bypass -File scripts/prebuild-windows.ps1`
       It builds `gpn-node` + `gpn-agent` (release), runs the lib tests and clippy with CI's exact
       `-D warnings` flags. **Red there means no dispatch** — fix, re-run, and only then dispatch.
+- [ ] **The CI `build-windows` job is NOT the prebuild gate (owner, 2026-12-16).** It runs on the
+      self-hosted Windows runner for every push, and the loop used it as the prebuild proof in
+      0.3.105–0.3.109 ("same cold-checkout warm-build proof"). That is wrong: **only the final
+      release build goes through the runner; every other Windows build is done over SSH on box 1
+      (Tailscale)** — `scripts/prebuild-windows.ps1`. Using the runner for per-push Windows builds
+      burns the runner and blurs the one artefact that carries the attestation.
 - [ ] **Exactly one dispatch per version.** A second dispatch is allowed only after cancelling the
       first **and** recording why in this file. A fix that arrives mid-build becomes the next patch
       version; it does not get a re-dispatch.
