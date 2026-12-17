@@ -1,3 +1,10 @@
+## 10:40 PT RELEASE LOOP — batch holds at 4 NEW (< five, none critical); filed row 440 (scratch node clobbers `~/.gpn/node-account.json`) — no version opened
+
+A0: origin/main `5b5bb052` => Actions API `total_count: 0` (docs-only, paths-ignore intact); last 5 runs all `success` (website ×4, Windows binaries 17e82616).
+A/B: 0 IN-PROGRESS rows; no open checklist. 0.3.111 live: `releases.json` serves 0.3.111, host RPC `system_version` => 0.3.111, `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all active, disk 132G free.
+C: NEW = 429, 431, 433 (unchanged, all PQ, no bounded slice) => batch still holds. FILED **row 440** from this morning's 08:42 incident (the scratch node wrote `~/.gpn/node-account.json` because `node_account_path()` reads only `GPN_PREFIX` and never `--base-path`, so the row-369 identity guard was inert on the fleet until a scratch node made it fire and crash-loop `gpn-provider` with CONFIG 78). Verified in tree this run: `provider_identity.rs:46` -> `path_in(&prefix_dir())`, caller `gpn_node.rs:7362` passes no base-path; current file holds the real account `5ENqSp5Q65bx…` (pid 2068634). No version bumped — NEW is now 4, still < five.
+No blockers, no [TRIAGE].
+
 ## 10:12 PT RELEASE LOOP — batch holds at 3 NEW (< five, none critical); 0.3.111 healthy; day-23 soak 0-peer count attributed to the pre-0.3.111 outage — no version opened
 
 A0: origin/main `463b1982` docs-only (loop log) => Actions API `total_count: 0` for that 40-char sha (paths-ignore intact).
