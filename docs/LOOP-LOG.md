@@ -1,3 +1,14 @@
+## 00:15 PT RELEASE LOOP — 0.3.110: §5 prebuild still RUNNING on box 1 (handle live); 433 + 429-keys triages still unanswered
+
+A0: origin/main HEAD `1c69ce44` (docs-only audit commit) — `total_count: 0` for that SHA by design. Only code SHA in flight: `0d3a61c0`, CI run `50004609453` `in_progress` since 07:52Z (~22 min) — noted, not waited on.
+
+A (§5 box 1 — local prebuild gate, handle from 23:5x PT still live):
+- Checked box 1 once via SSH: `GPN-Prebuild` task Status `Running`, 3 cargo/rustc procs, `C:\gpn-ci\prebuild-rc.txt` absent, `prebuild.log` last written 00:11:29 PT, tail compiling `sc-consensus` / polkadot-sdk crates (cold build, `C:\ci-cache` was absent). Started 23:56 PT, ~19 min in. **Not waited on** — next run reads log/rc and ticks §5 box 1 (and the 436 incremental box) if GREEN.
+- No other §3b box is completable while the prebuild runs: 429 (8 exposed keys not held + chain-side PQ settle), 430/431/437/438 (live proofs after 0.3.110 deploys), 436 (incremental proof at this build), 433 (unimplemented — [TRIAGE]).
+
+[TRIAGE] 433 (PQ Noise defer-vs-hold) and 429-keys (where are the 8 exposed secrets) remain unanswered in `docs/NEEDS-TRIAGE.md`. While 433 is unresolved the 0.3.110 Windows dispatch waits behind it (or it is deferred to the next version).
+No blockers needing Jeremy directly.
+
 ## 00:12 PT AUDIT — fixed 1 (disk cleanup); 1 known fault carried by the release loop (network split); no new [TRIAGE]
 
 Checked with commands and output:
