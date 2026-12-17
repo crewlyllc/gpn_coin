@@ -1171,6 +1171,62 @@ fn ensure_hub_channel(
     Some(channel_id)
 }
 
+/// Row 438: keep a payment channel warm for a provider so the first job does
+/// not pay the ~53 s `open_channel` confirmation wait.
+///
+/// Runs the exact path `run_channel_job` uses before pricing a job
+/// (`probe_channel_endpoint` → `ensure_hub_channel`) on a background thread —
+/// nothing about the money semantics changes. Returns `true` when the provider
+/// already had, adopted, or just opened a funded channel in the registry;
+/// `false` means nothing changed and the request path behaves as before. After
+/// a scheduled settlement removes the channel, the next pass opens a fresh one
+/// before a request needs it.
+pub fn warm_channel(
+    hub: &HubCtx,
+    rt: &tokio::runtime::Runtime,
+    client: Option<&ChainClient>,
+    provider_addr_hex: &str,
+    status_url: &str,
+) -> bool {
+    if !hub.enabled {
+        return false;
+    }
+    let Some(provider_pub) = PubKey::parse(provider_addr_hex) else {
+        return false;
+    };
+    {
+        let reg = hub.registry.lock().unwrap();
+        if reg
+            .channels
+            .get(provider_addr_hex)
+            .map(|c| c.state.balance_requestor > 0)
+            .unwrap_or(false)
+        {
+            return true;
+        }
+    }
+    let Some(client) = client else {
+        return false;
+    };
+    if hub.is_unsupported(provider_addr_hex) {
+        return false;
+    }
+    let Some(endpoint) = channel_endpoint(status_url) else {
+        return false;
+    };
+    if !probe_channel_endpoint(&endpoint) {
+        hub.mark_unsupported(provider_addr_hex);
+        return false;
+    }
+    let gate = hub.submission_gate(provider_addr_hex);
+    let _gate = gate.lock().unwrap_or_else(|e| e.into_inner());
+    let ok = ensure_hub_channel(hub, rt, Some(client), provider_addr_hex, &provider_pub).is_some();
+    if ok {
+        println!("[hub] channel warmed for {provider_addr_hex} (off the request path)");
+    }
+    ok
+}
+
 /// Periodic cooperative settlement: when the provider's off-chain balance (or
 /// the update count) crosses the configured threshold, close on-chain with the
 /// latest mutually-signed state and drop the channel from the registry. The next
@@ -1461,6 +1517,69 @@ mod tests {
             ch.should_close(trigger, 50_000),
             "credit reached half the deposit"
         );
+    }
+
+    /// Row 438: the warmer reuses an already-funded channel without a chain
+    /// read, never acts on a disabled hub, and never targets a bad address.
+    #[test]
+    fn warm_channel_reuses_an_existing_channel_and_respects_the_hub_switch() {
+        let _g = crate::test_env::lock_env();
+        let saved = std::env::var("GPN_ESCROW_MODE").ok();
+        for k in ["GPN_ESCROW_MODE", "GPN_HUB_CHANNEL_TTL", "GPN_HUB_DISABLED"] {
+            std::env::remove_var(k);
+        }
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let addr = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"; // //Alice
+
+        std::env::set_var("GPN_ESCROW_MODE", "onchain");
+        let off = HubCtx::from_env("//Alice");
+        assert!(!off.enabled);
+        assert!(!warm_channel(
+            &off,
+            &rt,
+            None,
+            addr,
+            "http://127.0.0.1:8093/status"
+        ));
+        drop(off);
+        std::env::remove_var("GPN_ESCROW_MODE");
+
+        let hub = HubCtx::from_env("//Alice");
+        assert!(hub.enabled);
+        // No channel in the registry and no chain client: nothing changed.
+        assert!(!warm_channel(
+            &hub,
+            &rt,
+            None,
+            addr,
+            "http://127.0.0.1:8093/status"
+        ));
+        // A funded channel already in the registry is "warm" with no chain read.
+        {
+            let mut reg = hub.registry.lock().unwrap();
+            reg.channels
+                .insert(addr.to_string(), HubChannel::new(42, 1_000));
+        }
+        assert!(warm_channel(
+            &hub,
+            &rt,
+            None,
+            addr,
+            "http://127.0.0.1:8093/status"
+        ));
+        // An unparseable provider address is never a channel target.
+        assert!(!warm_channel(
+            &hub,
+            &rt,
+            None,
+            "not-an-address",
+            "http://127.0.0.1:8093/status"
+        ));
+        drop(hub);
+        match saved {
+            Some(v) => std::env::set_var("GPN_ESCROW_MODE", v),
+            None => std::env::remove_var("GPN_ESCROW_MODE"),
+        }
     }
 
     /// The `close_nonce` flood valve still works on its own.

@@ -1,3 +1,15 @@
+## 21:5x PT RELEASE LOOP — 0.3.110: row 438 — AP warms one payment channel per routable provider in the background
+
+A0: origin/main HEAD a15c7bbf — CI run 49984911933 (`CI`, a15c7bbf) `pending` at 05:35Z; noted, not waited on (checklist work is code, not a build). Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) left untouched.
+A (§3b row 438 — first AI request on a new channel waited ~53 s for `open_channel` to confirm; code done in tree, box stays open for the live cold-request proof after 0.3.110 deploys):
+- `gpn-agent/src/hub_ap.rs`: new `warm_channel(hub, rt, client, provider_addr_hex, status_url)` — returns true when the provider already has a funded channel in the registry (`balance_requestor > 0`), else probes `/channel/status` and calls `ensure_hub_channel` (the exact job-path code) off the request path; respects `enabled`, `is_unsupported`, and invalid addresses.
+- `gpn-agent/src/bin/gpn_scheduler.rs`: background warmer thread (every 30 s) over registry rows that are `reachable && last_seen.is_some() && address non-empty && standing != Ejected`; calls `warm_channel`. A settled channel has already been removed by the settler, so the next pass opens a fresh one before a request needs it; the job path's own `ensure_hub_channel` call is unchanged.
+- Checks: `cargo test --release --lib hub_ap::` ⇒ 10 passed / 0 failed (new `warm_channel_reuses_an_existing_channel_and_respects_the_hub_switch`); `cargo check --release --bin gpn_scheduler` clean; `cargo fmt --check` clean; clippy (CI allow-list, `-D warnings`) clean.
+- Checklist §3b row 438 notes + GPN-LIST row 438 evidence updated (row stays IN-PROGRESS; box unticked until a cold chat request on the deployed 0.3.110 AP answers <10 s with no `opening channel` wait).
+Remaining §3b: 429 (9 exposed keys not held, remaining verifier sites, referral [TRIAGE]), 430 (live proof), 431, 433, 434 (needs 0.3.110 deployed), 436, 437 (panel proof after deploy), 438 (live proof); then §4 push/CI, §5 builds.
+Next run: §3b row 431 (new accounts PQ by default) or 433, else §4 CI observation for this SHA.
+No blockers, no new [TRIAGE].
+
 ## 21:4x PT RELEASE LOOP — 0.3.110: row 430 — node auto-rekeys a legacy wallet to ML-DSA-65 on start
 
 A0: origin/main HEAD 9327ea3f — no ci.yml run for that SHA (docs-only by design), Workers Builds `success`; noted, not waited on. Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) left untouched.

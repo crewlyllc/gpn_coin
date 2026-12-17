@@ -6366,6 +6366,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let registry = Arc::new(Mutex::new(Vec::<Provider>::new()));
 
+    // Row 438: open one payment channel per routable provider off the request
+    // path, so a cold first chat request does not pay the ~53 s `open_channel`
+    // confirmation wait. A settled channel is removed by the settler and
+    // re-opened here before a request needs it; the job path keeps its own
+    // `ensure_hub_channel` fallback unchanged.
+    {
+        let hub = hub.clone();
+        let rt = rt.clone();
+        let client = client.clone();
+        let registry = registry.clone();
+        std::thread::spawn(move || {
+            println!("[hub] channel warmer started (every 30s)");
+            loop {
+                std::thread::sleep(Duration::from_secs(30));
+                let targets: Vec<(String, String)> = {
+                    let reg = registry.lock().unwrap();
+                    reg.iter()
+                        .filter(|p| {
+                            p.reachable
+                                && p.last_seen.is_some()
+                                && !p.address.is_empty()
+                                && p.standing.standing
+                                    != gpn_agent::provider_health::Standing::Ejected
+                        })
+                        .map(|p| (p.address.clone(), p.status_url.clone()))
+                        .collect()
+                };
+                for (addr, status_url) in targets {
+                    let _ = gpn_agent::hub_ap::warm_channel(
+                        &hub,
+                        &rt,
+                        Some(&client),
+                        &addr,
+                        &status_url,
+                    );
+                }
+            }
+        });
+    }
+
     // ── dial-back verification of published addresses ─────────────────────
     //
     // The directory may only publish what a third party actually reaches
