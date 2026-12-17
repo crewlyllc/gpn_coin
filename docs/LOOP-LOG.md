@@ -1,3 +1,13 @@
+## 05:15 PT RELEASE LOOP — [TRIAGE] defer 429/431 remainders to next batch so 0.3.110 can be filed; 438 cold proof waits on channel turnover
+
+A0: origin/main HEAD `ddcd459a` — check-runs: `Workers Builds: gpn-coin` completed success; no ci.yml run (docs commit, expected).
+
+A (§3b 429 — still open, first unticked box): re-measured `scripts/pq-accounts.py` at head #483,964 (2000 blocks, 2031 extrinsics, 31 signed): 8 distinct signers, 8 have an authorised PQ key, **0 signing ML-DSA, 8 still signing sr25519** — the 0.3.110 binaries sign sr25519, so the zero-sr25519 done-when cannot be met by this release. All keys this loop holds (19 accounts) are rekeyed; the 8 exposed without keys are owner-abandoned (option B, 01:44 PT). Remainder = signing-path switch + remaining verifier sites + chain-side PQ settle (`close_channel` `[u8;64]`) = next-version code.
+A (§3b 431 — still open): `gpn_wallet` PQ-default is in the tree, but node/installer `--ensure-wallet` still creates sr25519; fresh-install proof needs next-version code.
+A (§3b 438 — still open, stays for a later run): warm channel live evidence stands (3.0 s on channel 25); cold-state proof needs channel turnover (channel 25 opened 2026-12-16 14:17 PT, 24 h settle ≈ 14:17 PT today) — no decision needed.
+
+**Raised `[TRIAGE] 429/431 defer`** in `docs/NEEDS-TRIAGE.md` (options A: tick both boxes deferred to next version + set rows back to NEW as 433 was, then §10/§10b/§0b filing and next batch; B: hold 0.3.110 open; recommend A). No box ticked this run. Local dirty `docs/pools.json` left unstaged (other lane). NO_REPLY.
+
 ## 04:55 PT RELEASE LOOP — §3b box 430 TICKED via live auto-rekey proof on the shipped 0.3.110 supervisor
 
 A0: origin/main HEAD `8f369250` — check-runs: `Workers Builds: gpn-coin` completed success (docs commit, no ci.yml run, expected).
