@@ -1,3 +1,12 @@
+## 14:5x PT RELEASE LOOP — 0.3.112 §3b 429: spec 57 runtime built, rehearsed and enacted live (set_code, specVersion 57 verified twice); next run: 431
+
+A0: origin/main `d7220cfc` (docs) ⇒ Actions API `total_count: 0` for that sha (docs-only, paths-ignore intact).
+A: 0.3.112 checklist open (rows 429 431 433; 440 ticked).
+- **§3b 429 — spec 57 runtime bump committed, WASM built, rehearsed, ENACTED LIVE (box stays open)**: `runtime/src/lib.rs` spec_version 56→57, `network.json` 56→57, pin test ⇒ 57 (`check-spec-version.sh` OK; pin test 1 passed). `build-spec57-wasm.sh` ⇒ `SPEC57 BUILD OK`, artifact `wasm/gpn_runtime_spec57_pq_channel_settle.compact.compressed.wasm` 551,656 B sha256 `5dc59787…a430` blake2_256 `0xcaa70932…1325` spec_version 57, canonical genesis wasm restored hash-verified. Two-node dev rehearsal: `state_getRuntimeVersion` ⇒ 57, sealing continued. Live testnet: `gpn_upgrade_runtime ws://127.0.0.1:9944 … <sudo>` (signer `5FyFZ2q…N8TnV`, nonce 22) ⇒ `runtime upgraded in place (forkless)`; `specVersion` **57** on two polls 4 s apart, head `0x76b3a`→`0x76b3d`, peers 2; live metadata carries `close_channel_v2` + `force_close_channel_v2`. Rehearsal nodes stopped, `/tmp/gpn-spec57-rehearsal` removed.
+- Still open on 429: published 0.3.112 binary + live `pq-accounts.py` zero-sr25519 reading after the fleet updates. Next unticked box: 431.
+- Left untouched: `docs/pools.json` local modification (probe output, not staged).
+No blockers, no [TRIAGE].
+
 ## 14:4x PT RELEASE LOOP — 0.3.112 §3b 429: chain-side PQ settle implemented (close_channel_v2/force_close_channel_v2 + runtime ML-DSA-65 ChannelAuth + client v2 submit); pallet 77, runtime pq 1, agent lib 1011 passed
 
 A0: origin/main `945541a6` ⇒ Actions API `total_count: 0` for that docs-only sha (paths-ignore intact).

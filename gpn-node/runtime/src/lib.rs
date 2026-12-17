@@ -147,7 +147,12 @@ pub const VERSION: sp_version::RuntimeVersion = sp_version::RuntimeVersion {
     // refusal: fee-free entry is repeatable once per `FreeEntryCooldown`
     // (5 760 blocks) per GPU fingerprint instead of permanent (`FreeEntryGpus`).
     // Requires set_code; the genesis WASM stays frozen.
-    spec_version: 56,
+    // 57: item 429 — chain-side PQ channel settle: `close_channel_v2` (21) /
+    // `force_close_channel_v2` (22) take a variable-length SCALE
+    // `GpnSignature`; `Sr25519ChannelAuth::verify_ext` (feature
+    // `pq-accounts`) verifies ML-DSA-65 for PQ-native or rekeyed accounts.
+    // Requires set_code; the genesis WASM stays frozen.
+    spec_version: 57,
     impl_version: 1,
     apis: RUNTIME_API_VERSIONS,
     transaction_version: 1,
