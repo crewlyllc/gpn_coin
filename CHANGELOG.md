@@ -8,6 +8,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.111] - 2026-12-17
+
+Bumped from 0.3.110 (`scripts/bump-version.py patch`). A **critical cut under §0f** (nodes cannot
+rejoin the canonical chain): on 0.3.110 the catch-up path for a fork deeper than `MAX_REORG_DEPTH`
+(288) deadlocks between nodes — the behind node's block requests are abandoned mid-flight and its
+dedupe then replays the failure, so a >288-block fork never heals and box 1 / box 3 sit ~1,810
+blocks behind the canonical head (`gpn-forked` set on both). Per the owner rule of 2026-12-16 a
+critical cut does not bundle alone: every `NEW` row (429, 431, 433, 439) is bundled here as
+`IN-PROGRESS`.
+
+### Fixed
+- **Deep-fork catch-up no longer deadlocks between 0.3.110+ nodes** (row 439) — a behind node
+  imports the canonical branch past a >288-block fork instead of replaying abandoned block
+  requests until `not asking again … Replaying the earlier answer`.
+
+### Changed
+- **Post-quantum defaults, continued** — rekey remainder to ML-DSA-65 (row 429), new GPN wallets
+  ML-DSA-65 by default with sr25519 as explicit legacy (row 431), and PQ key agreement for
+  node-to-node transport (row 433); see `docs/releases/0.3.111.md` §3b for each done-when.
+
+### Bundled
+- Rows 429, 431, 433, 439 — see `docs/releases/0.3.111.md` §3b for each item's done-when.
+
 ## [0.3.110] - 2026-12-16
 
 Bumped from 0.3.109 (`scripts/bump-version.py patch`). A **critical cut under §0f** (AI does not

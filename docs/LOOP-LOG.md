@@ -1,3 +1,18 @@
+## 06:11 PT RELEASE LOOP — 0.3.111 opened: critical cut (row 439 deep-fork catch-up deadlock) bundles every NEW row
+
+A0: origin/main HEAD `da6195bb` is the 06:07 docs-only audit commit — no ci.yml run on it (expected).
+
+A: queue had 0 IN-PROGRESS rows (0.3.110 closed and filed at 05:58 PT).
+
+C (critical cut under §0f — nodes cannot rejoin the canonical chain): row 439 — on 0.3.110 the
+>288-block fork catch-up deadlocks (requests abandoned mid-flight, dedupe replays `not asking again`),
+box 1 and box 3 stuck ~1,810 blocks behind the canonical head with `gpn-forked` set. Per the owner
+rule of 2026-12-16 a critical cut does not bundle alone: ALL `NEW` rows bundled as IN-PROGRESS —
+429 (PQ rekey remainder), 431 (PQ wallets by default), 433 (PQ node-to-node transport), 439.
+Bumped 0.3.110 -> 0.3.111 (`scripts/bump-version.py patch`), wrote the CHANGELOG §0.3.111 section,
+generated `docs/releases/0.3.111.md` (4 in-progress, 10 blocked), release lock held for 0.3.111.
+Pushed once. Next run starts at checklist box 1 / §3b 429. Local dirty `docs/pools.json` left unstaged (other lane). NO_REPLY.
+
 ## 06:07 PT AUDIT — clean (1 overnight incident self-recovered; disk 113 G free / 26 %)
 
 **Checks and numbers** (all commands run this turn on openclawassist unless noted):
