@@ -1,3 +1,25 @@
+## 09:52 PT RELEASE LOOP — 0.3.111 §3b 439 + §10 + §10b + §0b FILED: live deep-fork proof PASS on box 1 AND box 3 — 0.3.111 CHECKLIST COMPLETE (65/65)
+
+A0: origin/main `29e4eea2` docs-only (soak day 23) => 0 ci.yml runs (paths-ignore intact).
+A (§3b 439 TICKED — live proof): stopped each box (`gpn_node.exe --stop`), restored its saved
+859-deep fork DB (`chains-fork-1797509162` box 1 / `chains-fork-1797509190` box 3 -> `chains`; both
+tips #481,855, divergence at the spec-56 block #480,996 => depth 859 > 288), started GPN-Node with
+`GPN_SELF_HEAL=0` in start-node.cmd so only the catch-up path could heal, then removed the line.
+box 1: `09:33:59 import: fork block #480997 (best #481855, work base #480485)` -> `09:34:02 fork
+block #481190` (194 fork blocks) -> `09:35:46 Idle (2 peers), best: #484986` -> head `#484990
+0x59c2c5cf…76b7` = host. box 3: `09:37:04` -> `09:37:07` (245 fork-block lines) -> head `#485004
+0x60904413…b974` = host. peers 2 throughout; `gpn-forked` 0; `abandoned` 0; box 1 one `not asking
+again` line (09:34:07) and none after, box 3 zero; converged in <4 min (budget 30 min). Both live on
+the canonical chain now (box 1 `#485002 0x035a8e5d…`, box 3 `#485004`).
+A (§10 TICKED 3/3; §10b TICKED 2/2): real-machine observation = the §3b 439 log lines above;
+GPN-LIST row 439 => `COMPLETE 0.3.111 (2026-12-17)`; `scripts/release-timing.py 0.3.111 --json
+docs/releases/timing/0.3.111.json` -> `docs/releases/timing/0.3.111.md` (checklist created
+06:11:58 PT, total 2h58m to last snapshot tick, slowest single step 30m17s = section 1 Test-first
+turn wait).
+A (§0b FILING): `docs/releases/0.3.111.md` -> `archive/0.3.111.md`; INDEX row added (439; 429/431/433
+deferred). 0.3.111 checklist 65/65 ticked. NEXT: C on the next run — 429, 431, 433 sit NEW (batch
+of 3 < five; no critical rule applies).
+
 ## 09:12 PT RELEASE LOOP — 0.3.111 §7c 4/4 + §8 + §9 ticked (both non-canary nodes self-updated to 0.3.111, stranger check PASS); §10 1/3 — ENDED
 
 A0: origin/main `8ea5ac66` docs-only ⇒ 0 ci.yml runs (full 40-char sha query, paths-ignore intact).
