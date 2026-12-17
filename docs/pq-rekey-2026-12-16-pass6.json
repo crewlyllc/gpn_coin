@@ -1,0 +1,33 @@
+{
+ "endpoint": "ws://127.0.0.1:9944",
+ "generated_at": "2026-12-17T06:20:52Z",
+ "manifest": "/tmp/pq-manifest-pass6.tsv",
+ "accounts": [
+  {
+   "label": "finetune-old",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/finetune-old.json",
+   "account": "5Fh75o8NnKMdoLiW2n8m4g4jhjERm9NdcTdeTXLzCpkTdkDL",
+   "pq_keystore_new": false,
+   "pq_address": "5GRkDfuvpvq1tkr8ooho3XpnUAv9YqeHgeE7WPWyRugLb22w",
+   "pq_address_hex": "0xc0fd09f5eed22d78594870b76d5b65e1a4fd40a5720455b2218c31630cff8bdd",
+   "before": {
+    "nonce": 59,
+    "free": 4528493618727832
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 1,
+    "pk_len": 1952,
+    "account_hex": "c0fd09f5eed22d78594870b76d5b65e1a4fd40a5720455b2218c31630cff8bdd"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 59,
+    "free": 4528493618727832
+   }
+  }
+ ],
+ "rekeyed": 0,
+ "already": 1,
+ "errors": 0
+}

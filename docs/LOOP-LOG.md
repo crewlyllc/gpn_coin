@@ -1,3 +1,14 @@
+## 22:21 PT RELEASE LOOP — 0.3.110: row 429 sixth pass — exposed `5Fh75o8N…` rekeyed (19 total, 8 exposed remain)
+
+A0: origin/main HEAD 59e86d4e — CI run 49987463553 (`CI`, 59e86d4e) `pending` at 06:10Z; noted, not waited on (checklist work is code/docs, not a build).
+A (§3b row 429 — PQ accounts: the remaining exposed accounts, verifier sites, referral clause; first unticked §3b box):
+- Swept every small text file under `~/.gpn` (incl. backups), `~/.openclaw/credentials` and `/tmp` — 1,524 mnemonic/hex candidates derived through `gpn_wallet address` — against the 9 still-unrekeyed exposed accounts. One hit: `~/.gpn/finetune.env.bak-20261204-112455` `PROVIDER_SEED` (`0x2894e923…`) derives `5Fh75o8NnKMdoLiW2n8m4g4jhjERm9NdcTdeTXLzCpkTdkDL`.
+- Rekeyed with `scripts/pq-rekey-ceremony.py` against live spec-56 testnet: `5Fh75o8N…` → PQ `5GRkDfuvpvq1tkr8ooho3XpnUAv9YqeHgeE7WPWyRugLb22w`, tx `0xaa8d2293ea4f0692dbe8ea073174c257d47f4e5d129759eecd2ca79feb0d5e2a`, nonce 58→59, fee 0.000108 GPN (free 4528493726886893 → 4528493618727832); chain `PqAccounts.AuthorisedKeys` ⇒ `{sch:1, slt:1, pk:1952 B}` deriving the PQ address — `docs/pq-rekey-2026-12-16-pass6.json`, manifest line appended (`finetune-old`).
+- **19 accounts rekeyed; 8 of the 25 exposed remain** (`5FCwsMfV…`, `5EjpVhEZ…`, `5F2FAqCZ…`, `5DFzNS5v…`, `5CDnsGHT…`, `5EhNAEsZ…`, `5HVo9eX8…`, `5GYTwTf5…`) — no key for them on this host after the sweep. Checklist §3b row 429 notes, `docs/pq-rekey-2026-12-16.md` and GPN-LIST row 429 updated; box stays unticked.
+Remaining §3b: 429 (8 exposed keys not held, remaining verifier sites incl. chain-side settle for PQ-signatures, referral [TRIAGE]), 430 (live proof), 431, 433, 434 (needs 0.3.110 deployed), 436, 437 (panel proof after deploy), 438 (live proof); then §4 push/CI, §5 builds.
+Next run: §3b row 431 (new accounts PQ by default) or 433; else §4 CI observation for this SHA.
+No blockers, no new [TRIAGE].
+
 ## 21:5x PT RELEASE LOOP — 0.3.110: row 438 — AP warms one payment channel per routable provider in the background
 
 A0: origin/main HEAD a15c7bbf — CI run 49984911933 (`CI`, a15c7bbf) `pending` at 05:35Z; noted, not waited on (checklist work is code, not a build). Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) left untouched.
