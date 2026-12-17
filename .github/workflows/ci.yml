@@ -430,7 +430,7 @@ jobs:
     name: Build + unit tests (windows, self-hosted)
     # Owner 2026-12-16: only the FINAL release build goes through the runner.
     # Per-push Windows builds run over SSH on box 1 (Tailscale) via
-    # scripts/prebuild-windows.ps1 — so this job is manual-only now.
+    # scripts/prebuild-windows.ps1 -- so this job is manual-only now.
     if: github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, Windows]
     # A full cold polkadot-sdk release build legitimately takes 60-110 min, but a
