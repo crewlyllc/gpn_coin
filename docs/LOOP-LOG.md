@@ -1,3 +1,10 @@
+## 14:0x PT RELEASE LOOP — 0.3.112 §3b 429: remaining off-chain verifier audit (all converted; only chain-side PQ settle open) — no code change
+
+A0: origin/main `9d5702b1` ⇒ CI run `50164845242` status `pending` (conclusion null) — noted, did not wait (per A0).
+A: 0.3.112 checklist open (rows 429 431 433 440; 440 ticked).
+- **§3b 429 — audit, box stays open**: every account-signature verifier in `gpn-agent/src` is already converted to the authorised ML-DSA-65 path (`provider_heartbeat::verify_signature_with_authorised`, `assign_auth::verify_signed`, `referral::verify_count_*`, `hub_channel::verify_sig_with_authorised`; extrinsics via `Sr25519Signer::sign` → runtime `GpnSignature::verify` + `PqAccounts::authorised_key`). `grep -rn 'pub fn verify\|fn verify' gpn-agent/src --include=*.rs` leaves only non-account keys (abuse/update/selfheal/solana ed25519, legacy sr25519 overlap arm, `pq::verify_ml_dsa_65`); `onboard.rs` submits via `ChainClient`/`signer.sign`; `gpn_wallet` has no verify command. Recorded in the checklist note — the "remaining non-runtime verifier sites (`hub_ap` HTTP auth, `onboard`, `abuse`, signer checks)" line is closed.
+- **The one open code item for 429 is chain-side PQ settle**: `pallet-compute-marketplace::close_channel`/`force_close_channel` take `[u8;64]` and `runtime/src/lib.rs:758` `Sr25519ChannelAuth` is sr25519-only. That is a pallet+runtime change (new signature type/call, wasm rebuild, spec-bump ceremony) — not a single-run slice — and it is also the prerequisite for a PQ-native wallet's channel `sig_settle` (row 431). Next run: start that pallet+runtime slice. After 0.3.112 ships: the live `pq-accounts.py` zero-sr25519 reading.
+No blockers, no [TRIAGE].
 ## 13:4x PT RELEASE LOOP — 0.3.112 §3b 429 fifth slice: off-chain channel requestor/result signatures sign ML-DSA-65 when rekeyed and verify via the authorised key; lib 1010 passed, fmt/clippy clean
 
 A0: origin/main `203133e0` ⇒ CI run `50160707285` status `in_progress` — noted, did not wait (per A0).
