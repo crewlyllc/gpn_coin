@@ -1,3 +1,13 @@
+## 17:55 PT RELEASE LOOP — 0.3.110: row 429 second pass — the 3 public-secret dev accounts (//Alice, //Bob, //Charlie) rekeyed to ML-DSA-65 on testnet (14 rekeyed total)
+
+A0: origin/main HEAD e679a6c9 — CI run 49953291208 for this sha `pending`; noted, not waited on.
+A (§3b row 429, the open box) — **not ticked; progress**:
+- Three of the 16 remaining exposed accounts are the standard Substrate dev keys `//Alice` (`5GrwvaEF…`), `//Bob` (`5FHneW46…`, old box-1 identity) and `//Charlie` (`5FLSigC9…`) — their secrets are public, so they were the most exposed of the remainder and this host can sign for them. Appended to `~/.gpn/pq-rekey-manifest.tsv` with the expected SS58 (the script refuses a line whose secret derives another address) and re-ran `scripts/pq-rekey-ceremony.py` ⇒ `rekeyed=3 already=11 errors=0 of 14`.
+- On-chain proof re-read at head 481,299 / spec 56: `PqAccounts.AuthorisedKeys(account)` ⇒ `{sch:1, slt:0/1/2, pk:1952 B}` deriving the keystores' PQ addresses — alice `5EB6QkRH…SzHJh` (tx `0x75f602cb…2ddd07`), bob `5DgaNTZB…aw9S7g` (`0xd7d12447…361c60a`), charlie `5Hi6fZHC…W7sMJ` (`0xe25395e7…a5e751732`); nonces 123→124, 62463→62464, 16→17.
+- Recorded: `docs/pq-rekey-2026-12-16.md` (second-pass section), `docs/pq-rekey-2026-12-16-pass2.json`; checklist box notes + GPN-LIST row 429 updated.
+Remaining for 429: 13 exposed accounts whose keys are not on this host (box-1 provider `5HgbpiTY…` + 12 others), the 32 non-runtime verifier sites, and the referral-code [TRIAGE] (already filed).
+Next run: §3b row 430 (node auto-rekey on upgrade) or the verifier sites.
+
 ## 17:5x PT RELEASE LOOP — 0.3.110: row 429 first ceremony pass — 11 accounts rekeyed to ML-DSA-65 on testnet (rekey map verified on chain)
 
 A0: origin/main HEAD 1d403b75 — CI run for this sha `pending`; noted, not waited on.
