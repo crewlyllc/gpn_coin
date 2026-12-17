@@ -1,3 +1,32 @@
+## 18:06 PT AUDIT — fixed 8 (disk 90G→94G free; all units up; 0.3.110 bundle open)
+
+Disk first: `/dev/sdb3 439G 328G 90G 79%` = **20.5% free** (<25% ⇒ clean before anything else).
+
+**What I checked (commands) and what they showed**
+- Units: `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn` — 10 enabled units all `active running`: accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider. `gpn-node.service` disabled (fleet runs the node), `gpn-update.service` disabled (timer enabled → waiting). **No enabled-but-dead unit.**
+- Ports: 9944 `system_version 0.3.110`, `system_chain "GPN Public Testnet"`; 8092 `/v1/models` ⇒ 5 models (deepseek-r1:14b/7b, llama3.2:1b, qwen2.5:0.5b/7b); 8093 ⇒ `{"error":"not found"}` on `/` (alive); 8099 ⇒ 200; 11434 ⇒ 200.
+- Chain: `chain_getHeader` 0x75849 = **#481353**, advancing (fleet journal: `🏆 Imported #481354`, `#481355`; a 20–40 s GPU seal is normal here). `system_peers` RPC returns `[]` while the fleet log line reads `conn: connected peers = 2` every ~10 s and `peer-priority: … 2/8 peer slot(s) connected now` — the RPC peer store is empty, the connection table is not. Noted, not a fault: blocks are being authored and imported.
+- Logs: `journalctl --user -u gpn-fleet -n 300` — 0 panic, 0 `Reason:` ban, 0 restart loop, 0 `Incompatible pruning modes` in the last 2 h. `gpn-update` ledger `~/.gpn/update/update-attempts.json`: last three (0.3.107/108/109) `outcome: confirmed`, `attempts: 1`.
+- Release loop cron `feff1358…`: last 8 runs all `ok finished` (205–2105 s), no timeouts/errors.
+- Release record: `docs/releases/INDEX.md` has rows 0.3.106–0.3.110; `archive/` holds 0.3.100–0.3.109; `0.3.110.md` exists and `~/.gpn/release-in-flight` is set (taken 15:03, 80 B) ⇒ **0.3.110 is an open bundle**, rows 431–438 `IN-PROGRESS / BUNDLED 0.3.110`. `website/releases.json version = 0.3.109` = box-1 node `system_version 0.3.109`; this host's node reports 0.3.110 — expected, it is the in-flight bundle build, not a published mismatch. No published version is missing from INDEX/archive.
+- Box 1: `Get-Process gpn-node` ⇒ `C:\gpn\data\update\current\gpn-node.exe`, :9944 version 0.3.109.
+- Resources: `free -h` available 24 GiB (>4), load 1.90/1.95/2.45, GPU RTX 4060 1614/8188 MiB used (100% util = the sealer). No cargo/rustc running. Runners: openclawassist online/idle; DESKTOP-USBUADL **online/busy** (the 0.3.110 cut) ⇒ no service restarts taken.
+
+**What was wrong, what I did (free 90G → 94G, 20.5% → 21.4%)**
+All `lsof +D` = 0 open, none a running job's input:
+- `/tmp/gpn-verify-linux-latest` 340M, `/tmp/gpn-verify-linux` 340M, `/tmp/gpn-verify-windows-latest` 253M — 0.3.109 verification copies, Dec 15 17:30–18:11, >12 h, re-downloadable.
+- `/tmp/gpn-stranger` 592M (Dec 15 22:29), `/tmp/gpn-check` 592M (Dec 15 22:09), `/tmp/rel107` 675M (Dec 15 00:09), `/tmp/gpnv108` 1.4G (Dec 15 16:40) — gpn-* scratch.
+- `~/.cache/gpn-release-cut` 592M — re-downloadable cache.
+
+**Left deliberately**
+- `/tmp/v03109` 788M (7 h old, recent scratch) and `/tmp/gpn-spec56-rehearsal` 8.5M (15:44 today) — under the 12 h rule; `/tmp/fleet.log` 226M (Dec 12, 4 d < 7 d log rule).
+- `~/.ci-cache` 76 G (gpn-agent-target 66 G + gpn-node-target 9.7 G; 9,840 of 76,859 files >3 d, 0 written in last 25 min) — owner decision 2026-11-20: it stays; growth reported, not pruned.
+- `~/.cache/huggingface` 53 G, `~/ollama` 8.1 G, `~/.openclaw/workspace/shared` 15 G, `plugin-runtime-deps` 1.5 G — never delete.
+- `agents/main/sessions` 493 M (255 files / 225 MB older than 30 d) and `cron/runs` 36 M — report only, owner decision.
+
+**Top 5 consumers (hidden included):** `~/.ci-cache` 76 G · `~/.cache/huggingface` 53 G · `~/.openclaw/workspace/shared` 15 G · `~/ollama` 8.1 G · `~/.openclaw` (ex-shared) 2.2 G (sessions 493 M, plugin-runtime-deps 1.5 G, cron/runs 36 M).
+**Remaining:** nothing needs a decision (`[TRIAGE]` none); disk is above the 20% stop point at 21.4%.
+
 ## 17:55 PT RELEASE LOOP — 0.3.110: row 429 second pass — the 3 public-secret dev accounts (//Alice, //Bob, //Charlie) rekeyed to ML-DSA-65 on testnet (14 rekeyed total)
 
 A0: origin/main HEAD e679a6c9 — CI run 49953291208 for this sha `pending`; noted, not waited on.
