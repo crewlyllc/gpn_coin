@@ -2687,12 +2687,13 @@ fn warming_now(uptime: Duration, served: &[String], loaded: Option<&[String]>) -
 /// — indistinguishable from "this box has no RAM" and enough to fail every
 /// `min_ram_mb` floor. 0 still means *unmeasured*, and the heartbeat now says
 /// `null` for it rather than `0`.
+#[cfg(windows)]
 fn detect_ram_mb() -> u64 {
-    #[cfg(windows)]
-    {
-        return detect_ram_mb_windows();
-    }
-    #[cfg(not(windows))]
+    detect_ram_mb_windows()
+}
+
+#[cfg(not(windows))]
+fn detect_ram_mb() -> u64 {
     detect_ram_mb_unix()
 }
 
