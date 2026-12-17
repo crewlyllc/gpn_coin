@@ -255,6 +255,7 @@
       <button id="shareCopy" type="button">Copy post</button>
     </div>
     <p class="refsub" id="refNote">&nbsp;</p>
+    <p class="refsub" id="pqNote" hidden></p>
   </section>
 
   <section class="idlebox" id="secBox" hidden aria-labelledby="secH">
@@ -379,6 +380,16 @@
           btn.disabled = false;
           $("shareBtn").disabled = false;
           $("refPill").hidden = false;
+          var pq = j.pq_rekey;
+          if (pq && pq.pq_address) {
+            var pn = $("pqNote");
+            pn.hidden = false;
+            text(pn, "Post-quantum key: " + pq.pq_address +
+              (pq.account ? " — this wallet (" + pq.account + ") is rekeyed to ML-DSA-65" : "") +
+              (pq.tx_hash && pq.tx_hash !== "already-authorised" ? " · tx " + pq.tx_hash.slice(0, 18) + "…" : ""));
+          } else {
+            $("pqNote").hidden = true;
+          }
         } else {
           refCodeText = "";
           text($("refCode"), "no wallet yet");

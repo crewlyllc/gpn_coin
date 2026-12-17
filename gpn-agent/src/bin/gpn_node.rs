@@ -5843,6 +5843,9 @@ fn status_doc(cfg: &Config, shared: &Shared) -> serde_json::Value {
         "chain": cfg.chain,
         "rpc_port": cfg.rpc_port,
         "account": cfg.account,
+        // Row 430: the completed auto-rekey (old address + new PQ identity),
+        // null before any rekey — the dashboard shows it only when present.
+        "pq_rekey": gpn_agent::pq::read_rekey_record(&cfg.base_path),
         // Item #212: a chain-observed figure with its source and window, or a
         // dash plus the reason. Never a fabricated number.
         "earnings_today": earnings_value,
@@ -6657,6 +6660,79 @@ fn onboard_is_done(outcome: &EntryOutcome) -> bool {
 
 /// Kick off onboarding in the background: the chain node has not started yet,
 /// so the flow first waits (bounded) for its RPC.
+/// Row 430: automatic ML-DSA-65 rekey of a legacy node wallet (see
+/// `gpn_agent::pq::auto_rekey_from_secret`). Runs in the background; a
+/// failure never takes the node down and is retried on the next start.
+fn spawn_auto_rekey(cfg: Config) {
+    if cfg.chain == "dev" || cfg.chain == "local" || cfg.chain.is_empty() {
+        return; // throwaway dev chains keep their dev URI
+    }
+    if cfg.signer.trim().starts_with("//") {
+        return; // an explicit dev/fleet URI is not a legacy wallet to rekey
+    }
+    std::thread::Builder::new()
+        .name("gpn-auto-rekey".into())
+        .spawn(move || {
+            let rt = match tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(rt) => rt,
+                Err(e) => {
+                    asciieprintln!("[rekey] could not start the auto-rekey runtime: {e}");
+                    return;
+                }
+            };
+            let outcome = rt.block_on(async {
+                // The chain node is a child that starts after us: wait up to
+                // 15 min for its RPC to answer before giving up on this start.
+                let mut last = String::new();
+                for _ in 0..180 {
+                    match gpn_agent::pq::auto_rekey_from_secret(
+                        &cfg.endpoint,
+                        &cfg.base_path,
+                        &cfg.signer,
+                    )
+                    .await
+                    {
+                        Ok(o) => return Ok(o),
+                        Err(e) => {
+                            last = e;
+                            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                        }
+                    }
+                }
+                Err(format!("RPC did not answer within 15 min: {last}"))
+            });
+            match outcome {
+                Ok(gpn_agent::pq::AutoRekey::SkippedBeforeSpec56(spec)) => asciiprintln!(
+                    "[rekey] skipped: runtime spec {spec} < {} (no PqAccounts pallet yet)",
+                    gpn_agent::pq::PQ_ACCOUNTS_SPEC_VERSION
+                ),
+                Ok(gpn_agent::pq::AutoRekey::AlreadyRekeyed) => {
+                    asciiprintln!("[rekey] wallet already rekeyed to ML-DSA-65")
+                }
+                Ok(gpn_agent::pq::AutoRekey::Rekeyed {
+                    tx_hash,
+                    pq_address,
+                }) => asciiprintln!(
+                    "[rekey] legacy wallet rekeyed to ML-DSA-65: PQ identity {} (tx {})",
+                    pq_address,
+                    tx_hash
+                ),
+                Ok(gpn_agent::pq::AutoRekey::Conflict {
+                    existing_pq_address,
+                }) => asciieprintln!(
+                    "[rekey] ! this account already authorised a DIFFERENT PQ key ({}) — \
+                     refusing to overwrite",
+                    existing_pq_address
+                ),
+                Err(e) => asciieprintln!("[rekey] ! auto-rekey did not complete: {e}"),
+            }
+        })
+        .ok();
+}
+
 fn spawn_onboard(cfg: Config, explicit: bool) {
     std::thread::Builder::new()
         .name("gpn-onboard".into())
@@ -7180,6 +7256,14 @@ async fn main() {
             spawn_onboard(cfg.clone(), explicit_onboard);
         }
     }
+
+    // ── Row 430: legacy (sr25519) wallet rekeys itself to ML-DSA-65 ─────────
+    // A background thread waits for this node's RPC, then — only on a spec
+    // 56+ runtime — generates an ML-DSA-65 key beside the wallet, submits
+    // `PqAccounts::authorise_pq_key` signed by the old key, confirms the map
+    // entry and records the addresses for the dashboard. Idempotent and
+    // non-fatal: the old key stays valid during the overlap.
+    spawn_auto_rekey(cfg.clone());
 
     // ── Mining identity: the machine's OWN account ──────────────────────────
     // The block reward goes to whoever signed the seal (FindAuthor over the

@@ -74,6 +74,13 @@ fn referral_json(status: &Value) -> Value {
             "error": "this node has no payout account yet, so it has no referral code — run `gpn_node --ensure-wallet` (or `gpn_node --setup`) to create the wallet"
         });
     }
+    // Row 430: the completed auto-rekey (if any) rides along so the dashboard
+    // can show the PQ identity beside the wallet address that was rekeyed.
+    let pq = status
+        .get("pq_rekey")
+        .filter(|v| !v.is_null())
+        .cloned()
+        .unwrap_or(Value::Null);
     match crate::referral::derive_code(&address) {
         Ok(compact) => json!({
             "wallet": true,
@@ -81,6 +88,7 @@ fn referral_json(status: &Value) -> Value {
             "code": crate::referral::display_form(&compact),
             "compact": compact,
             "link": crate::referral::share_link(&compact),
+            "pq_rekey": pq,
         }),
         Err(e) => json!({
             "wallet": true,

@@ -1,3 +1,15 @@
+## 21:4x PT RELEASE LOOP — 0.3.110: row 430 — node auto-rekeys a legacy wallet to ML-DSA-65 on start
+
+A0: origin/main HEAD 9327ea3f — no ci.yml run for that SHA (docs-only by design), Workers Builds `success`; noted, not waited on. Local uncommitted edits from other lanes (`docs/NEEDS-TRIAGE.md` alarm lines, `docs/pools.json` refresh) left untouched.
+A (§3b row 430 — node auto-rekey on upgrade; source done in tree, box stays open for the live node proof after 0.3.110 deploys):
+- `gpn-agent/src/pq.rs`: `auto_rekey_from_secret(endpoint, base, secret)` — refuses before spec 56 (`rekey_decision`), generates/reuses `<base>/pq-keystore.json` (0600), reads `PqAccounts::AuthorisedKeys(account)` over `state_getStorage` (`fetch_authorised_key` / `parse_authorised_key`), submits `authorise_pq_key` signed by the legacy sr25519 key, polls the map up to 30 s, writes `<base>/pq-rekey.json` (account, pq_address, pk, tx_hash). Idempotent: same key ⇒ AlreadyRekeyed; different key ⇒ Conflict (never overwritten).
+- `gpn_node.rs`: `spawn_auto_rekey(cfg)` background thread waits up to 15 min for the child node's RPC; skipped on dev/local chains and `//` dev URIs; non-fatal on any error. Supervisor status JSON gains `pq_rekey`; `gui.rs` `/api/referral` carries it; `index.html` shows the new PQ address with the old wallet marked rekeyed.
+- Checks: `cargo test --lib pq::` ⇒ 11 passed (3 new); `cargo test --lib gui::` ⇒ 25 passed; `cargo check --bin gpn_node` clean; `cargo fmt --check` clean; clippy (CI allow-list, `-D warnings`) clean.
+- Checklist §3b row 430 notes + GPN-LIST row 430 evidence updated (row stays IN-PROGRESS; box unticked until a live node logs the rekey tx after deploy).
+Remaining §3b: 429 (9 exposed keys not held, remaining verifier sites, referral [TRIAGE]), 430 (live proof), 431, 433, 434 (needs 0.3.110 deployed), 436, 437 (panel proof after deploy), 438; then §4 push/CI, §5 builds.
+Next run: §3b row 431 (new accounts PQ by default) or row 438 (warm payment channel).
+No blockers, no new [TRIAGE].
+
 ## 21:1x PT RELEASE LOOP — 0.3.110 §3 "Bump and record" closed 4/4 (bump, CHANGELOG, lockstep, seed parity)
 
 A0: origin/main HEAD caad3c73 (row 436 code) — CI run 49979173020 (`CI`, caad3c73) `pending`, previous run 49976732973 (0abee5d9) `in_progress`; neither failed, noted and not waited on. Local uncommitted edits (`docs/NEEDS-TRIAGE.md`, `docs/pools.json`) stashed + restored around the mandatory reset (loop-preserve), nothing lost.

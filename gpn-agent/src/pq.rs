@@ -516,6 +516,256 @@ pub async fn revoke_pq_key_call(
     })
 }
 
+// ── Row 430: automatic rekey of a legacy node wallet on upgrade ─────────────
+
+/// File in the node base path holding the auto-generated ML-DSA-65 key.
+pub const PQ_KEYSTORE_FILE: &str = "pq-keystore.json";
+/// File recording the completed auto-rekey (addresses + tx) for the dashboard.
+pub const PQ_REKEY_RECORD_FILE: &str = "pq-rekey.json";
+/// First runtime spec version that carries `PqAccounts` (row 428).
+pub const PQ_ACCOUNTS_SPEC_VERSION: u32 = 56;
+
+pub fn pq_keystore_path(base: &std::path::Path) -> std::path::PathBuf {
+    base.join(PQ_KEYSTORE_FILE)
+}
+
+pub fn pq_rekey_record_path(base: &std::path::Path) -> std::path::PathBuf {
+    base.join(PQ_REKEY_RECORD_FILE)
+}
+
+/// The completed auto-rekey, as the dashboard shows it. `account` is the
+/// existing address, which never changes on a rekey; `pq_address` is the PQ
+/// identity derived from the ML-DSA-65 key authorised to sign for it.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PqRekeyRecord {
+    pub account: String,
+    pub pq_address: String,
+    pub pq_pk_hex: String,
+    pub scheme: u8,
+    pub salt: u8,
+    pub tx_hash: String,
+    pub rekeyed_at: u64,
+}
+
+/// What an auto-rekey attempt should do, given the chain's spec version and
+/// the account's current `AuthorisedKeys` value (rows 429/430).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RekeyDecision {
+    /// The runtime has no `PqAccounts` pallet yet.
+    RefuseBeforeSpec56,
+    /// This exact PQ key is already authorised — idempotent no-op.
+    AlreadyAuthorised,
+    /// A DIFFERENT PQ key is already authorised — never overwrite it.
+    Conflict,
+    /// Safe to submit `authorise_pq_key` signed by the legacy key.
+    Authorise,
+}
+
+pub fn rekey_decision(
+    spec_version: u32,
+    authorised: Option<(u8, u8, &[u8])>,
+    key: &PqKey,
+) -> RekeyDecision {
+    if spec_version < PQ_ACCOUNTS_SPEC_VERSION {
+        return RekeyDecision::RefuseBeforeSpec56;
+    }
+    match authorised {
+        Some((sch, slt, pk))
+            if sch == PQ_SCHEME_ML_DSA_65 && slt == key.salt && pk == key.pk.as_slice() =>
+        {
+            RekeyDecision::AlreadyAuthorised
+        }
+        Some(_) => RekeyDecision::Conflict,
+        None => RekeyDecision::Authorise,
+    }
+}
+
+/// Read the stored rekey record for the dashboard. `None` before any rekey.
+pub fn read_rekey_record(base: &std::path::Path) -> Option<serde_json::Value> {
+    let raw = std::fs::read_to_string(pq_rekey_record_path(base)).ok()?;
+    serde_json::from_str(&raw).ok()
+}
+
+fn write_private(path: &std::path::Path, contents: &str) -> Result<(), String> {
+    std::fs::write(path, contents).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    Ok(())
+}
+
+async fn fetch_spec_version(endpoint: &str) -> Result<u32, String> {
+    let rv = rpc_call(endpoint, "state_getRuntimeVersion", serde_json::json!([])).await?;
+    rv.get("specVersion")
+        .and_then(|v| v.as_u64())
+        .map(|v| v as u32)
+        .ok_or_else(|| "runtime version has no specVersion".to_string())
+}
+
+/// Decode `PqPublicKey { sch: u8, slt: u8, pk: BoundedVec<u8> }`.
+pub fn parse_authorised_key(b: &[u8]) -> Result<(u8, u8, Vec<u8>), String> {
+    if b.len() < 3 {
+        return Err(format!(
+            "AuthorisedKeys value too short ({} bytes)",
+            b.len()
+        ));
+    }
+    let (sch, slt) = (b[0], b[1]);
+    let mut i = 2usize;
+    let n = crate::gov::decode_compact_u32(b, &mut i)? as usize;
+    if i + n > b.len() {
+        return Err(format!(
+            "AuthorisedKeys pk length {n} does not fit ({} bytes)",
+            b.len()
+        ));
+    }
+    Ok((sch, slt, b[i..i + n].to_vec()))
+}
+
+/// Read `PqAccounts::AuthorisedKeys(account)` over JSON-RPC. `None` when empty.
+pub async fn fetch_authorised_key(
+    endpoint: &str,
+    account: &[u8; 32],
+) -> Result<Option<(u8, u8, Vec<u8>)>, String> {
+    let mut key = sp_core::hashing::twox_128(b"PqAccounts").to_vec();
+    key.extend_from_slice(&sp_core::hashing::twox_128(b"AuthorisedKeys"));
+    key.extend_from_slice(&crate::gov::blake2_128_concat(account));
+    let raw = rpc_call(
+        endpoint,
+        "state_getStorage",
+        serde_json::json!([format!("0x{}", hex::encode(&key))]),
+    )
+    .await?;
+    let Some(h) = raw.as_str() else {
+        return Ok(None);
+    };
+    let b = hex::decode(h.trim_start_matches("0x"))
+        .map_err(|e| format!("invalid AuthorisedKeys hex: {e}"))?;
+    if b.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(parse_authorised_key(&b)?))
+}
+
+/// Outcome of an automatic rekey attempt (row 430).
+#[derive(Clone, Debug, PartialEq)]
+pub enum AutoRekey {
+    SkippedBeforeSpec56(u32),
+    AlreadyRekeyed,
+    Rekeyed { tx_hash: String, pq_address: String },
+    Conflict { existing_pq_address: String },
+}
+
+/// Row 430: a node whose signer is a legacy sr25519 wallet rekeys itself to
+/// ML-DSA-65 on start, once the runtime is spec 56+.
+///
+/// Idempotent: an existing `<base>/pq-keystore.json` is reused, and an account
+/// whose `AuthorisedKeys` already holds this key is left alone. It never
+/// creates a key before spec 56 and never overwrites a different authorised
+/// key. The old sr25519 key stays valid (the runtime keeps both — the
+/// permanent overlap), so nothing is locked out if this fails.
+pub async fn auto_rekey_from_secret(
+    endpoint: &str,
+    base: &std::path::Path,
+    secret: &str,
+) -> Result<AutoRekey, String> {
+    use sp_core::crypto::Pair as _;
+    let pair = sr25519::Pair::from_string(secret, None)
+        .map_err(|e| format!("cannot derive the legacy sr25519 signer for auto-rekey: {e:?}"))?;
+    let account = pair.public().0;
+    let spec = fetch_spec_version(endpoint).await?;
+    if spec < PQ_ACCOUNTS_SPEC_VERSION {
+        return Ok(AutoRekey::SkippedBeforeSpec56(spec));
+    }
+    let kpath = pq_keystore_path(base);
+    let key = if kpath.is_file() {
+        let raw = std::fs::read_to_string(&kpath)
+            .map_err(|e| format!("cannot read {}: {e}", kpath.display()))?;
+        pq_keystore_from_json(&raw)?
+    } else {
+        let k = PqKey::generate()?;
+        write_private(&kpath, &pq_keystore_json(&k))?;
+        k
+    };
+    let pq_address = ss58(&key.account);
+    let authorised = fetch_authorised_key(endpoint, &account).await?;
+    let decision = rekey_decision(
+        spec,
+        authorised.as_ref().map(|(s, t, p)| (*s, *t, p.as_slice())),
+        &key,
+    );
+    let make_record = |tx_hash: String| PqRekeyRecord {
+        account: ss58(&account),
+        pq_address: pq_address.clone(),
+        pq_pk_hex: format!("0x{}", hex::encode(&key.pk)),
+        scheme: PQ_SCHEME_ML_DSA_65,
+        salt: key.salt,
+        tx_hash,
+        rekeyed_at: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0),
+    };
+    match decision {
+        RekeyDecision::RefuseBeforeSpec56 => Ok(AutoRekey::SkippedBeforeSpec56(spec)),
+        RekeyDecision::Conflict => {
+            let existing = authorised
+                .as_ref()
+                .map(|(s, t, p)| ss58(&pq_account_id(*s, *t, p)))
+                .unwrap_or_default();
+            Ok(AutoRekey::Conflict {
+                existing_pq_address: existing,
+            })
+        }
+        RekeyDecision::AlreadyAuthorised => {
+            if !pq_rekey_record_path(base).is_file() {
+                let rec = make_record("already-authorised".to_string());
+                write_private(
+                    &pq_rekey_record_path(base),
+                    &serde_json::to_string_pretty(&rec).unwrap_or_default(),
+                )?;
+            }
+            Ok(AutoRekey::AlreadyRekeyed)
+        }
+        RekeyDecision::Authorise => {
+            let client = crate::chain::signer::connect(endpoint)
+                .await
+                .map_err(|e| format!("cannot connect to {endpoint}: {e}"))?;
+            let call = authorise_pq_key_call(&client, &key).await?;
+            let p = fetch_params(endpoint, &account, None).await?;
+            let xt = sr25519_call_extrinsic(&pair, &call, &p);
+            let tx_hash = submit_extrinsic(endpoint, &xt).await?;
+            let mut confirmed = false;
+            for _ in 0..20 {
+                if let Ok(Some((sch, slt, pk))) = fetch_authorised_key(endpoint, &account).await {
+                    if sch == PQ_SCHEME_ML_DSA_65 && slt == key.salt && pk == key.pk {
+                        confirmed = true;
+                        break;
+                    }
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+            }
+            if !confirmed {
+                return Err(format!(
+                    "pq-authorise tx {tx_hash} submitted but AuthorisedKeys(account) did not \
+                     confirm it within 30 s"
+                ));
+            }
+            let rec = make_record(tx_hash.clone());
+            write_private(
+                &pq_rekey_record_path(base),
+                &serde_json::to_string_pretty(&rec).unwrap_or_default(),
+            )?;
+            Ok(AutoRekey::Rekeyed {
+                tx_hash,
+                pq_address,
+            })
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -675,5 +925,61 @@ mod tests {
         assert_eq!(back.seed, k.seed);
         let bad = js.replace("ml-dsa-65", "sr25519");
         assert!(pq_keystore_from_json(&bad).is_err());
+    }
+
+    #[test]
+    fn auto_rekey_refuses_before_spec_56_and_never_overwrites_a_different_key() {
+        let k = key(21);
+        assert_eq!(
+            rekey_decision(55, None, &k),
+            RekeyDecision::RefuseBeforeSpec56
+        );
+        assert_eq!(rekey_decision(56, None, &k), RekeyDecision::Authorise);
+        assert_eq!(
+            rekey_decision(56, Some((PQ_SCHEME_ML_DSA_65, k.salt, &k.pk)), &k),
+            RekeyDecision::AlreadyAuthorised,
+            "the same PQ key already authorised is an idempotent no-op"
+        );
+        let other = key(22);
+        assert_eq!(
+            rekey_decision(56, Some((PQ_SCHEME_ML_DSA_65, other.salt, &other.pk)), &k),
+            RekeyDecision::Conflict,
+            "a different authorised key is a conflict, never an overwrite"
+        );
+    }
+
+    #[test]
+    fn authorised_keys_storage_value_decodes() {
+        // PqPublicKey { sch: 1, slt: 7, pk: 4 bytes } with a SCALE compact len.
+        let raw = [1u8, 7, 4u8 << 2, b'p', b'k', b'1', b'2'];
+        let (sch, slt, pk) = parse_authorised_key(&raw).expect("decode");
+        assert_eq!((sch, slt), (1, 7));
+        assert_eq!(pk, b"pk12");
+        assert!(parse_authorised_key(&[1, 2]).is_err());
+        assert!(parse_authorised_key(&[1, 2, 4u8 << 2, b'x']).is_err());
+    }
+
+    #[test]
+    fn rekey_record_roundtrips_under_the_base_path() {
+        let dir = std::env::temp_dir().join(format!("gpn-pq-rekey-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("tmp dir");
+        let rec = PqRekeyRecord {
+            account: "5Old".into(),
+            pq_address: "5New".into(),
+            pq_pk_hex: "0x00".into(),
+            scheme: 1,
+            salt: 3,
+            tx_hash: "0xabc".into(),
+            rekeyed_at: 7,
+        };
+        write_private(
+            &pq_rekey_record_path(&dir),
+            &serde_json::to_string(&rec).unwrap(),
+        )
+        .expect("write record");
+        let back: PqRekeyRecord =
+            serde_json::from_value(read_rekey_record(&dir).expect("record present")).unwrap();
+        assert_eq!(back, rec);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
