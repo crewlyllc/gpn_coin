@@ -1,3 +1,26 @@
+## 08:35 PT RELEASE LOOP — 0.3.111 PUBLISHED (commit 2eaf99d2, 16:19Z); §5/§6/§7/§7b ticked; canary proof is the next wait — ENDED
+
+A0: HEAD `b22bf5b7` docs-only ⇒ 0 ci runs. Code SHA `17e82616` ci.yml run 50078877252 success.
+A (§5 TICKED): both release builds `completed success` at `17e82616fe07` — linux run 50086344145,
+windows run 50086354806 (unix 50086350212 skipped). Assets: linux `gpn-linux.tar.gz` 356,032,521 B
+`ae854798…2af8aa`; windows `gpn-windows.zip` 265,026,023 B `e1fcca96…67e3da`; both plus `.bundle`;
+attestation steps ran before publish; `cosign verify-blob` ⇒ `Verified OK` on both downloaded bytes
+(repo private). Second-miner box (row 321) checkbox flipped to [x] (notes from 07:33 already in file).
+A (§6 TICKED): extracted gpn-node from both published artifacts — `work ours=` 1/1, `gpn-forked` 2/2,
+`reorg=` 1/1; `gpn-node --version` ⇒ `gpn-node 0.3.111`; windows exe carries `0.3.111`.
+A (§7 TICKED): `scripts/release-cut.sh --version 0.3.111 --timeout 300` exit 0 after two retries
+(transient GitHub API 500s on PATCH release body and on a mirror-verify GET; third run clean):
+mirrored to crewlyllc, manifest signed, commit **2eaf99d2**, `released 0.3.111`. `network.json`
+latest_version 0.3.111; releases.json served 0.3.111 twice 10 s apart (published 16:19:01Z).
+A (§7b TICKED): website commit **92f432ff** — download.html literal 0.3.111, downloads/run-a-node
+stamps re-measured (spec 56, block 484,708 at 16:21Z), site docs regenerated;
+`scripts/check-site-version.sh` ⇒ `OK — every version-bearing surface serves 0.3.111`;
+sitemap lastmod current.
+NEXT: §7c canary proof — canary node (this host) still runs 0.3.110; `gpn-update.timer` next fires
+09:14 PT, then `gpn-canary-auto.timer` (10 min) publishes the proof; §8 `--verify-published` is
+gated on it (checked, refuses: `the fleet is HELD — canary.json proves 0.3.110`). §9/§10 + §3b 439
+live proof (box1/box3 convergence) follow the fleet update. **ENDED THE RUN.** NO_REPLY.
+
 ## 07:35 PT RELEASE LOOP — 0.3.111 §4 CI GREEN for 17e82616; §5 SSH boxes (per-item evidence, second miner on box 3) ticked; both release builds still in flight — ENDED
 
 A0: HEAD `f57658c6` docs-only ⇒ 0 ci runs (expected, paths-ignore intact). Code SHA `17e82616`
