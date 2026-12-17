@@ -12,6 +12,7 @@ members = [
     "pallets/gpn-bridge",
     "pallets/gpn-pq-accounts",
     "gpn-shield",
+    "pq-noise",
     "runtime",
     "node",
 ]
