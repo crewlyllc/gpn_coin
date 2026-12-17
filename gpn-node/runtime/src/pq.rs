@@ -285,6 +285,50 @@ mod tests {
     }
 
     #[test]
+    fn channel_auth_verify_ext_accepts_ml_dsa65_and_keeps_sr25519() {
+        use crate::Sr25519ChannelAuth;
+        use pallet_compute_marketplace::ChannelSignatureVerifier;
+        sp_io::TestExternalities::default().execute_with(|| {
+            let (sk, pk) = keypair(17);
+            let (salt, account) = find_offcurve_salt(PQ_SCHEME_ML_DSA_65, &pk).expect("salt");
+            let payload = [0x5Au8; 32];
+            let sig_enc = sk
+                .expanded_key()
+                .sign_deterministic(&payload, b"")
+                .expect("sign")
+                .encode();
+            let mut sig = [0u8; ML_DSA_65_SIG_LEN];
+            sig.copy_from_slice(sig_enc.as_slice());
+            let env = GpnSignature::MlDsa65 {
+                sch: PQ_SCHEME_ML_DSA_65,
+                slt: salt,
+                pk,
+                sig,
+            };
+            let bytes = env.encode();
+            assert_eq!(bytes.len(), 3 + ML_DSA_65_PK_LEN + ML_DSA_65_SIG_LEN);
+            assert!(
+                Sr25519ChannelAuth::verify_ext(&account, &payload, &bytes),
+                "a SCALE-encoded ML-DSA-65 envelope must verify for its account"
+            );
+            assert!(!Sr25519ChannelAuth::verify_ext(
+                &account,
+                &[0x5Bu8; 32],
+                &bytes
+            ));
+            let mut bad = bytes.clone();
+            *bad.last_mut().unwrap() ^= 1;
+            assert!(!Sr25519ChannelAuth::verify_ext(&account, &payload, &bad));
+            // The raw 64-byte classical form still verifies unchanged.
+            use sp_core::crypto::Pair as _;
+            let pair = sp_core::sr25519::Pair::from_seed_slice(&[3u8; 32]).unwrap();
+            let sig64 = pair.sign(&payload).0;
+            let who = AccountId::from(pair.public().0);
+            assert!(Sr25519ChannelAuth::verify_ext(&who, &payload, &sig64));
+        });
+    }
+
+    #[test]
     fn ml_dsa_signature_verifies_and_rejects_tampering() {
         // `Verify` consults `PqAccounts::authorised_key` when the derived address is not the
         // signer, so even the rejection paths need storage; run inside externalities.

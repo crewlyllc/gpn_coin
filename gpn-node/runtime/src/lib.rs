@@ -755,6 +755,12 @@ impl pallet_compute_marketplace::Config for Runtime {
 
 /// Channel-settlement signature verifier: sr25519 over the domain-separated
 /// payload (see `pallet_compute_marketplace::channel_settle_payload`).
+///
+/// Row 429: with the `pq-accounts` feature on, `verify_ext` also accepts a
+/// SCALE-encoded `GpnSignature` envelope carrying an ML-DSA-65 signature from
+/// the account's on-chain authorised PQ key, so a rekeyed account can settle
+/// its channel with its post-quantum key. A raw 64-byte signature stays
+/// sr25519 (the classical overlap is permanent).
 pub struct Sr25519ChannelAuth;
 impl pallet_compute_marketplace::ChannelSignatureVerifier<AccountId> for Sr25519ChannelAuth {
     fn verify(who: &AccountId, payload: &[u8; 32], signature: &[u8; 64]) -> bool {
@@ -763,6 +769,19 @@ impl pallet_compute_marketplace::ChannelSignatureVerifier<AccountId> for Sr25519
         let pubkey = sp_core::sr25519::Public::from_raw(key);
         let sig = sp_core::sr25519::Signature::from_raw(*signature);
         sp_io::crypto::sr25519_verify(&sig, payload, &pubkey)
+    }
+
+    #[cfg(feature = "pq-accounts")]
+    fn verify_ext(who: &AccountId, payload: &[u8; 32], signature: &[u8]) -> bool {
+        if signature.len() == 64 {
+            let mut sig = [0u8; 64];
+            sig.copy_from_slice(signature);
+            return Self::verify(who, payload, &sig);
+        }
+        let Ok(sig) = <pq::GpnSignature as codec::Decode>::decode(&mut &signature[..]) else {
+            return false;
+        };
+        sig.verify(&payload[..], who)
     }
 }
 

@@ -198,6 +198,19 @@ pub const CHANNEL_SETTLE_DOMAIN: &[u8] = b"gpn/channel-settle-v1";
 /// stays account-type agnostic and unit-testable.
 pub trait ChannelSignatureVerifier<AccountId> {
     fn verify(who: &AccountId, payload: &[u8; 32], signature: &[u8; 64]) -> bool;
+
+    /// Row 429: verify a variable-length settlement signature. The default
+    /// accepts only the classical fixed-width form; the runtime overrides this
+    /// to also verify a SCALE-encoded `GpnSignature` carrying ML-DSA-65 when
+    /// the `pq-accounts` feature is compiled in.
+    fn verify_ext(who: &AccountId, payload: &[u8; 32], signature: &[u8]) -> bool {
+        if signature.len() != 64 {
+            return false;
+        }
+        let mut sig = [0u8; 64];
+        sig.copy_from_slice(signature);
+        Self::verify(who, payload, &sig)
+    }
 }
 
 #[frame_support::pallet]
@@ -1043,6 +1056,104 @@ pub mod pallet {
             );
             ensure!(
                 T::ChannelAuth::verify(&counterparty, &payload, &sig_counterparty),
+                Error::<T>::InvalidChannelSignature
+            );
+
+            Self::settle_channel(
+                channel_id,
+                channel,
+                balance_requestor,
+                balance_provider,
+                nonce,
+            )
+        }
+
+        /// Cooperative close with variable-length signatures (row 429). Same
+        /// settlement as `close_channel`, but each signature is either a raw
+        /// 64-byte sr25519 signature or a SCALE-encoded `GpnSignature`
+        /// (`MlDsa65{sch,slt,pk,sig}`) so a rekeyed account can settle with its
+        /// authorised post-quantum key. The classical call stays byte-identical
+        /// for clients that have not upgraded.
+        #[pallet::call_index(21)]
+        #[pallet::weight(<T as Config>::WeightInfo::complete_job())]
+        pub fn close_channel_v2(
+            origin: OriginFor<T>,
+            channel_id: u64,
+            balance_requestor: u128,
+            balance_provider: u128,
+            nonce: u64,
+            sig_requestor: Vec<u8>,
+            sig_provider: Vec<u8>,
+        ) -> DispatchResult {
+            let _who = ensure_signed(origin)?;
+            let channel = <Channels<T>>::get(channel_id).ok_or(Error::<T>::ChannelNotFound)?;
+            ensure!(
+                channel.state == ChannelState::Open,
+                Error::<T>::ChannelNotOpen
+            );
+            let payload = Self::channel_settle_payload(
+                channel_id,
+                balance_requestor,
+                balance_provider,
+                nonce,
+            );
+            ensure!(
+                T::ChannelAuth::verify_ext(&channel.requestor, &payload, &sig_requestor)
+                    && T::ChannelAuth::verify_ext(&channel.provider, &payload, &sig_provider),
+                Error::<T>::InvalidChannelSignature
+            );
+            Self::settle_channel(
+                channel_id,
+                channel,
+                balance_requestor,
+                balance_provider,
+                nonce,
+            )
+        }
+
+        /// Force-close with a variable-length counterparty signature (row 429):
+        /// the same liveness escape hatch as `force_close_channel`, accepting
+        /// the ML-DSA-65 `GpnSignature` envelope as well as a raw 64-byte
+        /// sr25519 signature.
+        #[pallet::call_index(22)]
+        #[pallet::weight(<T as Config>::WeightInfo::complete_job())]
+        pub fn force_close_channel_v2(
+            origin: OriginFor<T>,
+            channel_id: u64,
+            balance_requestor: u128,
+            balance_provider: u128,
+            nonce: u64,
+            sig_counterparty: Vec<u8>,
+        ) -> DispatchResult {
+            let who = ensure_signed(origin)?;
+            let channel = <Channels<T>>::get(channel_id).ok_or(Error::<T>::ChannelNotFound)?;
+            ensure!(
+                channel.state == ChannelState::Open,
+                Error::<T>::ChannelNotOpen
+            );
+            ensure!(
+                who == channel.requestor || who == channel.provider,
+                Error::<T>::NotJobProvider
+            );
+
+            let now: u32 = frame_system::Pallet::<T>::block_number()
+                .try_into()
+                .unwrap_or(0);
+            ensure!(now >= channel.deadline, Error::<T>::ChannelNotExpired);
+
+            let counterparty = if who == channel.requestor {
+                channel.provider.clone()
+            } else {
+                channel.requestor.clone()
+            };
+            let payload = Self::channel_settle_payload(
+                channel_id,
+                balance_requestor,
+                balance_provider,
+                nonce,
+            );
+            ensure!(
+                T::ChannelAuth::verify_ext(&counterparty, &payload, &sig_counterparty),
                 Error::<T>::InvalidChannelSignature
             );
 
@@ -2431,6 +2542,26 @@ mod tests {
                 None => false,
             })
         }
+
+        /// Test stand-in for the runtime's `verify_ext`: a `0xEE`-prefixed
+        /// 64-byte raw sr25519 signature represents a variable-length envelope
+        /// (the runtime decodes a SCALE-encoded `GpnSignature` instead).
+        fn verify_ext(who: &u64, payload: &[u8; 32], signature: &[u8]) -> bool {
+            if let [0xEE, rest @ ..] = signature {
+                if rest.len() == 64 {
+                    let mut raw = [0u8; 64];
+                    raw.copy_from_slice(rest);
+                    return Self::verify(who, payload, &raw);
+                }
+                return false;
+            }
+            if signature.len() != 64 {
+                return false;
+            }
+            let mut raw = [0u8; 64];
+            raw.copy_from_slice(signature);
+            Self::verify(who, payload, &raw)
+        }
     }
     /// Register (and return) the deterministic sr25519 key for `id`.
     fn register_channel_key(id: u64) -> sp_core::sr25519::Pair {
@@ -2443,6 +2574,13 @@ mod tests {
         let pair = register_channel_key(id);
         let payload = MarketPallet::channel_settle_payload(channel_id, br, bp, nonce);
         pair.sign(&payload).to_raw()
+    }
+
+    /// Extended-form stand-in: `0xEE` + the raw sr25519 signature.
+    fn sign_settle_ext(id: u64, channel_id: u64, br: u128, bp: u128, nonce: u64) -> Vec<u8> {
+        let mut out = vec![0xEEu8];
+        out.extend_from_slice(&sign_settle(id, channel_id, br, bp, nonce));
+        out
     }
 
     /// Test-only fee sink: routes marketplace fees to account 99 so tests can
@@ -3979,6 +4117,65 @@ mod tests {
             let res =
                 MarketPallet::force_close_channel(RuntimeOrigin::signed(ALICE), ch, br, bp, n, sp);
             assert_eq!(res, Err(Error::<Test>::ChannelNotExpired.into()));
+        });
+    }
+
+    #[test]
+    fn test_cooperative_close_v2_accepts_extended_signatures() {
+        new_test_ext().execute_with(|| {
+            let ch = open_default_channel();
+            let (br, bp, n) = (3_800u128, 1_200u128, 1u64);
+            let sr = sign_settle_ext(ALICE, ch, br, bp, n);
+            let sp = sign_settle_ext(BOB, ch, br, bp, n);
+            let alice_before = Balances::free_balance(ALICE);
+            let bob_before = Balances::free_balance(BOB);
+            MarketPallet::close_channel_v2(RuntimeOrigin::signed(CAROL), ch, br, bp, n, sr, sp)
+                .unwrap();
+            assert_eq!(Balances::free_balance(ALICE), alice_before + br);
+            assert_eq!(Balances::free_balance(BOB), bob_before + bp);
+            assert_eq!(
+                Channels::<Test>::get(ch).unwrap().state,
+                ChannelState::Closed
+            );
+        });
+    }
+
+    #[test]
+    fn test_close_v2_rejects_forged_extended_signature() {
+        new_test_ext().execute_with(|| {
+            let ch = open_default_channel();
+            let (br, bp, n) = (5_000u128, 0u128, 1u64);
+            let sr = sign_settle_ext(ALICE, ch, br, bp, n);
+            let forged = sign_settle_ext(CAROL, ch, br, bp, n);
+            let res = MarketPallet::close_channel_v2(
+                RuntimeOrigin::signed(ALICE),
+                ch,
+                br,
+                bp,
+                n,
+                sr,
+                forged,
+            );
+            assert_eq!(res, Err(Error::<Test>::InvalidChannelSignature.into()));
+            assert_eq!(Channels::<Test>::get(ch).unwrap().state, ChannelState::Open);
+        });
+    }
+
+    #[test]
+    fn test_force_close_v2_settles_with_extended_counterparty_sig() {
+        new_test_ext().execute_with(|| {
+            let ch = open_default_channel();
+            let (br, bp, n) = (3_800u128, 1_200u128, 1u64);
+            let sp = sign_settle_ext(BOB, ch, br, bp, n);
+            System::set_block_number(101); // opened_at(1) + ttl(100)
+            let bob_before = Balances::free_balance(BOB);
+            MarketPallet::force_close_channel_v2(RuntimeOrigin::signed(ALICE), ch, br, bp, n, sp)
+                .unwrap();
+            assert_eq!(Balances::free_balance(BOB), bob_before + bp);
+            assert_eq!(
+                Channels::<Test>::get(ch).unwrap().state,
+                ChannelState::Closed
+            );
         });
     }
 

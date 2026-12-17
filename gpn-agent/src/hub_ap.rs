@@ -1403,28 +1403,32 @@ pub fn spawn_settler(hub: Arc<HubCtx>, rt: Arc<tokio::runtime::Runtime>, client:
                 "[hub] settling channel {} (nonce {}, provider {})",
                 m.channel_id, m.state.nonce, m.state.balance_provider
             );
-            let (Some(sig_requestor), Some(sig_provider)) =
-                (m.sig_requestor.as_sr25519(), m.sig_provider.as_sr25519())
-            else {
-                // Row 429: the chain's close_channel extrinsic still takes two
-                // sr25519 signatures; a PQ-signed state can be verified off-chain
-                // but not submitted on chain yet. Keep the record and retry.
-                eprintln!(
-                    "[hub] close_channel {}: settle signatures are not sr25519; cannot submit on chain yet (row 429)",
-                    m.channel_id
-                );
-                continue;
+            // Row 429: when both signatures are the classical sr25519 form use
+            // the original call (worked before the chain gained PQ settle);
+            // otherwise submit `close_channel_v2` with the SCALE-encoded
+            // `GpnSignature` envelopes the runtime's extended verifier reads.
+            let ok = match (m.sig_requestor.as_sr25519(), m.sig_provider.as_sr25519()) {
+                (Some(sig_requestor), Some(sig_provider)) => rt
+                    .block_on(client.close_channel(
+                        m.channel_id,
+                        m.state.balance_requestor,
+                        m.state.balance_provider,
+                        m.state.nonce,
+                        sig_requestor,
+                        sig_provider,
+                    ))
+                    .is_ok(),
+                _ => rt
+                    .block_on(client.close_channel_v2(
+                        m.channel_id,
+                        m.state.balance_requestor,
+                        m.state.balance_provider,
+                        m.state.nonce,
+                        m.sig_requestor.to_chain_bytes(),
+                        m.sig_provider.to_chain_bytes(),
+                    ))
+                    .is_ok(),
             };
-            let ok = rt
-                .block_on(client.close_channel(
-                    m.channel_id,
-                    m.state.balance_requestor,
-                    m.state.balance_provider,
-                    m.state.nonce,
-                    sig_requestor,
-                    sig_provider,
-                ))
-                .is_ok();
             if ok {
                 let mut reg = hub.registry.lock().unwrap();
                 reg.channels.remove(&provider);

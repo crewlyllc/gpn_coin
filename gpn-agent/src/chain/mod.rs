@@ -1653,6 +1653,35 @@ impl ChainClient {
         .await
     }
 
+    /// Row 429: `ComputeMarketplace::close_channel_v2(...)` — cooperative close
+    /// whose settlement signatures are SCALE-encoded `GpnSignature` envelopes
+    /// (a raw 64-byte sr25519 signature is also accepted), so a rekeyed account
+    /// can settle with its authorised ML-DSA-65 key.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn close_channel_v2(
+        &self,
+        channel_id: u64,
+        balance_requestor: u128,
+        balance_provider: u128,
+        nonce: u64,
+        sig_requestor: Vec<u8>,
+        sig_provider: Vec<u8>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        self.submit_signed_call(
+            "ComputeMarketplace",
+            "close_channel_v2",
+            vec![
+                Value::u128(channel_id as u128),
+                Value::u128(balance_requestor),
+                Value::u128(balance_provider),
+                Value::u128(nonce as u128),
+                Value::from_bytes(sig_requestor),
+                Value::from_bytes(sig_provider),
+            ],
+        )
+        .await
+    }
+
     /// `ComputeMarketplace::refund_expired_channel(channel_id)` — the funding
     /// requestor reclaims an **untouched** channel (nonce 0, provider owed
     /// nothing) once its TTL and the dispute delay have passed. This is the
@@ -1686,6 +1715,31 @@ impl ChainClient {
         self.submit_signed_call(
             "ComputeMarketplace",
             "force_close_channel",
+            vec![
+                Value::u128(channel_id as u128),
+                Value::u128(balance_requestor),
+                Value::u128(balance_provider),
+                Value::u128(nonce as u128),
+                Value::from_bytes(sig_counterparty),
+            ],
+        )
+        .await
+    }
+
+    /// Row 429: `ComputeMarketplace::force_close_channel_v2(...)` — force-close
+    /// after the deadline with a variable-length counterparty signature
+    /// (SCALE-encoded `GpnSignature` or a raw 64-byte sr25519 signature).
+    pub async fn force_close_channel_v2(
+        &self,
+        channel_id: u64,
+        balance_requestor: u128,
+        balance_provider: u128,
+        nonce: u64,
+        sig_counterparty: Vec<u8>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        self.submit_signed_call(
+            "ComputeMarketplace",
+            "force_close_channel_v2",
             vec![
                 Value::u128(channel_id as u128),
                 Value::u128(balance_requestor),

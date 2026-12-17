@@ -110,10 +110,9 @@ impl Signature64 {
     }
 
     /// Row 429: sign a 32-byte channel payload with the signer's authorised
-    /// ML-DSA-65 key when one is attached, else the legacy sr25519 form. The
-    /// off-chain requestor/result signatures use this; the cooperative-close
-    /// signatures stay sr25519 because the chain's settlement extrinsic still
-    /// takes `[u8; 64]` (chain-side PQ settle is a separate open item).
+    /// ML-DSA-65 key when one is attached, else the legacy sr25519 form. Used
+    /// for requestor/result signatures and the settle signatures; a rekeyed
+    /// account settles on chain through `close_channel_v2`.
     pub fn sign_with(signer: &Sr25519Signer, payload: &[u8; 32]) -> Self {
         match signer.pq_sign(payload) {
             Some((salt, pk, sig)) => Self(SigScheme::MlDsa65 { salt, pk, sig }),
@@ -121,8 +120,21 @@ impl Signature64 {
         }
     }
 
+    /// Row 429: the SCALE-encoded `GpnSignature` this signature stands for —
+    /// the form the chain's `close_channel_v2` / `force_close_channel_v2` calls
+    /// verify. `Sr25519` encodes as variant 1 + 64 bytes; `MlDsa65` as variant
+    /// 3 + scheme + salt + pk + sig, byte-for-byte what the runtime decodes.
+    pub fn to_chain_bytes(&self) -> Vec<u8> {
+        match &self.0 {
+            SigScheme::Sr25519(raw) => crate::pq::sr25519_signature_scale(raw),
+            SigScheme::MlDsa65 { salt, pk, sig } => {
+                crate::pq::ml_dsa_signature_scale(crate::pq::PQ_SCHEME_ML_DSA_65, *salt, pk, sig)
+            }
+        }
+    }
+
     /// The raw 64-byte signature when this is the legacy sr25519 form — the
-    /// only form the chain's settlement extrinsic accepts today.
+    /// only form the original `close_channel` extrinsic accepts.
     pub fn as_sr25519(&self) -> Option<[u8; 64]> {
         match self.0 {
             SigScheme::Sr25519(raw) => Some(raw),
@@ -750,8 +762,7 @@ impl HubChannel {
         // The provider field is only known by the caller (registry key); it is
         // filled in by `begin_job_for` / `sign_assignment`.
         a.sig_requestor = Signature64::sign_with(signer, &assignment_payload(&a));
-        a.sig_settle =
-            Signature64::sr25519(signer.sign_raw(&after.settle_payload(self.channel_id)));
+        a.sig_settle = Signature64::sign_with(signer, &after.settle_payload(self.channel_id));
         self.request_nonce = request_nonce;
         self.pending.insert(
             job_id,
@@ -907,10 +918,11 @@ impl HubChannel {
         {
             return Err(HubError::InvalidProviderSignature);
         }
-        if !verify_sig(
+        if !verify_sig_with_authorised(
             &r.provider,
             &r.state_after.settle_payload(self.channel_id),
             &r.sig_settle,
+            authorised,
         ) {
             return Err(HubError::InvalidProviderSignature);
         }
@@ -1079,8 +1091,9 @@ impl HubChannel {
         Ok(CloseMaterial {
             channel_id: self.channel_id,
             state: self.state,
-            sig_requestor: Signature64::sr25519(
-                signer.sign_raw(&self.state.settle_payload(self.channel_id)),
+            sig_requestor: Signature64::sign_with(
+                signer,
+                &self.state.settle_payload(self.channel_id),
             ),
             sig_provider,
         })
@@ -1258,10 +1271,11 @@ impl ProviderChannel {
             return Err(HubError::InvalidRequestorSignature);
         }
         // The AP's half of the close over the *post* state — our liveness proof.
-        if !verify_sig(
+        if !verify_sig_with_authorised(
             &a.requestor,
             &a.state_after.settle_payload(self.channel_id),
             &a.sig_settle,
+            authorised,
         ) {
             return Err(HubError::InvalidRequestorSignature);
         }
@@ -1280,7 +1294,7 @@ impl ProviderChannel {
     }
 
     fn settle_sig(&self, signer: &Sr25519Signer, state: &ChannelState) -> Signature64 {
-        Signature64::sr25519(signer.sign_raw(&state.settle_payload(self.channel_id)))
+        Signature64::sign_with(signer, &state.settle_payload(self.channel_id))
     }
 
     /// Sign the delivered result, charging **actual usage** bounded by the
@@ -2600,6 +2614,39 @@ mod tests {
         assert!(Signature64::from_hex("bogus:00").is_none());
         assert_eq!(legacy.as_sr25519(), Some([3u8; 64]));
         assert_eq!(parsed.as_sr25519(), None);
+    }
+
+    /// Row 429: the SCALE-encoded `GpnSignature` envelope sent to
+    /// `close_channel_v2` is byte-for-byte what the runtime decodes.
+    #[test]
+    fn chain_bytes_match_the_runtime_gpn_signature_envelope() {
+        let legacy = Signature64::sr25519([9u8; 64]);
+        let encoded = legacy.to_chain_bytes();
+        assert_eq!(encoded.len(), 65);
+        assert_eq!(encoded[0], 1, "Sr25519 is variant 1");
+        assert_eq!(&encoded[1..], &[9u8; 64]);
+
+        let key = crate::pq::PqKey::from_seed([31u8; 32]).unwrap();
+        let sig = key.sign(&[4u8; 32]);
+        let pq = Signature64(SigScheme::MlDsa65 {
+            salt: key.salt,
+            pk: key.pk.clone(),
+            sig: sig.clone(),
+        });
+        let encoded = pq.to_chain_bytes();
+        assert_eq!(
+            encoded.len(),
+            3 + crate::pq::ML_DSA_65_PK_LEN + crate::pq::ML_DSA_65_SIG_LEN
+        );
+        assert_eq!(
+            &encoded[..3],
+            &[3, crate::pq::PQ_SCHEME_ML_DSA_65, key.salt]
+        );
+        assert_eq!(
+            &encoded[3..3 + crate::pq::ML_DSA_65_PK_LEN],
+            key.pk.as_slice()
+        );
+        assert_eq!(&encoded[3 + crate::pq::ML_DSA_65_PK_LEN..], sig.as_slice());
     }
 
     /// Row 429: a rekeyed AP's assignment carries the tagged ML-DSA-65
