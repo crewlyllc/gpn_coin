@@ -1,3 +1,11 @@
+## 04:55 PT RELEASE LOOP — §3b box 430 TICKED via live auto-rekey proof on the shipped 0.3.110 supervisor
+
+A0: origin/main HEAD `8f369250` — check-runs: `Workers Builds: gpn-coin` completed success (docs commit, no ci.yml run, expected).
+
+A (§3b **430** — TICKED): fresh legacy sr25519 keystore (`5Cz2MJ9n…4Xtmdm`, funded 0.05 GPN from the faucet) in a clean base path `/tmp/rekey430/base`; `gpn_node` 0.3.110 started on the spec-56 testnet against the host RPC (alt ports) generated `pq-keystore.json` (ML-DSA-65 ⇒ `5Dt5o3dA…d4PEF`), submitted `pq-authorise` signed by the legacy key — **included in block 483884, extrinsic index 1** (`blake2_256 0x48b8ff1b…b548b78d`, event names account `0x28aa42e9…`), nonce 0→1; on-chain `AuthorisedKeys` returns `{sch:1, slt:1, pk:1952 B}` deriving the recorded PQ address; `pq-rekey.json` written; dashboard `/api/referral` ⇒ `pq_rekey:{account,pq_address}` with the `Post-quantum key` element. Observation: the 30 s confirm poll can end before inclusion — the 5 s retry then records `tx_hash=already-authorised` (idempotent, logged `wallet already rekeyed`). Scratch node stopped; host node untouched (peers 3).
+
+Open 0.3.110 boxes now: §3b 429, 431, 438; §10 task-row DONE; §10b timing; §0b filing. Local dirty `docs/NEEDS-TRIAGE.md` + `docs/pools.json` left untouched (other lane). NO_REPLY — no owner decision needed.
+
 ## 04:44 PT RELEASE LOOP — 0.3.110 published & healthy; re-checked the 4 open §3b boxes (429/430/431/438) — none completable in this run; no boxes ticked, no code touched
 
 A0: origin/main HEAD `817721bf` — check-runs for that sha: `Workers Builds: gpn-coin` completed success (docs commit, no ci.yml run, expected).
