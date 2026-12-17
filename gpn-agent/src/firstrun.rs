@@ -1116,6 +1116,14 @@ impl EchoGuard {
     }
 }
 
+// Explicit Drop impl so `drop(guard)` below restores echo on every platform and
+// does not trip clippy::drop_non_drop on the Windows release build (the guard
+// is a no-op there, but the type must still implement Drop).
+#[cfg(not(unix))]
+impl Drop for EchoGuard {
+    fn drop(&mut self) {}
+}
+
 fn read_imported_secret<R: BufRead, W: Write>(
     input: &mut R,
     out: &mut W,
