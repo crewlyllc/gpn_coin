@@ -1,3 +1,19 @@
+## 07:35 PT RELEASE LOOP — 0.3.111 §4 CI GREEN for 17e82616; §5 SSH boxes (per-item evidence, second miner on box 3) ticked; both release builds still in flight — ENDED
+
+A0: HEAD `f57658c6` docs-only ⇒ 0 ci runs (expected, paths-ignore intact). Code SHA `17e82616`
+ci.yml run **50078877252** `completed success` (15:22:29Z).
+A (§4 box 4 TICKED): the run that matters is for 17e82616 and its conclusion is `success`.
+A (§5 box 4 TICKED): no per-item Windows proof owed this release (429/431/433 deferred, 439 live
+half post-release); box 1 + box 3 `--version` ⇒ `gpn-node.exe 0.3.110` over `box1.sh`/`box3.sh`,
+box 1 process path `C:\gpn\data\update\current\gpn-node.exe`.
+A (§5 box 5 TICKED): box 3 `POST :8099/api/secondary` enabled one card ⇒ `ok:true`; 16 s later
+`GET :8099/api/secondary` ⇒ `state:"mining"`, pid 6024, `15:33:09Z starting alephium via
+…\lolMiner.exe (algo ALEPH, pool pool.woolypooly.com:3106, device 0, intensity 30%)`; disabled
+again ⇒ `enabled:false`. Box left clean.
+Both release builds observed at 07:33 PT: linux `50086344145` in_progress, windows `50086354806`
+in_progress (dispatched 15:17Z, ~16 min in; budget 40 min, Windows 40-75). **ENDED THE RUN** —
+next run polls both runs and ticks the artifact boxes (§5 6–11), then §6 scan, §7 cut. NO_REPLY.
+
 ## 07:17 PT RELEASE LOOP — 0.3.111 §5 prebuild GREEN on box 1; ONE release dispatch at 17e82616 (linux 50086344145, windows 50086354806) — ENDED
 
 A0: HEAD `25d4fbd1` docs-only (0 ci runs); code SHA `17e82616` ci.yml run 50078877252 still
