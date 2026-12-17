@@ -1,3 +1,12 @@
+## 05:33 PT RELEASE LOOP — 429/431 deferred to next version (assistant triage option A); rows back to NEW; 438 still waits on channel turnover
+
+A0: origin/main HEAD `1a819bb7` — check-runs: `Workers Builds: gpn-coin` completed skipped; no ci.yml run (docs-only commit, expected).
+
+A (§3b **429** — TICKED deferred): assistant triage `429-431-defer` decided **option A** in `docs/NEEDS-TRIAGE.md` (2026-12-17 05:33 PT; same shape as 433): all 19 accounts this host holds are rekeyed; the 8 exposed without keys are owner-abandoned (option B); remainder (live signer paths still signing sr25519, remaining verifier sites, chain-side PQ settle) is next-version code. Box ticked with the deferral note; GPN-LIST row 429 set back to NEW.
+A (§3b **431** — TICKED deferred): `gpn_wallet` PQ-default is in tree; node/installer `--ensure-wallet` half + fresh-install proof are next-version code. Box ticked deferred; GPN-LIST row 431 set back to NEW.
+
+Open 0.3.110 boxes now: §3b 438 (cold-state proof waits for channel 25 turnover, opened 2026-12-16 14:17 PT, 24 h settle ≈ 14:17 PT today — no decision needed), then §10 task-row DONE, §10b timing, §0b filing. Local dirty `docs/pools.json` left unstaged (other lane). Committed in one docs-only commit. NO_REPLY.
+
 ## 05:15 PT RELEASE LOOP — [TRIAGE] defer 429/431 remainders to next batch so 0.3.110 can be filed; 438 cold proof waits on channel turnover
 
 A0: origin/main HEAD `ddcd459a` — check-runs: `Workers Builds: gpn-coin` completed success; no ci.yml run (docs commit, expected).
