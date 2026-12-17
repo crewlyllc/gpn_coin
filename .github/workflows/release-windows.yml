@@ -117,7 +117,7 @@ jobs:
         working-directory: gpn-node
         env:
           GPN_GIT_SHA: ${{ github.sha }}
-        run: cargo build --release -p gpn-node
+        run: cargo build --release -p gpn-node --features pq-accounts
       - name: prune old artifacts (keep newest 2)
         if: ${{ always() }}
         shell: pwsh

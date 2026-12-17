@@ -1,3 +1,13 @@
+## 16:20 PT RELEASE LOOP — 0.3.110: row 428 node `pq-accounts` feature + release-build flag; ML-DSA extrinsic ACCEPTED on the spec-56 dev chain (block #277)
+
+A0: origin/main HEAD b93e5bf5 (docs) — CI run 49937857101 for 671dcf9e pending, 49932523654 (a2ddeee3) in_progress; noted, not waited on.
+A (§3b row 428, DO THIS FIRST):
+- Code (one commit, this run): `gpn-node/node/Cargo.toml` gains `pq-accounts = ["gpn-runtime/pq-accounts"]`; enabled in all three release workflows (`cargo build -p gpn-node --features pq-accounts`); `node/src/rpc.rs::sign_confirm_challenge_extrinsic` uses `gpn_runtime::Signature::Sr25519` (compiles under both features; was `MultiSignature`). `cargo fmt --check` clean; `cargo check --release -p gpn-node` (default) ok; `cargo build --release -p gpn-node --features pq-accounts` ok (1m04s); `check-spec-version.sh` OK (56).
+- Rehearsal on the two-node spec-56 dev chain: killed node1 (1298001) and node2b (1308263), restarted both on the PQ-enabled binary; `gpn_wallet pq-remark /tmp/gpn-spec56-rehearsal/pq.json "spec56 rehearsal pq-remark" --endpoint ws://127.0.0.1:9966 --nonce 0 --submit` ⇒ `submitted 0x4a3903f6…`. Earlier blocks missed it because the OLD node2b (no pq feature) won the sealing race and could not decode the tx (`Failed to decode transactions list from peer`); with both nodes PQ-aware it was included in **block #277** `0xb0baa5f5…`: extrinsic 5331 B prefix `455384…`, blake2_256 `0x4a3903f68f4a355f53432833fc0649ea0efaded4779402634450be46a3ba5c49`, contains `spec56 rehearsal pq-remark`; signer `5G2zEyVTkXfiuKqhDXVRSu5UBHkwFDNRoo6wTCNZx7MTaN6P` nonce 0→1, balance 1.0000→0.9999; `state_getRuntimeVersion` ⇒ specVersion 56.
+- Box 428 stays unticked: the done-when's other half is the real chain — testnet `set_code` + an accepted ML-DSA extrinsic there (needs a PQ-enabled node on the testnet; 0.3.109 cannot decode variant 3).
+Next run: testnet `set_code` (spec 56 wasm) then finish the remaining §3b boxes.
+No blockers, no [TRIAGE].
+
 ## 16:1x PT RELEASE LOOP — 0.3.110: row 428 spec 56 wasm BUILT (alloc fix) + dev-chain rehearsal surfaced two pq-remark encoding bugs (fixed) and the node-feature gap
 
 A0: origin/main HEAD — CI run for a2ddeee3 started by the code push (noted; the same run built in the shared ci-cache and blocked local cargo briefly).

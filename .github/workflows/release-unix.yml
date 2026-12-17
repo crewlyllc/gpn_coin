@@ -64,7 +64,7 @@ jobs:
           rustup component add rust-src --toolchain ${{ env.RUST_TOOLCHAIN }}
 
       - name: build node
-        run: cargo build --release --manifest-path gpn-node/Cargo.toml -p gpn-node
+        run: cargo build --release --manifest-path gpn-node/Cargo.toml -p gpn-node --features pq-accounts
 
       - name: build agent
         run: cargo build --release --manifest-path gpn-agent/Cargo.toml --bins

@@ -82,7 +82,7 @@ jobs:
             echo "acquired build lock $(date -Is)"
             echo "== build node"
             CARGO_TARGET_DIR="$CT_NODE" nice -n 19 cargo build --release \
-              --manifest-path gpn-node/Cargo.toml -p gpn-node
+              --manifest-path gpn-node/Cargo.toml -p gpn-node --features pq-accounts
             echo "== build agent"
             CARGO_TARGET_DIR="$CT_AGENT" nice -n 19 cargo build --release \
               --manifest-path gpn-agent/Cargo.toml --bins

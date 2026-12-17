@@ -115,6 +115,11 @@ sc-utils = { git = "https://github.com/paritytech/polkadot-sdk.git", rev = "da5c
 
 [features]
 default = []
+# Row 428: the node's static `Block` must decode the runtime's PQ `Signature`
+# (variant 3 = MlDsa65), otherwise an ML-DSA-signed extrinsic is read as Ecdsa
+# and rejected mid-signature. Enabled for every release build of gpn-node from
+# spec 56 on (see .github/workflows/release-*.yml).
+pq-accounts = ["gpn-runtime/pq-accounts"]
 runtime-benchmarks = [
     "gpn-runtime/runtime-benchmarks",
     "frame-benchmarking",

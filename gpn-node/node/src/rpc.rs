@@ -32,7 +32,6 @@ use sp_core::{sr25519, Pair, H256, U256};
 use sp_io::hashing::twox_128;
 use sp_runtime::generic::{Era, SignedPayload};
 use sp_runtime::traits::{BlakeTwo256, Hash};
-use sp_runtime::MultiSignature;
 use std::sync::{Arc, Mutex};
 
 use crate::challenge::{provider_challenge, verify_challenge_solution};
@@ -406,7 +405,7 @@ pub(crate) fn sign_confirm_challenge_extrinsic(
     Ok(UncheckedExtrinsic::new_signed(
         call,
         signer_account,
-        MultiSignature::Sr25519(signature),
+        gpn_runtime::Signature::Sr25519(signature),
         extra,
     ))
 }
