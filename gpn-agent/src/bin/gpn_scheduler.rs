@@ -5885,6 +5885,18 @@ impl AccountResolver {
     where
         F: Fn(&str) -> Option<bool> + Send + 'static,
     {
+        Self::new_with_authorised(lookup, |_| Some(None))
+    }
+
+    /// Row 429: same resolver plus the on-chain `PqAccounts::AuthorisedKeys`
+    /// lookup. `auth` returns `None` when the read failed (do not cache an
+    /// unknown as "no key"), `Some(None)` when the account has no authorised
+    /// PQ key, `Some(Some((sch, salt, pk)))` when it does.
+    fn new_with_authorised<F, A>(lookup: F, auth: A) -> Self
+    where
+        F: Fn(&str) -> Option<bool> + Send + 'static,
+        A: Fn(&str) -> Option<Option<(u8, u8, Vec<u8>)>> + Send + 'static,
+    {
         let authority = Arc::new(Mutex::new(AccountAuthority::new()));
         let pending = Arc::new(Mutex::new(std::collections::HashSet::new()));
         let lookups = Arc::new(std::sync::atomic::AtomicU64::new(0));
@@ -5899,6 +5911,7 @@ impl AccountResolver {
             .spawn(move || {
                 while let Ok(addr) = rx.recv() {
                     let registered = lookup(&addr);
+                    let auth_key = auth(&addr);
                     count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     if let Some(registered) = registered {
                         let key = if registered {
@@ -5908,6 +5921,9 @@ impl AccountResolver {
                         };
                         if let Ok(mut c) = auth_thread.lock() {
                             c.store(&addr, now_secs(), key);
+                            if let Some(a) = auth_key.clone() {
+                                c.store_authorised(&addr, now_secs(), a);
+                            }
                         }
                     } else {
                         // Unknown stays unknown: nothing is cached, so the next
@@ -5992,6 +6008,41 @@ impl AccountResolver {
             // can try again instead of blocking this address forever.
             if let Ok(mut p) = self.pending.lock() {
                 p.remove(addr);
+            }
+        }
+    }
+
+    /// Row 429: cache-first then wait up to `wait` for the queued refresh,
+    /// answering the account's on-chain authorised PQ key (`None` on a miss or
+    /// when the account has no authorised key — the sr25519 path is unaffected).
+    fn resolve_authorised_wait(
+        &self,
+        addr: &str,
+        now: u64,
+        wait: Duration,
+    ) -> Option<(u8, u8, Vec<u8>)> {
+        use gpn_agent::provider_heartbeat::CachedAuthorised;
+        let lookup = || match self.authority.lock() {
+            Ok(c) => c.lookup_authorised(addr, now_secs()),
+            Err(p) => p.into_inner().lookup_authorised(addr, now_secs()),
+        };
+        if let CachedAuthorised::Hit(k) = lookup() {
+            return k;
+        }
+        let _ = now;
+        self.request_refresh(addr);
+        let give_up = Instant::now() + wait;
+        loop {
+            std::thread::sleep(Duration::from_millis(5));
+            let cached = match self.authority.lock() {
+                Ok(c) => c.lookup_authorised(addr, now_secs()),
+                Err(p) => p.into_inner().lookup_authorised(addr, now_secs()),
+            };
+            if let CachedAuthorised::Hit(k) = cached {
+                return k;
+            }
+            if Instant::now() >= give_up {
+                return None;
             }
         }
     }
@@ -6499,11 +6550,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // a retryable 503, so no chain RPC — and no lock — ever runs on the request
     // path (2026-11-04 leak: a `lock()` held across this RPC convoyed every
     // poller behind one 5-minute cache miss).
-    let account_auth = AccountResolver::new({
-        let rt = rt.clone();
-        let client = client.clone();
-        move |addr: &str| rt.block_on(client.is_provider_registered(addr)).ok()
-    });
+    let account_auth = AccountResolver::new_with_authorised(
+        {
+            let rt = rt.clone();
+            let client = client.clone();
+            move |addr: &str| rt.block_on(client.is_provider_registered(addr)).ok()
+        },
+        {
+            let rt = rt.clone();
+            let endpoint = client.endpoint().to_string();
+            move |addr: &str| {
+                let account = gpn_agent::provider_heartbeat::ss58_to_pubkey(addr)?;
+                rt.block_on(gpn_agent::pq::fetch_authorised_key(&endpoint, &account))
+                    .ok()
+            }
+        },
+    );
     // Replay protection for SIGNED pull requests: a per-account ring buffer of
     // already-used nonces. Shared across handler threads, like account_auth.
     let assign_replay: Arc<Mutex<gpn_agent::assign_auth::ReplayCache>> =
@@ -7295,10 +7357,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                         respond_err!(403, "bad signature or unregistered account");
                     }
-                    let outcome = push_registry
-                        .lock()
-                        .unwrap()
-                        .ingest(&body, now, |_| onchain);
+                    let authorised =
+                        account_auth.resolve_authorised_wait(&claimed, now, IDENTITY_WAIT);
+                    let outcome = push_registry.lock().unwrap().ingest_with_authorised(
+                        &body,
+                        now,
+                        |_| onchain,
+                        |_| authorised.clone(),
+                    );
                     match outcome {
                         Ok(()) => {
                             let _ = req.respond(Response::empty(204));

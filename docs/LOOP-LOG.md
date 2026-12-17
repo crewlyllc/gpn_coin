@@ -1,3 +1,36 @@
+## 12:2x PT RELEASE LOOP — 0.3.112 §3b 429 second slice: rekeyed-account PQ signatures verify off-chain (authorised-key lookup + push-lane cache); lib 1004 passed, fmt/clippy clean
+
+A0: origin/main `4a8e7de3` (docs/website) ⇒ CI run `50143931962` status `pending` — noted, did not wait (per A0).
+A: 0.3.112 checklist open (rows 429 431 433 440; 440 ticked).
+- **§3b 429 (first unticked box) — progressed, not ticked**: the address-preserving rekey meant an authorised PQ key's derived PQ address is *not* the account, so the 2026-12-16 tag verifier (`pq_account_id(pk) == account`) refused every real rekeyed signature. Added `provider_heartbeat::verify_signature_with_authorised(sig, msg, account, Option<(u8,u8,&[u8])>)` — an `mldsa65:<salt>:<pk>:<sig>` tag verifies if the account IS the PQ address OR the caller supplies the on-chain `PqAccounts::AuthorisedKeys(account)` (scheme, salt, pk) and it matches the tag exactly. `PushRegistry::ingest_with_authorised` threads it through the push lane; `AccountAuthority` caches `AuthorisedKeys(account)` beside the registration cache and the scheduler refreshes both on the same background thread (`pq::fetch_authorised_key`, failed reads uncached); a cache miss waits `IDENTITY_WAIT` like the identity lookup. Commit `fix(429): verify rekeyed accounts' ML-DSA-65 signatures with the on-chain authorised key` pushed once.
+- Tests: `provider_heartbeat` module ⇒ **36 passed**; new `a_rekeyed_accounts_authorised_pq_signature_verifies_off_chain` (unauthorised, tampered, wrong key, wrong scheme refused) and `ingest_accepts_a_rekeyed_accounts_pq_signed_heartbeat_via_authorised` (push refused without the on-chain key, accepted with it); full `cargo test --release --lib` ⇒ **1004 passed; 0 failed; 16 ignored** (11.97 s); `cargo fmt -- --check` exit 0; clippy with ci.yml's full CLIPPY_ALLOWS + `-D warnings` exit 0; `cargo check --release --bin gpn_scheduler` ok.
+- Still open on 429: remaining verifier sites (pull-auth `assign_auth::verify_signed`, `referral.rs` count signature), client signing paths still sr25519 (heartbeat `sign_in_place`, `sign_headers`, hub_channel — must not flip until their verifier carries the authorised key), chain-side PQ settle (`close_channel` `[u8;64]`), and the live `pq-accounts.py` zero-sr25519 reading after release.
+No blockers, no [TRIAGE].
+
+## 12:1x PT AUDIT — clean, fixed 1 (disk: 23.5 G of debug targets + 107 M of /tmp scratch reclaimed; free 24.2% → 29.4%)
+
+Checked (each with a command):
+- **Disk first** — `df -h /` ⇒ `/dev/sdb3 439G 311G 106G 75%` = **24.2% free**, i.e. under the 25% "clean immediately" line, so cleanup ran before anything else. After: `439G 288G 129G 70%` = **29.4% free**. `free -h` available 25 GiB (fault is <4 GiB) — OK. Load 3.63/4.09/4.42. GPU 1611 MiB / 8188 MiB.
+- **Units** — `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`: every enabled unit is active/running (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider); `gpn-node.service` and `gpn-update.service` are `disabled` and dead, which is expected (fleet supervisor owns the node; the updater is timer-driven). `list-units --state=failed` ⇒ 0 loaded units.
+- **Timers** — all 14 enabled timers waiting; `gpn-cadence-gate` fires every 30 min and has passed every run since 09:31.
+- **Ports** — 8092 OPEN (`/v1/models` ⇒ 5 models), 8093 OPEN, 8099 OPEN (HTTP 200), 11434 OPEN.
+- **Chain** — `system_chain` "GPN Public Testnet", `system_version` **0.3.111**, `system_peers` 2, head #485570 → #485571 in 12 s; by end of audit #485617.
+- **Box 1** — `scripts/box1.sh` ⇒ `gpn-node` pid 60536, `C:\gpn\data\update\current\gpn-node.exe`, `system_version` **0.3.111** (matches host and releases.json).
+- **Logs** — `journalctl --user -u gpn-fleet -n 3000` grep `panic|Reason:|Incompatible pruning|taskkill|FATAL` ⇒ **0 matches**. `~/.gpn/update/update-attempts.json` last entry `0.3.111 outcome: confirmed, attempts 1`; `journalctl --user -u gpn-update` 08:32:27 `confirmed 0.3.111 is running`. One benign line at 08:32:16 `wrapper: could not re-derive update-and-restart.ps1 from the bundle` (Windows-only wrapper, this is Linux; the confirm that follows succeeded).
+- **Cadence gate** — 1 non-zero exit today, 09:01:51, `FAIL #484838 -> #484839 283.60 s` attributed `host restart: sealing PAUSED 08:54:55..08:58:55` (the 0.3.111 update restart). Explained, one-off, green since; note that clause 1 counts an explained restart as a violation — behavior as designed, not acted on.
+- **Release loop** — `openclaw cron runs --id feff1358…` 50 entries: 13 most recent = 12 `ok`, 1 `error` at 11:34 (`Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed` — transient edit race while the release loop was writing the same file). No timeouts. Latest run 11:56 ok, 0.3.112 §3b 429 in progress.
+- **Release records** — `docs/releases/INDEX.md` row + `docs/releases/archive/<v>.md` present for 0.3.106–0.3.111; `website/releases.json version` = 0.3.111 == running node (`system_version`) == box 1. Tree version 0.3.112 with `docs/releases/0.3.112.md` open (release in flight ⇒ no service restarts run this audit). **Observation:** 0.3.109 has 0 rows marked `COMPLETE 0.3.109` — its single shipped row (434) was re-labelled `COMPLETE 0.3.110` when the real fix landed in 0.3.110. Substantively correct, recorded here rather than "fixed".
+- **Disk tenants** (top 5, hidden included): `~/.ci-cache` 58G (owner: keep; 1146 files >7 d but 25713 written in last 24 h ⇒ hot, prune unit correctly skipped), `~/.cache` 54G (huggingface/hub 53G models — owner: keep), `~/gpn-loop/{gpn-node,gpn-agent}/target` 52G → **28.5G after this audit** (debug trees deleted), `~/.openclaw` 17G (workspace/shared 15G — keep; plugin-runtime-deps 1.5G — keep; agents/main/sessions 507 M; 258 jsonl files >30 d — reported, not deleted per rule; cron/runs 36M), `/tmp` 3.0G, `~/ollama` 8.1G + `~/.ollama` 941M (keeper), `state/bin-snapshots` 0 entries.
+
+**What I did** (both safe-list items, cargo/rustc verified idle 3× before the target delete):
+1. `~/gpn-loop/gpn-node/target/debug` (16G) + `~/gpn-loop/gpn-agent/target/debug` (7.8G) removed ⇒ **23 554 MB** freed. Release artefacts under `target/release` untouched; `~/.ci-cache` untouched.
+2. `/tmp` scratch dirs older than 3 days (GPN test temp dirs, `soakremote.git`, `fk-origin.git`, `row351`) removed ⇒ **107 MB** (≈700 dirs, each 4–300 K).
+3. Free: **106G (24.2%) → 129G (29.4%)**. Nothing else was eligible: `/tmp/rekey430` 1.6G and `/tmp/r111` 764M are today's release-verification copies (<12 h old ⇒ kept per the 12 h rule), `/tmp/r110win` 299M likewise.
+
+Deliberately left: models (`~/.cache/huggingface` 53G, `~/ollama` 8.1G), `~/.ci-cache` 58G (hot, a release is building), `workspace/shared` 15G, `plugin-runtime-deps` 1.5G, `target/release` 28G, session transcripts >30 d (258 files, 507 M — reported only). No service restarts (0.3.112 is open).
+
+No [TRIAGE].
+
 ## 11:5x PT RELEASE LOOP — 0.3.112 §3b 429 first slice: live signer path now signs ML-DSA-65 (GpnSignature + authorised PQ key); tests 1002 passed, fmt/clippy clean
 
 A0: origin/main `d586d12d` (row 441 list edit, docs-only) ⇒ Actions API `total_count: 0` for that sha (paths-ignore intact).

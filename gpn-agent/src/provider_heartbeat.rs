@@ -355,10 +355,27 @@ pub fn sign_in_place(signer: &crate::chain::signer::Sr25519Signer, hb: &mut Hear
 /// it cannot be recovered from the hashed account address; the address is
 /// re-derived from it and must match.
 pub fn verify_signature(sig_hex: &str, msg: &str, pubkey: &[u8; 32]) -> bool {
+    verify_signature_with_authorised(sig_hex, msg, pubkey, None)
+}
+
+/// Row 429: verify a signature for `pubkey` when the account has an
+/// **authorised** ML-DSA-65 key on chain (`PqAccounts::AuthorisedKeys`).
+/// A rekey is address-preserving (the account address never changes), so an
+/// ML-DSA signature from a rekeyed legacy account carries a PQ key whose
+/// derived PQ address is NOT the account — the caller supplies the on-chain
+/// authorised key (scheme, salt, pk) and it must match the tag exactly.
+/// Without `authorised` only a PQ-native account (address == PQ address)
+/// verifies, as before.
+pub fn verify_signature_with_authorised(
+    sig_hex: &str,
+    msg: &str,
+    pubkey: &[u8; 32],
+    authorised: Option<(u8, u8, &[u8])>,
+) -> bool {
     let sig = sig_hex.trim();
     if let Some((scheme, payload)) = sig.split_once(':') {
         if scheme.eq_ignore_ascii_case("mldsa65") {
-            return verify_mldsa65_account_signature(payload, msg, pubkey);
+            return verify_mldsa65_account_signature(payload, msg, pubkey, authorised);
         }
         if scheme.eq_ignore_ascii_case("sr25519") {
             return verify_sr25519_hex(payload, msg, pubkey);
@@ -383,7 +400,12 @@ fn verify_sr25519_hex(sig_hex: &str, msg: &str, pubkey: &[u8; 32]) -> bool {
 }
 
 /// Verify an `mldsa65:<salt>:<pk_hex>:<sig_hex>` account signature.
-fn verify_mldsa65_account_signature(payload: &str, msg: &str, account: &[u8; 32]) -> bool {
+fn verify_mldsa65_account_signature(
+    payload: &str,
+    msg: &str,
+    account: &[u8; 32],
+    authorised: Option<(u8, u8, &[u8])>,
+) -> bool {
     let mut parts = payload.split(':');
     let (Some(salt_s), Some(pk_hex), Some(sig_hex), None) =
         (parts.next(), parts.next(), parts.next(), parts.next())
@@ -402,7 +424,13 @@ fn verify_mldsa65_account_signature(payload: &str, msg: &str, account: &[u8; 32]
     if pk.len() != crate::pq::ML_DSA_65_PK_LEN || sig_bytes.len() != crate::pq::ML_DSA_65_SIG_LEN {
         return false;
     }
-    if crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, salt, &pk) != *account {
+    let bound = crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, salt, &pk) == *account;
+    let authorised_match = matches!(
+        authorised,
+        Some((sch, slt, apk))
+            if sch == crate::pq::PQ_SCHEME_ML_DSA_65 && slt == salt && apk == pk.as_slice()
+    );
+    if !bound && !authorised_match {
         return false;
     }
     crate::pq::verify_ml_dsa_65(msg.as_bytes(), &pk, &sig_bytes)
@@ -457,9 +485,26 @@ impl PushRegistry {
     /// when the account is unknown / not a registered provider. The AP
     /// implements it with a cached `RegisteredProviders` RPC read; tests pass a
     /// map. A caller-supplied key is never trusted.
-    pub fn ingest<F>(&mut self, body: &str, now: u64, mut resolve: F) -> Result<(), IngestError>
+    pub fn ingest<F>(&mut self, body: &str, now: u64, resolve: F) -> Result<(), IngestError>
     where
         F: FnMut(&str) -> Option<[u8; 32]>,
+    {
+        self.ingest_with_authorised(body, now, resolve, |_| None)
+    }
+
+    /// Row 429: [`ingest`] plus the on-chain authorised PQ key for the
+    /// account (`PqAccounts::AuthorisedKeys`), so a rekeyed legacy account's
+    /// ML-DSA-65 signature verifies off-chain.
+    pub fn ingest_with_authorised<F, A>(
+        &mut self,
+        body: &str,
+        now: u64,
+        mut resolve: F,
+        mut authorised: A,
+    ) -> Result<(), IngestError>
+    where
+        F: FnMut(&str) -> Option<[u8; 32]>,
+        A: FnMut(&str) -> Option<(u8, u8, Vec<u8>)>,
     {
         if body.len() > MAX_BODY_BYTES {
             return Err(IngestError::TooLarge);
@@ -529,9 +574,11 @@ impl PushRegistry {
         } else {
             vec![canonical_message_v2(&hb), canonical_message(&hb)]
         };
+        let auth = authorised(&hb.address);
+        let auth_ref = auth.as_ref().map(|(s, sl, pk)| (*s, *sl, pk.as_slice()));
         if !candidates
             .iter()
-            .any(|msg| verify_signature(&hb.sig, msg, &onchain))
+            .any(|msg| verify_signature_with_authorised(&hb.sig, msg, &onchain, auth_ref))
         {
             return Err(IngestError::BadSignature);
         }
@@ -628,6 +675,17 @@ pub enum CachedKey {
 #[derive(Debug, Default)]
 pub struct AccountAuthority {
     cache: HashMap<String, (u64, Option<[u8; 32]>)>,
+    /// Row 429: `PqAccounts::AuthorisedKeys(account)` cache alongside the
+    /// registration cache — `(at, Some((sch, salt, pk)))` when the account has
+    /// an authorised PQ key, `(at, None)` when it has none.
+    authorised: HashMap<String, (u64, Option<(u8, u8, Vec<u8>)>)>,
+}
+
+/// What the authority cache knows about an account's authorised PQ key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CachedAuthorised {
+    Hit(Option<(u8, u8, Vec<u8>)>),
+    Miss,
 }
 
 impl AccountAuthority {
@@ -653,6 +711,23 @@ impl AccountAuthority {
 
     pub fn store(&mut self, address: &str, now: u64, key: Option<[u8; 32]>) {
         self.cache.insert(address.to_string(), (now, key));
+    }
+
+    /// Cache-only read of the authorised PQ key. `Miss` means "not cached —
+    /// queue a refresh", never "no key".
+    pub fn lookup_authorised(&self, address: &str, now: u64) -> CachedAuthorised {
+        let Some((at, key)) = self.authorised.get(address) else {
+            return CachedAuthorised::Miss;
+        };
+        if now.saturating_sub(*at) <= ACCOUNT_CACHE_SECS {
+            CachedAuthorised::Hit(key.clone())
+        } else {
+            CachedAuthorised::Miss
+        }
+    }
+
+    pub fn store_authorised(&mut self, address: &str, now: u64, key: Option<(u8, u8, Vec<u8>)>) {
+        self.authorised.insert(address.to_string(), (now, key));
     }
 
     pub fn len(&self) -> usize {
@@ -1066,6 +1141,93 @@ mod tests {
             sr_msg,
             &s.public_key()
         ));
+    }
+
+    #[test]
+    fn a_rekeyed_accounts_authorised_pq_signature_verifies_off_chain() {
+        // Row 429: a rekey is address-preserving — the legacy account address
+        // stays, and the on-chain `PqAccounts::AuthorisedKeys(account)` names
+        // the PQ key. A signature from that key verifies only when the caller
+        // supplies the authorised key; without it the tag is refused.
+        let key = crate::pq::PqKey::from_seed([9u8; 32]).unwrap();
+        let legacy = [0x42u8; 32];
+        let msg = "gpn-hb-v1|legacy";
+        let sig = key.sign(msg.as_bytes());
+        let tag = format!(
+            "mldsa65:{}:{}:{}",
+            key.salt,
+            hex::encode(&key.pk),
+            hex::encode(&sig)
+        );
+        let auth = (crate::pq::PQ_SCHEME_ML_DSA_65, key.salt, key.pk.as_slice());
+        assert!(!verify_signature(&tag, msg, &legacy));
+        assert!(verify_signature_with_authorised(
+            &tag,
+            msg,
+            &legacy,
+            Some(auth)
+        ));
+        assert!(!verify_signature_with_authorised(
+            &tag,
+            "tampered",
+            &legacy,
+            Some(auth)
+        ));
+        let other = crate::pq::PqKey::from_seed([10u8; 32]).unwrap();
+        assert!(!verify_signature_with_authorised(
+            &tag,
+            msg,
+            &legacy,
+            Some((
+                crate::pq::PQ_SCHEME_ML_DSA_65,
+                other.salt,
+                other.pk.as_slice()
+            ))
+        ));
+        assert!(!verify_signature_with_authorised(
+            &tag,
+            msg,
+            &legacy,
+            Some((2, key.salt, key.pk.as_slice()))
+        ));
+    }
+
+    #[test]
+    fn ingest_accepts_a_rekeyed_accounts_pq_signed_heartbeat_via_authorised() {
+        let key = crate::pq::PqKey::from_seed([11u8; 32]).unwrap();
+        let legacy = signer().public_key();
+        let addr = address();
+        let mut hb = payload(1_700_000_700);
+        let msg = signed_message(&hb);
+        let sig = key.sign(msg.as_bytes());
+        hb.sig = format!(
+            "mldsa65:{}:{}:{}",
+            key.salt,
+            hex::encode(&key.pk),
+            hex::encode(&sig)
+        );
+        let body = serde_json::to_string(&hb).unwrap();
+        // Without the on-chain authorised key the push is refused.
+        let mut reg = PushRegistry::new();
+        assert_eq!(
+            reg.ingest(&body, 1_700_000_700, |_| Some(legacy)),
+            Err(IngestError::BadSignature)
+        );
+        // With it, the same push verifies and is stored.
+        let mut reg = PushRegistry::new();
+        let out = reg.ingest_with_authorised(
+            &body,
+            1_700_000_700,
+            |_| Some(legacy),
+            |a| {
+                if a == addr {
+                    Some((crate::pq::PQ_SCHEME_ML_DSA_65, key.salt, key.pk.clone()))
+                } else {
+                    None
+                }
+            },
+        );
+        assert_eq!(out, Ok(()));
     }
 
     fn resolver(addr: &str) -> Option<[u8; 32]> {
