@@ -1,3 +1,13 @@
+## 19:5x PT RELEASE LOOP — 0.3.110: row 429 fourth+fifth passes — oracle-1 and the zero-balance probe rekeyed (18 total, 9 exposed remain)
+
+A0: CI run 49965513509 on 25073657 (the ci.yml em-dash fix) = `success`; run 49968528320 on dbf9043e (row 435 commit) in_progress — noted, not waited on; HEAD 133af95d is docs-only (no run by design).
+A (§3b row 429, still open) — two exposed accounts were marked "no key held" that this host DOES hold:
+- `~/.gpn/oracle.env` `ORACLE_SIGNER` derives `5DUaYAf5…` (oracle-1) → appended to `~/.gpn/pq-rekey-manifest.tsv`, rekeyed: PQ `5HqBpt3sbvUu79rsqGA1zTkEeGFLVCVCMznQc28ma7XHjdTf`, tx `0x27f2f0da…a7d7372b`, nonce 495→496, `AuthorisedKeys(5DUaYAf5…)` ⇒ `{sch:1, slt:1, pk:1952 B}` (`docs/pq-rekey-2026-12-16-pass4.json`; `rekeyed=1 already=16 errors=0 of 17`).
+- `~/.gpn/runtime-upgrade-20261119-063906/zero-balance-probe-key.txt` `phrase_text` derives `5EX5XjyA…`; it was at 0 balance, funded 0.01 GPN from the faucet (nonce 30, `gpn_wallet send`) then rekeyed: PQ `5C5hsd8WgzR2mFzveUPgai8Af468AZC8v8wyAP2KN7Z8SXto`, tx `0x8f5ecd61…c3cba0ef` (`docs/pq-rekey-2026-12-16-pass5.json`; `rekeyed=1 already=17 errors=0 of 18`).
+- Docs updated: `docs/pq-rekey-2026-12-16.md` progress table, checklist §3b row 429 notes, GPN-LIST row 429 evidence.
+Remaining for 429: 9 exposed accounts with no key on this host (`5FCwsMfV…`, `5Fh75o8N…`, `5EjpVhEZ…`, `5F2FAqCZ…`, `5DFzNS5v…`, `5CDnsGHT…`, `5EhNAEsZ…`, `5HVo9eX8…`, `5GYTwTf5…`), remaining verifier sites (provider_heartbeat/hub_channel/referral all accept ML-DSA-65 now; `hub_ap` on-chain close_channel still sr25519-only), referral clause [TRIAGE].
+Next run: §3b row 430 (node auto-rekey on upgrade) or the remaining verifier sites.
+
 ## 19:4x PT RELEASE LOOP — 0.3.110: row 435 ticked — pre-commit lock names blocked paths; markdown/website commit test
 
 A0: origin/main HEAD cdaccee6 is a docs-only loop-log commit (no CI run by design); CI run 49965513509 on 25073657 (the ci.yml em-dash fix) was `in_progress` — noted, not waited on.

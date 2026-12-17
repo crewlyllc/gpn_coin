@@ -1,0 +1,402 @@
+{
+ "endpoint": "ws://127.0.0.1:9944",
+ "generated_at": "2026-12-17T03:53:43Z",
+ "manifest": "/home/jeremyg/.gpn/pq-rekey-manifest.tsv",
+ "accounts": [
+  {
+   "label": "committee-1",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/committee-1.json",
+   "account": "5HTWBtWro5ARwrghSmbkcbhVKk8o7xxYirdR7J8T3PJRteWN",
+   "pq_keystore_new": false,
+   "pq_address": "5Cm2NLknUz26ZqTrGqb4NfKRvLUd32wRpnBjY1nMeEeyBoaR",
+   "pq_address_hex": "0x1ec021bb7ed26b14d42f616b2a1e2d6cac709091856b446f4ad9c50f344b2474",
+   "before": {
+    "nonce": 8,
+    "free": 99999132659063
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 5,
+    "pk_len": 1952,
+    "account_hex": "1ec021bb7ed26b14d42f616b2a1e2d6cac709091856b446f4ad9c50f344b2474"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 8,
+    "free": 99999132659063
+   }
+  },
+  {
+   "label": "committee-2",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/committee-2.json",
+   "account": "5Cd5NiY2qkGzVuQufh844DwKj2k4ExxwyzyrDU4pGUvEX3Dx",
+   "pq_keystore_new": false,
+   "pq_address": "5EQjuudVHvs2G5vnBUoP3SUXPxPSjU1z4pTYDc2NxBkEgjaw",
+   "pq_address_hex": "0x67c04bad242d7a1631df93611dd20fde006eb98a66e50db508488f769dc6de2f",
+   "before": {
+    "nonce": 5,
+    "free": 99999459212391
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 3,
+    "pk_len": 1952,
+    "account_hex": "67c04bad242d7a1631df93611dd20fde006eb98a66e50db508488f769dc6de2f"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 5,
+    "free": 99999459212391
+   }
+  },
+  {
+   "label": "committee-3",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/committee-3.json",
+   "account": "5HeUVTK6zd9ii8nXoXBbRU5Q2zdE1Moc9zd1E9GW5JqYej5h",
+   "pq_keystore_new": false,
+   "pq_address": "5ENVCQ4oMWLGbQ71uHsRduMBasSx8VC4KFxyDLg7uEmZjsCr",
+   "pq_address_hex": "0x66084473bf817ffa4dc83b974b877280be8583cf439d51b0d3cf2e9af95c80c8",
+   "before": {
+    "nonce": 4,
+    "free": 99999567369528
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 1,
+    "pk_len": 1952,
+    "account_hex": "66084473bf817ffa4dc83b974b877280be8583cf439d51b0d3cf2e9af95c80c8"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 4,
+    "free": 99999567369528
+   }
+  },
+  {
+   "label": "sudo",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/sudo.json",
+   "account": "5FyFZ2qBE49dStvpPFTXKWz81SrZ6K1tcciJEsF4wwvN8TnV",
+   "pq_keystore_new": false,
+   "pq_address": "5GziEorogyJrCGow6MZoTZjBj7cda1dvUFwLhV73VPfqzxax",
+   "pq_address_hex": "0xda21787c1eac532b800a8da4541163d238b475e9beae348176c2d9378be80a1b",
+   "before": {
+    "nonce": 22,
+    "free": 494999459212371
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 3,
+    "pk_len": 1952,
+    "account_hex": "da21787c1eac532b800a8da4541163d238b475e9beae348176c2d9378be80a1b"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 22,
+    "free": 494999459212371
+   }
+  },
+  {
+   "label": "sudo-ROTATED-20261014",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/sudo-ROTATED-20261014.json",
+   "account": "5HHSuwZgsYpa5Mfdfdgzr7LJcY4sU21t2iyu8sq1yV2PjuMn",
+   "pq_keystore_new": false,
+   "pq_address": "5H3VnUKocqXo1ZELqt6xbnkiiRUQGNnGUioGMMwX5VsHz8vk",
+   "pq_address_hex": "0xdc41485d87fa6e33c850f56da4a233f8a9ae7623a6c74a7d01a2ec4d676ba91a",
+   "before": {
+    "nonce": 28,
+    "free": 99998917877735
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 2,
+    "pk_len": 1952,
+    "account_hex": "dc41485d87fa6e33c850f56da4a233f8a9ae7623a6c74a7d01a2ec4d676ba91a"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 28,
+    "free": 99998917877735
+   }
+  },
+  {
+   "label": "faucet",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/faucet.json",
+   "account": "5GjVjMhy2MfsEMFrT1BWB5NMXEXpsdqW2Dv2J8fHFnCRCwrs",
+   "pq_keystore_new": false,
+   "pq_address": "5DAWSfa2mVZ4L8jMnLsBr2HKo7eSsUVTaM8GasHzfq28H4Uv",
+   "pq_address_hex": "0x30a948908da818e666b98d6a32625f8a0e76f3757f8619b0e5139f2f38f912ea",
+   "before": {
+    "nonce": 30,
+    "free": 2708811994755283757
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 5,
+    "pk_len": 1952,
+    "account_hex": "30a948908da818e666b98d6a32625f8a0e76f3757f8619b0e5139f2f38f912ea"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 30,
+    "free": 2708811994755283757
+   }
+  },
+  {
+   "label": "reward-wallet",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/reward-wallet.json",
+   "account": "5D1sqRBmSZsb8pvKsoRHR1b3LZxFoji1DAHSPMmPrxeNDM2X",
+   "pq_keystore_new": false,
+   "pq_address": "5GFQXVUVqqq4YHpXPKMWCSFkcQ96SGzp8fe8w2uTEhxTJZZK",
+   "pq_address_hex": "0xb91a4b0ab2a06a73e0b210ee5dedcd9d096a224c39a6d6a9fd8e23376e42e051",
+   "before": {
+    "nonce": 2,
+    "free": 3975999999783683794
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 0,
+    "pk_len": 1952,
+    "account_hex": "b91a4b0ab2a06a73e0b210ee5dedcd9d096a224c39a6d6a9fd8e23376e42e051"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 2,
+    "free": 3975999999783683794
+   }
+  },
+  {
+   "label": "committee-4",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/committee-4.json",
+   "account": "5DjziBJUZnD1ZVzLh2mGEW3DNA4bThyGSVCY6e5jMzqnJ1TC",
+   "pq_keystore_new": false,
+   "pq_address": "5HPQVsQX2GRwKN6RXtcPxhxhB2sycqi1D3vsKazuE5ekkuGg",
+   "pq_address_hex": "0xeb70654bbd0497e727fb9fd5823adff0e69f6480ffbea334f2039ca249ddbf3c",
+   "before": {
+    "nonce": 1,
+    "free": 891840939
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 0,
+    "pk_len": 1952,
+    "account_hex": "eb70654bbd0497e727fb9fd5823adff0e69f6480ffbea334f2039ca249ddbf3c"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 1,
+    "free": 891840939
+   }
+  },
+  {
+   "label": "committee-5",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/committee-5.json",
+   "account": "5DPBfcDbf9knHdu77aNsyZ2cvFPPn8vKRupLZTDewUi43FtM",
+   "pq_keystore_new": false,
+   "pq_address": "5Fwknt1ixwBE4VcUESLSjusZEknQ27wjB5WgnndP8uMXsgEJ",
+   "pq_address_hex": "0xaba41852283be692fb5442b71435c132bc7eba213ddf22d11773c41715b69d1b",
+   "before": {
+    "nonce": 1,
+    "free": 891840939
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 0,
+    "pk_len": 1952,
+    "account_hex": "aba41852283be692fb5442b71435c132bc7eba213ddf22d11773c41715b69d1b"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 1,
+    "free": 891840939
+   }
+  },
+  {
+   "label": "provider-openclawassist",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/provider-openclawassist.json",
+   "account": "5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj",
+   "pq_keystore_new": false,
+   "pq_address": "5GpVMeWPXaRcCihk9EzddZAg9StRMvVsVNTTDHJ5dBgPqtnR",
+   "pq_address_hex": "0xd255a6d078901d4aa7cd67cb638060d78044c7070a0d86146d5319fc86d766ba",
+   "before": {
+    "nonce": 79983,
+    "free": 6026260852465238643
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 0,
+    "pk_len": 1952,
+    "account_hex": "d255a6d078901d4aa7cd67cb638060d78044c7070a0d86146d5319fc86d766ba"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 79983,
+    "free": 6026260852465238643
+   }
+  },
+  {
+   "label": "ap-openclawassist",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/ap-openclawassist.json",
+   "account": "5Ft5q2AViqtBrnaZmUp86KeQDuwczo2KHze5MR99892hVd9B",
+   "pq_keystore_new": false,
+   "pq_address": "5E2ReBpbWPKspmMAXRCjWTESEusriK5qjpLQMWeip5keGjqq",
+   "pq_address_hex": "0x56bb6410ce44f5a644e4c2b1276e819281223f177a2f9df9696225264f4a2d7f",
+   "before": {
+    "nonce": 7507,
+    "free": 8295168005266789
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 1,
+    "pk_len": 1952,
+    "account_hex": "56bb6410ce44f5a644e4c2b1276e819281223f177a2f9df9696225264f4a2d7f"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 7507,
+    "free": 8295168005266789
+   }
+  },
+  {
+   "label": "alice-dev",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/alice-dev.json",
+   "account": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+   "pq_keystore_new": false,
+   "pq_address": "5EB6QkRHcV1qHadzC2bFoWUz8BoeYdcbXTrGFz4Y8b5SzHJh",
+   "pq_address_hex": "0x5d57dc2163cc1cb7690fcae290ec82b0c5a8ca9267e1560b55d1064307b69127",
+   "before": {
+    "nonce": 124,
+    "free": 3954401987670084272
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 0,
+    "pk_len": 1952,
+    "account_hex": "5d57dc2163cc1cb7690fcae290ec82b0c5a8ca9267e1560b55d1064307b69127"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 124,
+    "free": 3954401987670084272
+   }
+  },
+  {
+   "label": "bob-dev",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/bob-dev.json",
+   "account": "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+   "pq_keystore_new": false,
+   "pq_address": "5DgaNTZB3TSbvPyiyikJRLqe49mbyNH6toMafT4mxNaw9S7g",
+   "pq_address_hex": "0x4797ddd9d74868792ab30df742cbd8c84ce907ea4946d5679ecf03492a962616",
+   "before": {
+    "nonce": 62464,
+    "free": 271539790793523652
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 1,
+    "pk_len": 1952,
+    "account_hex": "4797ddd9d74868792ab30df742cbd8c84ce907ea4946d5679ecf03492a962616"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 62464,
+    "free": 271539790793523652
+   }
+  },
+  {
+   "label": "charlie-dev",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/charlie-dev.json",
+   "account": "5FLSigC9HGRKVhB9FiEo4Y3koPsNmBmLJbpXg2mp1hXcS59Y",
+   "pq_keystore_new": false,
+   "pq_address": "5Hi6fZHCKzX91UeDNictdeVeUtsti21yzCaZD9TESrLW7sMJ",
+   "pq_address_hex": "0xf9b206f84eabbad70d5124be7f3fd7116fc2f38605ec817595f3fe44601a97bf",
+   "before": {
+    "nonce": 17,
+    "free": 9979977051926936
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 2,
+    "pk_len": 1952,
+    "account_hex": "f9b206f84eabbad70d5124be7f3fd7116fc2f38605ec817595f3fe44601a97bf"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 17,
+    "free": 9979977051926936
+   }
+  },
+  {
+   "label": "box1-provider",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/box1-provider.json",
+   "account": "5HgbpiTYE27CtBQF7gRWLz6Qt3HBxyi4tR2M75FC1oydH48z",
+   "pq_keystore_new": false,
+   "pq_address": "5EBUhppc3FXGnU8aKWLJ7rJmRoU1efrVAVfNtDVKyUyCvB4S",
+   "pq_address_hex": "0x5da2e8d94635d4796f31254a0f9d85bb6bdc3416589ee048757dc4079dcf2f93",
+   "before": {
+    "nonce": 67,
+    "free": 2552649995674781939
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 3,
+    "pk_len": 1952,
+    "account_hex": "5da2e8d94635d4796f31254a0f9d85bb6bdc3416589ee048757dc4079dcf2f93"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 67,
+    "free": 2552649995674781939
+   }
+  },
+  {
+   "label": "box3-provider",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/box3-provider.json",
+   "account": "5HVtpozGCNDMAVmjcxX4aJMTka6FXNfMuHqYhm4DfSHgMVdn",
+   "pq_keystore_new": false,
+   "pq_address": "5CaCZvJTXvoSfzhev7YnKBEA8Mt9bhwCU5oBJ9toqCatmXVD",
+   "pq_address_hex": "0x167ec46f6d09ccea58e3b416a38cbf79ea2980a95df68c169e160bec2d1e2a51",
+   "before": {
+    "nonce": 47,
+    "free": 2104899998717239733
+   },
+   "onchain_before": {
+    "sch": 1,
+    "slt": 4,
+    "pk_len": 1952,
+    "account_hex": "167ec46f6d09ccea58e3b416a38cbf79ea2980a95df68c169e160bec2d1e2a51"
+   },
+   "status": "already-authorised",
+   "after": {
+    "nonce": 47,
+    "free": 2104899998717239733
+   }
+  },
+  {
+   "label": "oracle-1",
+   "pq_keystore": "/home/jeremyg/.gpn/pq-keys-20261216/oracle-1.json",
+   "account": "5DUaYAf5wSDSZrQVvMygLRCMmkF9BBqrrrSsVdw3QHboM5Y6",
+   "pq_keystore_new": true,
+   "pq_address": "5HqBpt3sbvUu79rsqGA1zTkEeGFLVCVCMznQc28ma7XHjdTf",
+   "pq_address_hex": "0xff1a1e216945119240590a5f636b66d2b087a5078d9599449f12e6a9e89e6962",
+   "before": {
+    "nonce": 495,
+    "free": 199946462220738
+   },
+   "tx_hash": "0x27f2f0dac9c6907dd74455a89a9c9a1363969422c5e6e7304cb75cf4a7d7372b",
+   "onchain_after": {
+    "sch": 1,
+    "slt": 1,
+    "pk_len": 1952,
+    "account_hex": "ff1a1e216945119240590a5f636b66d2b087a5078d9599449f12e6a9e89e6962"
+   },
+   "after": {
+    "nonce": 496,
+    "free": 199946354061676
+   },
+   "status": "rekeyed"
+  }
+ ],
+ "rekeyed": 1,
+ "already": 16,
+ "errors": 0
+}
