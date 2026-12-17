@@ -1,3 +1,10 @@
+## 10:50 PT RELEASE LOOP — batch holds at 4 NEW (< five, none critical); 0.3.111 live and healthy — no version opened
+
+A0: origin/main `3d9f4790` (loop log + row 440, docs-only) => Actions API `total_count: 0` for that sha (paths-ignore intact).
+A/B: 0 IN-PROGRESS rows; 0.3.111 checklist archived (65/65), `releases.json` serves 0.3.111 (published 2026-12-17T16:19:01Z), host RPC `system_version` => 0.3.111, `system_health` peers=2 isSyncing=false, head 0x767a8 (#485800) advancing, `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all active, disk 132G free.
+C: NEW = 429, 431, 433, 440 (4 < five, none critical) => batch holds per the 2026-11-25 policy; no version bumped, no code change.
+No blockers, no [TRIAGE].
+
 ## 10:40 PT RELEASE LOOP — batch holds at 4 NEW (< five, none critical); filed row 440 (scratch node clobbers `~/.gpn/node-account.json`) — no version opened
 
 A0: origin/main `5b5bb052` => Actions API `total_count: 0` (docs-only, paths-ignore intact); last 5 runs all `success` (website ×4, Windows binaries 17e82616).
