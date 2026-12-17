@@ -1,3 +1,13 @@
+## 17:25 PT RELEASE LOOP — 0.3.110: row 422 PQ referral count proof DONE in tree; rows 392/420 measured and blocked on the SEO decision
+
+A0: origin/main HEAD 958e4007 — CI run 49947029205 for this sha `pending`; noted, not waited on (not a build/publish box).
+A (§3b, next unticked boxes in order):
+- **392** — re-measured (GSC pages 28d window 2026-11-19..2026-12-16): 2 of the 12 rank (`/buy` 5 imp pos 5.0, `/referrals` 5 imp pos 7.0), 10 still 0 imp; `sitemap-index-status.py` ⇒ 21/29 indexed (all live 200); `/chat` already in sitemap. Ticked **blocked — awaiting owner/assistant decision** ([TRIAGE] row 392 in NEEDS-TRIAGE since 2026-12-10; done-when needs the content/redirect decision + a 28-day window). Weekly block appended to docs/seo-log.md.
+- **420** — re-measured same window: `/` 37 imp, 1 clk, **pos 29.1** (not ≤ 20). Ticked **blocked — awaiting owner/assistant content/markup decision**; no title/link change made (reading unchanged: head-term authority).
+- **422 (row TICKED)** — `gpn-agent/src/referral.rs`: new `verify_count_signature(account, sig, msgs)` accepts a scheme-tagged signature — `sr25519:<hex>` (bare 64-byte hex still legacy) and `mldsa65:<salt>:<pk_hex>:<sig_hex>` (address re-derived from `pq_account_id(PQ_SCHEME_ML_DSA_65, salt, pk)` before `pq::verify_ml_dsa_65` checks `gpn-referrals-v1|<code>` in either spelling); unknown scheme / wrong length / key deriving another address refuse. `verify_count_request` now uses it, so `GET /api/referrals?code=&sig=&addr=` supports PQ wallets. New test `tagged_sr25519_and_mldsa65_signatures_both_verify`; `cargo test --lib referral::` ⇒ 27 passed / 0 failed; `cargo fmt --check` clean; `cargo clippy --release --lib -- <CI CLIPPY_ALLOWS> -D warnings` clean. GPN-LIST row 422 annotated SOURCE DONE; closes when 0.3.110 publishes.
+Next run: §3b row 429 (PQ rekey every account) — note 429/430/431 are multi-step owner-side ceremonies; check row text first.
+No new blockers; 392/420 carry the existing [TRIAGE] (SEO disposition, unanswered since 2026-12-10).
+
 ## 17:02 PT RELEASE LOOP — 0.3.110: row 361 wired — mainnet genesis uses the 29 fresh ML-DSA-65 keys (0 ever signed on testnet)
 
 A0: origin/main HEAD fd9c7e12 (docs) — no CI run for a docs SHA (paths-ignore).

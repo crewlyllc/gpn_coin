@@ -910,12 +910,91 @@ pub fn addresses_for_code(reg: &BTreeMap<String, Entry>, code: &str) -> Vec<Stri
     out
 }
 
+/// Scheme tag carried on the count-request `sig` parameter (row 422).
+///
+/// A bare hex signature with no `:` tag is still accepted as sr25519, for the
+/// clients that shipped before the tag existed.
+pub const SIG_SCHEME_SR25519: &str = "sr25519";
+/// ML-DSA-65 (post-quantum) count-request signature. Payload is
+/// `<salt>:<pk_hex>:<sig_hex>` — the PQ key is not recoverable from the hashed
+/// address, so the signer carries it and the address is re-derived here.
+pub const SIG_SCHEME_ML_DSA65: &str = "mldsa65";
+
+/// Verify a tagged count-request signature over any of `msgs` for `account`.
+///
+/// `sig` is `<scheme>:<payload>` (`sr25519:<hex>` or
+/// `mldsa65:<salt>:<pk_hex>:<sig_hex>`) or a bare sr25519 hex signature.
+pub fn verify_count_signature(
+    account: &[u8; 32],
+    sig: &str,
+    msgs: &[String],
+) -> Result<(), String> {
+    let sig = sig.trim();
+    let (scheme, payload) = match sig.split_once(':') {
+        Some((s, p)) => (s.to_ascii_lowercase(), p.trim()),
+        None => (SIG_SCHEME_SR25519.to_string(), sig),
+    };
+    match scheme.as_str() {
+        SIG_SCHEME_SR25519 => {
+            if msgs
+                .iter()
+                .any(|m| crate::provider_heartbeat::verify_signature(payload, m, account))
+            {
+                Ok(())
+            } else {
+                Err("sr25519 signature does not verify for that wallet".into())
+            }
+        }
+        SIG_SCHEME_ML_DSA65 => {
+            let mut parts = payload.split(':');
+            let (Some(salt_s), Some(pk_hex), Some(sig_hex), None) =
+                (parts.next(), parts.next(), parts.next(), parts.next())
+            else {
+                return Err(
+                    "mldsa65 signature must be `mldsa65:<salt>:<pk_hex>:<sig_hex>`".into(),
+                );
+            };
+            let salt: u8 = salt_s
+                .parse()
+                .map_err(|_| "mldsa65 salt is not a byte (0-255)".to_string())?;
+            let pk = hex::decode(pk_hex.trim().trim_start_matches("0x"))
+                .map_err(|_| "mldsa65 public key is not hex".to_string())?;
+            let sig_bytes = hex::decode(sig_hex.trim().trim_start_matches("0x"))
+                .map_err(|_| "mldsa65 signature is not hex".to_string())?;
+            if pk.len() != crate::pq::ML_DSA_65_PK_LEN
+                || sig_bytes.len() != crate::pq::ML_DSA_65_SIG_LEN
+            {
+                return Err(format!(
+                    "mldsa65 key/signature length is wrong ({} / {} bytes)",
+                    pk.len(),
+                    sig_bytes.len()
+                ));
+            }
+            if crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, salt, &pk) != *account {
+                return Err("mldsa65 key does not derive that wallet address".into());
+            }
+            if msgs
+                .iter()
+                .any(|m| crate::pq::verify_ml_dsa_65(m.as_bytes(), &pk, &sig_bytes))
+            {
+                Ok(())
+            } else {
+                Err("mldsa65 signature does not verify for that wallet".into())
+            }
+        }
+        other => Err(format!(
+            "signature scheme `{other}` is not supported (use {SIG_SCHEME_SR25519} or {SIG_SCHEME_ML_DSA65})"
+        )),
+    }
+}
+
 /// Prove that `sig` was made by the wallet `address` over this code's count
 /// message, **and** that `code` actually derives from `address`.
 ///
-/// Returns the compact code on success; an operator-facing sentence on refusal
-/// (the route answers `401` to every failure, so the wording must not leak
-/// whether the code exists).
+/// The signature may be sr25519 or ML-DSA-65, selected by its scheme tag
+/// (row 422). Returns the compact code on success; an operator-facing sentence
+/// on refusal (the route answers `401` to every failure, so the wording must
+/// not leak whether the code exists).
 pub fn verify_count_request(code: &str, address: &str, sig_hex: &str) -> Result<String, String> {
     let address = address.trim();
     if address.is_empty() {
@@ -925,12 +1004,7 @@ pub fn verify_count_request(code: &str, address: &str, sig_hex: &str) -> Result<
         .map_err(|_| "that code does not derive from the wallet that signed".to_string())?;
     let pubkey = crate::provider_heartbeat::ss58_to_pubkey(address)
         .ok_or_else(|| "wallet address is not a valid ss58 account".to_string())?;
-    let ok = count_messages(&compact)
-        .iter()
-        .any(|m| crate::provider_heartbeat::verify_signature(sig_hex, m, &pubkey));
-    if !ok {
-        return Err("signature does not verify for that wallet".into());
-    }
+    verify_count_signature(&pubkey, sig_hex, &count_messages(&compact))?;
     Ok(compact)
 }
 
@@ -1343,6 +1417,68 @@ mod tests {
         // A malformed address is a refusal, not a panic.
         assert!(verify_count_request(&alice, "5NotAnAddress", &alice_sig).is_err());
         assert!(!bob.is_empty());
+    }
+
+    /// Row 422: the count proof carries a scheme tag and verifies both
+    /// sr25519 and ML-DSA-65.
+    #[test]
+    fn tagged_sr25519_and_mldsa65_signatures_both_verify() {
+        let alice = derive_code(ALICE).unwrap();
+        let msg = count_message(&alice);
+
+        // sr25519 with its scheme tag (and the legacy bare form still works).
+        let raw = sign_with("//Alice", &msg);
+        assert!(verify_count_request(&alice, ALICE, &format!("sr25519:{raw}")).is_ok());
+        assert!(verify_count_request(&alice, ALICE, &raw).is_ok());
+
+        // ML-DSA-65: a PQ wallet derives its own code from its hashed address
+        // and proves ownership with a tagged signature carrying key + salt.
+        let key = crate::pq::PqKey::from_seed([7u8; 32]).unwrap();
+        let pq_addr = crate::pq::ss58(&key.account);
+        let pq_code = derive_code(&pq_addr).unwrap();
+        let pq_msg = count_message(&pq_code);
+        let sig = key.sign(pq_msg.as_bytes());
+        let tagged = format!(
+            "mldsa65:{}:{}:{}",
+            key.salt,
+            hex::encode(&key.pk),
+            hex::encode(&sig)
+        );
+        assert_eq!(
+            verify_count_request(&display_form(&pq_code), &pq_addr, &tagged).unwrap(),
+            pq_code
+        );
+        // Malformed tagged forms, wrong scheme and wrong signer are refusals,
+        // not panics.
+        assert!(
+            verify_count_request(&alice, ALICE, &format!("mldsa65:{}", hex::encode(&sig))).is_err()
+        );
+        assert!(
+            verify_count_request(&pq_code, &pq_addr, &format!("bogus:{}", hex::encode(&sig)))
+                .is_err()
+        );
+        let other = crate::pq::PqKey::from_seed([9u8; 32]).unwrap();
+        let wrong_sig = other.sign(pq_msg.as_bytes());
+        let wrong_tagged = format!(
+            "mldsa65:{}:{}:{}",
+            key.salt,
+            hex::encode(&key.pk),
+            hex::encode(&wrong_sig)
+        );
+        assert!(verify_count_request(&pq_code, &pq_addr, &wrong_tagged).is_err());
+        // An sr25519 wallet's address cannot be claimed with the PQ tag when
+        // the key derives a different account.
+        assert!(verify_count_request(
+            &alice,
+            ALICE,
+            &format!(
+                "mldsa65:{}:{}:{}",
+                key.salt,
+                hex::encode(&key.pk),
+                hex::encode(&sig)
+            )
+        )
+        .is_err());
     }
 
     #[test]
