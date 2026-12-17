@@ -124,6 +124,12 @@ impl Sr25519Signer {
     /// ML-DSA-65 key is attached and used to sign from then on. A dev URI or
     /// an account with no rekey record is an ordinary sr25519 signer.
     pub fn from_uri(uri: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        // Row 431: a `pq:0x<seed>` signer URI names a PQ-native account.
+        if let Some(key) = crate::pq::pq_key_from_uri(uri)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?
+        {
+            return Ok(Self::from_pq_key(key));
+        }
         let pair = sr25519::Pair::from_string(uri, None)
             .map_err(|e| format!("invalid signer URI '{}': {}", uri, e))?;
         let account = pair.public().0;

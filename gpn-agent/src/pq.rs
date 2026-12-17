@@ -146,6 +146,41 @@ impl PqKey {
     }
 }
 
+/// Row 431: signer-URI form of a PQ-native account (`pq:0x<32-byte seed>`),
+/// accepted anywhere a signer string is (`GPN_SIGNER`, a keystore's `mnemonic`,
+/// the node/provider `signer_uri`). The seed sits in the same owner-only file
+/// an sr25519 mnemonic protects — no new secret store.
+pub const PQ_URI_PREFIX: &str = "pq:";
+
+pub fn pq_secret_uri(key: &PqKey) -> String {
+    format!("{PQ_URI_PREFIX}0x{}", hex::encode(key.seed))
+}
+
+/// Parse a `pq:0x<seed>` signer URI. `Ok(None)` for anything that is not a PQ
+/// URI (sr25519 mnemonics/seeds/dev URIs pass through untouched). A malformed
+/// PQ URI is an error, never a silent sr25519 fallback — that would mine to a
+/// different account than the keystore names.
+pub fn pq_key_from_uri(uri: &str) -> Result<Option<PqKey>, String> {
+    let trimmed = uri.trim();
+    let Some(rest) = trimmed.strip_prefix(PQ_URI_PREFIX) else {
+        return Ok(None);
+    };
+    let hexpart = rest
+        .strip_prefix("0x")
+        .or_else(|| rest.strip_prefix("0X"))
+        .unwrap_or(rest);
+    let bytes = hex::decode(hexpart).map_err(|e| format!("invalid PQ signer URI seed: {e}"))?;
+    if bytes.len() != 32 {
+        return Err(format!(
+            "PQ signer URI seed must be 32 bytes (64 hex chars), got {}",
+            bytes.len()
+        ));
+    }
+    let mut seed = [0u8; 32];
+    seed.copy_from_slice(&bytes);
+    Ok(Some(PqKey::from_seed(seed)?))
+}
+
 /// Keystore JSON for a PQ key: `{address, crypto, seed, salt}` (seed = secret).
 pub fn pq_keystore_json(key: &PqKey) -> String {
     serde_json::to_string_pretty(&serde_json::json!({

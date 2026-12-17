@@ -263,7 +263,7 @@ pub fn help_text() -> String {
         "  GPN_BOOTNODES         comma-separated bootnode multiaddrs (belt and braces:\n",
         "                        used when a fetched spec has none usable)\n",
         "  GPN_SIGNER            signer URI / seed / mnemonic\n",
-        "  GPN_SIGNER_FILE       sr25519 JSON keystore (owner-only, 0600)\n",
+        "  GPN_SIGNER_FILE       wallet JSON keystore (ML-DSA-65 default; owner-only, 0600)\n",
         "  GPN_PUBLIC_ADDR       public multiaddr, e.g. /dns4/host/tcp/30333\n",
         "  GPN_UPNP              auto (default) | off\n",
         "  GPN_SEEDS_URL         published seed-list URL(s)\n",
@@ -655,33 +655,54 @@ pub struct Keystore {
 
 impl Keystore {
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(&serde_json::json!({
+        // Row 431: a PQ keystore also carries the `seed` field `gpn_wallet`
+        // reads (`pq_keystore_from_json`), so the same file works for the node
+        // and for wallet transacting. `mnemonic` stays the canonical secret
+        // slot (`pq:0x<seed>`).
+        let mut doc = serde_json::json!({
             "address": self.address,
             "crypto": self.crypto,
             "mnemonic": self.mnemonic,
-        }))
-        .unwrap_or_else(|_| "{}".to_string())
+        });
+        if let Some(seed) = self.mnemonic.strip_prefix(crate::pq::PQ_URI_PREFIX) {
+            doc["seed"] = serde_json::json!(seed);
+        }
+        if let Some(salt) = crate::pq::pq_key_from_uri(&self.mnemonic)
+            .ok()
+            .flatten()
+            .map(|k| k.salt)
+        {
+            doc["salt"] = serde_json::json!(salt);
+        }
+        serde_json::to_string_pretty(&doc).unwrap_or_else(|_| "{}".to_string())
     }
 
     pub fn from_json(raw: &str) -> Result<Keystore, String> {
         let v: serde_json::Value =
             serde_json::from_str(raw).map_err(|e| format!("invalid keystore JSON: {e}"))?;
-        let mnemonic = v
-            .get("mnemonic")
-            .and_then(|m| m.as_str())
-            .ok_or("keystore missing `mnemonic`")?
+        let crypto = v
+            .get("crypto")
+            .and_then(|c| c.as_str())
+            .unwrap_or("sr25519")
             .to_string();
+        let mnemonic = match v.get("mnemonic").and_then(|m| m.as_str()) {
+            Some(m) => m.to_string(),
+            None => {
+                // A `gpn_wallet keygen` PQ keystore: `{crypto, seed, salt}`.
+                let seed = v
+                    .get("seed")
+                    .and_then(|s| s.as_str())
+                    .ok_or("keystore missing `mnemonic`")?;
+                format!("{}{}", crate::pq::PQ_URI_PREFIX, seed)
+            }
+        };
         Ok(Keystore {
             address: v
                 .get("address")
                 .and_then(|a| a.as_str())
                 .unwrap_or_default()
                 .to_string(),
-            crypto: v
-                .get("crypto")
-                .and_then(|c| c.as_str())
-                .unwrap_or("sr25519")
-                .to_string(),
+            crypto,
             mnemonic,
         })
     }
@@ -695,14 +716,34 @@ impl Keystore {
     /// keystore from paying out to the wrong account).
     pub fn address_is_consistent(&self) -> bool {
         match ss58_of(&self.mnemonic) {
-            Ok(a) => self.address.is_empty() || a == self.address,
+            Ok(a) => {
+                if self.address.is_empty() || a == self.address {
+                    return true;
+                }
+                // `gpn_wallet keygen` writes `address` as `0x<32-byte hex>`;
+                // accept that rendering of the same account too.
+                if let Some(h) = self.address.trim().strip_prefix("0x") {
+                    if let Ok(bytes) = hex::decode(h) {
+                        if bytes.len() == 32 {
+                            let mut raw = [0u8; 32];
+                            raw.copy_from_slice(&bytes);
+                            return crate::pq::ss58(&raw) == a;
+                        }
+                    }
+                }
+                false
+            }
             Err(_) => false,
         }
     }
 }
 
-/// Validate a mnemonic or `0x` seed and return its SS58 address.
+/// Validate a mnemonic, `0x` seed, or a row-431 PQ signer URI (`pq:0x<seed>`)
+/// and return its SS58 address.
 pub fn ss58_of(secret: &str) -> Result<String, String> {
+    if let Some(key) = crate::pq::pq_key_from_uri(secret)? {
+        return Ok(crate::pq::ss58(&key.account));
+    }
     let pair = pair_from_secret(secret)?;
     Ok(pair.public().to_ss58check())
 }
@@ -806,13 +847,16 @@ pub fn pair_from_secret(secret: &str) -> Result<sr25519::Pair, String> {
     sr25519::Pair::from_string(secret, None).map_err(|e| format!("invalid mnemonic: {e:?}"))
 }
 
-/// Create a fresh wallet: returns the keystore plus the one-time phrase.
+/// Create a fresh wallet: an **ML-DSA-65 post-quantum** key by default (row
+/// 431, owner 2026-12-15). The account address is the hashed off-curve PQ
+/// address; the secret is the `pq:0x<seed>` URI stored in the keystore's
+/// `mnemonic` slot. sr25519 is only an explicit import/legacy choice.
 pub fn generate_keystore() -> Keystore {
-    let (pair, phrase, _seed) = sr25519::Pair::generate_with_phrase(None);
+    let key = crate::pq::PqKey::generate().expect("CSPRNG unavailable for PQ wallet");
     Keystore {
-        address: pair.public().to_ss58check(),
-        crypto: "sr25519".to_string(),
-        mnemonic: phrase,
+        address: crate::pq::ss58(&key.account),
+        crypto: "ml-dsa-65".to_string(),
+        mnemonic: crate::pq::pq_secret_uri(&key),
     }
 }
 
@@ -1174,12 +1218,20 @@ fn print_mnemonic_once<W: Write>(out: &mut W, ks: &Keystore) -> Result<(), Strin
     )
     .map_err(|e| e.to_string())?;
     writeln!(out, "{bar}").map_err(|e| e.to_string())?;
-    writeln!(
-        out,
-        "\n  secret phrase ({} words):",
-        ks.mnemonic.split_whitespace().count()
-    )
-    .map_err(|e| e.to_string())?;
+    if ks.crypto == "ml-dsa-65" {
+        writeln!(
+            out,
+            "\n  post-quantum key seed (ML-DSA-65, 32-byte hex; prefix pq:):"
+        )
+        .map_err(|e| e.to_string())?;
+    } else {
+        writeln!(
+            out,
+            "\n  secret phrase ({} words):",
+            ks.mnemonic.split_whitespace().count()
+        )
+        .map_err(|e| e.to_string())?;
+    }
     writeln!(out, "\n    {}\n", ks.mnemonic).map_err(|e| e.to_string())?;
     writeln!(out, "{bar}\n").map_err(|e| e.to_string())?;
     Ok(())
@@ -1293,10 +1345,10 @@ pub fn toml_escape(s: &str) -> String {
 pub fn config_toml(base: &Path, chain: &str, keystore: Option<&Path>) -> String {
     let signer_line = match keystore {
         Some(k) => format!(
-            "signer_file = \"{}\"   # sr25519 keystore (owner-only)\n",
+            "signer_file = \"{}\"   # wallet keystore (ML-DSA-65; owner-only)\n",
             toml_escape(&k.to_string_lossy())
         ),
-        None => "# signer_file = \"<path>\"   # sr25519 keystore; created by `gpn_node --setup`\n"
+        None => "# signer_file = \"<path>\"   # wallet keystore; created by `gpn_node --setup`\n"
             .to_string(),
     };
     format!(
@@ -1597,14 +1649,34 @@ mod tests {
     #[test]
     fn generated_wallet_matches_its_phrase_and_standard_alice() {
         let ks = generate_keystore();
-        assert_eq!(ks.crypto, "sr25519");
+        // Row 431: a fresh wallet is ML-DSA-65 post-quantum by default.
+        assert_eq!(ks.crypto, "ml-dsa-65");
+        assert!(ks.secret().starts_with(crate::pq::PQ_URI_PREFIX));
         assert!(ks.address_is_consistent());
+        assert_eq!(ss58_of(ks.secret()).unwrap(), ks.address);
         assert!(ks.address.starts_with('5') || ks.address.starts_with('1'));
         // Well-known dev phrase → well-known ss58 address (subkey fixture).
         assert_eq!(
             ss58_of(ALICE_PHRASE).unwrap(),
             "5DfhGyQdFobKM8NsWvEeAKk5EQQgYe9AydgJ7rMB6E1EqRzV"
         );
+    }
+
+    #[test]
+    fn pq_wallet_is_pq_native_and_gpn_wallet_can_read_the_same_file() {
+        let ks = generate_keystore();
+        // The node signer built from the keystore secret speaks for the PQ account.
+        let signer = crate::chain::signer::Sr25519Signer::from_uri(ks.secret()).unwrap();
+        assert!(signer.is_pq_native());
+        assert_eq!(crate::pq::ss58(&signer.public_key()), ks.address);
+        // The same JSON is a valid gpn_wallet PQ keystore ({crypto, seed, salt}).
+        let key = crate::pq::pq_keystore_from_json(&ks.to_json())
+            .expect("gpn_wallet must read the node's PQ keystore");
+        assert_eq!(crate::pq::ss58(&key.account), ks.address);
+        // And the 0x-hex address form gpn_wallet writes is accepted as consistent.
+        let mut hex_ks = Keystore::from_json(&ks.to_json()).unwrap();
+        hex_ks.address = format!("0x{}", hex::encode(signer.public_key()));
+        assert!(hex_ks.address_is_consistent());
     }
 
     #[test]
