@@ -1,3 +1,13 @@
+## 22:5x PT RELEASE LOOP — 0.3.110: §3b row 434 box ticked (the critical provenance fix, evidence re-run this turn)
+
+A0: origin/main HEAD 2cb2b0d6 (`0.3.110 row 431: gpn_wallet keygen is ML-DSA-65 by default`) — CI run 49995135165 (`CI`, 2cb2b0d6) `pending` at 06:48Z; noted, not waited on (checklist work is docs/code, not a build). Local uncommitted edit from another lane (`docs/NEEDS-TRIAGE.md` alarm lines, +3) left untouched.
+A (§3b row 434 — the critical §0f fix: the provenance decoder still refused textured renders; box was unticked with empty notes although the fix is in the tree):
+- Verified the fix is in the tree being released: `df1f014b` (release 0.3.110 critical cut) is an ancestor of `origin/main`; `gpn-agent/gpn_provenance.py:72` `OFFSET_STEP = 1`, `:399` `decisive = count >= 1 and margin >= DECISIVE_MARGIN and pbm >= 0.1`, count ties broken by margin; `scripts/tests/test-provenance.py:112` `test_a_textured_render_publishes_at_512`.
+- Re-ran the narrow test this turn: `/usr/bin/python3 scripts/tests/test-provenance.py ChannelJobIdTest.test_a_textured_render_publishes_at_512` ⇒ `Ran 1 test in 24.495s / OK`.
+- Checklist §3b box 434 ticked with that evidence; live half (anonymous image job completes on the deployed AP with a verifying mark) deferred to §9/§10 after publish, per the archive/0.3.109.md precedent for live-wording items. GPN-LIST row 434 evidence updated (row stays IN-PROGRESS; not COMPLETE until 0.3.110 is published and a node reports it).
+Remaining §3b: 429 (8 exposed keys not held, remaining verifier sites incl. chain-side settle for PQ signatures, referral [TRIAGE]), 430 (live proof), 431 (node/installer half + live proof), 433 (PQ Noise, not started), 436 (incremental-run proof at next build), 437 (panel proof after deploy), 438 (live proof); then §4 push/CI, §5 builds.
+No blockers, no new [TRIAGE].
+
 ## 22:4x PT RELEASE LOOP — 0.3.110: row 431 first slice — `gpn_wallet` is post-quantum by default
 
 A0: origin/main HEAD 84d74240 — no CI run exists for that SHA (docs-only by design); noted, not waited on.
