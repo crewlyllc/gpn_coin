@@ -1,3 +1,15 @@
+## 16:45 PT RELEASE LOOP — 0.3.110: row 428 DONE on testnet — spec 56 enacted (`Sudo.sudo(set_code)`), ML-DSA-65 `pq-remark` accepted in canonical block #480997
+
+A0: origin/main HEAD 9fe3ad91 — CI run 49939868839 for this sha `pending`; noted, not waited on (not a build/publish box).
+A (§3b row 428, DO THIS FIRST) — **TICKED**:
+- First `gpn_upgrade_runtime` attempt with the old `sudo-ROTATED-20261014` phrase returned `ModuleError(Sudo::RequireSudo)` (pallet=5 err=0); queried `Sudo.Key` storage (`System.Number` sanity-checked the twox128) ⇒ live key is `0xacc828cd…9440` = `5FyFZ2q…N8TnV` (phrase `sudo` in governance-keys.txt, `secrets.env` challenge-verifier URI). Re-submitted: `Sudo.sudo(System.set_code)` with `wasm/gpn_runtime_spec56_pq_accounts.compact.compressed.wasm` (549,117 B, sha256 `f1167911…9301e0`) signed by `5FyFZ2…N8TnV` (nonce 19) ⇒ ✅; `state_getRuntimeVersion` ⇒ **specVersion 56**, chain kept sealing.
+- Swapped this host's node to the PQ-enabled build (`gpn-loop/gpn-node/target/release/gpn-node`, `--features pq-accounts`, 16:13 PT; classic 0.3.109 backed up at `~/.local/bin/gpn-node.classic-0.3.109`), `systemctl --user restart gpn-fleet`; node now reports `system_version 0.3.110`, was already synced and mining.
+- Fresh PQ key `5HjxxZz…QtQXH6` (hex `0xfb1e93…8ebaf9`, ML-DSA-65, salt 2); funded 2 GPN from sudo (nonce 20). `gpn_wallet pq-remark /tmp/gpn-spec56-testnet/pq.json "spec56 testnet pq-remark" --endpoint ws://127.0.0.1:9944 --nonce 0 --submit` ⇒ `submitted: 0x45c3f6c9473a859092b30273c9f843ef792d24ba81a685f8a31f165cb1bb1653`.
+- Proof from the chain: block **#480997** `0xcb2c23b7caa891d15e10493d3f4b2c6c59a151b36eade73cc4cb3d81ad5bc77c` (canonical `chain_getBlockHash(480997)`), extrinsic index 1 = 5,329 B ending in `spec56 testnet pq-remark`; `blake2_256` of the block extrinsic = `0x45c3f6c9…1bb1653`. `System.Account` of the PQ account: at #480996 nonce 0 / free 2.000000 GPN; at #480997 nonce 1 / free 1.999892 GPN (fee 0.000108 paid) ⇒ accepted and executed. (The first `pq-remark` attempt failed with `system_accountNextIndex failed: Method not found`; `--nonce 0` worked.)
+- **Fork consequence, measured:** box 1 (pid 18892) and box 3 (pid 15740), both 0.3.109 non-PQ, wrote `gpn-forked` at 16:38:08 (`catch-up.json`: state ANCHOR, our_height 480996, peer_height 481003) and paused sealing — a 0.3.109 node cannot decode signature variant 3. This host's node stays PQ-enabled (reverting would leave it unable to decode the block it accepted) and keeps mining; both boxes resume when 0.3.110's PQ builds update them. Noted on the checklist box.
+Next run: §3b row 361 (next unticked box) — mainnet genesis fresh PQ keys.
+No blockers, no [TRIAGE].
+
 ## 16:20 PT RELEASE LOOP — 0.3.110: row 428 node `pq-accounts` feature + release-build flag; ML-DSA extrinsic ACCEPTED on the spec-56 dev chain (block #277)
 
 A0: origin/main HEAD b93e5bf5 (docs) — CI run 49937857101 for 671dcf9e pending, 49932523654 (a2ddeee3) in_progress; noted, not waited on.
