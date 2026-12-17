@@ -1,3 +1,13 @@
+## 15:3x PT RELEASE LOOP — 0.3.112 §3b 431: PQ wallets by default (ML-DSA-65 keystore from --ensure-wallet/wizard, node signer loads it); firstrun 39 passed, lib 1013 passed
+
+A0: origin/main `5c191263` ⇒ CI run `50179021093` status `in_progress` — noted, did not wait (per A0).
+A: 0.3.112 checklist open (rows 429 431 433; 440 ticked). 429's open half waits on the published binary + live pq-accounts.py reading; box worked is 431.
+- **§3b 431 — progressed, not ticked**: `firstrun::generate_keystore()` now mints an ML-DSA-65 wallet (crypto `ml-dsa-65`, secret = `pq:0x<seed>`, address = PQ account SS58), so `provision_wallet`/`--ensure-wallet`/the wizard create PQ wallets by default (existing sr25519 keystores reused untouched; mnemonic import stays the explicit legacy path). `pq::pq_secret_uri` / `pq::pq_key_from_uri` define the `pq:0x<seed>` signer URI; `firstrun::ss58_of` and `chain::signer::Sr25519Signer::from_uri` accept it (malformed PQ URI errors, never a silent sr25519 fallback), so node + provider children get the PQ-native signer. Keystore JSON also carries `seed`/`salt`, readable by `gpn_wallet` (`pq_keystore_from_json`); `address_is_consistent` accepts the `0x`-hex address form.
+- Tests: new `firstrun::tests::pq_wallet_is_pq_native_and_gpn_wallet_can_read_the_same_file`; `cargo test --release --lib firstrun::` ⇒ 39 passed; full `cargo test --release --lib` ⇒ **1013 passed; 0 failed; 16 ignored**; `cargo fmt -- --check` exit 0; clippy (ci.yml allow-list, `-D warnings`) exit 0. Commit `8a30937e` pushed once.
+- Still open on 431: fresh-install proof (clean install's wallet is PQ, node reports the PQ address, new user can transact) — runs after 0.3.112 publishes. Next unticked box: 433 (PQ Noise transport).
+- Left untouched: `docs/pools.json` local modification.
+No blockers, no [TRIAGE].
+
 ## 15:0x PT RELEASE LOOP — 0.3.112 §3b 431: PQ-native signer (Sr25519Signer::from_pq_key) landed; tests 4/4; next: PQ keystore in --ensure-wallet
 
 A0: origin/main `096aeb2e` ⇒ CI run `50176192042` status `pending` — noted, did not wait (per A0).
