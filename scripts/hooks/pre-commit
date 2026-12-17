@@ -22,6 +22,7 @@ staged="$(git diff --cached --name-only)"
 if [ -n "$staged" ] && ! printf '%s\n' "$staged" | grep -qvE '\.md$|^website/|\.github/workflows/ci-website\.yml$'; then
   exit 0
 fi
+offending="$(printf '%s\n' "$staged" | grep -vE '\.md$|^website/|\.github/workflows/ci-website\.yml$')"
 
 version="$(head -n1 "$LOCK" 2>/dev/null)"
 holder="$(sed -n '2p' "$LOCK" 2>/dev/null)"
@@ -34,6 +35,9 @@ cat >&2 <<EOF
   The repo is locked while a release checklist is open: every extra push
   cancels a queued CI run for the release being built, so nothing else may
   be committed until the signed manifest is published.
+
+    blocked paths:
+$(printf '%s\n' "$offending" | sed 's/^/      /')
 
     lock:   $LOCK
     holder: ${holder#holder: }

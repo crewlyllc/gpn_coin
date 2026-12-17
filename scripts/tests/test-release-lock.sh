@@ -154,5 +154,42 @@ check "make-release-checklist.py takes the lock when it opens a checklist" \
   "$([ "$rc" = 0 ] && contains "$(cat "$LOCK" 2>/dev/null)" '1.2.3' && echo 0 || echo 1)"
 rm -f "$LOCK"
 
+# ── row 435: markdown-only and website/** commits pass under the lock ────
+# Owner rule 2026-12-15 / checklist §0: a docs/markdown commit cannot change
+# the release (paths-ignored by CI) and website/** is its own lane, so the
+# hook must allow them while refusing a code path.
+R3="$TMP/repo435"; mkdir -p "$R3/scripts/hooks" "$R3/docs"
+cp "$ROOT/release-lock.sh" "$R3/scripts/"
+cp "$ROOT/hooks/pre-commit" "$R3/scripts/hooks/"
+cp "$ROOT/install-git-hooks.sh" "$R3/scripts/"
+chmod +x "$R3/scripts/"*.sh "$R3/scripts/hooks/pre-commit"
+git -C "$R3" init -q; git -C "$R3" config user.email t@example.com; git -C "$R3" config user.name Test
+printf 'seed\n' > "$R3/seed.txt"; git -C "$R3" add seed.txt >/dev/null 2>&1
+git -C "$R3" commit -m 'seed' >/dev/null 2>&1
+"$R3/scripts/release-lock.sh" take 0.3.110 >/dev/null 2>&1
+# markdown-only staging: must pass
+printf 'evidence\n' > "$R3/docs/releases.md"
+printf 'row change\n' > "$R3/GPN-LIST.md" 2>/dev/null || true
+git -C "$R3" add docs/releases.md GPN-LIST.md >/dev/null 2>&1
+out="$(git -C "$R3" commit -m 'docs tick under the lock' 2>&1)"; rc=$?
+check "markdown-only commit PASSES while a release is locked (row 435)" \
+  "$([ "$rc" = 0 ] && echo 0 || echo 1)"
+# code-path staging: must still be refused, naming the non-markdown path
+printf 'fn main() {}\n' > "$R3/code.rs"
+git -C "$R3" add code.rs >/dev/null 2>&1
+out="$(git -C "$R3" commit -m 'code change under the lock' 2>&1)"; rc=$?
+check "a code-path commit is still REFUSED under the lock (row 435)" \
+  "$([ "$rc" != 0 ] && echo 0 || echo 1)"
+check "the refusal names the non-markdown path" \
+  "$(contains "$out" 'code.rs' && echo 0 || echo 1)"
+# website/** is its own lane and must pass
+rm -f "$R3/code.rs"; git -C "$R3" reset -q HEAD code.rs 2>/dev/null || true
+mkdir -p "$R3/website"; printf '<html></html>\n' > "$R3/website/index.html"
+git -C "$R3" add website/index.html >/dev/null 2>&1
+out="$(git -C "$R3" commit -m 'website lane under the lock' 2>&1)"; rc=$?
+check "website/** commit PASSES while a release is locked (own CI lane)" \
+  "$([ "$rc" = 0 ] && echo 0 || echo 1)"
+"$R3/scripts/release-lock.sh" release 0.3.110 >/dev/null 2>&1
+
 printf '\nPASS=%d FAIL=%d\n' "$pass" "$fail"
 [ "$fail" = 0 ] || exit 1
