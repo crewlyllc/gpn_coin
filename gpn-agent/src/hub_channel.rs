@@ -57,9 +57,21 @@ pub const HUB_RESULT_DOMAIN: &[u8] = b"gpn/hub-result-v1";
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct PubKey(pub [u8; 32]);
 
-/// A 64-byte sr25519 signature, serialized as a `0x`-prefixed hex string.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Signature64(pub [u8; 64]);
+/// Which key signed a hub-channel payload.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum SigScheme {
+    /// The original 64-byte sr25519 signature, serialized as `0x`-hex.
+    Sr25519([u8; 64]),
+    /// An ML-DSA-65 signature from the account's authorised PQ key (row 429),
+    /// serialized as `mldsa65:<salt>:<pk_hex>:<sig_hex>`.
+    MlDsa65 { salt: u8, pk: Vec<u8>, sig: Vec<u8> },
+}
+
+/// A signature on a hub-channel payload: sr25519 (the legacy wire form,
+/// `0x`-prefixed hex) or ML-DSA-65 from the account's authorised PQ key
+/// (`mldsa65:<salt>:<pk_hex>:<sig_hex>` — the row 422/429 tag convention).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Signature64(pub SigScheme);
 
 impl PubKey {
     pub fn to_hex(self) -> String {
@@ -92,17 +104,63 @@ impl PubKey {
 }
 
 impl Signature64 {
-    pub fn to_hex(self) -> String {
-        format!("0x{}", hex::encode(self.0))
+    /// The legacy sr25519 form.
+    pub fn sr25519(bytes: [u8; 64]) -> Self {
+        Self(SigScheme::Sr25519(bytes))
     }
+
+    /// The raw 64-byte signature when this is the legacy sr25519 form — the
+    /// only form the chain's settlement extrinsic accepts today.
+    pub fn as_sr25519(&self) -> Option<[u8; 64]> {
+        match self.0 {
+            SigScheme::Sr25519(raw) => Some(raw),
+            SigScheme::MlDsa65 { .. } => None,
+        }
+    }
+
+    pub fn to_hex(&self) -> String {
+        match &self.0 {
+            SigScheme::Sr25519(raw) => format!("0x{}", hex::encode(raw)),
+            SigScheme::MlDsa65 { salt, pk, sig } => {
+                format!("mldsa65:{}:{}:{}", salt, hex::encode(pk), hex::encode(sig))
+            }
+        }
+    }
+
+    /// Parse the legacy `0x`-hex sr25519 form, `sr25519:<hex>`, or
+    /// `mldsa65:<salt>:<pk_hex>:<sig_hex>`.
     pub fn from_hex(s: &str) -> Option<Self> {
+        let s = s.trim();
+        if let Some((scheme, rest)) = s.split_once(':') {
+            if scheme.eq_ignore_ascii_case("sr25519") {
+                return Self::from_hex(rest);
+            }
+            if scheme.eq_ignore_ascii_case("mldsa65") {
+                let mut parts = rest.split(':');
+                let (Some(salt_s), Some(pk_hex), Some(sig_hex), None) =
+                    (parts.next(), parts.next(), parts.next(), parts.next())
+                else {
+                    return None;
+                };
+                let salt = salt_s.parse::<u8>().ok()?;
+                let pk = hex::decode(pk_hex.trim().trim_start_matches("0x")).ok()?;
+                let sig = hex::decode(sig_hex.trim().trim_start_matches("0x")).ok()?;
+                if pk.len() != crate::pq::ML_DSA_65_PK_LEN
+                    || sig.len() != crate::pq::ML_DSA_65_SIG_LEN
+                {
+                    return None;
+                }
+                return Some(Self(SigScheme::MlDsa65 { salt, pk, sig }));
+            }
+            return None;
+        }
         let b = hex::decode(s.trim().trim_start_matches("0x")).ok()?;
         if b.len() != 64 {
             return None;
         }
         let mut o = [0u8; 64];
         o.copy_from_slice(&b);
-        Some(Self(o))
+        Some(Self::sr25519(o))
     }
 }
 
@@ -297,11 +355,25 @@ pub fn result_payload(r: &JobResultMsg) -> [u8; 32] {
 }
 
 pub fn verify_sig(pubkey: &PubKey, payload: &[u8; 32], sig: &Signature64) -> bool {
-    Pair::verify(
-        &Signature::from_raw(sig.0),
-        payload,
-        &Public::from_raw(pubkey.0),
-    )
+    match &sig.0 {
+        SigScheme::Sr25519(raw) => Pair::verify(
+            &Signature::from_raw(*raw),
+            payload,
+            &Public::from_raw(pubkey.0),
+        ),
+        SigScheme::MlDsa65 { salt, pk, sig } => {
+            if pk.len() != crate::pq::ML_DSA_65_PK_LEN || sig.len() != crate::pq::ML_DSA_65_SIG_LEN
+            {
+                return false;
+            }
+            // The account id is the hash of the PQ key, so re-derive it and
+            // require it to be the account whose signature is claimed.
+            if crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, *salt, pk) != pubkey.0 {
+                return false;
+            }
+            crate::pq::verify_ml_dsa_65(payload, pk, sig)
+        }
+    }
 }
 
 // ── wire messages ───────────────────────────────────────────────────────────
@@ -639,13 +711,14 @@ impl HubChannel {
             price,
             deadline_ms,
             request_nonce,
-            sig_requestor: Signature64([0u8; 64]),
-            sig_settle: Signature64([0u8; 64]),
+            sig_requestor: Signature64::sr25519([0u8; 64]),
+            sig_settle: Signature64::sr25519([0u8; 64]),
         };
         // The provider field is only known by the caller (registry key); it is
         // filled in by `begin_job_for` / `sign_assignment`.
-        a.sig_requestor = Signature64(signer.sign_raw(&assignment_payload(&a)));
-        a.sig_settle = Signature64(signer.sign_raw(&after.settle_payload(self.channel_id)));
+        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_settle =
+            Signature64::sr25519(signer.sign_raw(&after.settle_payload(self.channel_id)));
         self.request_nonce = request_nonce;
         self.pending.insert(
             job_id,
@@ -685,7 +758,7 @@ impl HubChannel {
         )?;
         // Re-sign with the provider field populated (it is inside the payload).
         a.provider = provider;
-        a.sig_requestor = Signature64(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
         Ok(a)
     }
 
@@ -718,7 +791,7 @@ impl HubChannel {
         )?;
         a.provider = provider;
         a.billing = Some(billing);
-        a.sig_requestor = Signature64(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
         Ok(a)
     }
 
@@ -742,7 +815,7 @@ impl HubChannel {
         a.provider = provider;
         a.job_kind = job_kind.to_string();
         a.gen = Some(gen);
-        a.sig_requestor = Signature64(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
         Ok(a)
     }
 
@@ -769,7 +842,7 @@ impl HubChannel {
         a.job_kind = "AudioGeneration".to_string();
         a.audio = Some(audio);
         a.voice_ref_b64 = voice_ref_b64;
-        a.sig_requestor = Signature64(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
         Ok(a)
     }
 
@@ -849,7 +922,7 @@ impl HubChannel {
         }
 
         self.state = r.state_after;
-        self.latest_provider_sig = Some(r.sig_settle);
+        self.latest_provider_sig = Some(r.sig_settle.clone());
         self.pending.remove(&r.job_id);
         self.settled_jobs.insert(r.job_id);
         Ok(())
@@ -954,11 +1027,14 @@ impl HubChannel {
 
     /// Build the cooperative-close material for the *latest signed* state.
     pub fn close_material(&self, signer: &Sr25519Signer) -> Result<CloseMaterial, HubError> {
-        let sig_provider = self.latest_provider_sig.ok_or(HubError::UnknownJob)?;
+        let sig_provider = self
+            .latest_provider_sig
+            .clone()
+            .ok_or(HubError::UnknownJob)?;
         Ok(CloseMaterial {
             channel_id: self.channel_id,
             state: self.state,
-            sig_requestor: Signature64(
+            sig_requestor: Signature64::sr25519(
                 signer.sign_raw(&self.state.settle_payload(self.channel_id)),
             ),
             sig_provider,
@@ -1143,7 +1219,7 @@ impl ProviderChannel {
     }
 
     fn settle_sig(&self, signer: &Sr25519Signer, state: &ChannelState) -> Signature64 {
-        Signature64(signer.sign_raw(&state.settle_payload(self.channel_id)))
+        Signature64::sr25519(signer.sign_raw(&state.settle_payload(self.channel_id)))
     }
 
     /// Sign the delivered result, charging **actual usage** bounded by the
@@ -1244,10 +1320,10 @@ impl ProviderChannel {
             prompt_tokens,
             completion_tokens,
             state_after,
-            sig_provider: Signature64([0u8; 64]),
+            sig_provider: Signature64::sr25519([0u8; 64]),
             sig_settle: self.settle_sig(signer, &state_after),
         };
-        r.sig_provider = Signature64(signer.sign_raw(&result_payload(&r)));
+        r.sig_provider = Signature64::sr25519(signer.sign_raw(&result_payload(&r)));
         self.state = state_after;
         self.accepted.remove(&job_id);
         Ok(r)
@@ -1281,10 +1357,10 @@ impl ProviderChannel {
             prompt_tokens: 0,
             completion_tokens: 0,
             state_after: after,
-            sig_provider: Signature64([0u8; 64]),
+            sig_provider: Signature64::sr25519([0u8; 64]),
             sig_settle: self.settle_sig(signer, &after),
         };
-        r.sig_provider = Signature64(signer.sign_raw(&result_payload(&r)));
+        r.sig_provider = Signature64::sr25519(signer.sign_raw(&result_payload(&r)));
         self.state = after;
         // Keep the accepted entry (it is what `reconcile_stale_accepts` rewinds
         // from) instead of deleting it. Deleting erased the only record of the
@@ -1584,7 +1660,7 @@ mod tests {
             .unwrap();
         b.job_id = 1;
         // re-sign so the signature is valid for the mutated id
-        b.sig_requestor = Signature64(ap.sign_raw(&assignment_payload(&b)));
+        b.sig_requestor = Signature64::sr25519(ap.sign_raw(&assignment_payload(&b)));
         assert_eq!(pch.accept(&b), Err(HubError::ReplayedJobId));
     }
 
@@ -1597,8 +1673,9 @@ mod tests {
         // Provider tries to give itself more than the price.
         a.state_after.balance_provider = 900;
         a.state_after.balance_requestor = 100;
-        a.sig_requestor = Signature64(ap.sign_raw(&assignment_payload(&a)));
-        a.sig_settle = Signature64(ap.sign_raw(&a.state_after.settle_payload(a.channel_id)));
+        a.sig_requestor = Signature64::sr25519(ap.sign_raw(&assignment_payload(&a)));
+        a.sig_settle =
+            Signature64::sr25519(ap.sign_raw(&a.state_after.settle_payload(a.channel_id)));
         assert_eq!(pch.accept(&a), Err(HubError::PaymentNotExact));
     }
 
@@ -1626,8 +1703,8 @@ mod tests {
         };
         let mut r2 = r.clone();
         r2.state_after = evil;
-        r2.sig_provider = Signature64(prov.sign_raw(&result_payload(&r2)));
-        r2.sig_settle = Signature64(prov.sign_raw(&evil.settle_payload(r2.channel_id)));
+        r2.sig_provider = Signature64::sr25519(prov.sign_raw(&result_payload(&r2)));
+        r2.sig_settle = Signature64::sr25519(prov.sign_raw(&evil.settle_payload(r2.channel_id)));
         assert_eq!(ch.complete_job(&r2), Err(HubError::PaymentNotExact));
         assert_eq!(ch.state.balance_provider, 0, "no state was applied");
         assert_eq!(ch.state.nonce, 0);
@@ -1672,7 +1749,7 @@ mod tests {
             .begin_job_for(&ap, PubKey(prov.public_key()), 1, "m", "p", 8, 0, 10, 0)
             .unwrap();
         a.deadline_ms = 1; // 1970
-        a.sig_requestor = Signature64(ap.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sr25519(ap.sign_raw(&assignment_payload(&a)));
         assert_eq!(pch.accept(&a), Err(HubError::Expired));
     }
 
@@ -1702,12 +1779,12 @@ mod tests {
                 balance_provider: 10,
                 nonce: 1,
             },
-            sig_provider: Signature64([0u8; 64]),
-            sig_settle: Signature64([0u8; 64]),
+            sig_provider: Signature64::sr25519([0u8; 64]),
+            sig_settle: Signature64::sr25519([0u8; 64]),
         };
-        old.sig_provider = Signature64(prov.sign_raw(&result_payload(&old)));
+        old.sig_provider = Signature64::sr25519(prov.sign_raw(&result_payload(&old)));
         old.sig_settle =
-            Signature64(prov.sign_raw(&old.state_after.settle_payload(old.channel_id)));
+            Signature64::sr25519(prov.sign_raw(&old.state_after.settle_payload(old.channel_id)));
         assert_eq!(ch.complete_job(&old), Err(HubError::UnknownJob));
     }
 
@@ -1732,7 +1809,7 @@ mod tests {
         pch.accept(&a).unwrap();
         let mut r = pch.sign_result(&prov, 1, "out", 1, 1).unwrap();
         r.result_hash = Hash32::of(b"something else");
-        r.sig_provider = Signature64(prov.sign_raw(&result_payload(&r)));
+        r.sig_provider = Signature64::sr25519(prov.sign_raw(&result_payload(&r)));
         assert_eq!(ch.complete_job(&r), Err(HubError::ResultHashMismatch));
     }
 
@@ -1824,7 +1901,7 @@ mod tests {
         // Plain replay and a re-signed copy both fail: the job id is settled.
         assert_eq!(ch.complete_job(&r), Err(HubError::UnknownJob));
         let mut again = r.clone();
-        again.sig_provider = Signature64(prov.sign_raw(&result_payload(&again)));
+        again.sig_provider = Signature64::sr25519(prov.sign_raw(&result_payload(&again)));
         assert_eq!(ch.complete_job(&again), Err(HubError::UnknownJob));
         assert_eq!(ch.state.balance_provider, 100, "no second payment");
         assert_eq!(ch.state.nonce, 1);
@@ -2258,9 +2335,9 @@ mod tests {
         // (a) a partial state that skips a nonce is not the pre-signed update.
         let mut skip = good.clone();
         skip.state_after.nonce += 1;
-        skip.sig_provider = Signature64(prov.sign_raw(&result_payload(&skip)));
+        skip.sig_provider = Signature64::sr25519(prov.sign_raw(&result_payload(&skip)));
         skip.sig_settle =
-            Signature64(prov.sign_raw(&skip.state_after.settle_payload(skip.channel_id)));
+            Signature64::sr25519(prov.sign_raw(&skip.state_after.settle_payload(skip.channel_id)));
         assert_eq!(ch.complete_job(&skip), Err(HubError::PaymentNotExact));
 
         // (b) a "partial" state that pays MORE than the ceiling is refused even
@@ -2271,9 +2348,9 @@ mod tests {
             balance_provider: 200,
             nonce: 1,
         };
-        over.sig_provider = Signature64(prov.sign_raw(&result_payload(&over)));
+        over.sig_provider = Signature64::sr25519(prov.sign_raw(&result_payload(&over)));
         over.sig_settle =
-            Signature64(prov.sign_raw(&over.state_after.settle_payload(over.channel_id)));
+            Signature64::sr25519(prov.sign_raw(&over.state_after.settle_payload(over.channel_id)));
         assert_eq!(ch.complete_job(&over), Err(HubError::PaymentNotExact));
 
         // (c) the honest partial settlement still applies afterwards.
@@ -2417,5 +2494,50 @@ mod tests {
             "an AP clawback claim is not a stale state"
         );
         assert_eq!(ch.state, ahead, "a refused state never mutates the channel");
+    }
+
+    /// Row 429: a rekeyed account's ML-DSA-65 channel signature verifies
+    /// through `verify_sig` and round-trips the JSON wire form, beside the
+    /// legacy sr25519 form.
+    #[test]
+    fn mldsa65_channel_signature_verifies_and_round_trips() {
+        let payload = [7u8; 32];
+        let key = crate::pq::PqKey::from_seed([11u8; 32]).unwrap();
+        let sig = key.sign(&payload);
+        let tagged = format!(
+            "mldsa65:{}:{}:{}",
+            key.salt,
+            hex::encode(&key.pk),
+            hex::encode(&sig)
+        );
+        let parsed = Signature64::from_hex(&tagged).expect("tagged ml-dsa-65 signature parses");
+        let account = PubKey(key.account);
+        assert!(verify_sig(&account, &payload, &parsed));
+        // Wire round-trip preserves the scheme tag and every field.
+        let json = serde_json::to_string(&parsed).unwrap();
+        assert_eq!(json, format!("\"{}\"", tagged));
+        let back: Signature64 = serde_json::from_str(&json).unwrap();
+        assert!(verify_sig(&account, &payload, &back));
+        // Wrong payload, wrong account and a corrupted signature are refusals.
+        assert!(!verify_sig(&account, &[8u8; 32], &parsed));
+        let other = crate::pq::PqKey::from_seed([12u8; 32]).unwrap();
+        assert!(!verify_sig(&PubKey(other.account), &payload, &parsed));
+        let bad = Signature64(SigScheme::MlDsa65 {
+            salt: key.salt,
+            pk: key.pk.clone(),
+            sig: vec![0u8; crate::pq::ML_DSA_65_SIG_LEN],
+        });
+        assert!(!verify_sig(&account, &payload, &bad));
+        // The legacy sr25519 form is unchanged on the wire, and a bare
+        // sr25519 signature cannot masquerade as a PQ one.
+        let legacy = Signature64::sr25519([3u8; 64]);
+        assert_eq!(
+            serde_json::to_string(&legacy).unwrap(),
+            format!("\"0x{}\"", hex::encode([3u8; 64]))
+        );
+        assert!(Signature64::from_hex("0x00").is_none());
+        assert!(Signature64::from_hex("bogus:00").is_none());
+        assert_eq!(legacy.as_sr25519(), Some([3u8; 64]));
+        assert_eq!(parsed.as_sr25519(), None);
     }
 }

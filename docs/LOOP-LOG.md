@@ -1,3 +1,14 @@
+## 18:52 PT RELEASE LOOP — 0.3.110: row 429 verifier sites second slice — hub_channel Signature64 accepts ML-DSA-65 on the wire
+
+A0: origin/main HEAD ecf1832d is docs-only (no CI run). Local uncommitted edits from other lanes (ci.yml, NEEDS-TRIAGE.md, pools.json) preserved untouched.
+A (§3b row 429, the open box) — **not ticked; progress**:
+- `hub_channel::Signature64` is no longer a bare `[u8;64]`: `Signature64(SigScheme)` with `Sr25519([u8;64])` (wire form unchanged: `0x`-hex) and `MlDsa65 { salt, pk, sig }` (wire form `mldsa65:<salt>:<pk_hex>:<sig_hex>`, the row 422/429 tag).
+- `verify_sig` re-derives `pq_account_id(PQ_SCHEME_ML_DSA_65, salt, pk)` and requires it to equal the account, then `verify_ml_dsa_65(payload, pk, sig)`; the payload stays the 32-byte channel hash.
+- `hub_ap`'s on-chain `close_channel` still takes two `[u8;64]` sr25519 signatures, so a PQ-signed state logs `cannot submit on chain yet (row 429)` and the record is retried — the chain-side settle extrinsic for PQ signatures is a remaining item.
+- Tests: `hub_channel::tests::mldsa65_channel_signature_verifies_and_round_trips` ok; `cargo test --lib hub_` 47 passed / 0 failed; `cargo fmt --check` clean; clippy (CI allow-list, -D warnings) clean.
+Remaining for 429: 11 exposed accounts whose keys no reachable machine holds, the remaining verifier sites (hub_ap HTTP auth etc.), referral clause [TRIAGE].
+Next run: §3b row 429 remaining verifier sites, or row 430 (node auto-rekey on upgrade).
+
 ## 18:30 PT RELEASE LOOP — 0.3.110: row 429 verifier sites first slice — central account-signature verifier accepts ML-DSA-65
 
 A0: origin/main HEAD 7413e4a9 is docs/code from the 429 third pass; no CI run for it (docs-only). Latest CI run e679a6c9 is in_progress ~45 min — not blocking, continue.

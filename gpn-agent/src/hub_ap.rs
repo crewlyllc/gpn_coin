@@ -1329,14 +1329,26 @@ pub fn spawn_settler(hub: Arc<HubCtx>, rt: Arc<tokio::runtime::Runtime>, client:
                 "[hub] settling channel {} (nonce {}, provider {})",
                 m.channel_id, m.state.nonce, m.state.balance_provider
             );
+            let (Some(sig_requestor), Some(sig_provider)) =
+                (m.sig_requestor.as_sr25519(), m.sig_provider.as_sr25519())
+            else {
+                // Row 429: the chain's close_channel extrinsic still takes two
+                // sr25519 signatures; a PQ-signed state can be verified off-chain
+                // but not submitted on chain yet. Keep the record and retry.
+                eprintln!(
+                    "[hub] close_channel {}: settle signatures are not sr25519; cannot submit on chain yet (row 429)",
+                    m.channel_id
+                );
+                continue;
+            };
             let ok = rt
                 .block_on(client.close_channel(
                     m.channel_id,
                     m.state.balance_requestor,
                     m.state.balance_provider,
                     m.state.nonce,
-                    m.sig_requestor.0,
-                    m.sig_provider.0,
+                    sig_requestor,
+                    sig_provider,
                 ))
                 .is_ok();
             if ok {
