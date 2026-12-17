@@ -1,3 +1,11 @@
+## 01:15 PT RELEASE LOOP — 0.3.110: §5 prebuild failed AGAIN on stale HEAD — gate never fast-forwarded (dirty test scratch); fixed `8813c078`, re-dispatched
+
+A0: origin/main HEAD before this run `8c458158` (docs-only) — no CI run by design. This run pushed code `8813c078` (prebuild gate fix); CI run `50017853634` `pending` — noted, not waited on.
+
+A (§5 box 1 — local prebuild gate, handle from 00:4x PT read once): rc=1 at 01:08:27 PT, same clippy error. Cause (our script, not the code): `prebuild.log` line 1 = `FAIL git state is clean and fetched: working tree is dirty: ?? gpn-agent/.gpn/` (a `channel-jobs.json` written by the agent test suite). The dirty check threw → no `git merge --ff-only` → the build compiled **stale HEAD `0d3a61c0`** (box 1 `git rev-parse HEAD` confirmed `0d3a61c0`; `446b1ad3` was never checked out — the 00:4x note's "ff to 446b1ad3" did not happen). Fixed `8813c078`: clean `gpn-agent/.gpn` scratch before the check, dirty check limited to tracked changes (`--untracked-files=no`), abort with exit 1 on git-state failure so a stale tree is never compiled; `scripts/tests/test-prebuild-windows.sh` 14/14 PASS (3 new checks). Pushed once. Script re-uploaded to box 1 (sha256 `a27e1e08…b4595` matches local), scratch removed, `GPN-Prebuild` re-run 01:16 PT — log: `HEAD 0d3a61c0 is behind origin/main 8813c078 - fast-forwarding (clean tree)` → `HEAD 8813c078` `PASS git state` → building. **ENDED THE RUN — not waiting on the build.** Next run reads `C:\gpn-ci\prebuild.log` + `prebuild-rc.txt`; GREEN ⇒ tick §5 box 1 and the 436 incremental box, then dispatch the one Windows release build + Linux.
+
+Remaining §3b: 429 (8 exposed keys not held + chain-side PQ settle + remaining verifier sites), 430/431/437/438 (live proof after 0.3.110 deploys), 436 (incremental-run proof at this build). No blocker needing Jeremy directly.
+
 ## 00:50 PT RELEASE LOOP — 0.3.110: §5 prebuild FAILED at Windows-only clippy lint; fixed (`446b1ad3`), re-dispatched on box 1
 
 A0: origin/main HEAD `95ab301b` (docs-only) — `total_count: 0` by design; last code SHA `0d3a61c0` CI run `50004609453` completed success. New code SHA `446b1ad3` CI run `50014356406` `queued` at 08:52Z — noted, not waited on.
