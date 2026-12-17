@@ -277,14 +277,15 @@ pub fn sign_headers(
     ts: u64,
     nonce: &str,
 ) -> Vec<(String, String)> {
-    use sp_core::crypto::Pair as _;
     let msg = canonical_message(account, ts, nonce, method, target, body);
-    let sig = signer.pair().sign(msg.as_bytes());
+    // Row 429: a rekeyed signer emits its authorised ML-DSA-65 signature in
+    // the tagged form; an ordinary signer keeps the bare hex sr25519 form.
+    let sig = signer.sign_message(msg.as_bytes());
     vec![
         (H_ACCOUNT.to_string(), account.to_string()),
         (H_TS.to_string(), ts.to_string()),
         (H_NONCE.to_string(), nonce.to_string()),
-        (H_SIG.to_string(), hex::encode(sig.0)),
+        (H_SIG.to_string(), sig),
     ]
 }
 
@@ -699,6 +700,51 @@ mod tests {
             )
             .unwrap_err(),
             AssignAuthError::BadSignature
+        );
+    }
+
+    /// Row 429: a rekeyed signer's `sign_headers` emits the tagged ML-DSA-65
+    /// signature, and the pull-auth verifier accepts it with the authorised key.
+    #[test]
+    fn a_rekeyed_signers_headers_authorize_a_pull() {
+        let p = pair("//Alice");
+        let legacy = p.public().0;
+        let account = pubkey_to_ss58(&legacy);
+        let key = crate::pq::PqKey::from_seed([23u8; 32]).unwrap();
+        let auth = (crate::pq::PQ_SCHEME_ML_DSA_65, key.salt, key.pk.clone());
+        let signer = Sr25519Signer::from_uri("//Alice").unwrap().with_pq_key(key);
+        let ts = 1_700_000_000u64;
+        let nonce = "b1b2c3d4e5f60719";
+        let headers = sign_headers(&signer, &account, "GET", TARGET, b"", ts, nonce);
+        let sig = headers
+            .iter()
+            .find(|(k, _)| k == H_SIG)
+            .map(|(_, v)| v.clone())
+            .expect("signature header");
+        assert!(sig.starts_with("mldsa65:"));
+        let creds = Credentials {
+            account: &account,
+            ts,
+            nonce,
+            sig: &sig,
+            method: "GET",
+            target: TARGET,
+            body: b"",
+            token: "",
+        };
+        let mut replay = ReplayCache::new();
+        assert_eq!(
+            authorize_with_authorised(
+                AuthMode::Signature,
+                &creds,
+                ts + 10,
+                "",
+                resolve_for(&p, true),
+                Some((auth.0, auth.1, auth.2.as_slice())),
+                &mut replay
+            )
+            .unwrap(),
+            AuthMethod::Signature
         );
     }
 

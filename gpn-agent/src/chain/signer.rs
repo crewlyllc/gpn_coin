@@ -146,6 +146,26 @@ impl Sr25519Signer {
     pub fn pair(&self) -> &sr25519::Pair {
         &self.pair
     }
+
+    /// Sign an arbitrary message for an off-chain verifier, returning the
+    /// wire form that verifier accepts (row 429): the tagged
+    /// `mldsa65:<salt>:<pk_hex>:<sig_hex>` when an authorised PQ key is
+    /// attached, otherwise the bare hex sr25519 signature clients have always
+    /// sent. Use this instead of `pair().sign(..)` so a rekeyed account never
+    /// emits a classical signature its verifier must refuse.
+    pub fn sign_message(&self, msg: &[u8]) -> String {
+        if let Some(key) = &self.pq_key {
+            let sig = key.sign(msg);
+            return format!(
+                "mldsa65:{}:{}:{}",
+                key.salt,
+                hex::encode(&key.pk),
+                hex::encode(&sig)
+            );
+        }
+        use sp_core::crypto::Pair as _;
+        hex::encode(self.pair.sign(msg).0)
+    }
 }
 
 impl Sr25519Signer {
@@ -1432,6 +1452,32 @@ mod pq_signature_tests {
             GpnSignature::MlDsa65 { sig, .. } => sig,
             _ => panic!("expected ML-DSA-65"),
         }
+    }
+
+    /// Row 429: an off-chain message signature from a rekeyed signer carries
+    /// the tagged ML-DSA-65 form and verifies with the on-chain authorised key
+    /// (the heartbeat/assign-auth wire format).
+    #[test]
+    fn a_rekeyed_signers_message_signature_carries_the_mldsa65_tag() {
+        let key = crate::pq::PqKey::from_seed([9u8; 32]).unwrap();
+        let auth = (crate::pq::PQ_SCHEME_ML_DSA_65, key.salt, key.pk.clone());
+        let account = Sr25519Signer::from_uri("//Alice").unwrap().public_key();
+        let signer = Sr25519Signer::from_uri("//Alice").unwrap().with_pq_key(key);
+        let msg = "gpn heartbeat signed message";
+        let tagged = signer.sign_message(msg.as_bytes());
+        assert!(tagged.starts_with("mldsa65:"));
+        assert!(crate::provider_heartbeat::verify_signature_with_authorised(
+            &tagged,
+            msg,
+            &account,
+            Some((auth.0, auth.1, auth.2.as_slice())),
+        ));
+        // Without the authorised key it is refused, as before.
+        assert!(
+            !crate::provider_heartbeat::verify_signature_with_authorised(
+                &tagged, msg, &account, None,
+            )
+        );
     }
 
     /// The classical variants keep the exact `sp_runtime::MultiSignature`

@@ -341,9 +341,9 @@ pub fn sha256_hex(s: &str) -> String {
 
 /// Sign `hb` in place with the node's account key.
 pub fn sign_in_place(signer: &crate::chain::signer::Sr25519Signer, hb: &mut Heartbeat) {
-    use sp_core::crypto::Pair as _;
-    let sig = signer.pair().sign(signed_message(hb).as_bytes());
-    hb.sig = hex::encode(sig.0);
+    // Row 429: a rekeyed signer emits its authorised ML-DSA-65 signature in
+    // the tagged form; an ordinary signer keeps the bare hex sr25519 form.
+    hb.sig = signer.sign_message(signed_message(hb).as_bytes());
 }
 
 /// Verify a signature over `msg` against `pubkey` (the on-chain account id).

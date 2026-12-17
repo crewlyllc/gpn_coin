@@ -1,3 +1,12 @@
+## 13:1x PT RELEASE LOOP — 0.3.112 §3b 429 fourth slice: heartbeat + pull-auth sign with the authorised ML-DSA-65 key for a rekeyed account; lib 1008 passed, fmt/clippy clean
+
+A0: origin/main `678c4d3e` (docs loop-log) ⇒ Actions API `total_count: 0` for that sha (docs-only, paths-ignore intact).
+A: 0.3.112 checklist open (rows 429 431 433 440; 440 ticked).
+- **§3b 429 (first unticked box) — progressed, not ticked**: added `chain::signer::Sr25519Signer::sign_message` — returns `mldsa65:<salt>:<pk_hex>:<sig_hex>` when an authorised PQ key is attached, bare hex sr25519 otherwise; `provider_heartbeat::sign_in_place` and `assign_auth::sign_headers` now call it instead of `pair().sign()`, so a rekeyed account's heartbeat/pull-auth signatures are accepted by the slice-2/slice-3 verifiers. Commit `fix(429): sign heartbeat and pull-auth messages with the authorised ML-DSA-65 key` pushed once.
+- Tests: `chain::signer::pq_signature_tests::a_rekeyed_signers_message_signature_carries_the_mldsa65_tag` (tagged, verifies with authorised key, refused without) and `assign_auth::tests::a_rekeyed_signers_headers_authorize_a_pull`; `cargo test --release --lib` ⇒ **1008 passed; 0 failed; 16 ignored** (11.97 s); `cargo fmt -- --check` exit 0; clippy (ci.yml CLIPPY_ALLOWS + `-D warnings`) exit 0.
+- Still open on 429: hub_channel / chain settle path (`sign_raw`, `[u8;64]` sr25519 on-chain settlement — needs the runtime settle change), and the live `pq-accounts.py` zero-sr25519 reading after this version is published and the fleet updates.
+No blockers, no [TRIAGE].
+
 ## 1:0x PT RELEASE LOOP — A0: fixed red CI on origin/main (clippy `unnecessary_to_owned` in gpn_scheduler.rs:7601), pushed once
 
 A0: origin/main `8059a466` ⇒ CI run `50153212903` completed **failure** — job `fmt + clippy` step 14 `Clippy - gpn-agent (warnings as errors)`:
