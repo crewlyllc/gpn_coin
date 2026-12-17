@@ -1,3 +1,17 @@
+## 03:08 PT RELEASE LOOP — 0.3.110 PUBLISHED + canary live; §7, §7b, §7c (3/4), §8 ticked — 0.3.110 live on gpncoin.ai
+
+A0: origin/main code SHA `fba94bd6` CI run **50021419727** asked once ⇒ `completed success` (10:49:02Z, linux build+unit tests green). Noted, nothing to fix.
+
+A (§7): re-ran `./scripts/release-cut.sh --version 0.3.110 --timeout 300` ⇒ exit 0 end-to-end: both assets mirrored to `crewlyllc/gpn_coin` (linux `0b8a3eb1…` 356,047,081 B, windows `a905ab7c…` 265,038,642 B), signed manifest (sha256 `6a45285a…`, key `78015fab…`), commit `d3084cf7` pushed, live manifest 0.3.110, anonymous GET 206, stranger check PASS. Ticked §7 release-cut; `network.json` `latest_version` = `0.3.110`; live `releases.json` polled twice 10 s apart ⇒ 0.3.110 both.
+
+A (§7b, 4/4): surfaces were still 0.3.109 (`check-site-version.sh` FAIL). Fixed `7feedd48` (`website/download.html` literal → 0.3.110, `docs/downloads.md` stamp spec 56 / block 483,457 / 2026-12-17T10:59Z with both digests, `docs/run-a-node.md`, site regenerated `--date 2026-12-17`), then sitemap regenerated after publish commit `abce8647` (`gen-sitemap-lastmod.py --check` ⇒ all 29 entries current). Live after CF deploy: /download literal 0.3.110, /docs/downloads `chain spec 56 / release 0.3.110`; `check-site-version.sh` ⇒ `OK — every version-bearing surface serves 0.3.110`. Ticked all four §7b boxes (site, GitHub both repos, surfaces==binaries 0.3.110, sitemap).
+
+A (§7c, 3/4): `gpn-canary-auto.service` ran 03:03:17 PT — `0.3.110 confirmed by the running node (system_version)` + job `#1797481723170` Completed (channel lane, provider `5ENqSp5Q…`), published `website/canary.json` commit `1a6d68ed`; live `https://gpncoin.ai/canary.json` polled twice 10 s apart ⇒ 0.3.110 / ok true / job 1797481723170. Ticked generate-proof, canary-publish, live-canary boxes. Box 4 (non-canary node updates unattended) left open: box 1 `update.log` last check 02:09 PT (pre-publish) says up to date 0.3.109 — next hourly check to be read.
+
+A (§8, 4/4): `./scripts/release-cut.sh --verify-published --version 0.3.110` ⇒ RC=0: `stranger check … serves version 0.3.110`; `linux: 'gpn-linux.tar.gz' downloaded anonymously, 356047081 bytes, sha256 0b8a3eb1… matches the manifest`; `windows: 'gpn-windows.zip' downloaded anonymously, 265038642 bytes, sha256 a905ab7c… matches the manifest`; `PASS: both manifest assets are publicly downloadable by exact filename and match their sha256/size`. Ticked all four §8 boxes.
+
+Next run: read box 1 `C:\gpn\update.log` / running-process version to tick §9 (self-update + CONFIRMED), then §10 live proofs (429/430/431/437/438, 436 incremental proof, §5 470/472), then §0b filing. No blocker needing Jeremy directly. Local dirty files `docs/NEEDS-TRIAGE.md` and `docs/pools.json` left untouched (other lane).
+
 ## 02:31 PT RELEASE LOOP — 0.3.110: §7 release-cut still refused — CI 50021419727 still `in_progress` (linux build+unit tests 18 min into ~31) — ENDED, nothing to tick
 
 A0: origin/main HEAD `974a7b79` (docs-only) — 0 CI runs by design. Code SHA `fba94bd6` CI run **50021419727** asked once: `in_progress` — secret-scan success 10:12:49Z, fmt+clippy success 10:13:26Z, `Build + unit tests (linux)` job 154221442553 started 10:13:29Z and still running at 10:31Z (previous CI run's linux job took 31 min ⇒ ~13 min left). Not waited on; not stale (<90 min), so not cancelled.
