@@ -1,4 +1,4 @@
-## 04:16 PT RELEASE LOOP — §10 peers box TICKED (split healed, 2 peers held >5 min); host fleet forced to the signed 0.3.110 bundle (stale 0.3.109 binaries); row 438 warm-channel live check
+## 04:16 PT RELEASE LOOP — §10 peers + §7b discoverability boxes TICKED; host fleet forced to the signed 0.3.110 bundle; row 438 warm-channel live check
 
 A0: origin/main HEAD `b658122a` is a docs/checklist commit → no CI runs (expected, paths-ignore).
 
@@ -8,7 +8,9 @@ A (host fleet update): gpn_update had refused 0.3.110 at 04:09 PT because this h
 
 A (§3b row 438 — still open, notes appended): warm-channel chat on the deployed 0.3.110 AP — `POST /v1/chat/completions model=qwen2.5:7b` ⇒ 200, `payment: channel`, `channel_id: 25`, `channel settle: job 1797509696689 on channel 25 in 21673 ms` (21.7 s = 7B inference, not an open wait; no `opening channel` line). Two earlier requests with `deepseek-r1:7b` fell back to `payment: onchain` (15.5 s / 33.4 s) because box 1/box 3 advertise `status_url pull://…` (pull-only) and the only channel-capable candidate is the local provider, which doesn't hold deepseek-r1:7b. Cold-state proof still not exercised: AP hot wallet `5Ft5q2AV…` free balance 0.000000 GPN (50 GPN locked in channel 25).
 
-Open 0.3.110 boxes: §3b 429/430/431/438, §7b capability discoverability, §10 task-row DONE, §10b timing, §0b filing. Local dirty `docs/NEEDS-TRIAGE.md` + `docs/pools.json` left untouched (other lane). NO_REPLY — no owner decision needed.
+A (§7b — TICKED): `docs/wallet.md` gained the **Node auto-rekey** paragraph (row 430) and `docs/node-gui-and-idle.md` the referral card + **Share your node** button (row 437); regenerated site docs, committed `2b3d2535`, verified live (`cf-cache-status: MISS`, `Node auto-rekey` 1, `Share your node` 2); `/ai` names chat/image/video/audio/fine-tuning; example chat re-verified 200 `payment: channel`.
+
+Open 0.3.110 boxes: §3b 429/430/431/438, §10 task-row DONE, §10b timing, §0b filing. Local dirty `docs/NEEDS-TRIAGE.md` + `docs/pools.json` left untouched (other lane). NO_REPLY — no owner decision needed.
 
 ## 03:56 PT RELEASE LOOP — §1/§2 ticked from §3b evidence; deep-fork catch-up deadlock re-measured and filed as row 439; §10 peers box still unticked
 
