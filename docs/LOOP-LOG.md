@@ -1,3 +1,13 @@
+## 03:36 PT RELEASE LOOP — §5 attestation box re-verified/ticked (was left unticked); §10 peers box diagnosed (deep-fork catch-up deadlock between 0.3.110 nodes) — still NOT ticked
+
+A0: origin/main HEAD `8de147ae` is a docs/checklist commit → no CI runs on it (expected, paths-ignore).
+
+A (§5): the attestation-order box was still `[ ]` although its notes recorded the proof — re-checked via API `GET .../actions/runs/50025012458/jobs` ⇒ job `windows` success, steps 20 Check attestation availability / 22 Sign release artifact keyless / 23 Provenance gate / 24 publish all `success`; ticked with that evidence. §5 is now 10/10.
+
+A (§10 box 2, still open): network split diagnosed. Box 1 & box 3 sit on a divergent branch at #481,628; this host is canonical at #483,555 (1,927 blocks ahead — deeper than `MAX_REORG_DEPTH`=288). Host journal: `block-serving: not asking 12D3KooWP1JAF… (box 1) for blocks — its tip #481628 is not on our chain … it is a fork … (#158)`; `sync: peer 12D3KooWP1JAF… abandoned 965 more request(s) mid-flight — kept connected, budget spent` (same for box 3 `12D3KooW9w2…`). Box 1 `C:\gpn\node.log` every 30 s: `catch-up: ANCHOR state recorded for 12D3KooWAFt… our tip #481628, their #483555, 29 locator hash(es), attempt 1 (row 388)` then `block-serving: retrying … the earlier attempt was abandoned mid-flight, not answered` / `we have already asked … this exact block range 2 times within 60s - not asking again`. Neither side answers the other's block requests ⇒ row-388 catch-up transport fault between 0.3.110 nodes; needs a code fix in the next version (row to be filed), and the signed-snapshot catch-up does not trigger (box 1 is not behind the snapshot). Additional: box 1 `pq-keystore.json` exists but auto-rekey refused with `[rekey] ! this account already authorised a DIFFERENT PQ key (5EBUhppc…) - refusing to overwrite`; box 3 `pq-rekey.json` recorded `tx_hash: already-authorised` / `[rekey] wallet already rekeyed to ML-DSA-65` (rows 430/431 left open).
+
+Open 0.3.110 boxes: §3b 429/430/431/438, §7b capability discoverability, §10 peers + task-row DONE, §10b timing, §0b filing, §1/§2 template boxes. Local dirty files `docs/NEEDS-TRIAGE.md`, `docs/pools.json` left untouched. No [TRIAGE] raised (no owner decision needed).
+
 ## 03:33 PT RELEASE LOOP — 0.3.110 §5 (2/2), §7c (4/4), §9 (4/4), §3b 436+437 ticked; §10 live proof of 434 (anonymous image job + provenance verify); network still split (box1/3 forked at 481628)
 
 A0: origin/main HEAD `1dee1777` is a docs commit (0 CI runs by design, checked). No code CI to act on; release-windows run `50025012458` on `fba94bd6` `completed success` (09:51:49Z→10:05:44Z = 13 m 55 s) — evidence for row 436.
