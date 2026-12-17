@@ -158,6 +158,40 @@ def compact_len(b: bytes, off: int = 0):
     return (int.from_bytes(b[off:off + 8], "little") >> 2), 8
 
 
+SCHEME_NAMES = {0: "ed25519", 1: "sr25519", 2: "ecdsa", 3: "mldsa65"}
+
+
+def authorised_keys_key(account: bytes) -> str:
+    """Storage key of PqAccounts::AuthorisedKeys(account) (row 429 rekey map)."""
+    return "0x" + (twox128("PqAccounts") + twox128("AuthorisedKeys")
+                   + blake2_128_concat(account)).hex()
+
+
+def has_authorised_pq_key(rpc, account: bytes) -> bool:
+    return bool(rpc("state_getStorage", [authorised_keys_key(account), None]))
+
+
+def signed_scheme_candidates(e: bytes):
+    """(AccountId32, scheme-name) candidates of a signed extrinsic.
+
+    Same two address layouts as `signer_candidates`, plus the scheme byte that
+    follows the address: Substrate's MultiSignature enum tag (0 ed25519, 1
+    sr25519, 2 ecdsa, 3 MlDsa65). The caller resolves the account against
+    System::Account, so a wrong layout guess is discarded.
+    """
+    n, used = compact_len(e, 0)
+    if not used or n is None or used + 1 >= len(e):
+        return []
+    if not (e[used] & 0x80):        # unsigned extrinsic (inherent) — no signer
+        return []
+    start = used + 1
+    out = []
+    if len(e) >= start + 33:        # bare AccountId32 + scheme tag
+        out.append((e[start:start + 32], SCHEME_NAMES.get(e[start + 32], f"0x{e[start + 32]:02x}")))
+    if len(e) >= start + 34 and e[start] == 0x00:  # MultiAddress::Id + scheme tag
+        out.append((e[start + 1:start + 33], SCHEME_NAMES.get(e[start + 33], f"0x{e[start + 33]:02x}")))
+    return out
+
 def signer_candidates(e: bytes):
     """AccountId32 candidates of a signed extrinsic.
 
@@ -189,6 +223,7 @@ def scan(rpc: Rpc, blocks: int) -> dict:
     head = int(rpc("chain_getHeader")["number"], 16)
     first = max(1, head - blocks + 1)
     signers = {}
+    schemes = {}
     signed_ext = 0
     unresolved = 0
     seen_blocks = 0
@@ -203,19 +238,22 @@ def scan(rpc: Rpc, blocks: int) -> dict:
         seen_blocks += 1
         for e in blk["block"].get("extrinsics", []):
             seen_ext += 1
-            cands = signer_candidates(extrinsic_bytes(e))
+            cands = signed_scheme_candidates(extrinsic_bytes(e))
             if not cands:
                 continue
             signed_ext += 1
             acct = None
-            for c in cands:
+            scheme = None
+            for c, sc in cands:
                 if rpc("state_getStorage", [account_key(c), None]):
-                    acct = c
+                    acct, scheme = c, sc
                     break
             if acct is None:
                 unresolved += 1
                 continue
             signers[acct] = signers.get(acct, 0) + 1
+            if scheme:
+                schemes.setdefault(acct, set()).add(scheme)
 
     rows = []
     total_free = 0
@@ -232,7 +270,9 @@ def scan(rpc: Rpc, blocks: int) -> dict:
         total_free += free
         total_reserved += reserved
         rows.append({"account": "0x" + acct.hex(), "extrinsics": n,
-                     "free": free, "reserved": reserved})
+                     "free": free, "reserved": reserved,
+                     "schemes": sorted(schemes.get(acct, set())),
+                     "pq_key_authorised": has_authorised_pq_key(rpc, acct)})
 
     ti_raw = rpc("state_getStorage", [total_issuance_key(), None])
     issuance = int.from_bytes(bytes.fromhex(ti_raw[2:]), "little") if ti_raw else None
@@ -249,6 +289,9 @@ def scan(rpc: Rpc, blocks: int) -> dict:
         "revealed_held": held,
         "total_issuance": issuance,
         "share_of_issuance": (held / issuance) if issuance else None,
+        "signers_with_authorised_pq_key": sum(1 for r in rows if r["pq_key_authorised"]),
+        "signers_signing_mldsa": sum(1 for r in rows if "mldsa65" in r["schemes"]),
+        "signers_still_signing_sr25519": sum(1 for r in rows if "sr25519" in r["schemes"]),
         "accounts": rows,
     }
 
@@ -264,6 +307,9 @@ def render(r: dict) -> str:
         f"  signed extrinsics          {r['signed_extrinsics']}",
         f"  unresolved signs           {r['unresolved_signers']}",
         f"  distinct signers           {r['distinct_signers']}",
+        f"  signers with authorised PQ key  {r.get('signers_with_authorised_pq_key', 0)}",
+        f"  signers signing ML-DSA     {r.get('signers_signing_mldsa', 0)}",
+        f"  signers still signing sr25519  {r.get('signers_still_signing_sr25519', 0)}",
         "",
         "  held by those signers:",
         f"    free                     {r['total_free']}",

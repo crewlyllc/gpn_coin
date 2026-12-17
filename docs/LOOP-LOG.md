@@ -1,3 +1,15 @@
+## 17:5x PT RELEASE LOOP — 0.3.110: row 429 first ceremony pass — 11 accounts rekeyed to ML-DSA-65 on testnet (rekey map verified on chain)
+
+A0: origin/main HEAD 1d403b75 — CI run for this sha `pending`; noted, not waited on.
+A (§3b row 429, next unticked box) — **not ticked; first pass landed**:
+- New `scripts/pq-rekey-ceremony.py` (manifest → PQ keystore → `gpn_wallet pq-authorise` → poll `PqAccounts.AuthorisedKeys(account)` until the stored `{sch,slt,pk}` derives the keystore's PQ address; conflicts reported, never overwritten). Self-test 3/3.
+- Fixed a real bug found on the first call: `gpn_wallet pq-authorise` failed with `system_accountNextIndex failed: Method not found` — this node's RPC has no such method. `gpn-agent/src/pq.rs::fetch_params` now falls back to reading the nonce from `System.Account` storage; `cargo test --release --lib pq::` ⇒ 8 passed.
+- Ran the ceremony on the live spec-56 testnet for **11 accounts — every key this host holds**: sudo, faucet, reward-wallet, sudo-ROTATED, committee-1..5, provider (5ENqSp5Q), AP (5Ft5q2AV). All 11 verified: `state_getStorage(AuthorisedKeys(account))` holds the exact ML-DSA-65 key for each (sch 1, 1952 B pk) deriving the recorded PQ address. committee-4/5 had zero balance; funded 0.001 GPN each from faucet for the 0.000108 GPN fee. `docs/pq-rekey-2026-12-16.md` + `docs/pq-rekey-2026-12-16.json`.
+- `scripts/pq-accounts.py` now decodes the signature scheme tag per signed extrinsic and reports rekey status: measured right after, 40-block sample ⇒ 11/11 signers have an authorised PQ key, **0** signing ML-DSA yet, 11 still signing sr25519 (node/provider binaries unchanged — rows 430/431).
+- [TRIAGE] **ROW-429-referral-clause** in docs/NEEDS-TRIAGE.md: row says a rekeyed account's referral code is derived from its PQ address, but the shipped rekey map keeps the account address so the derived code is unchanged; recommend reading the clause as PQ-native accounts (option A, no migration).
+- Remaining for 429: 16 exposed accounts whose keys this host does not hold; 32 non-runtime verifier sites.
+Next run: §3b row 430 (node auto-rekey on upgrade) — or finish 429's remaining keys if their holders are reachable.
+
 ## 17:25 PT RELEASE LOOP — 0.3.110: row 422 PQ referral count proof DONE in tree; rows 392/420 measured and blocked on the SEO decision
 
 A0: origin/main HEAD 958e4007 — CI run 49947029205 for this sha `pending`; noted, not waited on (not a build/publish box).

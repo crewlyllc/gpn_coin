@@ -408,14 +408,47 @@ pub async fn fetch_params(
     genesis_hash.copy_from_slice(&genesis);
     let nonce = match nonce {
         Some(n) => n,
-        None => rpc_call(
+        None => match rpc_call(
             endpoint,
             "system_accountNextIndex",
             serde_json::json!([ss58(account)]),
         )
-        .await?
-        .as_u64()
-        .ok_or("system_accountNextIndex returned no number")? as u32,
+        .await
+        {
+            Ok(v) => v
+                .as_u64()
+                .ok_or("system_accountNextIndex returned no number")? as u32,
+            Err(e) => {
+                // This node's RPC does not implement system_accountNextIndex
+                // (it answers `Method not found`), so read the nonce straight from
+                // System.Account{nonce: u32} at the key twox128("System") + twox128("Account")
+                // + blake2_128_concat(account).
+                let mut key = sp_core::hashing::twox_128(b"System").to_vec();
+                key.extend_from_slice(&sp_core::hashing::twox_128(b"Account"));
+                key.extend_from_slice(&crate::gov::blake2_128_concat(account));
+                let raw = rpc_call(
+                    endpoint,
+                    "state_getStorage",
+                    serde_json::json!([format!("0x{}", hex::encode(&key))]),
+                )
+                .await
+                .map_err(|e2| format!("{e}; state_getStorage nonce fallback also failed: {e2}"))?;
+                match raw.as_str() {
+                    Some(h) => {
+                        let b = hex::decode(h.trim_start_matches("0x"))
+                            .map_err(|e| format!("invalid System.Account storage hex: {e}"))?;
+                        if b.len() < 4 {
+                            return Err(format!(
+                                "System.Account storage too short for a nonce ({} bytes)",
+                                b.len()
+                            ));
+                        }
+                        u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+                    }
+                    None => 0,
+                }
+            }
+        },
     };
     Ok(ExtrinsicParams {
         spec_version,
