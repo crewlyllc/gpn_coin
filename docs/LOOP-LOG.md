@@ -1,3 +1,11 @@
+## 10:12 PT RELEASE LOOP — batch holds at 3 NEW (< five, none critical); 0.3.111 healthy; day-23 soak 0-peer count attributed to the pre-0.3.111 outage — no version opened
+
+A0: origin/main `463b1982` docs-only (loop log) => Actions API `total_count: 0` for that 40-char sha (paths-ignore intact).
+A/B: 0 IN-PROGRESS rows; no open release checklist (`~/.gpn/release-in-flight` absent, `docs/releases/*.md` = INDEX only). 0.3.111 live: host RPC `system_version` => `0.3.111`, `gpn-fleet`/`gpn-accesspoint`/`gpn-provider` all active, disk 132G free, soak commit `29e4eea2` pushed.
+C: NEW rows = **429, 431, 433** (3 < five, none critical — no peering/AI outage) => batch holds per the 2026-11-25 policy; no version bumped. Remainder on all three is cross-cutting PQ code (429/431 share the sr25519 live signer paths — the node's `--ensure-wallet` is still sr25519 on purpose because on-chain submission only takes `[u8;64]`; 433 is a libp2p handshake feature) => no bounded ship-able slice this run.
+Soak data note (no action): day 23 verdict is GATE RED test 3 for 7,858 lines at 0 peers, but 7,772 of them are Dec 16 12:09 → Dec 17 08:59 PT, i.e. the pre-0.3.111 stuck-fork outage that 0.3.111 fixed; only 52 in the 24 h ending 17:12 UTC fall after the 09:05 PT restart. Same un-actioned owner question as before (row 273, `docs/NEEDS-TRIAGE.md`).
+No blockers, no [TRIAGE].
+
 ## 09:51 PT RELEASE LOOP — 0.3.111 filed & healthy; batch holds (3 NEW < five, none critical) — no version opened
 
 A0: origin/main `f308be5e` docs-only (release 0.3.111 filed) => Actions API `total_count: 0` for that sha (paths-ignore intact; last runs are website commits `843d341c`, `199dd547`, `92f432ff`, all success).
