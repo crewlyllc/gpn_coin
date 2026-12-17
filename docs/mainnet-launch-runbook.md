@@ -16,8 +16,9 @@ Companion docs:
 - Incident response: `docs/incident-response.md`
 - Security policy: `SECURITY.md`
 
-> Nothing in this runbook uses `sudo` on mainnet — the mainnet sudo key is an **inert
-> all-zeros placeholder** (`AccountId::new([0u8;32])`) with no private key. Every privileged
+> Nothing in this runbook uses `sudo` on mainnet — the mainnet genesis sudo key is a cold
+> ML-DSA-65 key held offline by the owner (row 361, 2026-12-16; it replaced the old
+> all-zeros placeholder). Every privileged
 > action listed below is done through **root/governance** (`Sudo`-only calls are replaced by a
 > governance runtime call) or the on-chain **`pallet-gpn-treasury` 13-of-25** flow. See §6.
 >
@@ -46,7 +47,8 @@ Companion docs:
 | Consensus | Ethash PoW (`gpu-pow`) + PoSG attestation | pallet runtime |
 | Oracle operators at genesis | **none** (added by governance) | `initial_operators = vec![]` |
 | Endowed accounts | **none** (fair launch) | `endowed_accounts = vec![]` |
-| Sudo | **inert all-zeros key** | `AccountId::new([0u8;32])` |
+| Sudo | **fresh ML-DSA-65 genesis key** (cold, owner-held; row 361) | `chain_spec::MAINNET_SUDO` |
+| Governance council | **3 fresh ML-DSA-65 keys** (cold, owner-held; row 361) | `chain_spec::MAINNET_COUNCIL` |
 | Treasury account | keyless `gpn/trsy` `PalletId` account | `chain_spec::treasury_account()` |
 | Treasury governance | **13-of-25** roster | `TREASURY_THRESHOLD`, `GPN_TREASURY_ROSTER` |
 
@@ -111,7 +113,7 @@ print('treasury threshold (must be 13):', g['gpnTreasury']['threshold'])
 print('treasury roster size (must be 25):', len(g['gpnTreasury']['roster']))
 print('treasury tranches (must be 21):', len(g['gpnTreasury']['schedule']))
 print('oracle operators (must be empty):', g['profitabilityOracle']['initialOperators'])
-print('sudo key (must be the all-zeros placeholder):', g['sudo']['key'])
+print('sudo key (must be the fresh mainnet PQ key):', g['sudo']['key'])
 PY
 ```
 
@@ -121,7 +123,7 @@ Expected:
 - `block_reward_beneficiary` = `null` (set post-launch via governance, §6).
 - `gpn_token.initial_minted` = the treasury allocation (**100,000,000 GPN**; counts toward the
   ≈ 520.5 M hard cap).
-- `sudo.key` = `5C4hrfjw9DjXZTzV3MwzrrAr9P1MJhSrvWGWqi1eSuyUpnhM` (all-zeros).
+- `sudo.key` = `5GddjL8MbLm9MRH5E84KVNFEnqC4rdVw4SD1jHYWLEG3DA2w` (fresh ML-DSA-65 mainnet sudo key, row 361; the old all-zeros placeholder is gone).
 - 21 schedule entries: **70M unlocked at block 0**, then 20 × 1.5M six-month tranches (30M over
   10 yr). 70M is spendable at launch.
 
@@ -191,7 +193,7 @@ Checklist:
 - [ ] `Balances` shows the treasury `gpn/trsy` account holding 100M, **70M spendable**
       (70M unlocked at genesis; the remaining 30M vests over 10 yr).
 - [ ] No endowed user accounts exist.
-- [ ] Sudo is unreachable (the all-zeros key is not funded and has no known private key).
+- [ ] Sudo is unreachable from any server: its ML-DSA-65 key is cold and held offline by the owner; no node keystore holds it.
 
 ---
 
@@ -285,10 +287,9 @@ is non-negotiable.
 
 1. ~~Rotate the mainnet sudo placeholder into a governed path~~ — **resolved**: the governed
    path is `pallet-gpn-governance` (2-of-3 committee + 3-day timelock, `System.set_code` via
-   `execute` as Root). The sudo placeholder stays permanently inert. Runbook:
-   `docs/upgrades-governance.md`. Remaining sub-decision: whether the production committee is
-   the three `testnet_committee()` addresses or a different set — this is a **genesis** choice,
-   so settle it before cutting the mainnet genesis.
+   `execute` as Root). The operational committee is the three fresh `MAINNET_COUNCIL` keys and
+   the genesis sudo is the fresh cold `MAINNET_SUDO` key (row 361, option A, 2026-12-16).
+   Runbook: `docs/upgrades-governance.md`.
 2. Bootnode + full-node set and the decentralization plan (who runs the first nodes, where).
 3. Token listing / liquidity plan (CEX/DEX).
 4. Marketplace go-live: first paying customers + SLA / reputation policy

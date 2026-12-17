@@ -1,6 +1,7 @@
 //! Governance-driven runtime upgrade helpers (the **mainnet** path).
 //!
-//! On mainnet `Sudo` is an inert all-zeros placeholder (D2), so a runtime
+//! On mainnet the genesis `Sudo` key is a cold, owner-held ML-DSA-65 key (row
+//! 361, 2026-12-16) rather than an operational path, so a runtime
 //! upgrade cannot be a `Sudo.sudo(System.set_code)` call. The only origin that
 //! can reach `System.set_code` is **Root**, and the only way to obtain Root on
 //! mainnet is `pallet-gpn-governance` (see `gpn-node/pallets/gpn-governance`):

@@ -8,9 +8,10 @@ This document defines how GPN detects, triages, contains, and recovers from inci
 it communicates. It is the operational companion to `docs/mainnet-launch-runbook.md` and
 `SECURITY.md`.
 
-> **Key structural fact:** GPN mainnet is **PoW with no validator authority set**, and its sudo
-> key is an **inert all-zeros placeholder** with no private key. There is therefore **no
-> break-glass `sudo`** on mainnet: emergency actions run through **root/governance** (a governed
+> **Key structural fact:** GPN mainnet is **PoW with no validator authority set**, and its
+> privileged genesis keys (1 sudo, 3 council, 25 treasury roster — all ML-DSA-65, row 361)
+> are cold and held offline by the owner. There is therefore **no
+> hot break-glass `sudo`** on mainnet: emergency actions run through **root/governance** (a governed
 > runtime call / the oracle-governance committee) or the on-chain **13-of-25 treasury** flow.
 > Containment is therefore *slow by design* — this is intentional. Plan the response assuming
 > governance latency, not instant powers.
@@ -93,8 +94,9 @@ arrives.
 2. Check difficulty + target (`get_mining_info`); check node logs for seal/timestamp errors.
 3. Restore mining capacity: bring GPU miners/bootnodes back; verify Ethash (OpenCL) path is in
    use, not the silent CPU fallback.
-4. If difficulty is stuck too high, coordinate a **governed difficulty adjustment** — there is no
-   mainnet sudo; use the governance path. Testnet may use its functional ops sudo for speed.
+4. If difficulty is stuck too high, coordinate a **governed difficulty adjustment** — use the
+   governance path (mainnet sudo is cold/offline, not an operational tool). Testnet may use its
+   functional ops sudo for speed.
 5. Do **not** hand-edit chain DB.
 
 ### 6.2 Chain split / zombie chain (SEV1)
@@ -191,4 +193,6 @@ mine→attest→paid-job loop, commit, then promote. Testnet's ops sudo may be u
 - The **≈ 520.5 M GPN hard cap** holds: `treasury_allocation (100M) + all mined issuance
   (≤ 420.48 M) ≤ 520.5 M`.
 - The treasury is **keyless**; funds move only via 13-of-25 governance within unlocked tranches.
-- Mainnet sudo is **inert**; never re-introduce a usable privileged key without governed approval.
+- Mainnet's privileged genesis keys (sudo/council/treasury roster) are cold ML-DSA-65 keys
+  held offline and never used on testnet; never re-introduce a hot privileged key without
+  governed approval.

@@ -112,7 +112,7 @@ A **shielded pool** (Sapling-style commitments + nullifiers): **deposit** hides 
 
 ## Governance & upgrades
 - **The design:** a **5-member council with 3-of-5 approvals** governs root calls after a timelock (**3 days on mainnet**). Treasury *spending* is a **different body** — the 13-of-25 treasury spend roster.
-- **LIVE on testnet (spec 51; governance values verified at spec 45, block 236,144, unchanged since):** 5 members, **3 approvals required** (max 8), **10-block (~2 min) timelock** from the `testnet-fast-timelock` build. Governance hardening (spec 42) is **applied**. There is **no cancel/veto extrinsic** and no referendum / fast-track / preimage pallet track — an approved proposal cannot be recalled in the current runtime. The mainnet sudo key is inert; genesis is immutable; runtime upgrades go forklessly via `set_code`.
+- **LIVE on testnet (spec 51; governance values verified at spec 45, block 236,144, unchanged since):** 5 members, **3 approvals required** (max 8), **10-block (~2 min) timelock** from the `testnet-fast-timelock` build. Governance hardening (spec 42) is **applied**. There is **no cancel/veto extrinsic** and no referendum / fast-track / preimage pallet track — an approved proposal cannot be recalled in the current runtime. The mainnet genesis keys (3 council, 25 treasury roster, 1 sudo) are fresh ML-DSA-65 keys held offline (row 361, 2026-12-16); genesis is immutable; runtime upgrades go forklessly via `set_code`.
 - **Testnet governance is a bootstrap, not a security guarantee** — it runs under operator control, and the testnet imposes **no member-count requirement**. Present 5/3-of-5 as the design, not as a rule the chain enforces.
 
 ## Network

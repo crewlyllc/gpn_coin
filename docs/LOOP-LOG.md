@@ -1,3 +1,15 @@
+## 17:02 PT RELEASE LOOP — 0.3.110: row 361 wired — mainnet genesis uses the 29 fresh ML-DSA-65 keys (0 ever signed on testnet)
+
+A0: origin/main HEAD fd9c7e12 (docs) — no CI run for a docs SHA (paths-ignore).
+A (§3b row 361, next unticked box) — **TICKED**:
+- `gpn-node/node/src/chain_spec.rs`: `MAINNET_TREASURY_ROSTER` replaced with mainnet-treasury-01..25 (ML-DSA-65); new `MAINNET_COUNCIL` (3) + `MAINNET_SUDO` (1) with `mainnet_council()` / `mainnet_sudo_key()`; `mainnet_chain_spec()` passes the fresh council instead of `testnet_committee()` and the fresh sudo instead of the all-zeros placeholder.
+- Evidence: `cargo test -p gpn-node --bin gpn-node chain_spec::param_parity_tests` ⇒ 3 passed / 0 failed, including new `mainnet_genesis_uses_fresh_pq_keys_and_no_testnet_keys` (29 distinct keys, 0 overlap with testnet keys in chain_spec.rs, superseded sr25519 roster absent); `cargo fmt --check` clean both crates.
+- Built-spec proof: `gpn-node build-spec --chain mainnet --disable-default-bootnode` ⇒ roster count 25 == treasury-01..25, council 3 == council-1..3, sudo == 5GddjL8…DA2w, zero-address placeholder gone.
+- "0 accounts that ever signed on testnet": live testnet `System.Account` for all 29 addresses at #481058 ⇒ nonce 0 for every one (29 distinct; 0 nonzero).
+- Docs updated where they claimed the mainnet sudo was an all-zeros placeholder (SECURITY.md, TOKENOMICS.md, README.md, docs/mainnet-launch-runbook.md, docs/incident-response.md, docs/upgrades-governance.md, docs/GPN-TECHNICAL-OVERVIEW.md, docs/GPN-MASTER-REFERENCE.md; gpn-agent comments/usage text).
+Next run: §3b row 392 (next unticked box).
+No blockers, no [TRIAGE].
+
 ## 16:45 PT RELEASE LOOP — 0.3.110: row 428 DONE on testnet — spec 56 enacted (`Sudo.sudo(set_code)`), ML-DSA-65 `pq-remark` accepted in canonical block #480997
 
 A0: origin/main HEAD 9fe3ad91 — CI run 49939868839 for this sha `pending`; noted, not waited on (not a build/publish box).

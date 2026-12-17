@@ -62,8 +62,9 @@ A **5%** marketplace fee on AI-compute job payouts, split:
 ## Governance
 
 - **Upgrades / parameter changes** — a **committee (2-of-3)** can propose a change;
-  it executes as `Root` only after a **3-day timelock**. No single key and no admin
-  backdoor (mainnet `sudo` is inert).
+  it executes as `Root` only after a **3-day timelock**. The mainnet genesis sudo key is a
+  single cold ML-DSA-65 key held offline by the owner (2026-12-16 genesis keys); normal
+  upgrades go through governance.
 - **Treasury spending** — **13-of-25** governance.
 - **Oracle (price feed)** — a closed set of operators (committee-admitted) plus
   permissionless bonded operators; the on-chain median is authoritative.

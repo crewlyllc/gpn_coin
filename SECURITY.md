@@ -85,8 +85,10 @@ this policy (see §7, safe harbor).
 1. **Supply cap holds:** `treasury_allocation (200,000,000 GPN) + all minted ≤ 1,000,000,000 GPN`.
 2. **Treasury is keyless:** 200M GPN moves **only** through the 13-of-25
    `pallet-gpn-treasury` flow, bounded by unlocked tranches.
-3. **No mainnet privileged key:** the mainnet sudo key is an inert all-zeros placeholder; a way
-   to make it usable without governance is a Critical finding.
+3. **No hot mainnet privileged key:** the mainnet genesis keys (25 treasury roster, 3 council,
+   1 sudo) are fresh ML-DSA-65 addresses generated for mainnet (2026-12-16, row 361), held cold
+   offline by the owner and never used on testnet. A way to use the sudo key without the owner's
+   key material is a Critical finding.
 4. **Block reward is paid exactly once per block** — no double-pay between the automatic
    `on_initialize` path and a manual `submit_solution` claim.
 5. **Proof soundness:** no way to produce an accepted shielded-pool proof without the witness, or
@@ -101,8 +103,8 @@ verification key** — these are on-chain compatibility surfaces.
 
 ## 6. Coordinated disclosure & emergency releases
 
-GPN is **PoW with no validator authority set**, and mainnet's sudo is inert. There is **no
-break-glass superuser**: fixes ship through a **governed runtime upgrade** (root/governance) or
+GPN is **PoW with no validator authority set**, and mainnet's privileged genesis keys are cold
+and offline. There is **no hot break-glass superuser**: fixes ship through a **governed runtime upgrade** (root/governance) or
 the 13-of-25 treasury flow, which is intentionally slow. This shapes timelines:
 
 - We may deploy a **mitigation** (config, node-side, or client-side) before the governed fix

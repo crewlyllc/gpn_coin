@@ -121,7 +121,7 @@ cargo run --release -- --chain dev --bob --bootnodes /ip4/127.0.0.1/tcp/30333/p2
   difficulty/reward/inflation/cap to mainnet.
 - `mainnet` — mining launch (Cycle 35) with a **disclosed vested treasury**
   (100M GPN: 70M genesis-unlocked, 30M over 10 years, 13-of-25 governance — see `pallet-gpn-treasury`);
-  zero oracle operators at genesis; inert sudo. Max mineable = 420.48M GPN (hard cap ≈ 520.5M with treasury).
+  zero oracle operators at genesis; cold ML-DSA-65 genesis governance keys (row 361). Max mineable = 420.48M GPN (hard cap ≈ 520.5M with treasury).
 
 ### Set-aside reserves (funding a specific account at genesis)
 

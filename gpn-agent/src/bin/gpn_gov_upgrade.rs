@@ -2,7 +2,8 @@
 //!
 //! `gpn_upgrade_runtime` applies a forkless upgrade with
 //! `Sudo.sudo(System.set_code(WASM))`. That is only correct on dev/testnet: the
-//! mainnet `Sudo` key is an inert all-zeros placeholder (D2), so the *only*
+//! mainnet genesis `Sudo` key is a cold owner-held ML-DSA-65 key (row 361), not
+//! an operational path, so the *only*
 //! origin that can reach `System.set_code` on mainnet is **Root**, and the only
 //! way to get Root is `pallet-gpn-governance`:
 //!
@@ -557,7 +558,7 @@ async fn cmd_surface(
     println!("  Root-reachable extrinsics are whatever the committee proposes; there is");
     println!("  no veto/cancel extrinsic — an approved proposal is either executed or left");
     println!("  pending (execution removes it before dispatch, even if the call fails).");
-    println!("  Sudo on mainnet is the inert all-zeros key: it cannot be used.");
+    println!("  Sudo on mainnet is a cold owner-held ML-DSA-65 key, not an operational path.");
     Ok(())
 }
 

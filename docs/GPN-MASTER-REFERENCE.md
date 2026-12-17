@@ -716,7 +716,8 @@ relayer/committee). Not yet built; see the artifact for the full design.
 ## 11. Governance, safety & HARD RULES
 
 - **Council governance:** Phase-B council; the **5-member, 3-of-5** council proposes/executes **Root**
-  calls after a timelock (no single key acts alone). Mainnet sudo is **inert (all-zeros)** at launch —
+  calls after a timelock (no single key acts alone). Mainnet genesis governance keys (3 council,
+  25 treasury roster, 1 sudo — cold ML-DSA-65, row 361) replace the old inert placeholder —
   the council *is* governance. **Testnet governance is a bootstrap under operator control, not a
   security guarantee**, and imposes no member-count requirement.
 - **Genesis is IMMUTABLE:** never change the genesis hash, genesis WASM, chain-spec difficulty, or
@@ -744,7 +745,8 @@ never the council.
 max 8 seats) · **10-block (~2 min) timelock** from the `testnet-fast-timelock` feature · committee
 **track only** (`System.set_code`, execute as Root) · **no `cancel`/veto extrinsic** · **no
 referendum / fast-track / preimage pallet tracks** (those pallets are not in the runtime).
-Proposals are removed before the Root dispatch, so there is no replay. Mainnet sudo is all-zeros.
+Proposals are removed before the Root dispatch, so there is no replay. Mainnet sudo is a cold
+owner-held ML-DSA-65 genesis key (row 361), not an operational path.
 
 **Testnet governance is a bootstrap, not a security guarantee.** It is operated by the team and
 imposes no member-count requirement; the 5/3-of-5 shape is the design, not an enforced rule.

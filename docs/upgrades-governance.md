@@ -35,12 +35,12 @@ Companion docs:
 ## 1. Why mainnet cannot use the sudo tool
 
 `gpn-agent/src/bin/gpn_upgrade_runtime.rs` is correct for **dev and testnet**: it submits
-`Sudo.sudo(System.set_code(WASM))`. On mainnet `Sudo`'s key is the **inert all-zeros
-placeholder** `AccountId::new([0u8; 32])` — no private key exists, and the account is not
-endowed (decision D2, `chain_spec::mainnet_chain_spec()`).
+`Sudo.sudo(System.set_code(WASM))`. On mainnet the genesis `Sudo` key is a **cold ML-DSA-65
+key held offline by the owner** (row 361, 2026-12-16; it replaced the old all-zeros
+placeholder) — it is not an operational path from any server.
 
-That leaves exactly one origin able to reach `System.set_code`: **Root**. On mainnet Root is
-reachable only through `pallet-gpn-governance`.
+That leaves **Root through `pallet-gpn-governance`** as the operational path to `System.set_code`
+on mainnet.
 
 > Keep the sudo tool for dev/testnet. It is *not* a mainnet path and must not be documented as
 > one.
