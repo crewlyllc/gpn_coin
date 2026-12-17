@@ -1,3 +1,12 @@
+## 13:4x PT RELEASE LOOP — 0.3.112 §3b 429 fifth slice: off-chain channel requestor/result signatures sign ML-DSA-65 when rekeyed and verify via the authorised key; lib 1010 passed, fmt/clippy clean
+
+A0: origin/main `203133e0` ⇒ CI run `50160707285` status `in_progress` — noted, did not wait (per A0).
+A: 0.3.112 checklist open (rows 429 431 433 440; 440 ticked).
+- **§3b 429 (first unticked box) — progressed, not ticked**: `chain::signer::Sr25519Signer::pq_sign`; `hub_channel::Signature64::sign_with` used for `sig_requestor` (all five assignment builders) and `sig_provider` (sign_result + refund); new `verify_sig_with_authorised` (PQ-native OR caller-supplied on-chain `AuthorisedKeys`), `accept_with_authorised` / `complete_job_with_authorised`; callers `hub_ap` (result), `gpn_llm_provider` and `gpn_diffusion_provider` (assignment) fetch the authorised key only when the signature is the tagged form. `sig_settle` and `close_material` deliberately stay sr25519 (chain settlement extrinsic still takes `[u8;64]`).
+- Tests: `hub_channel::tests::a_rekeyed_requestors_pq_assignment_accepts_only_with_the_authorised_key` and `a_rekeyed_providers_pq_result_verifies_only_with_the_authorised_key` (refused without the authorised key, accepted with it, refused with a different key); `cargo test --release --lib hub_channel::` ⇒ 40 passed; full `cargo test --release --lib` ⇒ **1010 passed; 0 failed; 16 ignored** (11.97 s); `cargo fmt -- --check` exit 0; clippy (ci.yml CLIPPY_ALLOWS + `-D warnings`) exit 0; `cargo check --release --bin gpn_diffusion_provider --bin gpn_llm_provider` ok.
+- Still open on 429: chain-side PQ settle (`close_channel` `[u8;64]`), remaining verifier sites (`hub_ap` HTTP auth, `onboard`, `abuse`), live `pq-accounts.py` zero-sr25519 reading after 0.3.112 ships.
+No blockers, no [TRIAGE].
+
 ## 13:1x PT RELEASE LOOP — 0.3.112 §3b 429 fourth slice: heartbeat + pull-auth sign with the authorised ML-DSA-65 key for a rekeyed account; lib 1008 passed, fmt/clippy clean
 
 A0: origin/main `678c4d3e` (docs loop-log) ⇒ Actions API `total_count: 0` for that sha (docs-only, paths-ignore intact).

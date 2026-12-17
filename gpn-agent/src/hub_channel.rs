@@ -109,6 +109,18 @@ impl Signature64 {
         Self(SigScheme::Sr25519(bytes))
     }
 
+    /// Row 429: sign a 32-byte channel payload with the signer's authorised
+    /// ML-DSA-65 key when one is attached, else the legacy sr25519 form. The
+    /// off-chain requestor/result signatures use this; the cooperative-close
+    /// signatures stay sr25519 because the chain's settlement extrinsic still
+    /// takes `[u8; 64]` (chain-side PQ settle is a separate open item).
+    pub fn sign_with(signer: &Sr25519Signer, payload: &[u8; 32]) -> Self {
+        match signer.pq_sign(payload) {
+            Some((salt, pk, sig)) => Self(SigScheme::MlDsa65 { salt, pk, sig }),
+            None => Self::sr25519(signer.sign_raw(payload)),
+        }
+    }
+
     /// The raw 64-byte signature when this is the legacy sr25519 form — the
     /// only form the chain's settlement extrinsic accepts today.
     pub fn as_sr25519(&self) -> Option<[u8; 64]> {
@@ -355,6 +367,20 @@ pub fn result_payload(r: &JobResultMsg) -> [u8; 32] {
 }
 
 pub fn verify_sig(pubkey: &PubKey, payload: &[u8; 32], sig: &Signature64) -> bool {
+    verify_sig_with_authorised(pubkey, payload, sig, None)
+}
+
+/// Row 429: an `mldsa65:` channel signature verifies if the account IS the
+/// derived PQ address (PQ-native) **or** the caller supplies the account's
+/// on-chain `PqAccounts::AuthorisedKeys(account)` = `(scheme, salt, pk)` and it
+/// matches the tag exactly — the address-preserving rekey means a rekeyed
+/// legacy account's authorised PQ address is not the account itself.
+pub fn verify_sig_with_authorised(
+    pubkey: &PubKey,
+    payload: &[u8; 32],
+    sig: &Signature64,
+    authorised: Option<(u8, u8, &[u8])>,
+) -> bool {
     match &sig.0 {
         SigScheme::Sr25519(raw) => Pair::verify(
             &Signature::from_raw(*raw),
@@ -366,9 +392,16 @@ pub fn verify_sig(pubkey: &PubKey, payload: &[u8; 32], sig: &Signature64) -> boo
             {
                 return false;
             }
-            // The account id is the hash of the PQ key, so re-derive it and
-            // require it to be the account whose signature is claimed.
-            if crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, *salt, pk) != pubkey.0 {
+            let is_pq_address =
+                crate::pq::pq_account_id(crate::pq::PQ_SCHEME_ML_DSA_65, *salt, pk) == pubkey.0;
+            let matches_authorised = matches!(
+                authorised,
+                Some((sch, auth_salt, auth_pk))
+                    if sch == crate::pq::PQ_SCHEME_ML_DSA_65
+                        && auth_salt == *salt
+                        && auth_pk == pk.as_slice()
+            );
+            if !(is_pq_address || matches_authorised) {
                 return false;
             }
             crate::pq::verify_ml_dsa_65(payload, pk, sig)
@@ -716,7 +749,7 @@ impl HubChannel {
         };
         // The provider field is only known by the caller (registry key); it is
         // filled in by `begin_job_for` / `sign_assignment`.
-        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sign_with(signer, &assignment_payload(&a));
         a.sig_settle =
             Signature64::sr25519(signer.sign_raw(&after.settle_payload(self.channel_id)));
         self.request_nonce = request_nonce;
@@ -758,7 +791,7 @@ impl HubChannel {
         )?;
         // Re-sign with the provider field populated (it is inside the payload).
         a.provider = provider;
-        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sign_with(signer, &assignment_payload(&a));
         Ok(a)
     }
 
@@ -791,7 +824,7 @@ impl HubChannel {
         )?;
         a.provider = provider;
         a.billing = Some(billing);
-        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sign_with(signer, &assignment_payload(&a));
         Ok(a)
     }
 
@@ -815,7 +848,7 @@ impl HubChannel {
         a.provider = provider;
         a.job_kind = job_kind.to_string();
         a.gen = Some(gen);
-        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sign_with(signer, &assignment_payload(&a));
         Ok(a)
     }
 
@@ -842,13 +875,24 @@ impl HubChannel {
         a.job_kind = "AudioGeneration".to_string();
         a.audio = Some(audio);
         a.voice_ref_b64 = voice_ref_b64;
-        a.sig_requestor = Signature64::sr25519(signer.sign_raw(&assignment_payload(&a)));
+        a.sig_requestor = Signature64::sign_with(signer, &assignment_payload(&a));
         Ok(a)
     }
 
     /// Apply a completed result. Verifies the provider's signature, the result
     /// hash, and the exact expected post-state; advances the channel.
     pub fn complete_job(&mut self, r: &JobResultMsg) -> Result<(), HubError> {
+        self.complete_job_with_authorised(r, None)
+    }
+
+    /// [`Self::complete_job`] accepting a rekeyed provider's authorised
+    /// ML-DSA-65 signature (row 429): pass the provider's on-chain
+    /// `PqAccounts::AuthorisedKeys` as `(scheme, salt, pk)`.
+    pub fn complete_job_with_authorised(
+        &mut self,
+        r: &JobResultMsg,
+        authorised: Option<(u8, u8, &[u8])>,
+    ) -> Result<(), HubError> {
         if r.channel_id != self.channel_id {
             return Err(HubError::ChannelMismatch);
         }
@@ -859,7 +903,8 @@ impl HubChannel {
             .clone();
         // Authenticate before interpreting the state: a forged result must never
         // be classified by its (attacker-chosen) balances.
-        if !verify_sig(&r.provider, &result_payload(r), &r.sig_provider) {
+        if !verify_sig_with_authorised(&r.provider, &result_payload(r), &r.sig_provider, authorised)
+        {
             return Err(HubError::InvalidProviderSignature);
         }
         if !verify_sig(
@@ -1157,6 +1202,17 @@ impl ProviderChannel {
 
     /// Verify an assignment and commit its pre-authorised payment.
     pub fn accept(&mut self, a: &Assignment) -> Result<AcceptedJob, HubError> {
+        self.accept_with_authorised(a, None)
+    }
+
+    /// [`Self::accept`] accepting a rekeyed requestor's authorised ML-DSA-65
+    /// signature (row 429): pass the requestor's on-chain
+    /// `PqAccounts::AuthorisedKeys` as `(scheme, salt, pk)`.
+    pub fn accept_with_authorised(
+        &mut self,
+        a: &Assignment,
+        authorised: Option<(u8, u8, &[u8])>,
+    ) -> Result<AcceptedJob, HubError> {
         // Drop entries whose deadline has passed: the AP abandons those and will
         // never ask about them again, so they must not block a retry of the same
         // job id (and keeping them forever would leak). `reconcile_stale_accepts`
@@ -1193,7 +1249,12 @@ impl ProviderChannel {
         if !a.state_after.is_conserved(self.deposit) {
             return Err(HubError::StateNotConserved);
         }
-        if !verify_sig(&a.requestor, &assignment_payload(a), &a.sig_requestor) {
+        if !verify_sig_with_authorised(
+            &a.requestor,
+            &assignment_payload(a),
+            &a.sig_requestor,
+            authorised,
+        ) {
             return Err(HubError::InvalidRequestorSignature);
         }
         // The AP's half of the close over the *post* state — our liveness proof.
@@ -1323,7 +1384,7 @@ impl ProviderChannel {
             sig_provider: Signature64::sr25519([0u8; 64]),
             sig_settle: self.settle_sig(signer, &state_after),
         };
-        r.sig_provider = Signature64::sr25519(signer.sign_raw(&result_payload(&r)));
+        r.sig_provider = Signature64::sign_with(signer, &result_payload(&r));
         self.state = state_after;
         self.accepted.remove(&job_id);
         Ok(r)
@@ -1360,7 +1421,7 @@ impl ProviderChannel {
             sig_provider: Signature64::sr25519([0u8; 64]),
             sig_settle: self.settle_sig(signer, &after),
         };
-        r.sig_provider = Signature64::sr25519(signer.sign_raw(&result_payload(&r)));
+        r.sig_provider = Signature64::sign_with(signer, &result_payload(&r));
         self.state = after;
         // Keep the accepted entry (it is what `reconcile_stale_accepts` rewinds
         // from) instead of deleting it. Deleting erased the only record of the
@@ -2539,5 +2600,78 @@ mod tests {
         assert!(Signature64::from_hex("bogus:00").is_none());
         assert_eq!(legacy.as_sr25519(), Some([3u8; 64]));
         assert_eq!(parsed.as_sr25519(), None);
+    }
+
+    /// Row 429: a rekeyed AP's assignment carries the tagged ML-DSA-65
+    /// signature and is accepted by the provider only when the caller supplies
+    /// the account's on-chain authorised key.
+    #[test]
+    fn a_rekeyed_requestors_pq_assignment_accepts_only_with_the_authorised_key() {
+        let key = crate::pq::PqKey::from_seed([21u8; 32]).unwrap();
+        let (salt, pk) = (key.salt, key.pk.clone());
+        let ap_plain = signer("//Alice");
+        let ap = signer("//Alice").with_pq_key(key);
+        let prov = signer("//Bob");
+        let mut ch = HubChannel::new(7, 1_000);
+        let mut pch = ProviderChannel::new(7, 1_000, PubKey(ap_plain.public_key()));
+        let a = ch
+            .begin_job_for(&ap, PubKey(prov.public_key()), 1, "m", "p", 8, 0, 100, 0)
+            .unwrap();
+        assert!(matches!(a.sig_requestor.0, SigScheme::MlDsa65 { .. }));
+        assert!(matches!(
+            pch.accept(&a),
+            Err(HubError::InvalidRequestorSignature)
+        ));
+        let auth = (crate::pq::PQ_SCHEME_ML_DSA_65, salt, pk);
+        pch.accept_with_authorised(&a, Some((auth.0, auth.1, auth.2.as_slice())))
+            .unwrap();
+        // A different authorised key is refused.
+        let other = crate::pq::PqKey::from_seed([22u8; 32]).unwrap();
+        let mut ch2 = HubChannel::new(8, 1_000);
+        let mut pch2 = ProviderChannel::new(8, 1_000, PubKey(ap_plain.public_key()));
+        let a2 = ch2
+            .begin_job_for(&ap, PubKey(prov.public_key()), 1, "m", "p", 8, 0, 100, 0)
+            .unwrap();
+        assert!(matches!(
+            pch2.accept_with_authorised(&a2, Some((auth.0, other.salt, other.pk.as_slice())),),
+            Err(HubError::InvalidRequestorSignature)
+        ));
+    }
+
+    /// Row 429: a rekeyed provider's result signature is verified by the AP
+    /// only with the provider's on-chain authorised key.
+    #[test]
+    fn a_rekeyed_providers_pq_result_verifies_only_with_the_authorised_key() {
+        let key = crate::pq::PqKey::from_seed([23u8; 32]).unwrap();
+        let (salt, pk) = (key.salt, key.pk.clone());
+        let ap = signer("//Alice");
+        let prov_plain = signer("//Bob");
+        let prov = signer("//Bob").with_pq_key(key);
+        let mut ch = HubChannel::new(7, 1_000);
+        let mut pch = ProviderChannel::new(7, 1_000, PubKey(ap.public_key()));
+        let a = ch
+            .begin_job_for(
+                &ap,
+                PubKey(prov_plain.public_key()),
+                1,
+                "m",
+                "p",
+                8,
+                0,
+                100,
+                0,
+            )
+            .unwrap();
+        pch.accept(&a).unwrap();
+        let r = pch.sign_result(&prov, 1, "world", 3, 4).unwrap();
+        assert!(matches!(r.sig_provider.0, SigScheme::MlDsa65 { .. }));
+        assert!(matches!(
+            ch.complete_job(&r),
+            Err(HubError::InvalidProviderSignature)
+        ));
+        let auth = (crate::pq::PQ_SCHEME_ML_DSA_65, salt, pk);
+        ch.complete_job_with_authorised(&r, Some((auth.0, auth.1, auth.2.as_slice())))
+            .unwrap();
+        assert_eq!(ch.state.balance_provider, 100);
     }
 }

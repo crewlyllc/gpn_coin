@@ -512,7 +512,26 @@ fn serve_channel_job(
             return (409, serde_json::json!({"ok": false, "error": why}));
         }
     };
-    if let Err(e) = ch.accept(&a) {
+    // Row 429: a rekeyed requestor signs with its authorised ML-DSA-65 key;
+    // resolve the on-chain AuthorisedKeys only when the signature is the tagged
+    // PQ form (no extra RPC for the sr25519 path).
+    let authorised: Option<(u8, u8, Vec<u8>)> = match &a.sig_requestor.0 {
+        gpn_agent::hub_channel::SigScheme::MlDsa65 { .. } => ctx.chain.as_ref().and_then(|c| {
+            rt.block_on(gpn_agent::pq::fetch_authorised_key(
+                c.endpoint(),
+                &a.requestor.0,
+            ))
+            .ok()
+            .flatten()
+        }),
+        _ => None,
+    };
+    if let Err(e) = ch.accept_with_authorised(
+        &a,
+        authorised
+            .as_ref()
+            .map(|(sch, salt, pk)| (*sch, *salt, pk.as_slice())),
+    ) {
         // Row 288: hand the AP the state we actually hold. Without it the AP
         // re-prices from its own stale mirror and every retry is rejected the
         // same way, wedging the channel until an operator deletes the pending

@@ -179,6 +179,16 @@ impl Sr25519Signer {
         self.pair.sign(payload).0
     }
 
+    /// Row 429: sign an arbitrary payload with the authorised ML-DSA-65 key
+    /// when one is attached, returning `(salt, pk, sig)`; `None` for an
+    /// un-rekeyed signer. Callers that wrap a signature in their own wire
+    /// type (the off-chain channel's `Signature64`) use this so a rekeyed
+    /// account never emits a classical signature its verifier must refuse.
+    pub fn pq_sign(&self, payload: &[u8]) -> Option<(u8, Vec<u8>, Vec<u8>)> {
+        let key = self.pq_key.as_ref()?;
+        Some((key.salt, key.pk.clone(), key.sign(payload)))
+    }
+
     /// The account's ss58-less 32-byte public key (for `Channel` party matching).
     pub fn public_key(&self) -> [u8; 32] {
         use sp_core::crypto::Pair as _;

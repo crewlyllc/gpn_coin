@@ -833,6 +833,19 @@ fn run_channel_job(
         }
     };
 
+    // Row 429: a rekeyed provider signs the result with its authorised
+    // ML-DSA-65 key; fetch the on-chain AuthorisedKeys once (outside the
+    // registry lock) so `complete_job` can verify it.
+    let provider_authorised: Option<(u8, u8, Vec<u8>)> = match (&result.sig_provider.0, client) {
+        (crate::hub_channel::SigScheme::MlDsa65 { .. }, Some(c)) => rt
+            .block_on(crate::pq::fetch_authorised_key(
+                c.endpoint(),
+                &result.provider.0,
+            ))
+            .ok()
+            .flatten(),
+        _ => None,
+    };
     let mut reg = hub.registry.lock().unwrap();
     let applied = {
         let Some(ch) = reg.channels.get_mut(provider_addr_hex) else {
@@ -841,7 +854,12 @@ fn run_channel_job(
             ));
         };
         let provider_before = ch.state.balance_provider;
-        match ch.complete_job(&result) {
+        match ch.complete_job_with_authorised(
+            &result,
+            provider_authorised
+                .as_ref()
+                .map(|(sch, salt, pk)| (*sch, *salt, pk.as_slice())),
+        ) {
             Ok(()) => Some((
                 ch.channel_id,
                 ch.state.nonce,

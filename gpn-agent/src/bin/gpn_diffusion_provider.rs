@@ -418,6 +418,32 @@ struct ChannelCtx {
     signer: Arc<gpn_agent::chain::signer::Sr25519Signer>,
     state_path: PathBuf,
     vram_mb: u64,
+    /// Chain RPC endpoint, for the row-429 authorised-key lookup when an
+    /// assignment carries a rekeyed requestor's ML-DSA-65 signature.
+    chain_endpoint: Option<String>,
+}
+
+/// Row 429: resolve the requestor's on-chain `PqAccounts::AuthorisedKeys` when
+/// its assignment carries the tagged ML-DSA-65 signature; `None` for the
+/// legacy sr25519 form (no RPC, unchanged path).
+fn requestor_authorised(ctx: &ChannelCtx, a: &Assignment) -> Option<(u8, u8, Vec<u8>)> {
+    if !matches!(
+        a.sig_requestor.0,
+        gpn_agent::hub_channel::SigScheme::MlDsa65 { .. }
+    ) {
+        return None;
+    }
+    let endpoint = ctx.chain_endpoint.as_deref()?;
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .ok()?;
+    rt.block_on(gpn_agent::pq::fetch_authorised_key(
+        endpoint,
+        &a.requestor.0,
+    ))
+    .ok()
+    .flatten()
 }
 
 fn load_channels(path: &PathBuf) -> ChannelStore {
@@ -666,7 +692,13 @@ fn serve_audio_job(ctx: &ChannelCtx, a: Assignment) -> (u16, serde_json::Value) 
     {
         let ch = store.channels.get_mut(&a.channel_id).unwrap();
         ch.sync_to_assignment(&a);
-        if let Err(e) = ch.accept(&a) {
+        let authorised = requestor_authorised(ctx, &a);
+        if let Err(e) = ch.accept_with_authorised(
+            &a,
+            authorised
+                .as_ref()
+                .map(|(sch, salt, pk)| (*sch, *salt, pk.as_slice())),
+        ) {
             eprintln!("[channel] job {} rejected: {e}", a.job_id);
             // Row 288: include the state we actually hold, so the AP can adopt
             // it instead of re-pricing from its stale mirror forever.
@@ -923,7 +955,13 @@ fn serve_channel_job(ctx: &ChannelCtx, body: &str) -> (u16, serde_json::Value) {
         // Two provider processes share this account's channel: follow the AP's
         // signed pre-state whenever our mirror is behind (see `sync_to_assignment`).
         ch.sync_to_assignment(&a);
-        if let Err(e) = ch.accept(&a) {
+        let authorised = requestor_authorised(ctx, &a);
+        if let Err(e) = ch.accept_with_authorised(
+            &a,
+            authorised
+                .as_ref()
+                .map(|(sch, salt, pk)| (*sch, *salt, pk.as_slice())),
+        ) {
             eprintln!("[channel] job {} rejected: {e}", a.job_id);
             // Row 288: include the state we actually hold, so the AP can adopt
             // it instead of re-pricing from its stale mirror forever.
@@ -1294,6 +1332,7 @@ async fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                 signer,
                 state_path,
                 vram_mb,
+                chain_endpoint: Some(endpoint.clone()),
             },
         );
     }
