@@ -209,7 +209,10 @@ pub struct ExtrinsicParams {
 /// SCALE compact encoding (used for the call length, nonce and tip).
 fn compact(n: u128) -> Vec<u8> {
     if n < 1 << 6 {
-        vec![n as u8]
+        // single-byte mode: 0b00 in the low two bits, value in the upper six
+        // (missing the `<< 2` wrote 26 as 0x1a instead of 0x68 and no runtime
+        // could decode the remark call — found on the spec-56 dev chain)
+        vec![(n as u8) << 2]
     } else if n < 1 << 14 {
         (((n as u16) << 2) | 0b01).to_le_bytes().to_vec()
     } else if n < 1 << 30 {
@@ -290,18 +293,25 @@ pub fn sr25519_signature_scale(sig: &[u8; 64]) -> Vec<u8> {
 }
 
 /// Assemble the signed extrinsic: version byte, signer account, signature, extra, call.
+///
+/// The returned bytes are the full SCALE encoding of `UncheckedExtrinsic`, whose
+/// `Decode` is a `Vec<u8>` envelope: a compact length prefix followed by the
+/// version byte and the body. Submitting the body without the prefix fails as
+/// "Invalid transaction version" (found on the spec-56 dev chain).
 pub fn build_extrinsic(
     account: &[u8; 32],
     signature_scale: &[u8],
     call: &[u8],
     p: &ExtrinsicParams,
 ) -> Vec<u8> {
-    let mut out = Vec::with_capacity(1 + 32 + signature_scale.len() + 16 + call.len());
-    out.push(SIGNED_EXTRINSIC_VERSION);
-    out.extend_from_slice(account);
-    out.extend_from_slice(signature_scale);
-    out.extend_from_slice(&extra_bytes(p));
-    out.extend_from_slice(call);
+    let mut body = Vec::with_capacity(1 + 32 + signature_scale.len() + 16 + call.len());
+    body.push(SIGNED_EXTRINSIC_VERSION);
+    body.extend_from_slice(account);
+    body.extend_from_slice(signature_scale);
+    body.extend_from_slice(&extra_bytes(p));
+    body.extend_from_slice(call);
+    let mut out = compact(body.len() as u128);
+    out.extend_from_slice(&body);
     out
 }
 
@@ -490,6 +500,46 @@ mod tests {
         }
     }
 
+    /// Drop the SCALE `Vec<u8>` length prefix that `UncheckedExtrinsic::encode`
+    /// starts with (compact single/two/four-byte modes).
+    fn strip_len_prefix(xt: &[u8]) -> &[u8] {
+        let n = match xt[0] & 0b11 {
+            0b00 => 1,
+            0b01 => 2,
+            0b10 => 4,
+            _ => panic!("unexpected compact mode in test fixture"),
+        };
+        &xt[n..]
+    }
+
+    #[test]
+    fn compact_matches_parity_scale_codec() {
+        // Literal encodings from parity-scale-codec's Compact<u128>:
+        // single-byte mode is (n << 2) | 0b00.
+        let cases: [(u128, &[u8]); 9] = [
+            (0, &[0x00]),
+            (1, &[0x04]),
+            (26, &[0x68]),
+            (63, &[0xfc]),
+            (64, &[0x01, 0x01]),
+            (300, &[0xb1, 0x04]),
+            (16_383, &[0xfd, 0xff]),
+            (16_384, &[0x02, 0x00, 0x01, 0x00]),
+            (1_000_000, &[0x02, 0x09, 0x3d, 0x00]),
+        ];
+        for (n, want) in cases {
+            assert_eq!(compact(n), want, "n={n}");
+        }
+    }
+
+    #[test]
+    fn remark_call_decodes_as_the_runtime_expects() {
+        // System::remark: pallet 0, call 0, compact len, bytes — the same shape
+        // the runtime's `frame_system::Call::remark` round-trips.
+        let call = remark_call(b"spec56 rehearsal pq-remark");
+        assert_eq!(call[2], 26 << 2, "compact length byte for 26 bytes is 0x68");
+    }
+
     #[test]
     fn address_is_a_hash_and_lands_off_curve() {
         let k = key(42);
@@ -523,6 +573,7 @@ mod tests {
         let k = key(11);
         let p = params();
         let xt = pq_remark_extrinsic(&k, None, b"hello from a PQ wallet", &p);
+        let xt = strip_len_prefix(&xt);
 
         // Shape: version, 32-byte account, GpnSignature::MlDsa65{sch,slt,pk,sig}.
         assert_eq!(xt[0], SIGNED_EXTRINSIC_VERSION);
@@ -540,7 +591,8 @@ mod tests {
         // The signature covers the payload the runtime will rebuild.
         let call = remark_call(b"hello from a PQ wallet");
         let msg = b"hello from a PQ wallet";
-        let mut expected_call = vec![0u8, 0u8, msg.len() as u8];
+        let mut expected_call = vec![0u8, 0u8];
+        expected_call.extend_from_slice(&compact(msg.len() as u128));
         expected_call.extend_from_slice(msg);
         assert_eq!(call, expected_call);
         let payload = signing_payload(&call, &p);
@@ -560,6 +612,7 @@ mod tests {
         let legacy = [0xABu8; 32]; // a pre-existing (sr25519-born) account id
         let p = params();
         let xt = pq_remark_extrinsic(&k, Some(legacy), b"rekeyed", &p);
+        let xt = strip_len_prefix(&xt);
         let mut account = [0u8; 32];
         account.copy_from_slice(&xt[1..33]);
         assert_eq!(account, legacy, "the address never changes on rekey");
