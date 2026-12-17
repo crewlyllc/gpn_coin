@@ -1,3 +1,14 @@
+## 11:3x PT RELEASE LOOP — 0.3.112 §1/§2/§3 ticked (full lib suite 999 passed, clippy CI-allowlist clean); §3b 440 ticked; CHANGELOG _TODO_ stub removed
+
+A0: origin/main HEAD `e7a5ca11` CI run `50135880032` status `pending` — noted, did not wait (per A0).
+A: 0.3.112 checklist open (owner cut 11:04 PT, rows 429 431 433 440).
+- §1 3/3 ticked: conditional box n/a — 440 is tested; 429/431/433 tests owed as §3b items.
+- §2 6/6 ticked: `cargo test --release --lib` ⇒ **999 passed; 0 failed; 16 ignored** (14.14 s); `cargo fmt -- --check` exit 0; `cargo clippy --release --all-targets` with ci.yml's CLIPPY_ALLOWS + `-D warnings` ⇒ exit 0 (only upstream subxt future-incompat note).
+- §3 4/4 ticked: bump in `c397b9cf`; `scripts/bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 15 lockfile entr(ies) agree`; `test-seed-parity.py` ⇒ `seed parity: PASSED (7/7 files match)`; removed a leftover `### Fixed / - _TODO_` stub from CHANGELOG 0.3.112.
+- §3b **440 ticked**: code `e7a5ca11` (`prefix_dir()` prefers `GPN_BASE_PATH`; `node_account_path_in`/`publish_node_account_at`; supervisor publishes into `cfg.base_path` and passes `GPN_BASE_PATH` to the four children); tests `provider_identity::` 5 passed; live fleet `~/.gpn/node-account.json` = `{"account":"5ENqSp5Q65bx…","pid":2068634}`.
+- §3b **429/431/433 still open** (unticked): 429 remainder = live signer paths still sr25519 (8 signers, `pq-accounts.py`), verifier sites, chain-side PQ settle; 431 remainder = node/installer `--ensure-wallet` PQ default + fresh-install proof (gated on node PQ signing); 433 = libp2p PQ handshake.
+No blockers, no [TRIAGE].
+
 ## 11:1x PT RELEASE LOOP — 0.3.112 §0e + §1 + §2(part) ticked; row 440 code fix landed (test-first red→green)
 
 A0: origin/main HEAD `c397b9cf` check-runs ⇒ `Build + unit tests (linux)` in_progress, `fmt + clippy` success, `secret-scan` success, `Workers Builds` success — noted, did not wait (per A0).

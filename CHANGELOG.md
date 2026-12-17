@@ -32,9 +32,6 @@ four, below the five-fix threshold, at the owner's instruction); no critical rul
 ### Bundled
 - Rows 429, 431, 433, 440 — see `docs/releases/0.3.112.md` §3b for each item's done-when.
 
-### Fixed
-- _TODO_
-
 ## [0.3.111] - 2026-12-17
 
 Bumped from 0.3.110 (`scripts/bump-version.py patch`). A **critical cut under §0f** (nodes cannot
