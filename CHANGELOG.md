@@ -8,6 +8,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.114] - 2026-12-18
+
+Bumped from 0.3.113 (`scripts/bump-version.py patch`). A two-item batch opened at the owner's
+standing instruction (start the next version regardless of the five-item threshold).
+
+### Fixed
+- **The dashboard's referral card and "Share your node" button are alive again when the node's
+  account is a `0x…` hex string** (row 442) — the fleet lane exports `GPN_MINER_ACCOUNT=0x664c…`
+  (raw 32 bytes) and `gpn_fleet` hands that to the GUI; `referral::derive_code` wants ss58, so
+  `/api/referral` answered `not an ss58 account` and the button stayed disabled. `gui.rs` now
+  re-encodes a 32-byte hex account to ss58 before deriving.
+
+### Changed
+- **Lease takeover is bounded on unproductive time for the same template** (row 397, owner
+  2026-12-18 option B) — if a template has been searched past the bound without a seal, the
+  deterministic successor may take the lease; a slow-but-alive holder no longer sets the pace.
+
+### Bundled
+- Rows 397, 442 — see `docs/releases/0.3.114.md` §3b for each item's done-when.
+
+### Fixed
+- _TODO_
+
 ## [0.3.113] - 2026-12-17
 
 Bumped from 0.3.112 (`scripts/bump-version.py patch`). A one-item batch opened at the owner's
