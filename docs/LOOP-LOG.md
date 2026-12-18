@@ -1,3 +1,27 @@
+## 18:15 PT AUDIT — clean
+
+Checked (commands + numbers):
+- **Disk** `df -h /`: `/dev/sdb3 439G 270G 147G 65% /` ⇒ **33% free** (healthy, >20%). `free -h`: 25Gi available. load 2.12. GPU RTX 4060 1577/8188 MiB, 100% util (providers working). `pgrep -x cargo/rustc` = 0.
+- **Units** `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`: every **enabled** unit ACTIVE/running (gpn-fleet, gpn-accesspoint, gpn-diffusion, gpn-explorer, gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-oracle, gpn-provider-heartbeat, gpn-provider). gpn-node + gpn-update are `disabled` (fleet runs the node; updater is timer-driven oneshot) — expected, not dead-enabled. No enabled-but-dead unit.
+- **Ports** 9944→405 (POST-RPC), 8092→404, 8093→404, 8099→200, 11434→200 — all answering.
+- **Chain** `system_chain`=GPN Public Testnet, `system_version`=0.3.111, `system_peers`=2 (AUTHORITY×2), `chain_getHeader`: best 486980→486981 advancing, GPU mining + importing blocks (fleet journal 18:14:18 `🏆 Imported #486981`, `💤 Idle (2 peers)`).
+- **Logs** `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines, **0** matches for panic/Reason:/restart/incompatible pruning/taskkill/error/fail. `gpn-update` journal: hourly runs finished clean; last `update-attempts.json` = **0.3.111 confirmed** (release_id ae85479883ed). `current` → versions/0.3.111.
+- **Release loop** `openclaw cron runs --id feff1358…`: last runs `status ok`; 0.3.112 published 18:1x (release loop entry above). Runners: DESKTOP-USBUADL + openclawassist online, busy=False (DESKTOP-DPJR60M-build offline — pre-existing, not the release runner).
+- **Release records** 0.3.111: INDEX.md row present, `archive/0.3.111.md` present (66 KB), `GPN-LIST.md` 4 rows mention 0.3.111 — consistent. `website/releases.json` now serves **0.3.112** (published just now) vs host node 0.3.111 — expected updater lag (host updates on the hourly timer), not a fault.
+- **Box 1** over SSH: `gpn-node` running pid 4020 at `C:\gpn\data\update\current\gpn-node.exe`; `system_version` on its :9944 = **0.3.111**.
+
+**Hidden-space top consumers** (measured every run):
+1. `~/.cache/huggingface` **53G** (XTTS-V2 + sd/sdxl/ltx models — NEVER delete)
+2. `~/.ci-cache` **39G** (1146 files >7d; owner rule: leave)
+3. `~/.openclaw/workspace/shared` **15G** (data, never delete)
+4. `~/ollama` **8.1G** (weights, never delete)
+5. `/tmp` **4.0G** — `/tmp/rekey430` 1.6G (row-430 rekey scratch, base/ + supervisor.log, 14h old, lsof empty), `/tmp/rel112` 902M (current-release verification, in use), `/tmp/r111` 764M, `/tmp/r110win` 299M, `/tmp/fleet.log` 226M
+Also `~/.openclaw` total **17G** (workspace 15G, plugin-runtime-deps 1.5G, agents 514M/sessions 513M, cron 37M, state/bin-snapshots 0). `~/.openclaw/agents/*/sessions` 260 jsonl >30d (513M) and `cron/runs` 28 files >30d (36M) — reported, not deleted (owner decision).
+
+**Cleanup performed: none.** Free space 33% ≥ 20% so the safe-clean stop rule applied; `/tmp` scratch older than 3d is only ~4 MB of tiny tmp dirs (not worth deleting), and the big /tmp dirs are current-release verification (in use) or 14h-old row-430 scratch (not yet >3d). Total 439G: 270G used, 147G free.
+
+**Remaining / notes:** `~/.gpn/update/update-state.json` caches `latest_version=0.3.110` from an earlier hourly check while `current` is 0.3.111 — cosmetic lag of the last-check record, not a mismatch (attempts ledger shows 0.3.111 confirmed). No [TRIAGE].
+
 ## 18:1x PT RELEASE LOOP — 0.3.112 PUBLISHED: both builds success, §5/§6/§7 ticked, release-cut exit 0 (commit 0e89388a), releases.json serves 0.3.112
 
 A0: origin/main HEAD `0d2208d7` docs-only ⇒ no CI run owed (Actions API 0 runs for that sha). Code CI run 50192016582 on 796992dc success (earlier).
