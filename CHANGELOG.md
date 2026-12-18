@@ -23,9 +23,6 @@ instruction (2026-12-17 20:19 PT: start the next version even with fewer than fi
 ### Bundled
 - Row 441 — see `docs/releases/0.3.113.md` §3b for the done-when.
 
-### Fixed
-- _TODO_
-
 ## [0.3.112] - 2026-12-17
 
 Bumped from 0.3.111 (`scripts/bump-version.py patch`). A batch of four (owner 2026-12-17: opened at
