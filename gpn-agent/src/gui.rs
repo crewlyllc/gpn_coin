@@ -61,14 +61,37 @@ where
 /// sentence the card shows, because the dashboard must be honest about a
 /// machine that has not been provisioned yet rather than print a placeholder
 /// code. Derivation lives in [`crate::referral`] — one implementation only.
+/// The dashboard's `account` is sometimes the miner's **raw** account bytes as a
+/// `0x…` hex string (the fleet lane sets `GPN_MINER_ACCOUNT=0x…`), and
+/// `referral::derive_code` takes 42-char ss58. Measured 2026-12-18 12:54 PT: on
+/// this host `/api/referral` answered `not an ss58 account: Base 58 requirement
+/// is violated` and the "Share your node" button stayed disabled, so the owner
+/// reported the button missing. Accept both forms here: an ss58 passes through,
+/// a 32-byte hex is re-encoded to ss58 (same 32 bytes, same code).
+fn account_as_ss58(a: &str) -> String {
+    let t = a.trim();
+    if let Some(hexpart) = t.strip_prefix("0x") {
+        if hexpart.len() == 64 {
+            if let Ok(bytes) = hex::decode(hexpart) {
+                let mut b = [0u8; 32];
+                b.copy_from_slice(&bytes);
+                use sp_core::crypto::Ss58Codec;
+                return sp_core::sr25519::Public(b).to_ss58check();
+            }
+        }
+    }
+    t.to_string()
+}
+
 fn referral_json(status: &Value) -> Value {
-    let address = status
+    let raw_address = status
         .get("account")
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .trim()
         .to_string();
-    if address.is_empty() {
+    let address = account_as_ss58(&raw_address);
+    if raw_address.is_empty() {
         return json!({
             "wallet": false,
             "error": "this node has no payout account yet, so it has no referral code — run `gpn_node --ensure-wallet` (or `gpn_node --setup`) to create the wallet"
@@ -1151,6 +1174,22 @@ mod tests {
             v["link"], "https://gpncoin.ai/join?ref=GPN-AX3R-YC7C-KV",
             "the link must be /join, never a download URL: {v}"
         );
+    }
+
+    #[test]
+    fn referral_endpoint_accepts_a_hex_miner_account_and_derives_the_same_code() {
+        // Fleet lane sets GPN_MINER_ACCOUNT=0x<32 bytes>; the dashboard must not
+        // answer "not an ss58 account" and disable "Share your node" (2026-12-18).
+        let src = || {
+            json!({"node": "up",
+                   "account": "0xd43593c715fdd31c61141abd04a99fd6822c8558854ccde39a5684e7a56da27d"})
+        };
+        let r = handle("GET", "/api/referral", "", &src, &opts("refhex"), 1_000);
+        assert_eq!(r.code, 200);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["wallet"], true, "{v}");
+        assert_eq!(v["code"], "GPN-AX3R-YC7C-KV", "{v}");
+        assert_eq!(v["compact"], "GPNAX3RYC7CKV", "{v}");
     }
 
     #[test]
