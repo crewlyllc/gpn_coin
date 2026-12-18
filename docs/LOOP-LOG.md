@@ -1,3 +1,12 @@
+## 19:26 PT RELEASE LOOP — 0.3.112 CHECKLIST COMPLETE + FILED; 429/431 TICKED (live ML-DSA cutover + fresh-install proof); 433/440 COMPLETE 0.3.112
+
+A0: origin/main `6114ec29` docs-only (release commit) ⇒ Actions API 0 runs for that sha (paths-ignore intact); last CI run on `796992dc` success. Chain healthy (head #487217, peers 2, no stall).
+A: 0.3.112 checklist completed — all 65 boxes ticked (0 open), archived `docs/releases/archive/0.3.112.md`, INDEX row added, timing recorded (`docs/releases/timing/0.3.112.{json,md}`; slowest step 5h13m = 433's rig).
+- **§3b 429 TICKED** — per-account PQ base dirs `~/.gpn/pq/{provider-openclawassist,ap-openclawassist,oracle-1,faucet}/{pq-keystore.json,pq-rekey.json}` written from `~/.gpn/pq-keys-20261216`; `GPN_BASE_PATH=<dir>` added to `~/.gpn/{provider,accesspoint,oracle,faucet}.env` (backups `*.bak-20261218`); 7 user units restarted 19:11 PT, all `active`. Live proof: `scripts/pq-accounts.py --blocks 100` at head #487208 ⇒ 3 signed extrinsics, 2 distinct signers (`0x664c6e…` provider, `0xce86af…` faucet), **signers signing ML-DSA 2, still signing sr25519 0** (faucet drip 0.01 produced its `mldsa65` extrinsic; provider signed `mldsa65` too). Oracle/scheduler had no extrinsic in the window; same `from_uri` path, configured+restarted.
+- **§3b 431 TICKED** — fresh install proof on 0.3.112: `GPN_BASE_PATH=/tmp/fresh431 gpn_node --ensure-wallet` ⇒ keystore `crypto: ml-dsa-65`, payout account `5ECaUARK…`; faucet drip 0.01 → `gpn_wallet send … 0.001` ⇒ `(nonce 0, ML-DSA-65) ✅ sent` tx `0xe12069…` included block #487216, balance 0.008892.
+- **§10 3/3, §10b 2/2, §0b 2/2 TICKED**; GPN-LIST rows 429/431/433/440 set `COMPLETE 0.3.112 (2026-12-17)` (releases.json serves 0.3.112, node `system_version` 0.3.112).
+- Pushed `826312d8` (ticks) and `3defac10` (filing+timing). Local dirty `docs/pools.json`, `docs/NEEDS-TRIAGE.md` (alarm rows from scripts) + untracked `scripts/row433-hybrid-rig.sh` left as they were (other lane). No blockers, no [TRIAGE].
+
 ## 18:56 PT RELEASE LOOP — 0.3.112 §7c 4/4, §8 4/4, §9 4/4, §10 2/3 ticked; 429 live reading shows 2 signers still sr25519
 
 A0: origin/main HEAD `b36f6f50` docs-only (release checklist + loop log + canary.json) ⇒ Actions API 0 runs for that sha (paths-ignore intact).
