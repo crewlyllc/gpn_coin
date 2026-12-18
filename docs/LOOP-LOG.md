@@ -1,3 +1,14 @@
+## 20:5x PT RELEASE LOOP — 0.3.113 §4 boxes 1–3 ticked; §5 prebuild dispatched on box 1 (HEAD c8fb40a0) — ENDED
+
+A0: origin/main HEAD `c8fb40a0` docs-only ⇒ Actions runs API `[]` (paths-ignore intact). Code-bearing SHAs: bump `11439ccf` run **50223813713** `in_progress` (created 04:19Z), push head `f762fe70` (carries `7da8fac0`) run **50225533434** `pending` (created 04:33Z) — both <90 min, noted, not waited on.
+A: 0.3.113 checklist open; §3b row 441 open pending the deployed dashboard click-through (needs the built release).
+- **§4 box 1 TICKED**: docs-only `c8fb40a0` ⇒ 0 runs; run 50225533434 exists because its push carried code `7da8fac0`.
+- **§4 box 2 TICKED**: ticks/notes in one docs-only commit.
+- **§4 box 3 TICKED**: runs noted above, not waited on.
+- §4 box 4 left open: conclusion for code SHA not yet known (runs pending/in_progress).
+- **§5 box 1 — DISPATCHED**: `schtasks /Run /TN GPN-Prebuild` on box 1 at 20:51 PT; log `C:\gpn-ci\prebuild.log`: `HEAD 695eb00b is behind origin/main c8fb40a0 - fast-forwarding (clean tree)` → `HEAD c8fb40a0`, compiling pallets. Result file `C:\gpn-ci\prebuild-rc.txt`. **ENDED THE RUN — not waiting.** Next run: read rc + log tail; GREEN ⇒ tick §5 box 1 and dispatch the one release build (linux self-hosted + windows).
+No blockers, no [TRIAGE].
+
 ## 20:55 PT RELEASE LOOP — 0.3.113 in flight: row 441 share variants implemented (§1/§2/§3 ticked; §3b 441 open for live proof)
 
 A0: CI on origin/main `11439ccf` was `in_progress` (run 50223813713, queued 04:19Z) — noted, not waited on.
