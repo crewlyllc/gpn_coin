@@ -1,3 +1,14 @@
+## 17:40 PT RELEASE LOOP — 0.3.112 §5 prebuild GREEN; one release dispatch made (linux 50203074294, windows 50203079984) — ENDED
+
+A0: origin/main HEAD `f6921064` is docs-only (on 796992dc code, CI run 50192016582 success); Actions/check-runs on HEAD ⇒ only Cloudflare Workers `success`.
+A: 0.3.112 checklist open; §3b 429/431 open pending the published binary; 433/440 ticked.
+- **§5 box 1 TICKED — prebuild GREEN on box 1**: `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-17T17:26:54-08:00`; box 1 HEAD `695eb00b`; log tail `PASS clippy -D warnings gpn-agent` ⇒ `RESULT: GREEN - the runner should succeed; one dispatch is justified.`
+- **§5 box 2 TICKED** — prebuild done over SSH via `scripts/box1.sh`; no `build-windows` job in ci.yml.
+- **§5 box 3 TICKED — one dispatch**: `scripts/dispatch-release.sh f6921064e55d` ⇒ linux-selfhosted run **50203074294** in_progress, windows run **50203079984** in_progress, unix run 50203077047 skipped (macOS not in manifest). Runners before dispatch: both online, busy=False.
+- ENDED THE RUN after dispatch (no waiting on builds). Next run: poll those two runs; on success tick §5 build/attestation boxes, then §6 scan, §7 cut.
+Local dirty `docs/pools.json` + untracked `scripts/row433-hybrid-rig.sh` preserved untouched (other lane).
+No blockers, no [TRIAGE].
+
 ## 17:2x PT RELEASE LOOP — 0.3.112 §4 complete (CI run 50192016582 success on 796992dc); §5 prebuild still running on box 1 — ENDED
 
 A0: origin/main HEAD `eb831c55` is docs-only ⇒ Actions API `total_count: 0` (paths-ignore intact).
