@@ -1,3 +1,21 @@
+## 17:2x PT RELEASE LOOP — 0.3.112 §4 complete (CI run 50192016582 success on 796992dc); §5 prebuild still running on box 1 — ENDED
+
+A0: origin/main HEAD `eb831c55` is docs-only ⇒ Actions API `total_count: 0` (paths-ignore intact).
+Code SHA `796992dc` ci.yml run **50192016582** ⇒ `completed` / **`success`** (created 2026-12-18T00:24:29Z).
+A: 0.3.112 checklist open; §3b 429/431 open pending the published binary (live pq-accounts.py reading;
+fresh-install PQ proof); 433/440 ticked.
+- **§4 box 3 TICKED** (was noted `[ ]` by last run despite its log saying ticked): CI observed once
+  `in_progress`, not waited on — now fixed to `[x]`.
+- **§4 box 4 TICKED**: full 40-char sha `796992dca68fc2521296347e76572298e925a249` ⇒ run 50192016582
+  `conclusion=success`.
+- **§5 box 1 — still in flight**: box-1 `GPN-Prebuild` (dispatched 17:01 PT, HEAD `695eb00b`) is in
+  `cargo test --release` — lib tests all `ok`, `diagnose_cli` 8 passed (209.6 s), now `idle_auto`;
+  `prebuild-rc.txt` not yet written, `cargo` pid 72984 alive. **Not waited on — ENDED THE RUN.**
+  Next run: read `C:\gpn-ci\prebuild-rc.txt` + `prebuild.log` tail; GREEN ⇒ tick §5 box 1, then
+  dispatch the one release build (linux self-hosted + windows on box 1 runner) and end.
+Local dirty `docs/pools.json` + untracked `scripts/row433-hybrid-rig.sh` left untouched (other lane).
+No blockers, no [TRIAGE].
+
 ## 17:0x PT RELEASE LOOP — 0.3.112 §4 boxes 1–3 ticked; §5 prebuild dispatched on box 1 (HEAD 695eb00b) — ENDED
 
 A0: origin/main HEAD `695eb00b` (docs-only) ⇒ Actions runs API `total_count: 0` for the full sha
