@@ -1,3 +1,10 @@
+## 19:48 PT RELEASE LOOP — no release open (1 NEW row 441, batch waits); all quiet, chain healthy on 0.3.112
+
+A0: origin/main HEAD `a2fd4ff1` is docs-only (loop log) ⇒ Actions API 0 runs for that sha (paths-ignore intact). Recent CI: website `50209281459`/`50208670963`/`50207190326` success, Windows binaries `50203079984` success (all completed).
+A: **no IN-PROGRESS row** in GPN-LIST.md (parsed state column: 1 NEW = row 441, rest COMPLETE/BLOCKED). 0.3.112 checklist archived+fully ticked and filed; `releases.json` serves 0.3.112; RPC `system_version` = 0.3.112.
+C: **no new version opened** — the batch rule (owner 2026-11-25) needs 5 fixes or a critical one; row 441 (dashboard share buttons) is 1 of 5 and not critical ⇒ batch waits. Nothing bundled, no bump.
+Chain check: `system_health` ⇒ peers 2, isSyncing False; head #487354 → #487355 advancing over 20 s. No new alarms raised this run; the two 02:36Z/02:40Z alarm rows remain in the local dirty `docs/NEEDS-TRIAGE.md` (already resolved in the 19:29 PT entry) alongside dirty `docs/pools.json` and untracked `scripts/row433-hybrid-rig.sh` — left untouched (other lane). No blockers, no [TRIAGE].
+
 ## 19:29 PT RELEASE LOOP — no release open (1 NEW row, not critical, batch waits); 2 new incident alarms resolved by measurement (528.5 s solo slow solve, peers 1 during the 0.3.112 restarts)
 
 A0: origin/main HEAD `1fb0431f` is docs-only (loop log) ⇒ Actions API 0 runs for that sha (paths-ignore intact). Last code CI run `50192016582` on `796992dc` = **completed success**; website CI runs `50209281459`/`50208670963`/`50207190326` = success.
