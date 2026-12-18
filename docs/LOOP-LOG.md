@@ -1,3 +1,18 @@
+## 00:05 PT AUDIT — clean (no faults; disk 28% free, no cleanup needed)
+
+Checked (00:04 PT, 2026-12-18):
+- Units: `systemctl --user list-units 'gpn*' --all` ⇒ 19 active (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-faucet, gpn-explorer, gpn-oracle, gpn-fleet-directive, gpn-provider-heartbeat, gpn-accesspoint etc.); every `enabled` unit is active. gpn-node.service disabled by design (node runs under gpn-fleet). All ports listening: 9944 (gpn-node pid 2704402), 8092 (gpn_scheduler), 8093 (gpn_provider_st), 8099 (127.0.0.1 gpn_fleet), 11434 (127.0.0.1 ollama). 8092 is gpn_scheduler as expected.
+- Chain: `system_chain` = GPN Public Testnet; `system_version` = 0.3.113; `system_peers` = 2 (AUTHORITY peers at bestNumber 488107/488106); `system_health` peers=2 isSyncing=false; block advancing 488313→488322 in 2 min (incident-alarm journal). gpn-incident-alarm every minute: `peers=2 height=488322 jobs_seen=2098 / ok: no incident conditions`.
+- Logs: `journalctl --user -u gpn-fleet -n 300` = 300 lines, 0 matches on `panic|banned|Reason:|pruning|update fail|taskkill|restart`. `~/.gpn/update/update-attempts.json` last entry 0.3.113 outcome confirmed, attempts 1; `current -> versions/0.3.113` (22:52 PT).
+- Release loop: `openclaw cron runs --id feff1358-5832-4395-9909-dea6facb38df` last runs `status: ok` (27 s, and prior 30 s), no timeouts/errors.
+- Box 1 over SSH: gpn-node pid 66672, started 12/17 23:12:18, path C:\gpn\data\update\current\gpn-node.exe, current -> versions/0.3.113 (previous 0.3.112) ⇒ box 1 on 0.3.113. Runners: DESKTOP-USBUADL online idle, openclawassist online idle, DESKTOP-DPJR60M-build offline (pre-existing).
+- Release record: releases.json (live gpncoin.ai and website/) = 0.3.113 == running node 0.3.113 == box1 0.3.113 == GPN-LIST COMPLETE 0.3.113 (1 row) and 0.3.112 (4 rows); INDEX.md has rows for 0.3.112 and 0.3.113; every INDEX version has archive/<v>.md (0 missing); archive/0.3.113.md present. No open bundle: no docs/releases/0.3.114.md, loop log 23:50 idle.
+- Disk/resources: `df -h /` = 121G avail / 439G = 28% free (72% used) — above the 25% threshold, so no cleanup performed this run. `free -h` available 25 GiB, swap 1.9 GiB used; load 1.69/1.73/1.90. No cargo/rustc running.
+- Hidden space top consumers (measured, every run): ~/.ci-cache 64G (owner-protected, left), ~/.cache/huggingface 53G (models, left), ~/.gpn 24G (chain data, left), ~/.openclaw 17G (workspace 16G, plugin-runtime-deps 1.5G, agents 518M of which main/sessions 516M, cron/runs 36M, memory 20M; bin-snapshots 0/absent), ~/ollama 8.1G (left), /tmp 4.7G. Worktree targets: gpn-agent/target/release 15G, gpn-node/target/release 14G (release artefacts, left), gpn-node/target/debug 784M (small; left), wasm32 target 684M. /tmp dirs >3d: only seven 664K tmp* dirs + tiny scratch (nothing worth deleting). Sessions >30d: 260 files (could not size separately beyond main/sessions 516M) — reported only, not deleted.
+
+Nothing fixed (no fault found). Remaining: DESKTOP-DPJR60M-build runner offline (pre-existing); untracked scripts/row433-hybrid-rig.sh in the checkout (left untouched).
+No blockers, no [TRIAGE].
+
 ## 23:50 PT RELEASE LOOP — idle: 0.3.113 shipped & filed, no NEW/IN-PROGRESS rows — ENDED
 
 A0: origin/main HEAD `b7bf0251` is docs-only (loop log 23:30 PT) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). No failure to act on.
