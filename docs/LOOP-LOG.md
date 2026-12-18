@@ -1,3 +1,12 @@
+## 16:0x PT RELEASE LOOP — 0.3.112 §3b 433: libp2p-noise 0.45.0 vendored + [patch.crates-io] fork point; gpn-node check clean; next: hybrid exchange in the fork
+
+A0: origin/main `6a4f4e1a` ⇒ CI run `50185764924` status `in_progress` — noted, did not wait (per A0).
+A: 0.3.112 checklist open (rows 429 431 433; 440 ticked). 429/431 open halves wait on the published binary; box worked is 433.
+- **§3b 433 — progressed, not ticked**: corrected the backend fact from the 15:4x note — the fleet node runs `--network-backend libp2p` (host `/proc/<pid>/cmdline`, `gpn_node.rs` pins it), so the transport is rust-libp2p 0.54 → `libp2p-noise` 0.45.0 from crates.io (not litep2p). Vendored upstream libp2p-noise 0.45.0 at `gpn-node/vendor/libp2p-noise` and added `[patch.crates-io] libp2p-noise = { path = "vendor/libp2p-noise" }` to `gpn-node/Cargo.toml`; `cargo tree -p sc-network -i libp2p-noise` ⇒ path crate under `libp2p v0.54.1`; `cargo check --release -p gpn-node --features pq-accounts` ⇒ `Finished release profile in 41.30s`; `bump-version.py --check` ⇒ 16 manifests + 16 lockfile entries agree (script now skips `vendor/`); fmt exit 0. Commit `94a14dfd` pushed once.
+- Still open on 433: add the post-handshake ML-KEM exchange + PSK transport layer to the vendored fork's `upgrade_inbound`/`upgrade_outbound` (with classical-peer fallback), emit the negotiated log line, then the partition-rig proof.
+- Left untouched: `docs/pools.json` local modification.
+No blockers, no [TRIAGE].
+
 ## 15:4x PT RELEASE LOOP — 0.3.112 §3b 433: hybrid X25519+ML-KEM-768 key schedule landed as gpn-pq-noise crate; 6 tests passed; next: wire into litep2p Noise
 
 A0: origin/main `dacceaf1` (docs loop-log) ⇒ Actions API `total_count: 0` for that sha (docs-only, paths-ignore intact).
