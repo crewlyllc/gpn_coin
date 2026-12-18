@@ -1,3 +1,14 @@
+## 18:1x PT RELEASE LOOP — 0.3.112 PUBLISHED: both builds success, §5/§6/§7 ticked, release-cut exit 0 (commit 0e89388a), releases.json serves 0.3.112
+
+A0: origin/main HEAD `0d2208d7` docs-only ⇒ no CI run owed (Actions API 0 runs for that sha). Code CI run 50192016582 on 796992dc success (earlier).
+A: 0.3.112 checklist worked. Release runs 50203074294 (linux) and 50203079984 (windows) both `completed success` at head f6921064e55d.
+- **§5 ticked (8 boxes)**: per-item Windows evidence over SSH (box 1 `gpn-node.exe 0.3.111` pre-update, box 3 secondary API reachable); second miner on box 3 ⇒ `state: mining` pid 14676, disabled again; linux-latest `gpn-linux.tar.gz` 358,133,723 B sha256 e00142d7… + bundle 9,229 B; windows-latest `gpn-windows.zip` 266,761,057 B sha256 2ad4053f… + bundle 9,049 B; same SHA both; attestation/keyless-sign step 9→10→12 (linux) / 22→23→24 (win) before publish; bundles present and `cosign verify-blob` ⇒ `Verified OK` on both downloaded assets.
+- **§6 ticked (2 boxes)**: artifacts scanned from the published tarball/zip — `hybrid ML-KEM-768 negotiated` 1/1, `/noise/pq-hybrid` 1/2, `close_channel_v2` 13/13, `force_close_channel_v2` 2/2, `mldsa65` 1/1 (gpn-node); supervisor `gpn_node`: `GPN_BASE_PATH` 7/7, `node-account.json` 1/1, `ml-dsa-65` 4/1, `pq:` 2/4; `gpn_wallet` `ml-dsa-65` 4/1. `gpn-node --version` ⇒ `gpn-node 0.3.112`; `gpn_node --version` ⇒ `gpn_node 0.3.112 (spec 57, f6921064…)`.
+- **§7 ticked (4 boxes)**: §5 verifier run by hand; `scripts/release-cut.sh --timeout 300` exit 0, commit `0e89388a` `release: sign 0.3.112`, assets mirrored to crewlyllc (incl. bundles), `released 0.3.112`; `network.json latest_version=0.3.112`; `releases.json` serves `0.3.112 2026-12-18T02:10:17Z` twice 10 s apart.
+- **Still open**: §3b 429/431 (live `pq-accounts.py` zero-sr25519 reading + fresh-install PQ proof after the fleet updates), §7b/§7c (site surfaces, canary.json still 0.3.111 at 02:12Z, host node still 0.3.111), §8/§9/§10, §10b.
+- Local dirty `docs/pools.json` + untracked `scripts/row433-hybrid-rig.sh` untouched (other lane).
+No blockers, no [TRIAGE].
+
 ## 17:40 PT RELEASE LOOP — 0.3.112 §5 prebuild GREEN; one release dispatch made (linux 50203074294, windows 50203079984) — ENDED
 
 A0: origin/main HEAD `f6921064` is docs-only (on 796992dc code, CI run 50192016582 success); Actions/check-runs on HEAD ⇒ only Cloudflare Workers `success`.
