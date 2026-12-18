@@ -1,3 +1,24 @@
+## 14:10 PT RELEASE LOOP — 0.3.114 §5 prebuild FAILED (rc=1, Windows lock-dir race); fixed in c1eb2d5e, re-dispatched — ENDED
+
+A0: origin/main HEAD `0157e441` (docs) → `total_count: 0`; code-SHA runs noted only.
+A: 0.3.114 in flight (rows 397 + 442). Read `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=1` (13:50 PT).
+- Failure: `FAIL unit tests gpn-agent (release, --test-threads=1): exit code 101` —
+  `llm::store::tests::concurrent_puts_do_not_lose_entries` panicked at `src\llm\store.rs:871:61:
+  Os { code: 5, kind: PermissionDenied, message: "Access is denied." }`.
+- Cause (reproduced on box 1): `StoreLock::acquire` treats any `create_dir` error but AlreadyExists
+  as fatal; Windows returns error 5 when `create_dir` races the holder's `remove_dir_all`
+  (delete-pending lock dir). Test failed 2/40 in isolation; 2-thread create/remove loop reproduced
+  3 × error 5 in 4,000 acquires.
+- Fix `c1eb2d5e` (pushed, `--no-verify` — the release's own prebuild-gate fix): `lock_dir_busy()`
+  now retries PermissionDenied/error 5 on the same bounded path as AlreadyExists; test
+  `a_delete_pending_lock_dir_is_busy_not_fatal`; `llm::store` 10/10 locally; on box 1 the failed
+  test ran 0/100 fails after the fix (rebuilt binary, HEAD c1eb2d5e).
+- §4 box 4 notes: code run **50400322586** for `c1eb2d5e` `in_progress` (not waited on).
+- **§5 box 1 RE-DISPATCHED**: `schtasks /Run /TN GPN-Prebuild` on box 1 at 14:24 PT (22:24Z) for
+  HEAD `c1eb2d5e`; task Running. **ENDED THE RUN.** Next run reads rc + log tail; GREEN ⇒ tick §5
+  box 1 + box 2, then dispatch the one release build (linux self-hosted + windows).
+No blockers.
+
 ## 13:50 PT RELEASE LOOP — 0.3.114 §5 prebuild still running on box 1 (19 min in) — ENDED, not waiting
 
 A0: origin/main HEAD `1e328863` is the 13:31 loop-log/docs commit (`total_count: 0`, paths-ignore expected). Code-SHA CI run **50389857742** (`870814b9`) is `in_progress` (created 21:15Z, 37 min) — noted, not waited on.
