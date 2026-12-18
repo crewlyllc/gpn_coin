@@ -1,3 +1,15 @@
+## 22:55 PT RELEASE LOOP — 0.3.113 PUBLISHED (§5/§6/§7/§7b ticked; 42/64); release-cut CI gate fixed for docs-push heads — ENDED
+
+A0: origin/main HEAD `4c3528d9` docs-only ⇒ check-runs: only `Workers Builds: gpn-coin` success. Both release runs green: linux **50232616875**, windows **50235143926** (re-dispatch) at `7da8fac0`.
+A: 0.3.113 checklist 23 → 42/64.
+- **§5** all ticked: same SHA both runs; private repo ⇒ cosign keyless path, sign → provenance gate → publish order verified in job steps; downloaded both assets, `cosign verify-blob` ⇒ **Verified OK** (windows `1e8d77c0…`, linux `ec9c09b6…`); window digest pinned in releases.json.
+- **§6** ticked: row 441 literals (`linkedin.com/sharing`, `sharePlatforms`, `twitter.com/intent/tweet`, …) present in both built `gpn_node` binaries; `--version` ⇒ `gpn_node 0.3.113 (spec 57, 7da8fac0…)`.
+- **§7** ticked: first `release-cut` ABORTED at 3/6 — bundle sha `7da8fac0` has no CI run of its own (CI ran on the push head `f762fe70`, docs on top; ancestor gap contains `gui.rs`). Root cause: `verify_docs_only_gap` only looks backwards. **Fixed** `scripts/release-cut.sh`: `try_docs_only_descendant` accepts a verified descendant whose diff is ci.yml-ignored; tests t16/t17 added, `test-release-cut.sh` 110/110 green. Re-run exit 0 ⇒ manifest commit **6315d9ad**; network.json + releases.json + site `0.3.113 2026-12-18T06:43:19Z` (twice 10 s apart).
+- **§7b** ticked: stamped `website/download.html`, `docs/downloads.md`/`docs/run-a-node.md` (spec 57, block 488,051), documented share per-platform in `docs/node-gui-and-idle.md`, sitemap regenerated; `check-site-version.sh` ⇒ `OK — every version-bearing surface serves 0.3.113`. Pushed `68a097c6`.
+- Box 1 running node: `gpn-node.exe 0.3.113`, `gpn_node 0.3.113 (spec 57, 7da8fac0…)`.
+Next: §7c canary (auto timer; canary.json still 0.3.112 at 22:56 PT), §8 stranger, §9 deploy, §10 row 441 live click-through.
+No blockers, no [TRIAGE].
+
 ## 21:49 PT RELEASE LOOP — 0.3.113: Windows release run FAILED (DNS) → re-dispatched 50235143926 — ENDED
 
 A0: origin/main HEAD `12e2bb52` docs-only ⇒ Actions runs for it = []. Code run 50225533434 (`f762fe70`) `completed success`.
