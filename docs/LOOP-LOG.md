@@ -1,3 +1,11 @@
+## 01:10 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
+
+A0: origin/main HEAD `4b49332c` is docs-only (loop log 00:50 PT) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected); latest CI run `50254429268` (code push `3dc64390`) concluded success. Nothing to act on.
+A/B: no IN-PROGRESS rows; 0.3.113 published and filed (`releases.json` serves 0.3.113, published_at 2026-12-18T06:43:19Z, local node RPC `system_version` ⇒ `0.3.113`, checklist archived 62/62, no `docs/releases/0.3.114.md`).
+C: no `NEW` rows (state column: 404 COMPLETE + 10 BLOCKED, none NEW/IN-PROGRESS) ⇒ nothing to bundle, no version opened. Batch waits for five (or one critical).
+Health: 22 `gpn*` units active (10 running, 12 waiting), 0 failed; `system_health` peers=2 isSyncing=false; `gpn-incident-alarm` 01:10 `ok: no incident conditions` (height 488578); disk 28% free (120G/439G); no release-in-flight lock.
+No blockers, no [TRIAGE].
+
 ## 00:50 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
 
 A0: origin/main HEAD `30e781b7` is docs-only (pools.json + loop log) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). The earlier code push `3dc64390` has no failure on record (latest runs on main: `Sync from jeremyzguo/gpn_coin` 7f672137 success; a website-lane `CI website` run for f3cd0acb is queued, separate lane, not waited on).
