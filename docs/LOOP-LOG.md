@@ -1,3 +1,13 @@
+## 16:4x PT RELEASE LOOP — 0.3.112 §3b 433: hybrid ML-KEM-768 exchange wired into vendored libp2p-noise (/noise/pq-hybrid); 3 integration tests pass; next: partition-rig proof
+
+A0: origin/main `2274a34d` (docs) ⇒ only Workers Builds (site lane); no code CI run owed for a docs sha.
+A: 0.3.112 checklist open (rows 429 431 433; 440 ticked). 429/431 open halves wait on the published binary; box worked is 433.
+- **§3b 433 — progressed, not ticked**: vendored libp2p-noise now offers `/noise/pq-hybrid` before `/noise` (multistream-select picks the first mutual protocol ⇒ two new nodes negotiate hybrid, a `/noise`-only old peer keeps the classical path). After classical XX finish: ML-KEM-768 hello/confirm via `gpn-pq-noise` → PSK bound to the classical handshake hash → second `Noise_XXpsk3_25519_ChaChaPoly_SHA256` handshake becomes the transport (remote static asserted equal), emits `noise: hybrid ML-KEM-768 negotiated (group=X25519MLKEM768)`.
+- Tests: `cargo test -p libp2p-noise` ⇒ 2 unit + 3 `tests/hybrid_handshake.rs` + 1 doc passed (hybrid data flow both ways, classical unchanged, protocol order); `cargo test -p gpn-pq-noise --release` ⇒ 6 passed; `cargo check --release -p gpn-node --features pq-accounts` Finished (38.01s); fmt clean; clippy clean; `bump-version.py --check` lockstep 16/16. Commit `796992dc` pushed once.
+- Still open on 433: partition-rig proof (two nodes on a build with this commit; assert the negotiated log line on both; recorded session not decryptable with X25519 alone).
+- Left untouched: `docs/pools.json` local modification.
+No blockers, no [TRIAGE].
+
 ## 16:0x PT RELEASE LOOP — 0.3.112 §3b 433: libp2p-noise 0.45.0 vendored + [patch.crates-io] fork point; gpn-node check clean; next: hybrid exchange in the fork
 
 A0: origin/main `6a4f4e1a` ⇒ CI run `50185764924` status `in_progress` — noted, did not wait (per A0).
