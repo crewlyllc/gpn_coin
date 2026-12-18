@@ -1,3 +1,11 @@
+## 14:30 PT RELEASE LOOP — 0.3.114 §5 prebuild re-run still in progress on box 1 (tests stage) — ENDED, not waiting
+
+A0: origin/main HEAD `7b458e26` is the 14:10 loop-log/docs commit (`total_count: 0`, paths-ignore expected). Code-SHA CI run **50400322586** (`c1eb2d5e`) `in_progress` (created 22:19Z, 11 min) — noted, not waited on.
+A: 0.3.114 in flight (rows 397 + 442), 16/63 ticked at start of run. §4 box 4 still needs the code run to conclude `success`.
+- §5 box 1 (prebuild): re-run dispatched 14:24 PT is **still running** — log `C:\gpn-ci\prebuild.log` (last write 14:30:52) shows `PASS build gpn-node (release, pq-accounts) 73s`, `PASS build gpn-agent (release, bins) 303s`, now in `unit tests gpn-node (release, workspace)` with tests passing; `prebuild-rc.txt` not written yet; cargo alive. Not waited on.
+Next run: read `prebuild-rc.txt` + log tail; GREEN ⇒ tick §5 box 1 + box 2, check CI run 50400322586 conclusion, then dispatch the one release build (linux self-hosted + windows).
+No blockers.
+
 ## 14:10 PT RELEASE LOOP — 0.3.114 §5 prebuild FAILED (rc=1, Windows lock-dir race); fixed in c1eb2d5e, re-dispatched — ENDED
 
 A0: origin/main HEAD `0157e441` (docs) → `total_count: 0`; code-SHA runs noted only.
