@@ -4643,6 +4643,7 @@ dependencies = [
  "bytes",
  "curve25519-dalek",
  "futures",
+ "gpn-pq-noise",
  "libp2p-core",
  "libp2p-identity",
  "multiaddr",

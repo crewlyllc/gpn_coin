@@ -37,6 +37,14 @@ pub(crate) static PARAMS_XX: Lazy<NoiseParams> = Lazy::new(|| {
         .expect("Invalid protocol name")
 });
 
+/// Second handshake of the hybrid upgrade (row 433): the same XX pattern with
+/// the ML-KEM-derived pre-shared key mixed in at psk3.
+pub(crate) static PARAMS_XX_PSK3: Lazy<NoiseParams> = Lazy::new(|| {
+    "Noise_XXpsk3_25519_ChaChaPoly_SHA256"
+        .parse()
+        .expect("Invalid protocol name")
+});
+
 pub(crate) fn noise_params_into_builder<'b>(
     params: NoiseParams,
     prologue: &'b [u8],

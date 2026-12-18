@@ -61,7 +61,7 @@ mod protocol;
 pub use io::Output;
 
 use crate::handshake::State;
-use crate::io::handshake;
+use crate::io::{handshake, hybrid};
 use crate::protocol::{noise_params_into_builder, AuthenticKeypair, Keypair, PARAMS_XX};
 use futures::prelude::*;
 use libp2p_core::upgrade::{InboundConnectionUpgrade, OutboundConnectionUpgrade};
@@ -162,12 +162,20 @@ impl Config {
     }
 }
 
+/// Classical Noise XX protocol name (all libp2p versions).
+pub const PROTO_CLASSICAL: &str = "/noise";
+/// Row 433: classical Noise XX followed by the hybrid ML-KEM-768 upgrade.
+/// Offered first, so two nodes that both speak it always choose it; a peer
+/// that does not speak it negotiates `/noise` and the classical session is
+/// used unchanged.
+pub const PROTO_PQ_HYBRID: &str = "/noise/pq-hybrid";
+
 impl UpgradeInfo for Config {
     type Info = &'static str;
-    type InfoIter = std::iter::Once<Self::Info>;
+    type InfoIter = std::array::IntoIter<Self::Info, 2>;
 
     fn protocol_info(&self) -> Self::InfoIter {
-        std::iter::once("/noise")
+        [PROTO_PQ_HYBRID, PROTO_CLASSICAL].into_iter()
     }
 }
 
@@ -179,15 +187,23 @@ where
     type Error = Error;
     type Future = Pin<Box<dyn Future<Output = Result<Self::Output, Self::Error>> + Send>>;
 
-    fn upgrade_inbound(self, socket: T, _: Self::Info) -> Self::Future {
+    fn upgrade_inbound(self, socket: T, info: Self::Info) -> Self::Future {
         async move {
+            let prologue = self.prologue.clone();
+            let secret = self.dh_keys.keypair.secret().clone();
             let mut state = self.into_responder(socket)?;
 
             handshake::recv_empty(&mut state).await?;
             handshake::send_identity(&mut state).await?;
             handshake::recv_identity(&mut state).await?;
 
-            let (pk, io) = state.finish()?;
+            let (pk, binding, remote_static, io) = state.finish()?;
+            let io = if info == PROTO_PQ_HYBRID {
+                hybrid::upgrade_responder(io, &binding, &prologue, &secret, remote_static.as_ref())
+                    .await?
+            } else {
+                io
+            };
 
             Ok((pk.to_peer_id(), io))
         }
@@ -203,15 +219,23 @@ where
     type Error = Error;
     type Future = Pin<Box<dyn Future<Output = Result<Self::Output, Self::Error>> + Send>>;
 
-    fn upgrade_outbound(self, socket: T, _: Self::Info) -> Self::Future {
+    fn upgrade_outbound(self, socket: T, info: Self::Info) -> Self::Future {
         async move {
+            let prologue = self.prologue.clone();
+            let secret = self.dh_keys.keypair.secret().clone();
             let mut state = self.into_initiator(socket)?;
 
             handshake::send_empty(&mut state).await?;
             handshake::recv_identity(&mut state).await?;
             handshake::send_identity(&mut state).await?;
 
-            let (pk, io) = state.finish()?;
+            let (pk, binding, remote_static, io) = state.finish()?;
+            let io = if info == PROTO_PQ_HYBRID {
+                hybrid::upgrade_initiator(io, &binding, &prologue, &secret, remote_static.as_ref())
+                    .await?
+            } else {
+                io
+            };
 
             Ok((pk.to_peer_id(), io))
         }
@@ -237,6 +261,8 @@ pub enum Error {
     BadSignature,
     #[error("Authentication failed")]
     AuthenticationFailed,
+    #[error("hybrid PQ Noise handshake failed: {0}")]
+    PqNoise(#[from] gpn_pq_noise::PqNoiseError),
     #[error("failed to decode protobuf ")]
     InvalidPayload(#[from] DecodeError),
     #[error(transparent)]

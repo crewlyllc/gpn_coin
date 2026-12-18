@@ -22,6 +22,7 @@
 
 mod framed;
 pub(crate) mod handshake;
+pub(crate) mod hybrid;
 use asynchronous_codec::Framed;
 use bytes::Bytes;
 use framed::{Codec, MAX_FRAME_LEN};

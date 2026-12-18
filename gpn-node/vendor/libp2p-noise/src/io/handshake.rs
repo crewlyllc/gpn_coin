@@ -96,12 +96,16 @@ impl<T> State<T>
 where
     T: AsyncRead + AsyncWrite,
 {
-    /// Finish a handshake, yielding the established remote identity and the
-    /// [`Output`] for communicating on the encrypted channel.
-    pub(crate) fn finish(self) -> Result<(identity::PublicKey, Output<T>), Error> {
+    /// Finish a handshake, yielding the established remote identity, the
+    /// remote static DH key, the classical handshake hash (binding for the
+    /// hybrid PQ upgrade) and the [`Output`] for communicating on the
+    /// encrypted channel.
+    pub(crate) fn finish(
+        self,
+    ) -> Result<(identity::PublicKey, [u8; 32], PublicKey, Output<T>), Error> {
         let is_initiator = self.io.codec().is_initiator();
 
-        let (pubkey, framed) = map_into_transport(self.io)?;
+        let (pubkey, binding, framed) = map_into_transport(self.io)?;
 
         let id_pk = self
             .id_remote_pubkey
@@ -139,7 +143,7 @@ where
             }
         }
 
-        Ok((id_pk, Output::new(framed)))
+        Ok((id_pk, binding, pubkey, Output::new(framed)))
     }
 }
 
@@ -151,20 +155,20 @@ where
 /// Those are likely **not** empty because the remote may directly write to the stream again after the noise handshake finishes.
 fn map_into_transport<T>(
     framed: Framed<T, Codec<snow::HandshakeState>>,
-) -> Result<(PublicKey, Framed<T, Codec<snow::TransportState>>), Error>
+) -> Result<(PublicKey, [u8; 32], Framed<T, Codec<snow::TransportState>>), Error>
 where
     T: AsyncRead + AsyncWrite,
 {
     let mut parts = framed.into_parts().map_codec(Some);
 
-    let (pubkey, codec) = mem::take(&mut parts.codec)
+    let (pubkey, binding, codec) = mem::take(&mut parts.codec)
         .expect("We just set it to `Some`")
         .into_transport()?;
 
     let parts = parts.map_codec(|_| codec);
     let framed = Framed::from_parts(parts);
 
-    Ok((pubkey, framed))
+    Ok((pubkey, binding, framed))
 }
 
 impl From<proto::NoiseExtensions> for Extensions {

@@ -83,7 +83,14 @@ impl Codec<snow::HandshakeState> {
     /// An error is also returned if the remote's static DH key is not present or
     /// cannot be parsed, as that indicates a fatal handshake error for the noise
     /// `XX` pattern, which is the only handshake protocol libp2p currently supports.
-    pub(crate) fn into_transport(self) -> Result<(PublicKey, Codec<snow::TransportState>), Error> {
+    pub(crate) fn into_transport(
+        self,
+    ) -> Result<(PublicKey, [u8; 32], Codec<snow::TransportState>), Error> {
+        // Row 433: the classical handshake hash binds the hybrid ML-KEM
+        // exchange to this exact Noise session (see io::hybrid).
+        let mut binding = [0u8; 32];
+        binding.copy_from_slice(self.session.get_handshake_hash());
+
         let dh_remote_pubkey = self.session.get_remote_static().ok_or_else(|| {
             Error::Io(io::Error::new(
                 io::ErrorKind::Other,
@@ -94,7 +101,7 @@ impl Codec<snow::HandshakeState> {
         let dh_remote_pubkey = PublicKey::from_slice(dh_remote_pubkey)?;
         let codec = Codec::new(self.session.into_transport_mode()?);
 
-        Ok((dh_remote_pubkey, codec))
+        Ok((dh_remote_pubkey, binding, codec))
     }
 }
 
