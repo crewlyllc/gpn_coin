@@ -1,3 +1,15 @@
+## 06:08 PT AUDIT — fixed 1 (cleaned 3.6 G stale release-verification scratch), otherwise clean — ENDED
+
+1. Units/ports: `systemctl --user list-units 'gpn*' --all` → all enabled units active (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-provider-heartbeat, gpn-fleet-directive all `active`; gpn-node/gpn-update `disabled` by design). Ports: 9944/8092/8093/8099/11434 all answer (405/404/404/200/200). `system_chain` = "GPN Public Testnet"; `system_version` = 0.3.113; `system_peers` = 2 (both AUTHORITY, best #489748 advancing: fleet log shows #489746→#489748 mined in 30 s).
+   `gpn-incident-alarm.service` seen `activating` mid-poll — it is a oneshot timer unit; journal shows `peers=2 height=489748 jobs_seen=2108` / `ok: no incident conditions`, exit 0. Not a fault.
+2. Box 1 (SSH): `Get-Process gpn-node` → `C:\gpn\data\update\current\gpn-node.exe`; RPC `VERSION=0.3.113`, `PEERS=2`. Matches this host.
+3. Logs: `journalctl --user -u gpn-fleet -n 300` → 0 matches for panic|Reason:|restart|Incompatible pruning|taskkill|ERROR. `~/.gpn/update/update-attempts.json` last entry 0.3.113 `outcome=confirmed`. `openclaw cron runs --id feff1358…` last 12 runs all `status=ok` (20–60 s each). `journalctl --user -u gpn-update` last checks clean, finished rc 0.
+4. Release record: 0.3.113 in `docs/releases/INDEX.md` row 8, `docs/releases/archive/0.3.113.md` exists, GPN-LIST row 441 `COMPLETE 0.3.113`; `website/releases.json` version=0.3.113 == Cargo.toml 0.3.113 == running node 0.3.113 == box1 0.3.113. Consistent.
+5. Disk: **before 120G free / 439G (72% used → 27% free); after 123G free (28%)**. Deleted stale duplicated release-verification scratch dirs in /tmp older than 12 h (no `lsof +D` holder, no release in flight; 0.3.113 was published 22:43 PT): `/tmp/rekey430` 1.6G, `/tmp/r111` 764M, `/tmp/rel112` 902M, `/tmp/r110win` 299M, `/tmp/row433` 13M = **3.6 G**. Left `/tmp/gpn113` (716M, 8 h old — current-release verification, inside the 12 h window). Nothing else deleted (free ≥ 25%).
+   Top five consumers (measured every run): `~/.ci-cache` 65G (owner: keep), `~/.cache/huggingface` 53G (models, owner: keep), `~/.openclaw/workspace` 16G (shared/ 15G, owner: keep), `~/ollama` 8.1G (models, keep), `/tmp` now ~1.1G. Worktree debug dirs are small: gpn-loop/gpn-node/target/debug 784M, wasm debug 312M — not deleted (cargo/rustc idle but disk is fine). `~/.openclaw/agents/main/sessions` 515M (30 d+ count not pruned — owner decision), `~/.openclaw/cron/runs` 36M (keep).
+6. Resources: `free -h` available 24 GiB; load 1.72; GPU 1610 MiB / 8188 MiB; swap 1.9G used.
+No faults, no [TRIAGE].
+
 ## 05:50 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
 
 A0: origin/main HEAD `ad55e6a6` is docs-only (loop log 05:30 PT) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest code run `50254429268` (push `3dc64390`) concluded success; latest website runs success. Nothing to act on.
