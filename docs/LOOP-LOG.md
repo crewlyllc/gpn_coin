@@ -1,3 +1,11 @@
+## 07:10 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
+
+A0: origin/main HEAD `a94beb9c` check-runs ⇒ 1 (`Workers Builds: gpn-coin` completed success). Nothing to act on.
+A/B: no IN-PROGRESS rows; 0.3.113 published and live (releases.json `0.3.113`; local node RPC `system_version` ⇒ `0.3.113`; no `docs/releases/0.3.114.md`, no `~/.gpn/release-in-flight`).
+C: no `NEW` rows (state column: 404 COMPLETE, 10 BLOCKED, 0 NEW, 0 IN-PROGRESS) ⇒ nothing to bundle, no version opened. Batch waits for five (or one critical).
+Health: disk 123G free / 439G (28%).
+No blockers, no [TRIAGE].
+
 ## 06:50 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
 
 A0: origin/main HEAD `e1d0be60` is the 06:30 loop-log docs commit ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest main CI run `50254429268` (3dc64390) concluded **success** 08:11Z; latest website run success. Nothing to act on.
