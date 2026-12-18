@@ -1,3 +1,12 @@
+## 08:10 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
+
+A0: origin/main HEAD `a331b726` is the 07:50 loop-log docs commit ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest code CI run `3dc64390` concluded **success** 08:11Z; latest website runs success. Nothing to act on.
+A/B: no IN-PROGRESS rows; 0.3.113 published and live (releases.json `0.3.113` published 2026-12-18T06:43:19Z; local node RPC `system_version` ⇒ `0.3.113`; no `docs/releases/0.3.114.md`, no `~/.gpn/release-in-flight`).
+C: no `NEW` rows (state column: 0 NEW, 0 IN-PROGRESS, 10 BLOCKED, 404 COMPLETE) ⇒ nothing to bundle, no version opened. Batch waits for five (or one critical).
+Health: node RPC `system_health` peers=2 isSyncing=false; disk 123G free / 439G (28%).
+Open [TRIAGE] carried forward unchanged: ALARM-2026-12-18T15:24Z (PQ exposure 99.93% > 99.5% bound); 02:36Z/02:40Z block/peer alarms still untriaged.
+No blockers.
+
 ## 07:50 PT RELEASE LOOP — idle: queue exhausted; [TRIAGE] PQ-exposure alarm (99.93% > 99.5% bound) filed — ENDED
 
 A0: origin/main HEAD `6ac29302` is the 07:30 loop-log docs commit ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest code CI run `50254429268` (main, 3dc64390) concluded **success** 08:11Z; website run `50243934867` success. Nothing to act on.
