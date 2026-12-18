@@ -18,6 +18,13 @@ members = [
 ]
 resolver = "2"
 
+# Row 433: the node's p2p Noise handshake gets the hybrid X25519 + ML-KEM-768
+# key agreement (gpn-node/pq-noise). sc-network's libp2p backend takes
+# libp2p-noise from crates.io through libp2p 0.54, so the fork is patched in
+# here; the node runs `--network-backend libp2p` (see gpn_node.rs).
+[patch.crates-io]
+libp2p-noise = { path = "vendor/libp2p-noise" }
+
 [workspace.package]
 version = "0.3.112"
 edition = "2021"

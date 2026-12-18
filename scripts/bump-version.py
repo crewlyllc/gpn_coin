@@ -45,7 +45,9 @@ from pathlib import Path
 REFERENCE = "gpn-agent/Cargo.toml"
 
 #: Directories never searched for `Cargo.toml`.
-SKIP_DIRS = {".git", "target", "node_modules", "__pycache__", ".cargo"}
+#: `vendor/` holds third-party crates (row 433: the forked libp2p-noise keeps
+#: its upstream version 0.45.0 and is not part of the GPN release version).
+SKIP_DIRS = {".git", "target", "node_modules", "__pycache__", ".cargo", "vendor"}
 
 #: `MAJOR.MINOR.PATCH`, numeric only. No `v` prefix, no pre-release / build
 #: metadata: `update::is_newer` compares numerically, and a `-rc1` suffix would
