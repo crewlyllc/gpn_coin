@@ -1,3 +1,23 @@
+## 17:0x PT RELEASE LOOP — 0.3.112 §4 boxes 1–3 ticked; §5 prebuild dispatched on box 1 (HEAD 695eb00b) — ENDED
+
+A0: origin/main HEAD `695eb00b` (docs-only) ⇒ Actions runs API `total_count: 0` for the full sha
+(paths-ignore intact). Latest code sha `796992dc` ci.yml run **50192016582** `in_progress`
+(created 00:24:29Z, re-run after last run's accidental kill) — noted, not waited on.
+A: 0.3.112 checklist open. §3b 433 ticked last run; 429/431 remain open pending the published
+binary (live `pq-accounts.py` reading; fresh-install PQ proof).
+- **§4 box 1 TICKED**: docs-only SHA `695eb00bd6c82b5ece48d2493d72083a9d6af582` ⇒
+  `total_count: 0` ci.yml runs.
+- **§4 box 2 TICKED**: this run's ticks/notes are one docs-only commit.
+- **§4 box 3 TICKED**: code SHA `796992dc` run 50192016582 `in_progress`, observed once, not waited.
+- §4 box 4 left open: conclusion for 796992dc not yet known.
+- **§5 box 1 — DISPATCHED**: `schtasks /Run /TN GPN-Prebuild` on box 1 at 17:01 PT; rc file
+  cleared; log: `HEAD 17e82616 is behind origin/main 695eb00b - fast-forwarding (clean tree)` →
+  `HEAD 695eb00b` → `PASS git state is clean and fetched` → building. **ENDED THE RUN — not
+  waiting.** Next run reads `C:\gpn-ci\prebuild.log` + `prebuild-rc.txt`; GREEN ⇒ tick §5 box 1,
+  check CI conclusion for box 4, then dispatch the one release build (linux + windows).
+Local dirty `docs/pools.json` + untracked `scripts/row433-hybrid-rig.sh` left untouched (other lane).
+No blockers, no [TRIAGE].
+
 ## 16:4x PT RELEASE LOOP — 0.3.112 §3b 433 TICKED: two-node hybrid ML-KEM-768 proof (both logs, 16:46:50Z) + recorded-session test; next: §5 prebuild after publish
 
 A0: origin/main `f0e4cb01` (docs) ⇒ no Actions run owed (Workers Builds success). CI run `50192016582` on `796992dc` was in_progress; **this run accidentally killed that job's step** (a `kill` of my own queued cargo pid hit its parent shell — the CI build step died, job failed) → re-ran the failed job via API (`201`, new job `154800155941`), which progressed Build gpn-node → Build gpn-agent normally.
