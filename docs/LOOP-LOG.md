@@ -1,3 +1,11 @@
+## 05:10 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
+
+A0: origin/main HEAD `28bd416d` is docs-only (loop log 04:50 PT) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest code run `50254429268` (push `3dc64390`) concluded success; latest website run `50243934867` success. Nothing to act on.
+A/B: no IN-PROGRESS rows; 0.3.113 published and live (local node RPC `system_version` ⇒ `0.3.113`; no `docs/releases/0.3.114.md`, no `~/.gpn/release-in-flight`).
+C: no `NEW` rows (state column: 404 COMPLETE + 10 BLOCKED, 0 NEW, 0 IN-PROGRESS) ⇒ nothing to bundle, no version opened. Batch waits for five (or one critical).
+Health: node RPC `system_health` peers=2 isSyncing=false; disk 27% free (120G/439G).
+No blockers, no [TRIAGE].
+
 ## 04:50 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
 
 A0: origin/main HEAD `61827052` is docs-only (loop log 04:30 PT) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest code run `50254429268` (push `3dc64390`) concluded success. Nothing to act on.
