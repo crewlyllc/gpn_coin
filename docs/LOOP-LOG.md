@@ -1,3 +1,11 @@
+## 00:50 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
+
+A0: origin/main HEAD `30e781b7` is docs-only (pools.json + loop log) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). The earlier code push `3dc64390` has no failure on record (latest runs on main: `Sync from jeremyzguo/gpn_coin` 7f672137 success; a website-lane `CI website` run for f3cd0acb is queued, separate lane, not waited on).
+A/B: no IN-PROGRESS rows; 0.3.113 published and filed (releases.json 0.3.113, published_at 2026-12-18T06:43:19Z, local node RPC `system_version` ⇒ `0.3.113`, checklist archived 62/62, no `docs/releases/0.3.114.md`).
+C: no `NEW` rows (state column: 207 COMPLETE + 10 BLOCKED, none NEW/IN-PROGRESS) ⇒ nothing to bundle, no version opened. Batch waits for five (or one critical).
+Health: 19 `gpn*` units active (all enabled units running); `system_health` peers=2 isSyncing=false; `gpn-incident-alarm` 00:50 `ok: no incident conditions` (height 488495); 0 panic/banned/pruning matches in last 200 gpn-fleet lines; disk 28% free (120G/439G); no release-in-flight lock.
+No blockers, no [TRIAGE].
+
 ## 00:33 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), committed the pools-refresh measurement — ENDED
 
 A0: origin/main HEAD `3dc64390` (the 00:10 commit: `scripts/row433-hybrid-rig.sh` + this log) is not docs-only (`scripts/` is not in `paths-ignore`), so CI push run **50254429268** is `in_progress` since 08:11:01Z (~20 min) — noted, not waited on; no conclusion yet, nothing to act on.
