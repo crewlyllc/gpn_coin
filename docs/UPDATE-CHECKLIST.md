@@ -191,6 +191,18 @@ Rules that follow from this:
 
 When the fifth fix lands, the loop opens the next version, bundles everything `NEW`, and releases.
 
+**Only three things start a new version (owner, 2026-12-18).**
+
+1. **Five items on the list** (`NEW` rows ready in `GPN-LIST.md`).
+2. **An emergency / critical item** — people cannot connect, or AI does not work (§0f above).
+3. **The owner explicitly says to start one** — an instruction for *that* version only; it does
+   not carry over to the next one.
+
+Anything else — two items, a fix sitting in tree, a "we're already here" — **waits**. A version was
+opened on 2026-12-18 with two items and no critical rule by reading an earlier "start the next
+version even if fewer than five" as a standing rule; it was not one. Opening a version is not a
+free action: it bumps 16 manifests, takes the release lock and starts a build.
+
 ## 0e. A stranger must be able to join and stay joined (owner rule, 2026-11-23)
 
 **A release is not publishable if the machines already running the previous release cannot reach it

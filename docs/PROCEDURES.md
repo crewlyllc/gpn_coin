@@ -47,6 +47,9 @@ Owner file: `GPN-LIST.md`, copied into `docs/UPDATE-CHECKLIST.md` §3b and `AGEN
 ## Batch size (`docs/UPDATE-CHECKLIST.md` §0f)
 
 - Wait for **five fixes** before opening the next version.
+- **Only three things start a new version (owner, 2026-12-18):** five items on the list · an
+  emergency/critical item · **the owner explicitly says so for that version** (never a standing
+  carry-over from an earlier one).
 - **Exception — cut immediately** for a critical fix: people cannot connect (peering, registration,
   dialability, discovery) or AI does not work (chat, images, audio, fine-tuning, routing).
   **Critical updates must not exclude new items (owner, 2026-12-16).**
