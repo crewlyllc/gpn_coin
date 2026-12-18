@@ -136,8 +136,11 @@ matches gpncoin.ai (<code>#07090f</code> background, <code>#7c6cff</code> → <c
 <h3 id="referral-card-and-share-your-node">Referral card and "Share your node"</h3>
 <p>The referral card shows your node's referral code and link. <strong>Share your node</strong> composes a
 ready-to-post message from the node's own live stats (GPU model, chain height, peer count,
-version, and "serving AI jobs" only when the provider reports it is serving) and copies it in
-one click; unknown stats are omitted rather than invented (<code>POST /api/share</code>). If the node
+version, and "serving AI jobs" only when the provider reports it is serving) with one-click
+buttons for every platform — X (text kept within 280 characters), Facebook, LinkedIn, Reddit
+(title + self text), Telegram and WhatsApp open a prefilled post, Discord copies its own
+variant, and every variant has a copy button — from the same <code>/api/share</code> payload; unknown stats
+are omitted rather than invented. If the node
 rekeyed a legacy wallet to ML-DSA-65 on start, the card also shows the post-quantum address
 and marks the old account rekeyed.</p>
 <hr />

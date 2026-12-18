@@ -559,10 +559,61 @@ t15_lock_released_on_early_abort() {
   teardown
 }
 
+t16_docs_only_descendant() {
+  CURRENT="t16 docs-only descendant accepted"
+  setup 0.3.4 0.3.5
+  # The 0.3.113 shape: code commit + docs commit pushed together, CI ran on
+  # the docs head only, bundle stamped with the code commit. The code tree of
+  # the bundle sha and the verified head are identical (diff is docs-only).
+  mkdir -p "$R/gpn-agent/src" "$R/docs"
+  echo 'fn main() {}' > "$R/gpn-agent/src/main.rs"
+  git -C "$R" add -A && git -C "$R" commit -qm "feat: code change"
+  local code_full code_short
+  code_full="$(git -C "$R" rev-parse HEAD)"
+  code_short="$(git -C "$R" rev-parse --short=7 HEAD)"
+  echo note > "$R/docs/x.md"
+  git -C "$R" add -A && git -C "$R" commit -qm "docs: note on top"
+  local head_full
+  head_full="$(git -C "$R" rev-parse HEAD)"
+  make_bundle "$T/src-linux.tar.gz" 0.3.5 "$code_short"
+  make_bundle "$T/src-windows.zip" 0.3.5 "$code_short"
+  set_state "d['commits'] = {'$code_short': '$code_full'}; d['ci'] = {'$code_full': False, '$head_full': True}"
+  cut --dry-run
+  check '[ "$RC" = 0 ]' "exit 0 -- a docs-only descendant's green run verifies the code tree"
+  check 'grep -q "no CI run for $code_short" <<< "$OUT"' "says the bundle sha has no run"
+  check 'grep -q "a later commit" <<< "$OUT"' "names the verified descendant"
+  check 'grep -q "dry run complete" <<< "$OUT"' "reached signing"
+  teardown
+}
+
+t17_descendant_with_code() {
+  CURRENT="t17 descendant that changed code is refused"
+  setup 0.3.4 0.3.5
+  mkdir -p "$R/gpn-agent/src"
+  echo 'fn main() {}' > "$R/gpn-agent/src/main.rs"
+  git -C "$R" add -A && git -C "$R" commit -qm "feat: code change"
+  local code_full code_short
+  code_full="$(git -C "$R" rev-parse HEAD)"
+  code_short="$(git -C "$R" rev-parse --short=7 HEAD)"
+  # a later commit changes code as well -- its green CI cannot vouch for the bundle bytes
+  echo 'fn main() { println!("x"); }' > "$R/gpn-agent/src/main.rs"
+  git -C "$R" add -A && git -C "$R" commit -qm "feat: later code change"
+  local head_full
+  head_full="$(git -C "$R" rev-parse HEAD)"
+  make_bundle "$T/src-linux.tar.gz" 0.3.5 "$code_short"
+  make_bundle "$T/src-windows.zip" 0.3.5 "$code_short"
+  set_state "d['commits'] = {'$code_short': '$code_full'}; d['ci'] = {'$code_full': False, '$head_full': True}"
+  cut --dry-run
+  check '[ "$RC" != 0 ]' "refuses when the verified descendant changed code"
+  check '! grep -q "dry run complete" <<< "$OUT"' "never reached signing"
+  teardown
+}
+
 ALL=(t1_nothing_to_do t2_detection_and_dry_run t2b_lock_messages t3_digest_mismatch t4_mirror_failure
      t5_dirty_manifest t6_full_publish t7_version_assertion t8_skip_mirror
      t9_ci_gate t10_wrong_tree_aborts t11_docs_only_gap t12_gap_with_code
-     t13_upload_before_rename t14_filename_exact t15_lock_released_on_early_abort)
+     t13_upload_before_rename t14_filename_exact t15_lock_released_on_early_abort
+     t16_docs_only_descendant t17_descendant_with_code)
 
 want=("$@")
 printf '\nrelease-cut.sh — %d scenario(s)\n' "${#ALL[@]}"

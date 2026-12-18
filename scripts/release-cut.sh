@@ -522,6 +522,39 @@ print(ci[-1]["status"] + ":" + str(ci[-1].get("conclusion")))'
 # (never a hardcoded copy, so a change to the workflow cannot silently widen
 # this). Any code, build file, chainspec, installer, network.json or workflow
 # change in the gap still refuses.
+# The mirror image of the docs-only gap above: when a code commit and a docs
+# commit are pushed together, GitHub starts CI on the PUSH HEAD only. The
+# bundle stamps the code commit (build.rs reads the checked-out HEAD, and the
+# release build was pinned to that sha), so it has no CI run of its own while
+# the exact code bytes it built ARE what the later run verified.
+#
+# 2026-12-17: 0.3.113 was built from 7da8fac (feat 441) and pushed in the same
+# push as f762fe70 (docs on top); CI ran only on f762fe70 (completed success),
+# and release-cut aborted at 3/6 with "the gap back to the last verified commit
+# touches files ci.yml BUILDS". Symmetric rule: accept a verified DESCENDANT
+# when every path changed between the bundle sha and that commit is ci.yml-
+# ignored -- the code tree is then identical to the one CI built.
+try_docs_only_descendant() { # full_sha stamp_sha token
+  local full="$1" sha="$2" tok="$3" head desc verdict checked=0
+  head="$(git -C "$REPO" rev-parse --verify -q origin/main || git -C "$REPO" rev-parse HEAD)"
+  while read -r desc; do
+    [ "$desc" = "$full" ] && continue
+    checked=$((checked + 1))
+    [ "$checked" -gt 25 ] && break
+    verdict="$(ci_verdict_for "$desc" "$tok")"
+    case "$verdict" in
+      completed:success)
+        if ci_ignored_paths_outside "$full" "$desc" 2>/dev/null; then
+          say "no CI run for ${sha:0:7}: a later commit ${desc:0:7} verified by CI differs"
+          say "  only in paths ci.yml ignores (docs), so those bytes are what CI built --"
+          say "  accepting the green run for ${desc:0:7} as this bundle's verification"
+          return 0
+        fi ;;
+    esac
+  done < <(git -C "$REPO" rev-list --first-parent --max-count=26 HEAD "$head" 2>/dev/null)
+  return 1
+}
+
 verify_docs_only_gap() { # full_sha stamp_sha token
   local full="$1" sha="$2" tok="$3" anc verdict checked=0
   if ! git -C "$REPO" cat-file -e "${full}^{commit}" 2>/dev/null; then
@@ -544,16 +577,19 @@ verify_docs_only_gap() { # full_sha stamp_sha token
           say "  the green run for ${anc:0:7} as this bundle's verification"
           return 0
         fi
+        if try_docs_only_descendant "$full" "$sha" "$tok"; then return 0; fi
         echo "ABORT: no CI run for ${sha:0:7}, and the gap back to the last verified" >&2
         echo "       commit ${anc:0:7} touches files ci.yml BUILDS -- refusing to sign" >&2
         echo "       an unverified build" >&2
         exit 1 ;;
       *)
+        if try_docs_only_descendant "$full" "$sha" "$tok"; then return 0; fi
         echo "ABORT: no CI run for ${sha:0:7}; its nearest verified ancestor ${anc:0:7}" >&2
         echo "       is '$verdict' -- refusing to sign an unverified build" >&2
         exit 1 ;;
     esac
   done < <(git -C "$REPO" rev-list --first-parent --max-count=26 "$full")
+  if try_docs_only_descendant "$full" "$sha" "$tok"; then return 0; fi
   echo "ABORT: no CI run for commit ${sha:0:7} (${full:0:12}) within 25 commits --" >&2
   echo "       refusing to sign an unverified build" >&2
   exit 1
