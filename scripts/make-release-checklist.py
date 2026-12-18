@@ -34,7 +34,7 @@ ROW_RE = re.compile(r"^\|\s*(\d+)\s*\|\s*([A-Za-z][A-Za-z-]*)\b[^|]*\|\s*(.*?)\s
 # simply had no trailing `|`. Silence is not a pass, so an unread row is now an ERROR.
 ROWISH_RE = re.compile(r"^\|\s*\d+\s*\|")
 
-KNOWN = {"COMPLETE", "NEW", "IN-PROGRESS", "BLOCKED", "AWAITING-OWNER", "TODO"}
+KNOWN = {"COMPLETE", "NEW", "IN-PROGRESS", "BLOCKED", "AWAITING-OWNER", "TODO", "MOVED"}
 
 
 def _all_statuses():
