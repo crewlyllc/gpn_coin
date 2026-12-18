@@ -193,7 +193,7 @@ When the fifth fix lands, the loop opens the next version, bundles everything `N
 
 **Only three things start a new version (owner, 2026-12-18).**
 
-1. **Five items on the list** (`NEW` rows ready in `GPN-LIST.md`).
+1. **Five or more `NEW` items on the list** (`GPN-LIST.md` rows in state `NEW`).
 2. **An emergency / critical item** — people cannot connect, or AI does not work (§0f above).
 3. **The owner explicitly says to start one** — an instruction for *that* version only; it does
    not carry over to the next one.
