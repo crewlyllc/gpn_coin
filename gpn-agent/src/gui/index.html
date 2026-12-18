@@ -253,6 +253,21 @@
     <div id="shareBox" hidden>
       <textarea id="shareText" readonly rows="3" aria-label="Share post"></textarea>
       <button id="shareCopy" type="button">Copy post</button>
+      <div id="sharePlatforms" hidden>
+        <button type="button" data-platform="x" data-act="open">Post to X</button>
+        <button type="button" data-platform="x" data-act="copy">Copy X text</button>
+        <button type="button" data-platform="facebook" data-act="open">Facebook</button>
+        <button type="button" data-platform="facebook" data-act="copy">Copy Facebook text</button>
+        <button type="button" data-platform="linkedin" data-act="open">LinkedIn</button>
+        <button type="button" data-platform="linkedin" data-act="copy">Copy LinkedIn text</button>
+        <button type="button" data-platform="reddit" data-act="open">Reddit</button>
+        <button type="button" data-platform="reddit" data-act="copy">Copy Reddit post</button>
+        <button type="button" data-platform="telegram" data-act="open">Telegram</button>
+        <button type="button" data-platform="telegram" data-act="copy">Copy Telegram text</button>
+        <button type="button" data-platform="whatsapp" data-act="open">WhatsApp</button>
+        <button type="button" data-platform="whatsapp" data-act="copy">Copy WhatsApp text</button>
+        <button type="button" data-platform="discord" data-act="copy">Copy for Discord</button>
+      </div>
     </div>
     <p class="refsub" id="refNote">&nbsp;</p>
     <p class="refsub" id="pqNote" hidden></p>
@@ -437,6 +452,33 @@
      so an unknown stat is omitted instead of made up. One click prepares it
      and copies it; the textarea stays so an operator can copy it manually
      when the clipboard API is unavailable. */
+  var shareVariants = null;
+  function copyShare(t, btn, label) {
+    if (!t) return;
+    var done = function () { btn.textContent = "Copied ✓"; setTimeout(function () { btn.textContent = label; }, 1800); };
+    var fallback = function () {
+      var tmp = document.createElement("textarea");
+      tmp.value = t; document.body.appendChild(tmp); tmp.select();
+      try { document.execCommand("copy"); done(); } catch (e) {}
+      document.body.removeChild(tmp);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(done, fallback);
+    } else { fallback(); }
+  }
+  $("sharePlatforms").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-platform]");
+    if (!b || !shareVariants) return;
+    var p = b.getAttribute("data-platform"), act = b.getAttribute("data-act");
+    var v = shareVariants[p];
+    if (!v) return;
+    // row 441: each platform gets its own shape from the same /api/share payload
+    if (act === "open" && v.url) {
+      window.open(v.url, "_blank", "noopener");
+    } else {
+      copyShare(v.text, b, b.textContent);
+    }
+  });
   $("shareBtn").addEventListener("click", function () {
     var btn = $("shareBtn"), box = $("shareBox"), ta = $("shareText");
     fetch("/api/share", { cache: "no-store" })
@@ -444,6 +486,8 @@
       .then(function (j) {
         if (!j || !j.ok) { msg((j && j.error) || "no referral link yet", "err"); return; }
         ta.value = j.text;
+        shareVariants = j.variants || null;
+        $("sharePlatforms").hidden = !shareVariants;
         box.hidden = false;
         var done = function () { btn.textContent = "Post copied ✓"; setTimeout(function () { btn.textContent = "Share your node"; }, 1800); };
         var fallback = function () { ta.focus(); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "Copy the post above"; } };

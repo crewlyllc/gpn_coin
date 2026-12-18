@@ -175,6 +175,9 @@ fn share_json(status: &Value) -> Value {
         text.push('\n');
         text.push_str(&facts.join(" \u{00b7} "));
     }
+    // Row 441: each platform gets its own shape, all built from the same
+    // measured facts above — never a second source of numbers.
+    let variants = share_variants(link, &facts, &text);
     json!({
         "ok": true,
         "wallet": true,
@@ -182,6 +185,87 @@ fn share_json(status: &Value) -> Value {
         "link": link,
         "stats": Value::Object(stats),
         "text": text,
+        "variants": variants,
+    })
+}
+
+/// Per-platform share shapes for `GET /api/share` (row 441).
+///
+/// Every variant is derived from the same `facts` list and `link` the plain
+/// post uses, so a platform can never advertise a number the node did not
+/// measure. `url` is a prefilled intent URL; Discord has no web intent, so it
+/// carries the copyable markdown text only.
+fn share_variants(link: &str, facts: &[String], full: &str) -> Value {
+    use crate::assign_pull::urlencode;
+    let enc_link = urlencode(link);
+
+    // X counts the whole tweet against 280 characters, link included.
+    let x_base = format!("I'm running a GPN node \u{2014} join the network: {link}");
+    let mut x = x_base.clone();
+    let mut joined = String::new();
+    for f in facts {
+        let next = if joined.is_empty() {
+            f.clone()
+        } else {
+            format!("{joined} \u{00b7} {f}")
+        };
+        let candidate = format!("{x_base}\n{next}");
+        if candidate.chars().count() <= 280 {
+            joined = next;
+            x = candidate;
+        } else {
+            break;
+        }
+    }
+
+    let reddit_title = "I'm running a GPN node \u{2014} join the network".to_string();
+    let reddit_body = if facts.is_empty() {
+        link.to_string()
+    } else {
+        format!("{}\n{link}", facts.join(" \u{00b7} "))
+    };
+    let discord_text = format!("**Running a GPN node** \u{2014} join the network: {link}");
+    let discord_text = if facts.is_empty() {
+        discord_text
+    } else {
+        format!("{discord_text}\n{}", facts.join(" \u{00b7} "))
+    };
+
+    let t = urlencode(full);
+    json!({
+        "x": {
+            "text": x,
+            "url": format!("https://twitter.com/intent/tweet?text={}", urlencode(&x)),
+        },
+        "facebook": {
+            "text": full,
+            "url": format!(
+                "https://www.facebook.com/sharer/sharer.php?u={enc_link}&quote={t}"
+            ),
+        },
+        "linkedin": {
+            "text": full,
+            "url": format!("https://www.linkedin.com/sharing/share-offsite/?url={enc_link}"),
+        },
+        "reddit": {
+            "title": reddit_title,
+            "text": reddit_body,
+            "url": format!(
+                "https://www.reddit.com/submit?url={enc_link}&title={}",
+                urlencode(&reddit_title)
+            ),
+        },
+        "telegram": {
+            "text": full,
+            "url": format!("https://t.me/share/url?url={enc_link}&text={t}"),
+        },
+        "whatsapp": {
+            "text": full,
+            "url": format!("https://wa.me/?text={t}"),
+        },
+        "discord": {
+            "text": discord_text,
+        },
     })
 }
 
@@ -1189,6 +1273,123 @@ mod tests {
         assert!(
             r.body.contains("id=\"shareCopy\"") && r.body.contains("navigator.clipboard"),
             "the post must be copyable in one click"
+        );
+    }
+
+    #[test]
+    fn share_endpoint_offers_a_prefilled_variant_for_every_platform() {
+        // Row 441: the post is not one blob — every platform gets its own
+        // shape and a prefilled intent URL, all derived from the same
+        // measured payload (never invented numbers).
+        let src = || {
+            json!({
+                "node": "up",
+                "account": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY",
+                "gpu": "RTX 4060 8 GB",
+                "best": 481353,
+                "peers": 2,
+                "serving": {"reason": "ok"},
+                "versions": crate::nodestatus::versions_doc("0.3.113", Some("0.3.113"), None),
+            })
+        };
+        let r = handle("GET", "/api/share", "", &src, &opts("sharevariants"), 1_000);
+        assert_eq!(r.code, 200);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["ok"], true, "{v}");
+        let variants = v["variants"]
+            .as_object()
+            .expect("variants must be an object");
+        for p in [
+            "x", "facebook", "linkedin", "reddit", "telegram", "whatsapp", "discord",
+        ] {
+            let var = variants
+                .get(p)
+                .unwrap_or_else(|| panic!("missing platform {p}"));
+            let text = var["text"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{p} has no text"));
+            assert!(!text.is_empty(), "{p} text is empty");
+            assert!(
+                text.contains("GPN-AX3R-YC7C-KV"),
+                "{p} must carry the node's own link: {text}"
+            );
+            if p != "discord" {
+                let url = var["url"]
+                    .as_str()
+                    .unwrap_or_else(|| panic!("{p} has no intent url"));
+                assert!(url.starts_with("https://"), "{p}: {url}");
+                assert!(
+                    url.contains("GPN-AX3R-YC7C-KV"),
+                    "{p} url must preset the link: {url}"
+                );
+            }
+        }
+        // X counts the link against 280 characters.
+        let x = variants["x"]["text"].as_str().unwrap();
+        assert!(
+            x.chars().count() <= 280,
+            "X variant is {} chars: {x}",
+            x.chars().count()
+        );
+        // The Reddit post is a title + self text pair.
+        let rtitle = variants["reddit"]["title"].as_str().unwrap();
+        assert!(!rtitle.is_empty(), "reddit needs a title");
+        assert!(
+            rtitle.chars().count() <= 300,
+            "reddit title too long: {rtitle}"
+        );
+        // Same facts everywhere; nothing invented.
+        for p in ["x", "telegram", "whatsapp", "discord"] {
+            let t = variants[p]["text"].as_str().unwrap();
+            assert!(!t.contains("null") && !t.contains("None"), "{p}: {t}");
+        }
+    }
+
+    #[test]
+    fn share_variants_omit_unknown_stats_and_the_dashboard_has_every_button() {
+        // A box with only a wallet gets valid variants that invent nothing...
+        let bare =
+            || json!({"node": "up", "account": "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"});
+        let r = handle(
+            "GET",
+            "/api/share",
+            "",
+            &bare,
+            &opts("sharevariantsbare"),
+            1_000,
+        );
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        let variants = v["variants"].as_object().expect("variants");
+        for (p, var) in variants {
+            let t = var["text"].as_str().unwrap();
+            assert!(!t.contains("GPU"), "{p} invented a GPU: {t}");
+            assert!(!t.contains("0 peers"), "{p} invented peers: {t}");
+            assert!(
+                t.chars().count() <= 280
+                    || p == "telegram"
+                    || p == "whatsapp"
+                    || p == "discord"
+                    || p == "linkedin",
+                "{p}: {t}"
+            );
+        }
+        // ...and the dashboard renders one button per platform.
+        let html = handle("GET", "/", "", &source(Some(1)), &opts("sharehtml2"), 1_000);
+        assert!(
+            html.body.contains("id=\"sharePlatforms\""),
+            "missing platform row"
+        );
+        for p in [
+            "x", "facebook", "linkedin", "reddit", "telegram", "whatsapp", "discord",
+        ] {
+            assert!(
+                html.body.contains(&format!("data-platform=\"{p}\"")),
+                "missing button for {p}"
+            );
+        }
+        assert!(
+            html.body.contains("variants"),
+            "the dashboard must use the server variants"
         );
     }
 
