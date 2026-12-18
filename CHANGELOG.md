@@ -14,6 +14,12 @@ Bumped from 0.3.113 (`scripts/bump-version.py patch`). A two-item batch opened a
 standing instruction (start the next version regardless of the five-item threshold).
 
 ### Fixed
+- **A lock-directory release race on Windows no longer fails a store write with "Access is
+  denied"** — `StoreLock::acquire` treated every `create_dir` error but "already exists" as fatal;
+  on Windows a create that races the holder's `remove_dir_all` answers `PermissionDenied`
+  (os error 5, delete-pending directory), so `put()` could fail intermittently (reproduced on
+  box 1 as `llm::store::tests::concurrent_puts_do_not_lose_entries`, 2/40 runs). The busy path
+  now includes that error, still bounded by the 10 s wait.
 - **The dashboard's referral card and "Share your node" button are alive again when the node's
   account is a `0x…` hex string** (row 442) — the fleet lane exports `GPN_MINER_ACCOUNT=0x664c…`
   (raw 32 bytes) and `gpn_fleet` hands that to the GUI; `referral::derive_code` wants ss58, so

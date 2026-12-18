@@ -125,6 +125,21 @@ pub struct StoreLock {
     dir: PathBuf,
 }
 
+/// Is this `create_dir` error just "another writer holds the lock"?
+///
+/// Windows answers `PermissionDenied` (os error 5) when `create_dir` races a
+/// holder's `remove_dir_all`: the lock directory is delete-pending, so creating
+/// it fails with Access Denied instead of AlreadyExists. Measured on box 1
+/// 2026-12-18 (2 threads, 4,000 acquire/release cycles: 3 × error 5), and it is
+/// what made `llm::store::tests::concurrent_puts_do_not_lose_entries` fail
+/// (`put` → `StoreLock::acquire` → `Err: Access is denied`) in the 0.3.114
+/// prebuild.
+fn lock_dir_busy(e: &std::io::Error) -> bool {
+    e.kind() == std::io::ErrorKind::AlreadyExists
+        || e.kind() == std::io::ErrorKind::PermissionDenied
+        || e.raw_os_error() == Some(5)
+}
+
 impl StoreLock {
     pub fn acquire(target: &Path) -> std::io::Result<StoreLock> {
         let dir = target.with_extension("lockdir");
@@ -135,7 +150,7 @@ impl StoreLock {
         loop {
             match std::fs::create_dir(&dir) {
                 Ok(_) => return Ok(StoreLock { dir }),
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                Err(e) if lock_dir_busy(&e) => {
                     // Break a stale lock left by a crashed writer.
                     if let Ok(md) = std::fs::metadata(&dir) {
                         if let Ok(modified) = md.modified() {
@@ -823,6 +838,26 @@ mod tests {
         assert_eq!(legacy.prompt_tokens, None);
         assert_eq!(legacy.completion_tokens, None);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_delete_pending_lock_dir_is_busy_not_fatal() {
+        // Windows returns Access Denied when create_dir races the holder's
+        // remove_dir_all — that is contention, not a hard error.
+        use std::io::{Error, ErrorKind};
+        assert!(lock_dir_busy(&Error::new(
+            ErrorKind::AlreadyExists,
+            "exists"
+        )));
+        assert!(lock_dir_busy(&Error::new(
+            ErrorKind::PermissionDenied,
+            "Access is denied."
+        )));
+        assert!(!lock_dir_busy(&Error::new(ErrorKind::NotFound, "gone")));
+        assert!(!lock_dir_busy(&Error::new(
+            ErrorKind::InvalidInput,
+            "bad path"
+        )));
     }
 
     #[test]
