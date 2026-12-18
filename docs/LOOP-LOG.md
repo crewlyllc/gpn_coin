@@ -1,3 +1,14 @@
+## 14:55 PT RELEASE LOOP — 0.3.114 §4/§5: prebuild GREEN, CI success, one release dispatch sent — ENDED
+
+A0: origin/main HEAD `edc51abc` is the 14:30 loop-log docs commit (`total_count: 0`, paths-ignore expected). Code-SHA CI run **50400322586** (`c1eb2d5e`) concluded **success** at 22:50:39Z (31 min).
+A: 0.3.114 in flight (rows 397 + 442).
+- §4 box 4 TICKED — code run 50400322586 `success`; docs SHAs total_count 0.
+- §5 box 1 TICKED — box 1 prebuild GREEN: `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=14:44:33 PT`, HEAD `c1eb2d5e`, log tail `RESULT: GREEN - the runner should succeed; one dispatch is justified.`
+- §5 box 2 TICKED — prebuild ran via SSH (`GPN-Prebuild` task), `ci.yml` has no build-windows job.
+- §5 box 3 TICKED — ONE dispatch `scripts/dispatch-release.sh c1eb2d5ee575…` (tag `build/c1eb2d5ee575`): Windows run **50405178041** `in_progress` 22:51:09Z; Linux self-hosted run **50405171755** `in_progress` 22:51:06Z; Unix run 50405174934 `skipped`. ENDED THE RUN — not waiting.
+Next run: ask GitHub once for 50405171755 and 50405178041; both success ⇒ continue §5/§6 (attestation checks, release-cut).
+No blockers.
+
 ## 14:30 PT RELEASE LOOP — 0.3.114 §5 prebuild re-run still in progress on box 1 (tests stage) — ENDED, not waiting
 
 A0: origin/main HEAD `7b458e26` is the 14:10 loop-log/docs commit (`total_count: 0`, paths-ignore expected). Code-SHA CI run **50400322586** (`c1eb2d5e`) `in_progress` (created 22:19Z, 11 min) — noted, not waited on.
