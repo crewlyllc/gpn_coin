@@ -1,3 +1,12 @@
+## 21:49 PT RELEASE LOOP — 0.3.113: Windows release run FAILED (DNS) → re-dispatched 50235143926 — ENDED
+
+A0: origin/main HEAD `12e2bb52` docs-only ⇒ Actions runs for it = []. Code run 50225533434 (`f762fe70`) `completed success`.
+A: 0.3.113 checklist open (23/62).
+- **Windows run 50232621564 FAILED** — step 2 `actions/checkout@v4`: `fatal: unable to access 'https://github.com/jeremyzguo/gpn_coin/': Could not resolve host: github.com` (05:30:04Z, exit 128). Classified ENVIRONMENT (transient DNS on box 1); verified at 05:48Z over SSH: `Resolve-DnsName github.com` ⇒ 4.236.95.112, `HEAD https://github.com` ⇒ 200.
+- **Re-dispatched ONLY `release-windows.yml`** same tag `build/7da8fac01a68` ⇒ run **50235143926** `in_progress` 05:49:26Z; Linux self-hosted run 50232616875 still `in_progress` (~20 min, untouched). Reason recorded in §5 'Exactly one dispatch' box.
+- **ENDED THE RUN** per dispatch-and-end; next run polls 50235143926 + 50232616875 once, then §5 attestation boxes / §6 / §7.
+No blockers, no [TRIAGE].
+
 ## 21:29 PT RELEASE LOOP — 0.3.113 §5 prebuild GREEN + the ONE release build DISPATCHED — ENDED
 
 A0: origin/main HEAD `f3cd0acb` docs-only ⇒ Actions runs list shows no run for it. Code run **50225533434** (main, `f762fe70`, carries `7da8fac0`) still `in_progress` since 04:33Z (~56 min < 90 — noted, not waited on).
