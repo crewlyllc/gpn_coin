@@ -1,3 +1,13 @@
+## 16:4x PT RELEASE LOOP — 0.3.112 §3b 433 TICKED: two-node hybrid ML-KEM-768 proof (both logs, 16:46:50Z) + recorded-session test; next: §5 prebuild after publish
+
+A0: origin/main `f0e4cb01` (docs) ⇒ no Actions run owed (Workers Builds success). CI run `50192016582` on `796992dc` was in_progress; **this run accidentally killed that job's step** (a `kill` of my own queued cargo pid hit its parent shell — the CI build step died, job failed) → re-ran the failed job via API (`201`, new job `154800155941`), which progressed Build gpn-node → Build gpn-agent normally.
+A: 0.3.112 checklist open (rows 429 431 433; 440 ticked). 429/431 open halves wait on the published binary; box worked is 433.
+- **§3b 433 — TICKED in `docs/releases/0.3.112.md`**: built binary from `796992dc` (`gpn-node 0.3.112`, `~/.ci-cache/gpn-node-target/release/gpn-node`) contains `pq-hybrid` + `hybrid ML-KEM-768 negotiated`. Two-node loopback rig (`scripts/row433-hybrid-rig.sh`, `--chain dev`, `--network-backend libp2p`, ports 30431/30433): A `12D3KooWAanFF9w…` and B `12D3KooWBWYck8B…` peers=1; both logs `2026-12-17 16:46:50 noise: hybrid ML-KEM-768 negotiated (group=X25519MLKEM768)` (`A=1 B=1`, `RESULT: PASS`). `cargo test --release -p gpn-pq-noise` ⇒ 6 passed incl. `a_recorded_session_cannot_be_decrypted_with_the_x25519_key_alone`.
+- **Caveat measured:** with the default backend (no `--network-backend libp2p` = litep2p) the first rig run negotiated nothing (`noise` never appeared); the fleet supervisor always passes `--network-backend libp2p` (`gpn_node.rs:6008`), so shipped nodes take the hybrid path; a manual flagless launch stays classical.
+- Row 433 evidence appended to GPN-LIST.md; row stays IN-PROGRESS until 0.3.112 publishes.
+- `scripts/row433-hybrid-rig.sh` left untracked (code lane locked while release is open). `docs/pools.json` local modification left untouched.
+No blockers, no [TRIAGE].
+
 ## 16:4x PT RELEASE LOOP — 0.3.112 §3b 433: hybrid ML-KEM-768 exchange wired into vendored libp2p-noise (/noise/pq-hybrid); 3 integration tests pass; next: partition-rig proof
 
 A0: origin/main `2274a34d` (docs) ⇒ only Workers Builds (site lane); no code CI run owed for a docs sha.
