@@ -1,3 +1,13 @@
+## 18:28 PT RELEASE LOOP — 0.3.112 §7b TICKED (5/5), §7c 3/4 (canary proof 0.3.112 live, 4de7c21d), canary+host updated to 0.3.112; box1/box3 updates triggered — ENDED
+
+A0: origin/main HEAD `e3dbbbad` docs-only ⇒ Actions API 0 runs for that sha (paths-ignore intact).
+A: 0.3.112 checklist continued.
+- **§7b TICKED 5/5**: `check-site-version.sh` ⇒ exit 0 `OK — every version-bearing surface serves 0.3.112` (releases.json twice, `/download` literal, `/docs/downloads` stamp, sitemap current, seeds live); `/docs/run-a-node` shows `chain spec 57 / release 0.3.112`. Pushed `bb808415` (download.html literal, docs/downloads.md + run-a-node.md stamps re-measured: spec 57, block 487,015 at 02:21Z; site rebuilt `--date 2026-12-17`). GitHub mirror assets: linux 358,133,723 B `e00142d7…88bdec4`, windows 266,761,057 B `2ad4053f…27c02`, bundles present, `network.json` latest_version 0.3.112 spec 57. Capability box n/a (PQ hardening only, no new user-facing API surface; technical-overview/wallet pages already name ML-DSA). Checklist commit `a9fe9d27`.
+- **§7c 3/4**: canary host node updated itself (`systemctl --user start gpn-update.service`, GPN_CANARY=1 drop-in): `confirm: process=up rpc=yes 8s version=0.3.112` / `confirmed 0.3.112 is running` 18:24:43 PT; RPC `system_version` ⇒ `0.3.112`. Sent channel chat job `1797560710148` (`qwen2.5:7b`, reply `ok`, channel 26) AFTER the update ⇒ `/jobs` Completed for `5ENqSp…`; `canary-auto.service` ⇒ `canary proof for 0.3.112 is green`, `committed 4de7c21d`, live `https://gpncoin.ai/canary.json` twice 10 s apart ⇒ `0.3.112 / ok true / job 1797560710148`.
+- **§7c box 4 + §9 pending**: triggered `schtasks /Run /TN GPN-Update` on box 1 and box 3 at 18:26:50 PT (both logs show `update check started`); updates still staging at end of run.
+- Local dirty `docs/pools.json` + untracked `scripts/row433-hybrid-rig.sh` untouched (other lane).
+Next run: read box1/box3 `update.log` + running versions ⇒ tick §7c box 4 and §9 (4/4), then §8 stranger check, §10 live proofs, §10b timing, §0b filing, §3b 429/431 (live `pq-accounts.py` zero-sr25519 reading + fresh-install PQ proof). No blockers, no [TRIAGE].
+
 ## 18:15 PT AUDIT — clean
 
 Checked (commands + numbers):
