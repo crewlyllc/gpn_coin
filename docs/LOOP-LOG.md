@@ -1,3 +1,19 @@
+## 15:55 PT RELEASE LOOP — 0.3.114 PUBLISHED (commit 2ba61f32, 23:20:57Z); §5/§6/§7/§7b/§7c(1-3)/§8/§9 ticked; canary proof live ec49ce12 — ENDED
+
+A0: origin/main HEAD was `f08abcf4` (docs) ⇒ 0 CI runs; the code SHA `c1eb2d5e` CI run **50400322586** was already `success` (22:50:39Z).
+A: 0.3.114 in flight (rows 397 + 442), continuing from the 14:55 dispatch.
+- §5 both builds COMPLETED **success** 15:10 PT: Linux self-hosted **50405171755** (23:06:02Z) and Windows **50405178041** (23:07:20Z), both `head_sha c1eb2d5e`; assets on `linux-latest` (358,054,758 B `93b44dda…`) and `windows-latest` (266,801,064 B `4216a95f…`) with `.bundle` beside each.
+- §5 ticked: prebuild GREEN box, SSH evidence (box 1 `gpn-node.exe 0.3.114`), second-miner n/a (`secondary-status.json` absent), both platform boxes, same SHA, attestation-before-publish steps (private repo → cosign keyless), `cosign verify-blob` ⇒ **Verified OK** for both downloaded assets.
+- §6 ticked: `searched the same template for` found in Linux `gpn-node` and Windows `gpn-node.exe` (row 397); `--version` 0.3.114 both. Row 442 adds no new runtime string (proven live below).
+- §7 ticked: `scripts/release-cut.sh --timeout 300` ⇒ `committed 2ba61f32`, published `0.3.114` 23:20:57Z, anonymous GET 206 both, lock released.
+- §7b 5/5 ticked: surface pages stamped (`5af24379`: download.html literal, docs/downloads.md + run-a-node.md at spec 57 / block 491,935), sitemap lastmod regenerated (`fd1d0a28`, 13 entries), `check-site-version.sh` ⇒ `OK — every version-bearing surface serves 0.3.114`.
+- §7c 3/4 ticked: canary host (this box) self-updated via `systemctl --user start gpn-update.service` ⇒ `15:26:39 confirmed 0.3.114 is running` (process=up rpc=yes 20s); chat job **1797636449057** (`qwen2.5:7b`, channel 27) served AFTER the update ⇒ Completed; `canary-auto.sh` ⇒ `committed ec49ce12`, live `gpncoin.ai/canary.json` ⇒ `0.3.114 ok true job_served true` twice 10 s apart. **Box 4 open** (non-canary node unattended update; box 1 already 0.3.114 via the release job, its next update.log check ~16:09 PT).
+- §8 4/4 ticked: `--verify-published --version 0.3.114` rc=0, both assets anonymous + sha256/size match manifest.
+- §9 4/4 ticked: node updates itself, running process reports 0.3.114, confirm log sequence, `~/.gpn/update/versions/0.3.113` retained.
+- §10 box 1 partial: **row 442 live proof** — `/api/status` account still `0x664c6e12…` (hex), `/api/referral` ⇒ `5ENqSp5Q… / GPN-3LEA-U4WV-KW / link https://gpncoin.ai/join?ref=GPN-3LEA-U4WV-KW` (was `not an ss58 account`), `/api/share` ok. **row 397**: post-deploy #491948→#491966 = 18 blocks in ~4 min (~270/h), cadence gate PASS on 491867..491966, 0 `searched the same template` lines since restart; full 100-block post-deploy window still owed.
+Next run: §7c box 4 (box 1 update.log ~16:09), §10 boxes 2-3 (100-block post-deploy cadence; peers >5 min, no new bans), §10b timing, §0b filing (archive + INDEX), then mark rows 442 (and 397 if the rate clause holds) COMPLETE 0.3.114.
+No blockers.
+
 ## 14:55 PT RELEASE LOOP — 0.3.114 §4/§5: prebuild GREEN, CI success, one release dispatch sent — ENDED
 
 A0: origin/main HEAD `edc51abc` is the 14:30 loop-log docs commit (`total_count: 0`, paths-ignore expected). Code-SHA CI run **50400322586** (`c1eb2d5e`) concluded **success** at 22:50:39Z (31 min).
