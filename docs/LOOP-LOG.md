@@ -1,3 +1,11 @@
+## 21:09 PT RELEASE LOOP — 0.3.113 in flight: §4 fully ticked; §5 prebuild still RUNNING on box 1 — ENDED
+
+A0: origin/main HEAD `745dbdfe` docs-only ⇒ full-sha Actions query `total_count: 0` (paths-ignore intact). Code SHA `f762fe70` ⇒ run **50225533434** `in_progress` (created 04:33Z, ~35 min < 90 — noted, not waited on). Bump SHA `11439ccf` run 50223813713 now `completed success`.
+A: 0.3.113 checklist open (19→20/62).
+- **§4 box 4 TICKED**: full-40-char-sha evidence above.
+- **§5 box 1 (prebuild gate)**: still running — `Get-ScheduledTask GPN-Prebuild` ⇒ `Running`, `prebuild.log` written 21:08:41 (gpn-agent release tests in flight, all passing so far), no `prebuild-rc.txt` yet. Not ticked, not waited on; next run reads rc + log tail and (if GREEN) dispatches the one release build.
+No blockers, no [TRIAGE].
+
 ## 20:5x PT RELEASE LOOP — 0.3.113 §4 boxes 1–3 ticked; §5 prebuild dispatched on box 1 (HEAD c8fb40a0) — ENDED
 
 A0: origin/main HEAD `c8fb40a0` docs-only ⇒ Actions runs API `[]` (paths-ignore intact). Code-bearing SHAs: bump `11439ccf` run **50223813713** `in_progress` (created 04:19Z), push head `f762fe70` (carries `7da8fac0`) run **50225533434** `pending` (created 04:33Z) — both <90 min, noted, not waited on.
