@@ -1,3 +1,15 @@
+## 16:00 PT RELEASE LOOP — 0.3.114 §3b/§0e/§10 ticked with live evidence; last box (§7c box 4, box-3 unattended update) in flight — ENDED
+
+A0: origin/main HEAD `ce2886ee` is the 15:55 loop-log/docs commit ⇒ Actions API `head_sha=ce2886ee…` `total_count: 0` (paths-ignore expected). Code-SHA run `50400322586` (`c1eb2d5e`) was already `success`.
+A: 0.3.114 in flight (rows 397 + 442).
+- §3b 2/2 ticked: **397** — this host `system_version` ⇒ `0.3.114` (pid 3107846, started 15:26:19), box 1 `gpn-node.exe 0.3.114`; `check-block-cadence.py --blocks 100 --journal-unit gpn-fleet` window 491950..492049 (post-deploy) ⇒ 100 blocks / 1349.4 s = **264 blocks/h** (≥200/h), max gap 69.38 s, clause 1 0 violations, 0 unexplained, `RESULT: PASS`; `[slot] … not sealing` holds = 0; `searched the same template` = 0. **442** — `/api/status` account `0x664c6e12…` (hex), `/api/referral` ⇒ `code GPN-3LEA-U4WV-KW` + link, `/api/share` ⇒ `ok:true`, dashboard serves `Share your node`.
+- §0e 3/3 ticked (no clean Windows guest: box 1 0.3.114, box 3 0.3.113, box 4 unreachable; `test-lifecycle-fail-actions.py` ⇒ PASS 17).
+- §10 box 1+2 ticked: 100-block post-deploy window PASS; peers 2 held 15:26:39→15:50:29 (24 min, >5 min), 0 `Reason:`/banned/isolated/forked since 14:00.
+- Flipped 7 boxes that already carried this release's evidence notes (attestation ×3, §7 cut gate, sitemap lastmod, capability discoverability, canary proof); re-verified this run: releases.json 0.3.114 (published 23:20:57Z, digests 93b44dda/4216a95f), `cosign verify-blob` ⇒ **Verified OK** both downloaded assets, `gen-sitemap-lastmod.py --check` exit 0, `check-site-version.sh` ⇒ OK, live /canary.json `0.3.114 ok true job_served true` twice 10 s apart.
+- **§7c box 4 LEFT OPEN — box 3 (0.3.113) unattended update did not progress**: `schtasks /Run /TN GPN-Update` 15:51:54 ⇒ `update check started`, then no further line for 5.5 min (pid 1876 alive, 6.6 s CPU, no child process; WMI probe 0.1 s; previous box-3 checks took 2m57s). Stopped the stuck processes (1876/15512) to release the updater lock; box 3's 16:04 scheduled run will try again. **Next run reads `C:\gpn\update.log` on box 3.**
+- §10 box 3, §0b filing, §10b timing left open; rows 397/442 stay IN-PROGRESS with the evidence appended.
+No blockers.
+
 ## 15:55 PT RELEASE LOOP — 0.3.114 PUBLISHED (commit 2ba61f32, 23:20:57Z); §5/§6/§7/§7b/§7c(1-3)/§8/§9 ticked; canary proof live ec49ce12 — ENDED
 
 A0: origin/main HEAD was `f08abcf4` (docs) ⇒ 0 CI runs; the code SHA `c1eb2d5e` CI run **50400322586** was already `success` (22:50:39Z).
