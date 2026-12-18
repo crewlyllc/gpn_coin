@@ -1,3 +1,15 @@
+## 18:56 PT RELEASE LOOP — 0.3.112 §7c 4/4, §8 4/4, §9 4/4, §10 2/3 ticked; 429 live reading shows 2 signers still sr25519
+
+A0: origin/main HEAD `b36f6f50` docs-only (release checklist + loop log + canary.json) ⇒ Actions API 0 runs for that sha (paths-ignore intact).
+A: 0.3.112 checklist worked.
+- **§7c 4/4 TICKED**: box 1 (non-canary) self-updated: `C:\gpn\update.log` 18:29:16 check → 18:29:55 download → 18:39:04 installed 0.3.112 (previous 0.3.111) → 18:39:16 `CONFIRMED: 0.3.112 is running after 9 s`; box 3 18:40:48 → 18:41:11 CONFIRMED after 22 s.
+- **§8 4/4 TICKED**: `scripts/release-cut.sh --verify-published --version 0.3.112` exit 0 — linux 358,133,723 B sha256 e00142d7…88bdec4, windows 266,761,057 B sha256 2ad4053f…c02, both anonymous, both match manifest; live `/docs/downloads` shows 0.3.112.
+- **§9 4/4 TICKED**: box 1 running pid 13240 `C:\gpn\data\update\current\gpn-node.exe`, RPC `system_version 0.3.112`; log shows check→download→swap→start→CONFIRMED; `versions/` holds 0.3.111 + 0.3.112, `current.previous` = 0.3.111.
+- **§10 2/3 TICKED**: 0.3.112 observed on host (RPC `0.3.112`, `specVersion 57`, head #487120 mined 18:52:21 PT), box 1, box 3; `system_peers` 2 AUTHORITY, 0 `Reason:` bans in last 5 min, no `gpn-isolated` marker (the 18:37–18:38 notices were the two peers swapping binaries during their own updates).
+- **§3b 429 STILL OPEN — live reading taken (18:54 PT)**: `scripts/pq-accounts.py --blocks 500` ⇒ 2 signers, both `pq_key_authorised: true`, both still `sr25519` (`5ENqSp…` AP/scheduler, `5DUaYAf5…` oracle-1; both signed in block #487034 ≈02:28Z; zero signed extrinsics in the last 60 blocks). Cause measured: deployed `gpn_scheduler`/`gpn_operate_oracle` are 0.3.112 (mtime 18:24, restarted 18:24/18:25) but `~/.gpn/` has no `pq-rekey.json`/`pq-keystore.json` (ceremony left keys only in `~/.gpn/pq-keys-20261216/`), so `load_authorised_pq_key` returns None; also `pq-rekey.json` is a single record per base dir while both processes use `~/.gpn` ⇒ needs per-account record lookup or separate `GPN_BASE_PATH` (code change, next run).
+- **§3b 431 still open** (fresh-install PQ proof), **§10 box 3 / §10b / §0b filing** pending.
+Local dirty `docs/pools.json`, `docs/NEEDS-TRIAGE.md` (new alarm rows appended by scripts) + untracked `scripts/row433-hybrid-rig.sh` untouched (other lane). No blockers, no [TRIAGE].
+
 ## 18:28 PT RELEASE LOOP — 0.3.112 §7b TICKED (5/5), §7c 3/4 (canary proof 0.3.112 live, 4de7c21d), canary+host updated to 0.3.112; box1/box3 updates triggered — ENDED
 
 A0: origin/main HEAD `e3dbbbad` docs-only ⇒ Actions API 0 runs for that sha (paths-ignore intact).
