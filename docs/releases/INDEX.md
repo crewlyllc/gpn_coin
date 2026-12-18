@@ -5,6 +5,7 @@ the checklist's last box is ticked and the version is published.
 
 | version | published | items | checklist |
 |---|---|---|---|
+| 0.3.112 | 2026-12-17 | 429 (PQ accounts rekey live cutover — per-account PQ base dirs + `GPN_BASE_PATH`; `pq-accounts.py` at head #487208 ⇒ signers signing ML-DSA 2, still sr25519 0; spec 57 PQ channel settle live), 431 (new accounts PQ by default — fresh install `gpn_node --ensure-wallet` minted an ML-DSA-65 wallet, funded 0.01 and sent 0.001 GPN `(nonce 0, ML-DSA-65)`), 433 (node-to-node hybrid X25519+ML-KEM-768 — both nodes log `noise: hybrid ML-KEM-768 negotiated (group=X25519MLKEM768)`), 440 (a scratch node writes its own identity file; `GPN_BASE_PATH` wins) | archive/0.3.112.md |
 | 0.3.111 | 2026-12-17 | 439 (deep-fork catch-up live-proved on box 1 + box 3: 859-deep fork imported to the canonical head in <4 min, peers 2, no `gpn-forked`, no retry loop); 429, 431, 433 (deferred to the next version — bundled by the critical-cut rule, no code in this release) | archive/0.3.111.md |
 | 0.3.110 | 2026-12-17 | 361, 392 (BLOCKED — awaiting [TRIAGE] disposition decision), 420 (BLOCKED — awaiting content/markup decision), 422, 428, 429 (deferred to next version), 430, 431 (deferred), 432, 433 (deferred), 434, 435, 436, 437, 438 | archive/0.3.110.md |
 | 0.3.109 | 2026-12-16 | 434 (IN-PROGRESS — v2 64-bit provenance mark shipped, but live image jobs on 0.3.109 are still refunded; follow-up `241c54ab` on `fix/434-provenance-textured` waits for the next bundle) | archive/0.3.109.md |
