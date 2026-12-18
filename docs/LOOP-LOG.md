@@ -1,3 +1,13 @@
+## 21:29 PT RELEASE LOOP — 0.3.113 §5 prebuild GREEN + the ONE release build DISPATCHED — ENDED
+
+A0: origin/main HEAD `f3cd0acb` docs-only ⇒ Actions runs list shows no run for it. Code run **50225533434** (main, `f762fe70`, carries `7da8fac0`) still `in_progress` since 04:33Z (~56 min < 90 — noted, not waited on).
+A: 0.3.113 checklist open (20→23/62).
+- **§5 box 1 TICKED**: box 1 `prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-17T21:12:19.86-08:00`; log tail `PASS clippy -D warnings gpn-node (44s)`, `PASS clippy -D warnings gpn-agent (21s)`, `RESULT: GREEN - the runner should succeed; one dispatch is justified.`
+- **§5 box 2 TICKED**: prebuild ran over SSH (`scripts/box1.sh`, `GPN-Prebuild`), no CI substitute.
+- **§5 box 3 TICKED**: ONE dispatch via `scripts/dispatch-release.sh 7da8fac01a6880880739035d6d09ebc5d39a3d38` — Windows run **50232621564** in_progress 05:29:33Z, Linux self-hosted run **50232616875** queued 05:29:31Z, Unix run 50232619328 skipped.
+- **ENDED THE RUN** per dispatch-and-end: next run polls those two run ids once, then §5 attestation boxes + §6 scan / §7 cut.
+No blockers, no [TRIAGE].
+
 ## 21:09 PT RELEASE LOOP — 0.3.113 in flight: §4 fully ticked; §5 prebuild still RUNNING on box 1 — ENDED
 
 A0: origin/main HEAD `745dbdfe` docs-only ⇒ full-sha Actions query `total_count: 0` (paths-ignore intact). Code SHA `f762fe70` ⇒ run **50225533434** `in_progress` (created 04:33Z, ~35 min < 90 — noted, not waited on). Bump SHA `11439ccf` run 50223813713 now `completed success`.
