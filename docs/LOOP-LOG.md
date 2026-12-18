@@ -1,3 +1,10 @@
+## 13:50 PT RELEASE LOOP — 0.3.114 §5 prebuild still running on box 1 (19 min in) — ENDED, not waiting
+
+A0: origin/main HEAD `1e328863` is the 13:31 loop-log/docs commit (`total_count: 0`, paths-ignore expected). Code-SHA CI run **50389857742** (`870814b9`) is `in_progress` (created 21:15Z, 37 min) — noted, not waited on.
+A: 0.3.114 in flight (rows 397 + 442), §5 prebuild box unticked. Box 1 over SSH: `C:\gpn-ci\prebuild-rc.txt` absent, cargo/rustc alive, log tail `PASS clippy -D warnings gpn-node (release, workspace, all-targets) (108s)` then `=== clippy -D warnings gpn-agent (release, all-targets) === Compiling gpn-agent v0.3.114`.
+Next run: read rc + log tail; GREEN ⇒ tick §5 box 1 + box 2, check CI conclusion, dispatch the one release build (linux self-hosted + windows).
+No blockers.
+
 ## 13:31 PT RELEASE LOOP — 0.3.114 §4 boxes 1–3 ticked; §5 prebuild DISPATCHED on box 1 (HEAD 870814b9) — ENDED
 
 A0: origin/main HEAD `870814b9` (0.3.114 row 397 option B code commit) — CI run **50389857742** is `queued` (created 21:15Z). Noted, not waited on; the checklist continued (§4 rule).
