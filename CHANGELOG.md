@@ -8,6 +8,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.113] - 2026-12-17
+
+Bumped from 0.3.112 (`scripts/bump-version.py patch`). A one-item batch opened at the owner's
+instruction (2026-12-17 20:19 PT: start the next version even with fewer than five `NEW` items).
+
+### Changed
+- **"Share your node" becomes one-click postable on every social platform** (row 441) — the
+  dashboard button (row 437) copied one block of text; now each platform gets its own share action
+  and wording: X/Twitter (web intent, fits 280 characters), Facebook, LinkedIn, Reddit (title +
+  self-text), Telegram, WhatsApp, Discord (copy), with an Open Graph preview so the link unfurls
+  with the node's stats when a platform fetches it.
+
+### Bundled
+- Row 441 — see `docs/releases/0.3.113.md` §3b for the done-when.
+
+### Fixed
+- _TODO_
+
 ## [0.3.112] - 2026-12-17
 
 Bumped from 0.3.111 (`scripts/bump-version.py patch`). A batch of four (owner 2026-12-17: opened at
