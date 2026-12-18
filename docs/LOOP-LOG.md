@@ -1,3 +1,11 @@
+## 00:10 PT RELEASE LOOP — idle; committed the missing row-433 rig script as an evidence artifact — ENDED
+
+A0: origin/main HEAD `fb38ae4f` is docs-only (loop log 00:05 PT) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected); commit check-runs on `fb38ae4f` ⇒ `Workers Builds: gpn-coin completed success`. No failure to act on.
+A/B: no IN-PROGRESS rows; 0.3.113 published and filed (releases.json + running node 0.3.113, checklist archived 62/62).
+C: no `NEW` rows (state column: 207 COMPLETE + 10 BLOCKED, none NEW/IN-PROGRESS) ⇒ nothing to bundle, no version opened.
+Fixed one dangling artifact: `scripts/row433-hybrid-rig.sh` (the two-node loopback rig cited as evidence in GPN-LIST row 433 and `archive/0.3.112.md` §3b) existed only untracked in the checkout — committed and pushed so the reproducer is in the repo (one commit, includes this log).
+No blockers, no [TRIAGE].
+
 ## 00:05 PT AUDIT — clean (no faults; disk 28% free, no cleanup needed)
 
 Checked (00:04 PT, 2026-12-18):
