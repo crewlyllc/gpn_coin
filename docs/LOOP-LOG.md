@@ -1,3 +1,11 @@
+## 02:10 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
+
+A0: origin/main HEAD `4e309a27` is docs-only (loop log 01:50 PT) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest code run `50254429268` (push `3dc64390`) completed success; website lane `50243934867` success. Nothing to act on.
+A/B: no IN-PROGRESS rows; 0.3.113 published and filed (`releases.json` serves 0.3.113, published_at 2026-12-18T06:43:19Z, local node RPC `:8093/status` `version` ⇒ `0.3.113`, checklist archived 62/62, no `docs/releases/0.3.114.md`, no `~/.gpn/release-in-flight`).
+C: no `NEW` rows (state column: 396 COMPLETE + 10 BLOCKED, 0 NEW, 0 IN-PROGRESS) ⇒ nothing to bundle, no version opened. Batch waits for five (or one critical).
+Health: 22 `gpn*` units active; `gpn-incident-alarm` 02:10 `ok: no incident conditions` (peers=2, height 488820); `/status` peers=2; disk 27% free (120G/439G).
+No blockers, no [TRIAGE].
+
 ## 01:50 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
 
 A0: origin/main HEAD `afa143c2` is docs-only (loop log 01:30 PT) ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest code run `50254429268` (push `3dc64390`) concluded success. Nothing to act on.
