@@ -22,14 +22,12 @@ standing instruction (start the next version regardless of the five-item thresho
 
 ### Changed
 - **Lease takeover is bounded on unproductive time for the same template** (row 397, owner
-  2026-12-18 option B) — if a template has been searched past the bound without a seal, the
-  deterministic successor may take the lease; a slow-but-alive holder no longer sets the pace.
+  2026-12-18 option B) — if a template has been searched past `LEASE_UNPRODUCTIVE_SECS` (300 s)
+  without a seal, the deterministic successor may take the lease, whatever the window's average
+  rate says; a slow-but-alive holder no longer sets the pace of the whole chain.
 
 ### Bundled
 - Rows 397, 442 — see `docs/releases/0.3.114.md` §3b for each item's done-when.
-
-### Fixed
-- _TODO_
 
 ## [0.3.113] - 2026-12-17
 

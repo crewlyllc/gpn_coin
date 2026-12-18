@@ -1,3 +1,10 @@
+## 13:10 PT RELEASE LOOP — 0.3.114 §1/§2: row 397 option B implemented (unproductive-template bound), pushed — ENDED
+
+A0: origin/main HEAD `c93766d7` is a docs commit ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Nothing to act on.
+A: 0.3.114 in flight (opened 12:59 PT, rows 397 + 442). Worked checklist §1+§2 for row 397 option B (owner 2026-12-18): added `LEASE_UNPRODUCTIVE_SECS = 300` + `TakeoverCause::UnproductiveTemplate` in `gpn-node/node/src/seal_slot.rs`; when the same template (parent unchanged) has been searched past the bound without a seal, the deterministic successor takes the lease regardless of the window's average rate (the 2026-12-12 449.64 s / 225-blocks-h case). Test written first and red (`successor must take the lease after 300 s on one template, got Follow { holder: [9; 32] }`), then green: `seal_slot` 16/16, full `gpn-node` bin 383 passed / 0 failed / 3 ignored, fmt + clippy (`-D warnings`) clean. CHANGELOG `_TODO_` removed and 397/442 entries made accurate; §1, §2, §3 ticked with evidence; §3b 397 notes updated (live half pending §9/§10).
+B/C: n/a.
+No blockers. Next run: §4 verify the pushed code run, then §5 prebuild + dispatch.
+
 ## 12:50 PT RELEASE LOOP — idle: queue exhausted (no NEW/IN-PROGRESS), 0.3.113 shipped & healthy — ENDED
 
 A0: origin/main HEAD `6744bd1d` is the 11:10 loop-log docs commit ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Latest code CI run `50254429268` (main, `3dc64390`) concluded **success**; latest website run `50243934867` success. Nothing to act on.

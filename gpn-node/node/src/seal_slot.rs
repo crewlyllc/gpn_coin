@@ -61,6 +61,19 @@ pub const LEASE_TAKEOVER_FLOOR_PER_HOUR: u32 = 60;
 /// and forks heal (rows 383/388).
 pub const LEASE_STALL_SECS: u64 = 300;
 
+/// Row 397 option B (owner 2026-12-18): how long the **same template** (the
+/// parent block unchanged) may be searched without a seal before the
+/// deterministic successor takes the lease.
+///
+/// This is deliberately independent of the average chain rate. Measured
+/// 2026-12-12: a single template was searched for 449.64 s on a chain averaging
+/// ~225 blocks/h — the window's rate stayed healthy, so
+/// [`LEASE_TAKEOVER_FLOOR_PER_HOUR`] never fired and the successor sat idle
+/// while the holder's sealer kept beating on a card it shared with another
+/// process. Unproductive time on *this* template is the observable, not
+/// silence (the holder kept logging every 20 s) and not the average rate.
+pub const LEASE_UNPRODUCTIVE_SECS: u64 = 300;
+
 /// What this node is allowed to do with the height on top of the parent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SealRight {
@@ -84,6 +97,8 @@ pub enum TakeoverCause {
     SlowChain { per_hour: u32 },
     /// The holder's node predates the lease and seals regardless of it.
     HolderWithoutLease,
+    /// The same template sat unsolved past [`LEASE_UNPRODUCTIVE_SECS`].
+    UnproductiveTemplate { secs: u64 },
 }
 
 impl SealRight {
@@ -112,6 +127,9 @@ impl SealRight {
                 TakeoverCause::HolderWithoutLease => {
                     "lease holder's node does not implement the lease; taking it".to_string()
                 }
+                TakeoverCause::UnproductiveTemplate { secs } => format!(
+                    "lease holder searched the same template for {secs}s without a seal; taking the lease"
+                ),
             }),
             _ => None,
         }
@@ -280,6 +298,17 @@ pub fn decide_with(
             base
         };
     }
+    // Row 397 option B (owner 2026-12-18): a single template searched past the
+    // bound without a seal lets the deterministic successor take the lease,
+    // whatever the window's average rate says. Only the lower-sorted account
+    // takes it, so the fleet still agrees on one sealer per height.
+    if parent_age_secs >= LEASE_UNPRODUCTIVE_SECS && me < holder {
+        return SealRight::Takeover {
+            cause: TakeoverCause::UnproductiveTemplate {
+                secs: parent_age_secs,
+            },
+        };
+    }
     if let Some(per_hour) = recent_per_hour {
         if per_hour < LEASE_TAKEOVER_FLOOR_PER_HOUR {
             if me < holder {
@@ -436,6 +465,34 @@ mod tests {
         let d = decide_with(Some(HIGH), Some(LOW), 301, Some(11), None);
         assert!(matches!(d, SealRight::Fallback { .. }));
         assert!(d.may_seal());
+    }
+
+    /// Row 397 option B (owner 2026-12-18): measured 2026-12-12, a 449.64 s
+    /// gap on a chain averaging ~225 blocks/h — the average rate stayed
+    /// healthy, so the per-hour floor never fired while the holder searched
+    /// the same template and the successor sat idle. Unproductive time on the
+    /// same template is the bound, independent of the window's rate.
+    #[test]
+    fn an_unproductive_template_past_the_bound_lets_the_successor_take_the_lease() {
+        // Before the bound the successor still holds.
+        let d = decide_with(Some(LOW), Some(HIGH), 299, Some(225), Some(true));
+        assert_eq!(d, SealRight::Follow { holder: HIGH });
+        // Past the bound the deterministic successor takes the lease …
+        let d = decide_with(Some(LOW), Some(HIGH), 300, Some(225), Some(true));
+        assert_eq!(
+            d,
+            SealRight::Takeover {
+                cause: TakeoverCause::UnproductiveTemplate { secs: 300 }
+            }
+        );
+        assert!(d.may_seal());
+        assert!(d.hold_reason().unwrap().contains("same template"));
+        // … and the higher account still follows, so only one block is sealed.
+        let d = decide_with(Some(HIGH), Some(LOW), 300, Some(225), Some(true));
+        assert_eq!(d, SealRight::Follow { holder: LOW });
+        // A holder that seals promptly (15 s at a healthy rate) is unaffected.
+        let d = decide_with(Some(LOW), Some(HIGH), 15, Some(225), Some(true));
+        assert_eq!(d, SealRight::Follow { holder: HIGH });
     }
 
     #[test]
