@@ -1,3 +1,10 @@
+## 20:08 PT RELEASE LOOP — no release open (1 NEW row 441, batch waits); all quiet, chain healthy on 0.3.112
+
+A0: origin/main HEAD `7afe3100` docs-only (loop log) ⇒ Actions check-runs API: only `Workers Builds: gpn-coin` completed success; no code CI needed.
+A: **no IN-PROGRESS row** (state column parsed: 1 NEW = 441, rest COMPLETE/BLOCKED). 0.3.112 released and filed; `releases.json` ⇒ 0.3.112; host RPC `system_version` ⇒ 0.3.112.
+C: **no new version opened** — row 441 (dashboard share buttons) is 1 of 5, not critical ⇒ batch waits (owner 2026-11-25).
+Chain: `system_health` peers 2, isSyncing False; head 487429. Local dirty `docs/NEEDS-TRIAGE.md` + `docs/pools.json` + untracked `scripts/row433-hybrid-rig.sh` left untouched (other lane). No blockers, no [TRIAGE].
+
 ## 19:48 PT RELEASE LOOP — no release open (1 NEW row 441, batch waits); all quiet, chain healthy on 0.3.112
 
 A0: origin/main HEAD `a2fd4ff1` is docs-only (loop log) ⇒ Actions API 0 runs for that sha (paths-ignore intact). Recent CI: website `50209281459`/`50208670963`/`50207190326` success, Windows binaries `50203079984` success (all completed).
