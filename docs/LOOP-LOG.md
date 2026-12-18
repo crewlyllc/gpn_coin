@@ -1,3 +1,14 @@
+## 23:00 PT RELEASE LOOP — 0.3.113: §7c 1–3, §8, §9, §10 ticked; row 441 COMPLETE + filed — ENDED
+
+A0: HEAD `ad11d3a3` docs-only; newest CI run for parent `68a097c6` in_progress (noted, not waited on).
+A: 0.3.113 checklist 42 → 56/64, filed to `archive/0.3.113.md`, INDEX row added; row 441 ⇒ COMPLETE 0.3.113.
+- **§7c 1–3 TICKED**: canary host self-updated via its own `gpn-update.service` (`22:52:50 confirmed 0.3.113 is running`, RPC `system_version` 0.3.113, attempts.json outcome confirmed, release_id `ec9c09b6…`); channel job `1797576926844` on channel 26 served AFTER the update at 22:55:49 PT; `canary-auto.sh` ⇒ committed `7f2a8f63`, live `gpncoin.ai/canary.json` ⇒ 0.3.113 / ok / job_served twice 10 s apart.
+- **§8 all 4 TICKED**: `release-cut.sh --verify-published --version 0.3.113` exit 0 (linux 357999191 `ec9c09b6…`, windows 266795104 `1e8d77c0…`, PASS); anonymous download + sizes/sha match; `check-site-version.sh` ⇒ every surface serves 0.3.113.
+- **§9 all 4 TICKED** (canary host): updates itself, running pid 2704402 `/home/jeremyg/.local/bin/gpn-node` reports 0.3.113, confirm log sequence, previous 0.3.112 retained.
+- **§10 1–3 TICKED**: live `GET :8099/api/share` on the 0.3.113 node ⇒ `variants` for x/facebook/linkedin/reddit/telegram/whatsapp/discord (X text 123 chars ≤280), dashboard HTML carries `#sharePlatforms` + handler; peers 2 at 23:00 PT, 0 Reason: bans / isolated / forked; row 441 marked COMPLETE 0.3.113.
+- **§7c box 4 left OPEN**: box 1 (non-canary) 23:00:02 update check started (manifest now 0.3.113); not waited on — next run reads `C:\gpn\update.log` and ticks it, then §10b timing.
+No blockers, no [TRIAGE].
+
 ## 22:55 PT RELEASE LOOP — 0.3.113 PUBLISHED (§5/§6/§7/§7b ticked; 42/64); release-cut CI gate fixed for docs-push heads — ENDED
 
 A0: origin/main HEAD `4c3528d9` docs-only ⇒ check-runs: only `Workers Builds: gpn-coin` success. Both release runs green: linux **50232616875**, windows **50235143926** (re-dispatch) at `7da8fac0`.
