@@ -1,3 +1,14 @@
+## 13:31 PT RELEASE LOOP — 0.3.114 §4 boxes 1–3 ticked; §5 prebuild DISPATCHED on box 1 (HEAD 870814b9) — ENDED
+
+A0: origin/main HEAD `870814b9` (0.3.114 row 397 option B code commit) — CI run **50389857742** is `queued` (created 21:15Z). Noted, not waited on; the checklist continued (§4 rule).
+A: 0.3.114 in flight (rows 397 + 442), 13/63 at start of run.
+- **§4 box 1 TICKED**: docs SHAs `c93766d7`, `9e476859`, `0ce7a5a2` all have Actions `total_count: 0`; `ci.yml` paths-ignore intact.
+- **§4 box 2 TICKED**: this run's docs edits in one commit.
+- **§4 box 3 TICKED**: run 50389857742 `queued` for `870814b9`, noted and continued.
+- **§4 box 4** left unticked — the code-SHA run must conclude `success`; still queued.
+- **§5 box 1 — DISPATCHED**: `schtasks /Run /TN GPN-Prebuild` on box 1 at 13:31 PT (21:31Z); log shows `HEAD c8fb40a0 is behind origin/main 870814b9… - fast-forwarding` → `HEAD 870814b9`, compiling gpn-node. Result `C:\gpn-ci\prebuild-rc.txt`. **ENDED THE RUN — not waiting.** Next run: read rc + log tail; GREEN ⇒ tick §5 box 1 + box 2, check CI conclusion, then dispatch the one release build (linux self-hosted + windows).
+B/C: n/a.
+No blockers.
 ## 13:10 PT RELEASE LOOP — 0.3.114 §1/§2: row 397 option B implemented (unproductive-template bound), pushed — ENDED
 
 A0: origin/main HEAD `c93766d7` is a docs commit ⇒ Actions runs for that sha = 0 (`paths-ignore`, expected). Nothing to act on.
