@@ -1,3 +1,14 @@
+## 16:15 PT RELEASE LOOP — 0.3.114 CLOSED: §7c box 4 ticked (box 3 unattended update), checklist archived + INDEX, rows 397/442 COMPLETE — ENDED
+
+A0: origin/main HEAD `c152a851` is a docs commit (GPN-LIST row 443) ⇒ Actions API `head_sha=c152a851…` `total_count: 0` (paths-ignore expected). Earlier code SHA `c1eb2d5e` CI run **50400322586** already `success` (22:50:39Z).
+A: 0.3.114 in flight (rows 397 + 442) → finished.
+- **§7c box 4 ticked** (box 3, non-canary, was 0.3.113): `C:\gpn\update.log` `[16:04:17] check: latest 0.3.114` → `check: -> update available: 0.3.114` → `[16:10:29] apply: installed 0.3.114 at C:\gpn\data\update\versions\0.3.114` → `current -> versions/0.3.114 previous: 0.3.113` → `copied 68 binaries to C:\gpn\bin` (no `HELD here` line); running box-3 RPC `system_version` ⇒ **0.3.114**, `C:\gpn\bin\gpn-node.exe --version` ⇒ `gpn-node.exe 0.3.114`; `node.log` 16:11:10 `[zzz] Idle (2 peers), best: #492095`. Caveat recorded in row 443 (NEW): the wrapper stopped the node at 16:04:18 and `apply: NOT restarting anything`; node was back at 16:05:34 (GPN-Node task), so the install half is proven and the restart defect is queued.
+- **§10 box 3 ticked** (task rows DONE), **§10b ticked**: `release-timing.py 0.3.114 --archive --json` ⇒ 61/63 boxes, total 3h12m; slowest step 1h19m §4 CI box (31-min run 50400322586 + loop gap; shorten by ticking in the observing run). Committed `timing/0.3.114.json` + `.md`.
+- **§0b filing ticked**: `docs/releases/archive/0.3.114.md`; INDEX row `0.3.114 | 2026-12-18 | 397, 442 | archive/0.3.114.md`.
+- **GPN-LIST rows 397 and 442 → `COMPLETE 0.3.114 (2026-12-18)`** (release commit `2ba61f32`, build sha `c1eb2d5e`, running `system_version` 0.3.114).
+Committed `f91b2860` (release docs, docs-only no CI) + timing commit. Next run: C — bundle the NEW rows (443 + any others; count < 5 unless a critical).
+No blockers, no [TRIAGE].
+
 ## 16:00 PT RELEASE LOOP — 0.3.114 §3b/§0e/§10 ticked with live evidence; last box (§7c box 4, box-3 unattended update) in flight — ENDED
 
 A0: origin/main HEAD `ce2886ee` is the 15:55 loop-log/docs commit ⇒ Actions API `head_sha=ce2886ee…` `total_count: 0` (paths-ignore expected). Code-SHA run `50400322586` (`c1eb2d5e`) was already `success`.
