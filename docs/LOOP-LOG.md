@@ -1,3 +1,13 @@
+## 12:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `020bc0ef` is the 12:05 loop-log docs commit (paths-ignore ⇒ 0 workflow runs for this SHA, expected). Latest runs by API (`50432636969` website, `50427871814` Windows binaries, `50427869994` Unix skipped) all conclusion success; no failing run to work.
+
+List state (parsed from GPN-LIST.md state column): 407 COMPLETE, 7 BLOCKED (12/13/17/26/153/256/295 — all owner decisions or parked), 2 MOVED. 0 NEW, 0 IN-PROGRESS. No `~/.gpn/release-in-flight`, latest checklist `archive/0.3.115.md` archived, version 0.3.115 == releases.json (published 2026-12-19T02:20:53Z).
+
+C: nothing to bundle — 0 NEW rows, and the five-or-one-critical threshold is not met or needed. No boxes to work. No [TRIAGE].
+
+---
+
 ## 12:05 PT AUDIT — clean: all units active, disk 132 G free (69%), chain 0.3.115 3 peers, box 1 0.3.115; no fixes needed
 
 **Disk (measured first):** `df -h /` ⇒ `/dev/sdb3 439G 285G 132G 69% /`; `free -h` ⇒ 23 GiB available; load 1.94; GPU 1623/8188 MiB used.
