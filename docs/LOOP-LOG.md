@@ -1,3 +1,16 @@
+## 18:09 PT AUDIT — clean
+
+Disk: `/` 69% used, **133G free (30%)** — above the 25% clean threshold, no deletions needed. `df -h /` before == after (284G used / 439G).
+Units: `systemctl --user list-units 'gpn*' --all` — every enabled unit active/running (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive); all 11 timers waiting; no enabled-but-dead unit.
+Ports: 9944 405, 8092 404, 8093 404, 8099 200, 11434 200 — all answering.
+Chain: system_chain "GPN Public Testnet", system_version **0.3.114**, block `0x78409`→`0x7840a` in 6 s (advancing), `system_peers` = **2**.
+Logs: `journalctl --user -u gpn-fleet -n 300` — 0 panic / Reason ban / restart-loop / pruning-mode / update-fail lines. Only normal idle + sealer lines (sealer searching template 40–60 s at 7.7 Mhash/s — known GPU co-tenant, row 413).
+Update ledger: `~/.gpn/update/update-attempts.json` last entry 0.3.114 `outcome: confirmed`, 1 attempt.
+Release loop: `openclaw cron runs --id feff1358…` last run `status: ok`, 50 s, 0.3.115 §4 done / §5 builds dispatched. Runners: openclawassist busy=True (release build in flight), DESKTOP-USBUADL online, DESKTOP-DPJR60M-build offline (expected). Nothing restarted — build in flight.
+Release record: 0.3.114 has INDEX row, archive/0.3.114.md, GPN-LIST COMPLETE rows (e.g. 397, 442). 0.3.113 has index+archive+list. site `releases.json` version **0.3.114** == GPN-LIST running version 0.3.114 == live node `system_version` 0.3.114; tree version 0.3.115 is the open in-progress bundle (`docs/releases/0.3.115.md`). Box 1: gpn-node.exe running (pid 78812, restarted 18:00 PT), :9944 listening, 0.3.114 (0.3.115 not published yet); row 443 Windows auto-update restart bug already IN-PROGRESS in 0.3.115.
+Hidden-space top consumers (measured, not deleted): `~/.cache/huggingface` 53G (models, keep), `~/.ci-cache` 48G (owner keep), `~/.gpn` 24G (chain data, keep), `~/.openclaw/workspace` 16G (shared/ 15G), `~/ollama` 8.1G (keep). `/tmp` 1.9G (only 664K temp dirs, scratch <3 d), `~/.openclaw/plugin-runtime-deps` 1.5G. No `*/target/debug` or incremental reappeared. Sessions: 464 jsonl, 260 >30 d (reported, not deleted). Memory: avail 23Gi, swap 2.0Gi full.
+Verdict: clean. Nothing fixed, nothing escalated.
+
 ## 17:51 PT RELEASE LOOP — 0.3.115 §4 DONE (CI success on 4c275bdc), §5 boxes 1-3 ticked, builds dispatched — ENDED
 
 A0: CI run **50421873930** on code SHA `4c275bdc548f6d117df40e1fc829781c3817bb82` ⇒ `status completed, conclusion success`. HEAD `e34e26af` is the 17:50 loop-log docs commit (total_count 0 expected).
