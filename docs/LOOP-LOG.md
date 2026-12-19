@@ -1,3 +1,17 @@
+## 13:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `acbdc2c8` (13:10 loop-log docs commit) — 0 workflow runs for this SHA (paths-ignore, expected). Latest runs by API (all completed): `50432636969` CI website success, `50427871814` Windows binaries success, `50427869994` Unix skipped. No failing conclusion.
+
+A: no release open — `~/.gpn/release-in-flight` absent, `docs/releases/` = INDEX.md + archive/ (no open checklist). 0 IN-PROGRESS rows.
+
+C: GPN-LIST state counts (parsed from the state column): 407 COMPLETE, 7 BLOCKED, 2 MOVED, 0 NEW, 0 IN-PROGRESS, 0 AWAITING-OWNER. Nothing to bundle (five-or-critical threshold not met).
+
+Release state: `releases.json` serves 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`, `system_health` ⇒ 2 peers, isSyncing false. Uncommitted `docs/pools.json` (verify-pool timer refresh, 20:22Z) left as-is, not part of this loop.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 13:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `b0b8df81` — 0 workflow runs for this SHA (paths-ignore, expected). No failing conclusion.
