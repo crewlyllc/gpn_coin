@@ -1,3 +1,17 @@
+## 08:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; unchanged from 08:30 — ENDED
+
+A0: origin/main HEAD `7b569791` (docs) — 0 workflow runs for this SHA (docs, paths-ignore expected).
+
+A: no release open — `~/.gpn/release-in-flight` absent, `docs/releases/` = INDEX.md + archive/ + evidence/ + timing/ (no open checklist). 0 IN-PROGRESS rows.
+
+C: GPN-LIST state counts (this turn, parsed from the file by field): 407 COMPLETE, 7 BLOCKED (owner-decision rows 12/13/17/26/153/256/295), 2 MOVED, **0 NEW, 0 IN-PROGRESS**. Nothing to bundle (batch rule: fewer than five NEW ⇒ no new version).
+
+Release state: `releases.json` 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`, `system_health` ⇒ 3 peers, isSyncing false. No new NEEDS-TRIAGE entries since the 15:27Z PQ alarm already committed at 07:50.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 08:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; 0.3.115 published & reported — ENDED
 
 A0: origin/main HEAD `0da9f630` (docs) — 0 workflow runs for this SHA (docs, paths-ignore expected).
