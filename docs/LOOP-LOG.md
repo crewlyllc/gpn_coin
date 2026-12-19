@@ -1,3 +1,17 @@
+## 10:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; unchanged since 09:50 — ENDED
+
+A0: origin/main HEAD `d3e7bd59` (docs) — 0 workflow runs for this SHA (docs, paths-ignore expected). Latest CI runs listed by API: main CI success (4c275bdc) + Linux/Windows binaries success, website CI success (ab54cb61, 63f53a83, d10fb3eb); no failing conclusion.
+
+A: no release open — `~/.gpn/release-in-flight` absent, no open checklist in `docs/releases/` (0.3.115 archived 62/62); 0 IN-PROGRESS rows.
+
+C: GPN-LIST state counts (this turn, parsed from the file by field): 407 COMPLETE, 7 BLOCKED, 2 MOVED, **0 NEW, 0 IN-PROGRESS**. Nothing to bundle (batch rule: fewer than five NEW ⇒ no new version).
+
+Release state: `releases.json` 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`, `system_health` ⇒ 3 peers, isSyncing false, head `0x792d9`. No new NEEDS-TRIAGE entries.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 09:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; unchanged since 09:30 — ENDED
 
 A0: origin/main HEAD `d5078382` (loop log, docs) — 0 workflow runs for this SHA (docs, paths-ignore expected). Latest CI runs listed by API: website CI success (ab54cb61, 63f53a83, d10fb3eb); no failing conclusion.
