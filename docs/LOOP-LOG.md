@@ -1,3 +1,12 @@
+## 05:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
+
+A0: origin/main HEAD `56438815` is the 05:10 loop docs commit (paths-ignore ⇒ no CI expected); latest workflow runs all success (CI website ab54cb61, 63f53a83, d10fb3eb).
+A/B: no IN-PROGRESS rows (GPN-LIST: 0 NEW, 0 IN-PROGRESS, 7 BLOCKED, 2 MOVED, rest COMPLETE); no open checklist (`docs/releases/` has only INDEX/archive/evidence/timing); no `~/.gpn/release-in-flight`.
+C: **0 `NEW` rows** → nothing to bundle; wait (fewer than five, no critical item, no owner start order).
+- Fleet sanity: `releases.json` version 0.3.115 (published_at 2026-12-19T02:20:53Z, matches `gpn-agent/Cargo.toml` 0.3.115), local RPC `system_version` 0.3.115, 3 peers, not syncing, gpn-fleet/gpn-provider/gpn-accesspoint active, 0 failed gpn* user units, disk 69 % used (132G free). No fix needed, no [TRIAGE].
+
+---
+
 ## 05:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
 
 A0: origin/main HEAD `5c47ea53` (the 04:50 loop docs commit, paths-ignore ⇒ no CI expected); check-runs API for that sha: `Workers Builds: gpn-coin completed success`.
