@@ -1,3 +1,35 @@
+## 06:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; 0.3.115 published & reported — ENDED
+
+A0: origin/main HEAD `095971342d` (docs) has 0 CI runs (paths-ignore expected). Latest runs all success/skipped: CI website 50432636969 `ab54cb61` success, CI website 50431235210 `63f53a83` success, Windows binaries 50427871814 `4c275bdc` success, Unix binaries 50427869994 skipped.
+
+A: no release open — `~/.gpn/release-in-flight` absent, no unticked checklist (`docs/releases/*.md` = INDEX.md only). No IN-PROGRESS rows.
+
+C: GPN-LIST state counts (this turn): 0 NEW, 0 IN-PROGRESS, 407 COMPLETE, 7 BLOCKED (owner-decision rows 12/13/17/26/153/256/295). Nothing to bundle (batch rule: fewer than five NEW items ⇒ no new version).
+
+Release state: `releases.json` version 0.3.115 (published 2026-12-19T02:20:53Z); local node `system_version` ⇒ `0.3.115`; INDEX.md has 0.3.115 row.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
+## 06:05 PT AUDIT — clean: all units up, 0.3.115 everywhere, disk 31% free, 1 stale cron billing error (recovered)
+
+Evidence (commands run this turn):
+- `df -h /` → 439G size, 285G used, **132G avail, 69% used (31% free)**. Above the 25% clean threshold → no deletion needed. `free -h` → 23Gi available (ok, >4). load 1.88. GPU 1556/8188 MiB.
+- `systemctl --user list-units 'gpn*' --all`: 35 units, every enabled service active/running (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-explorer, gpn-faucet, gpn-oracle, gpn-provider-heartbeat, gpn-fleet-directive). Static/timer units waiting. 0 enabled-but-dead, 0 failed.
+- Ports: 9944, 8092, 8093, 8099, 11434 all open.
+- Chain: `system_chain` GPN Public Testnet, `system_version` 0.3.115, `system_peers` 3, best #494946→#495403 during the audit (advancing). Fleet journal 300 lines, 0 panic/ban/restart-loop/Incompatible/taskkill hits.
+- `~/.gpn/update/update-attempts.json`: last 0.3.115 outcome `confirmed` attempts 1.
+- Box 1 (SSH): gpn-node pid 71264 on `C:\gpn\data\update\current\gpn-node.exe`, 9944 listening, `system_version` 0.3.115; `update.log` 06:03:14 "up to date (0.3.115)".
+- Release-record consistency: `releases.json` 0.3.115 == `gpn-agent/Cargo.toml` 0.3.115 == running node 0.3.115 == GPN-LIST 0.3.115 (1 COMPLETE row); `docs/releases/archive/0.3.115.md` present, `INDEX.md` has 0.3.115 row. ✓
+- Cron release loop `feff1358…`: last 50 runs 49 `ok`, 1 `error` ~17.5 h ago = deepseek-v4-flash billing error ("API key has run out of credits"). Not repeated since (49 consecutive ok). Noted, not escalating — assistant-credential matter, already self-recovered.
+- Disk top 5 consumers (measured every run, nothing deleted): huggingface models 53G (protected, audio/diffusion), `~/.ci-cache` 48G (protected per owner 2026-11-20), `~/gpn-loop` 36G, `~/.openclaw/workspace` 16G (incl. plugin-runtime-deps 1.5G, sessions 500M), `/tmp` 2.7G (largest: gpn114 754M, gpn113 716M, rel115 715M, fleet.log 226M — verification copies <3 d old, kept). Old transcripts: 261 `*.jsonl` >30 d = 232M, and 28 cron-run files >30 d — reported, not deleted (owner decision). No `*/target/debug` present (only 28K stub).
+- Deliberately left: models, ollama 8.1G, `~/.ci-cache` (52,986 files <3 d → hot, pruning buys nothing), `shared/`, transcripts, `/tmp` release-verification dirs.
+
+Verdict: clean. No fix applied, no [TRIAGE].
+
+---
+
 ## 05:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
 
 A0: origin/main HEAD `f040f2eb` is the 05:30 loop docs commit (paths-ignore ⇒ no CI expected); latest workflow runs all success (CI website 50432636969 ab54cb61, 50431235210 63f53a83, 50431034203 d10fb3eb; CI 50421873930 4c275bdc, 50418679273 715eeef6).
