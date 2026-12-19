@@ -1,3 +1,17 @@
+## 11:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; unchanged since 11:30 — ENDED
+
+A0: origin/main HEAD `aa0ea559` (loop log, docs) — 0 workflow runs for this SHA (docs, paths-ignore expected). Latest runs by API: last recorded conclusions all success (`50432636969` website, `50427871814` Windows binaries, `50427867957` Linux binaries); no failing conclusion.
+
+A: no release open — `~/.gpn/release-in-flight` absent, `docs/releases/` = INDEX.md + archive/ + evidence/ + timing/ (no open checklist; newest archived 0.3.115.md). 0 IN-PROGRESS rows.
+
+C: GPN-LIST state counts (this turn, parsed from the file by field): 407 COMPLETE, 7 BLOCKED, 2 MOVED, **0 NEW, 0 IN-PROGRESS**. Nothing to bundle (batch rule: fewer than five NEW ⇒ no new version).
+
+Release state: `releases.json` 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`, `system_health` ⇒ 3 peers, isSyncing false. No new NEEDS-TRIAGE entries (file mtime 07:33 PT, alarms already noted).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 11:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; unchanged since 11:10 — ENDED
 
 A0: origin/main HEAD `c9cb477f` (loop log, docs) — 0 workflow runs for this SHA (docs, paths-ignore expected). Latest runs by API: CI website success ×3 (`50432636969` 02:36Z, `50431235210`, `50431034203`), Windows binaries success (`50427871814`), Linux binaries (self-hosted) success (`50427867957`), Unix binaries skipped, CI main success (`50421873930`); no failing conclusion.
