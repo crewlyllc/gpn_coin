@@ -1,3 +1,19 @@
+## 07:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; 0.3.115 published & reported — ENDED
+
+A0: origin/main HEAD `61b678aa` check-runs: Workers Builds `success`; 0 workflow runs for this SHA (docs, paths-ignore expected).
+
+A: no release open — `~/.gpn/release-in-flight` absent, no unticked checklist (`docs/releases/` = INDEX.md + archive only). 0 IN-PROGRESS rows.
+
+C: GPN-LIST state counts (this turn): 0 NEW, 0 IN-PROGRESS, 404 COMPLETE, 2 MOVED, 7 BLOCKED (owner-decision rows 12/13/17/26/153/256/295). Nothing to bundle (batch rule: fewer than five NEW ⇒ no new version).
+
+Release state: `releases.json` 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`, 3 peers, isSyncing false, head #495844; no failed gpn* user units.
+
+Committed the PQ exposure alarm row appended to docs/NEEDS-TRIAGE.md by `scripts/pq-exposure-metric.py` at 2026-12-19T15:27Z (99.93 % > 99.5 % bound, 30 signers, head 495739) — still open [TRIAGE] for the assistant, same as the daily alarms before it.
+
+No boxes ticked, no blockers, no new [TRIAGE].
+
+---
+
 ## 07:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; 0.3.115 published & reported — ENDED
 
 A0: origin/main HEAD `926fce9b` (docs) has 0 CI runs (paths-ignore expected). Latest runs all success: CI website 50432636969 `ab54cb61`, 50431235210 `63f53a83`, 50431034203 `d10fb3eb`; Windows binaries 50427871814 `4c275bdc` success, Unix binaries 50427869994 skipped.
