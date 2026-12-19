@@ -1,3 +1,13 @@
+## 17:51 PT RELEASE LOOP — 0.3.115 §4 DONE (CI success on 4c275bdc), §5 boxes 1-3 ticked, builds dispatched — ENDED
+
+A0: CI run **50421873930** on code SHA `4c275bdc548f6d117df40e1fc829781c3817bb82` ⇒ `status completed, conclusion success`. HEAD `e34e26af` is the 17:50 loop-log docs commit (total_count 0 expected).
+A: 0.3.115 in flight (row 443).
+- **§4 box 4 TICKED** — CI conclusion `success` for `4c275bdc` (run 50421873930).
+- **§5 box 3 TICKED — the ONE dispatch** (`scripts/dispatch-release.sh 4c275bdc548f6d117df40e1fc829781c3817bb82`, tag `build/4c275bdc548f`): `release-windows.yml` run **50427871814** `in_progress` 01:51:00Z, `release-linux-selfhosted.yml` run **50427867957** `in_progress` 01:50:58Z, `release-unix.yml` run 50427869994 `completed skipped` (macOS not in manifest).
+- §5 now 3/11. Remaining: per-item SSH evidence, row 321 second-miner check, artifact boxes, attestation boxes — all expected once the builds succeed.
+Next run: query runs 50427867957 and 50427871814 once. If both `success` ⇒ tick the artifact/SHA/attestation boxes (§5) and continue down the checklist; if `failure` ⇒ read the failing job log, quote the line, fix the cause.
+No blockers, no [TRIAGE].
+
 ## 17:50 PT RELEASE LOOP — 0.3.115 §5 boxes 1-2 ticked: box 1 prebuild GREEN (HEAD fd0f2a31); CI still in progress — ENDED
 
 A0: origin/main HEAD `fd0f2a31` is the 17:00 loop-log/docs commit (total_count 0 expected). Code SHA `4c275bdc` (the row-443 fix) CI run **50421873930**: `in_progress` since 01:17:36Z (job `Build + unit tests (linux)` step 17/24 at 01:46Z), fmt+clippy `success`, secret-scan `success` — noted, not waited on.
