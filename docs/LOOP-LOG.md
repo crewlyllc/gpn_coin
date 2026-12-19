@@ -1,3 +1,13 @@
+## 23:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
+
+A0: origin/main HEAD `4ea7ca39` is a loop docs commit (GitHub actions runs for that sha = 0, paths-ignore expected); recent workflow runs all success (CI website ab54cb61/63f53a83/d10fb3eb, Windows binaries 4c275bdc, Linux binaries 4c275bdc).
+A/B: no IN-PROGRESS rows (GPN-LIST: 0 NEW, 0 IN-PROGRESS, 7 BLOCKED, rest COMPLETE); no open checklist (`docs/releases/` has only INDEX/archive/evidence/timing); no `~/.gpn/release-in-flight`.
+C: **0 `NEW` rows** → nothing to bundle; wait (fewer than five, no critical item, no owner start order).
+- Fleet sanity: `releases.json` version 0.3.115 (published_at 2026-12-19T02:20:53Z), local RPC `system_version` 0.3.115, health peers 2 isSyncing=false, disk 30 % free (133G).
+- NEEDS-TRIAGE: no new decision items.
+No blockers, no [TRIAGE].
+
+
 ## 23:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
 
 A0: origin/main HEAD `908b2694` is a loop-log docs commit (GitHub actions runs for that sha = 0, paths-ignore expected); recent workflow runs all success (CI website ab54cb61, Windows binaries 4c275bdc, Linux binaries 4c275bdc).
