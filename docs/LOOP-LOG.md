@@ -1,3 +1,12 @@
+## 04:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
+
+A0: origin/main HEAD `1f0b8f7c` is the 04:30 loop docs commit (paths-ignore ⇒ no CI run expected); latest workflow runs all success (CI website 50432636969 ab54cb61, 50431235210 63f53a83, 50431034203 d10fb3eb; Windows binaries 50427871814 4c275bdc, Linux binaries 50427867957 4c275bdc, Unix skipped).
+A/B: no IN-PROGRESS rows (GPN-LIST: 0 NEW, 0 IN-PROGRESS, 7 BLOCKED, 2 MOVED, rest COMPLETE); no open checklist (`docs/releases/` has only INDEX/archive/evidence/timing); no `~/.gpn/release-in-flight`.
+C: **0 `NEW` rows** → nothing to bundle; wait (fewer than five, no critical item, no owner start order).
+- Fleet sanity: `releases.json` version 0.3.115 (published_at 2026-12-19T02:20:53Z, matches `gpn-agent/Cargo.toml` 0.3.115), local RPC `system_version` 0.3.115, 3 peers, not syncing, gpn-fleet/gpn-provider/gpn-accesspoint active, 0 failed gpn* user units, disk 69 % used (132G free). No fix needed, no [TRIAGE].
+
+---
+
 ## 04:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
 
 A0: origin/main HEAD `46d5d686` has 0 workflow runs (paths-ignore docs commit); latest workflow runs all success (CI website 50432636969, 50431235210, 50431034203; Windows binaries 50427871814, Unix skipped).
