@@ -1,3 +1,14 @@
+## 19:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW items, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
+
+A0: origin/main HEAD `0a10e79a` is a loop-log docs commit (no CI run for this SHA, expected). Prior code SHA `4c275bdc` CI runs `50421873930` / `50427867957` / `50427871814` all `completed success`.
+A/B: no IN-PROGRESS rows (GPN-LIST: 407 COMPLETE, 7 BLOCKED, 2 MOVED); no open checklist (`docs/releases/` has only INDEX); no `~/.gpn/release-in-flight`.
+C: **0 `NEW` rows** → nothing to bundle; wait (fewer than five, no critical item, no owner start order).
+- Fleet sanity: `releases.json` latest 0.3.115, `canary.json` 0.3.115 ok job 1797647771334, local RPC `system_version` 0.3.115 head #492875, `:8093/status` peers 2.
+- `docs/pools.json` modified by pools-refresh (02:18Z) — left unstaged as before.
+- NEEDS-TRIAGE still carries unchecked incident alarms (last 2026-12-19 00:01Z peers 0 / no-block 5.8 min) and the PQ exposure alarm — for the assistant to triage, not a release-loop blocker; current readings are healthy (peers 2, head advancing).
+No blockers, no [TRIAGE].
+
+
 ## 19:12 PT RELEASE LOOP — no release in flight, 0 NEW items, nothing to bundle; 0.3.115 closure watch cleared — ENDED
 
 A0: origin/main HEAD `8721cf25` is a loop-log docs commit (total_count 0, expected). `releases.json` 0.3.115 (2026-12-19T02:20:53Z), `canary.json` 0.3.115 job 1797647771334, live RPC `system_version` 0.3.115.
