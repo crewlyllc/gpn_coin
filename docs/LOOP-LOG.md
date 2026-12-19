@@ -1,3 +1,18 @@
+## 18:52 PT RELEASE LOOP — 0.3.115 CLOSED: §7b/§7c/§8/§9/§10 ticked, canary bridged (ab54cb61), row 443 live-proved on box 3, filed + INDEX — ENDED
+
+A0: origin/main HEAD `f1f54731` is the 18:35 loop-log docs commit (no run expected); code SHA `4c275bdc` CI run `50421873930` `completed success`.
+A: 0.3.115 in flight (row 443) → finished this run.
+- **§5 box (attestation before publish)** repaired: notes already said TICKED 18:10 PT; box was still `[ ]` — changed to `[x]`; workflow step order re-verified (windows: visibility→attest→cosign sign→provenance gate→publish; linux same).
+- **§7b ticked (4/4)**: `check-site-version.sh` exit 0 all surfaces 0.3.115; `gen-sitemap-lastmod.py --check` 29/29 current; artifact `./gpn-node --version` from published linux tar `0.3.115`; capability box n/a (no capability added).
+- **§7c ticked (3/4→4/4)**: local canary node updated itself via `gpn-update.service` 18:33:53 (`confirmed 0.3.115 is running`); job `1797647771334` (channel 27) Completed; `canary-auto.sh --version 0.3.115` ⇒ **committed `ab54cb61`**, live `canary.json` 0.3.115 twice 10 s apart; box 3 then updated unattended (see below).
+- **§8 ticked (4/4)**: `release-cut.sh --verify-published --version 0.3.115` exit 0 — both assets anonymous, sha256/size match manifest (linux `cfb5bfd2…`, windows `0ba433dc…`).
+- **Row 443 LIVE PROOF (box 3, non-canary, Windows)**: scheduled `GPN-Update` 18:37:22 → `check: latest 0.3.115` → `staged 0.3.115` → `GPN-Node stopped (forced)` 18:41:09 → `current -> versions/0.3.115` 18:41:21 (`current.previous` = 0.3.114) → **new process started by itself 18:45:21** (pid 16648, `C:\gpn\data\update\current\gpn-node.exe`) → RPC `system_version` 0.3.115, peers 2, best #492725; no Reason bans/gpn-isolated/gpn-forked; peers held 5m37s (18:50:58). No manual start.
+- **§9 ticked (4/4), §10 ticked (3/3)**, GPN-LIST row 443 → `COMPLETE 0.3.115 (2026-12-18)`; checklist filed `archive/0.3.115.md` + INDEX row (§0b 2/2).
+- Watch: box 3 wrapper pid 5180 + `gpn_update --apply` pid 2096 still alive at 18:50 with low CPU after the node was up; update.log has no `CONFIRMED` line from the wrapper (node outcome verified by RPC). Check next run that they exit.
+- §10b timing: next (script run after this commit). Headless `docs/pools.json` modified by pools-refresh, left unstaged.
+No blockers, no [TRIAGE].
+
+
 ## 18:35 PT RELEASE LOOP — 0.3.115 PUBLISHED (release-cut exit 0, d10fb3eb); §5/§6/§7/§7b-GitHub ticked; surface pages stamped (63f53a83) — ENDED
 
 A0: origin/main HEAD `62571c3d` had no CI run (docs), and the two release builds both completed `success`:
