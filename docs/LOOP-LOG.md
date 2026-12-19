@@ -1,3 +1,14 @@
+## 17:00 PT RELEASE LOOP — 0.3.115 row 443 fix in tree (4c275bdc): §0e/§1/§2/§3 ticked, §4 (3/4) — ENDED
+
+A0: origin/main HEAD `715eeef6` (0.3.115 opening commit) CI run `50418679273` was `in_progress` ⇒ noted, not waited on.
+A: 0.3.115 in flight (row 443).
+- **Root cause found (code + log):** Windows supervisor puts itself in a `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` job (`attach_kill_on_close_job`, row 291); every child inherits it. 0.3.114's Windows `launch_self` spawned the replacement and `std::process::exit(0)` ⇒ last job handle closed ⇒ kernel killed the new gpn_node before it could log a line (box 1 node.log: `23:55:46Z update: 0.3.114 verified and switched in …` then nothing).
+- **Fix `4c275bdc`** (`gpn-agent/src/bin/gpn_node.rs`, `gpn-agent/src/update.rs`), pushed once: `launch_self`/`reexec_into_bundle` on Windows spawn the replacement and WAIT as its parent; non-zero exit within `REEXEC_MIN_ALIVE_SECS` (60 s) ⇒ `Err` ⇒ `reexec_with_rollback` restores the previous build and logs it; after a real run the parent exits with the child's status. Restart path drops the supervisor lock before the re-exec so the replacement can take it.
+- §0e 3/3 (no clean Windows guest; `test-lifecycle-fail-actions.py` PASS 17), §1 3/3 (test red first: E0425 missing `replacement_died_early`/`REEXEC_MIN_ALIVE_SECS`), §2 6/6 (`cargo test --lib update::` 146 passed/0 failed; fmt clean; clippy CI allow-list clean), §3 4/4 (`bump-version.py --check` lockstep 16/16; seed parity PASSED 7/7), §4 3/4 (docs SHA `ac6e12eb` total_count 0; code SHA `4c275bdc` ⇒ CI run `50421873930` pending, noted, not waited).
+- §3b row 443 box left open — live Windows auto-update proof owed.
+Next run: check CI run `50421873930` conclusion; §5 box 1 = box 1 prebuild (`scripts/prebuild-windows.ps1`) BEFORE any dispatch (it is the first Windows compile of the new cfg(windows) code); then the one release dispatch and END.
+No blockers, no [TRIAGE].
+
 ## 16:30 PT RELEASE LOOP — 0.3.115 OPENED (critical cut): row 443 — Windows unattended update stops the node and never restarts it — ENDED
 
 A0: origin/main HEAD `ac6e12eb` is the 16:15 loop-log commit ⇒ Actions API `head_sha=ac6e12eb…` `total_count: 0` (paths-ignore expected, docs SHA).
