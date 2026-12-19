@@ -1,3 +1,27 @@
+## 00:05 PT AUDIT — clean (disk 133G free / 31%; fleet on 0.3.115; all units + ports up; box 1 RPC 0.3.115)
+
+Checked (commands + evidence):
+- Disk: `df -h /` → `/dev/sdb3 439G 285G 133G 69% /` = **31% free** (>25% threshold → no cleanup performed). `free -h` → 23Gi available (≥4 GiB ok). Load 1.44/1.58/1.63. `nvidia-smi` → RTX 4060 1611/8188 MiB. `pgrep -x cargo`/`rustc` → none running.
+- Units: `systemctl --user list-units 'gpn*' --all` → all enabled services active/running (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider); timer-driven units inactive-dead as designed; `list-unit-files` → no enabled service dead.
+- Ports: `ss -ltnp` → 9944 gpn-node, 8092 gpn_scheduler, 8093 gpn_provider_st, 8099 gpn_fleet, 11434 ollama all listening.
+- Chain: RPC `system_version` 0.3.115, `system_chain` "GPN Public Testnet", `system_peers` 2 AUTHORITY peers; height advancing #493966→#493968 in journal (mining blocks normally; one 88.4s slow solve noted, sealed OK).
+- Logs: `journalctl --user -u gpn-fleet -n 300` → blocks being mined/imported, 2 peers, no panic/Reason-ban/pruning-mode/taskkill lines. `journalctl --user --since '2 hours ago' | grep -iE 'panic|Reason:.*ban|banned'` → 0 matches.
+- Updater: `~/.gpn/update/update-attempts.json` → last entry 0.3.115 `outcome: confirmed` (release_id cfb5bfd2…).
+- Release loop cron: `openclaw cron runs --id feff1358-5832-4395-9909-dea6facb38df` → last 8 runs `status ok`, 26–45 s each, no errors/timeouts.
+- Box 1 (SSH `scripts/box1.sh`): gpn-node pid 71264 path `C:\gpn\data\update\current\gpn-node.exe`, listener on :9944, RPC `system_version` **0.3.115**.
+- Release record: 0.3.115 row in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.115.md` present, `GPN-LIST.md` row 443 `COMPLETE 0.3.115`; `website/releases.json` 0.3.115 == `gpn-agent/Cargo.toml` 0.3.115 == running node 0.3.115. Consistent.
+
+Top disk consumers (measured every run; owner rule — none deleted):
+1. `~/.cache` 54G — `huggingface` 53G (XTTS-v2 + diffusion models, newest ref 2026-11-20; models stay per owner decision)
+2. `~/.ci-cache` 48G — `gpn-agent-target` 33G (newest 2026-12-18 18:02), `gpn-node-target` 16G (newest 2026-12-12); 1146 files >7d of 70830 (cache hot, left per rule)
+3. `~/.gpn` 24G — `models` 16G (newest 2026-11-05), `node` 2.3G, `ollama` 2.1G, `update` 2.0G, `public` 1.1G
+4. `~/.openclaw` 17G — `workspace` 16G (`shared` 15G, newest 2026-12-18 19:03), `plugin-runtime-deps` 1.5G, `agents` 506M; no `target/debug` present, no `state/bin-snapshots`
+5. `~/ollama` 8.1G (weights — never delete); `/tmp` 2.7G (no stale dirs >3d of note; ~664K tmp dirs)
+
+What was wrong: nothing. No fix needed, no `[TRIAGE]`.
+
+---
+
 ## 23:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
 
 A0: origin/main HEAD `4ea7ca39` is a loop docs commit (GitHub actions runs for that sha = 0, paths-ignore expected); recent workflow runs all success (CI website ab54cb61/63f53a83/d10fb3eb, Windows binaries 4c275bdc, Linux binaries 4c275bdc).
