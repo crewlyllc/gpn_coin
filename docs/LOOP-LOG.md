@@ -1,3 +1,16 @@
+## 18:35 PT RELEASE LOOP — 0.3.115 PUBLISHED (release-cut exit 0, d10fb3eb); §5/§6/§7/§7b-GitHub ticked; surface pages stamped (63f53a83) — ENDED
+
+A0: origin/main HEAD `62571c3d` had no CI run (docs), and the two release builds both completed `success`:
+`release-linux-selfhosted.yml` **50427867957** 02:06:02Z, `release-windows.yml` **50427871814** 02:04:51Z, both `head_sha 4c275bdc548f`.
+A: 0.3.115 in flight (row 443).
+- **§5 TICKED (11/11)** — assets on linux-latest/windows-latest (`gpn-linux.tar.gz` 358,084,218 B sha256 `cfb5bfd2…`; `gpn-windows.zip` 266,802,346 B sha256 `0ba433dc…`, both `.bundle` beside them); same SHA on both runs; repo private ⇒ cosign keyless, gate step before publish (Win steps 20→21 skipped→22 sign→23 gate→24 publish; Linux 8→9→10→12); re-downloaded both assets, `cosign verify-blob` ⇒ `Verified OK` ×2; box 1 over SSH: `gpn_node.exe --version` ⇒ `gpn_node 0.3.115 (spec 57, 4c275bdc…)`, node pid 78812 started 18:00:21 PT; row-321 box n/a (no second-coin change).
+- **§6 TICKED (2/2)** — `strings gpn_node.exe` (from published zip) has the new literals `could not wait for the replacement` / `without becoming the node`; linux `gpn-node` has neither because the call site is `#[cfg(not(unix))]` (gpn_node.rs:4389); `./gpn-node --version` ⇒ `gpn-node 0.3.115`.
+- **§7 TICKED (4/4)** — `scripts/release-cut.sh --timeout 300` exit 0 (`released 0.3.115 — https://gpncoin.ai/releases.json`, commit **d10fb3eb**, mirror + anonymous 206 verified, `release-lock: released (0.3.115)`); `network.json latest_version 0.3.115`; live releases.json 0.3.115 twice 10 s apart.
+- **§7b partial** — GitHub carries 0.3.115 (ticked); surface pages stamped for 0.3.115 (`website/download.html` literal, `docs/downloads.md` + `docs/run-a-node.md` verified-against spec 57, block 492,636, 2026-12-19 02:22Z; `build-site-docs.py --date 2026-12-19`), sitemap current, pushed **63f53a83**. Site had NOT redeployed yet when the run ended (`check-site-version.sh` still showed 0.3.114 on /download + /docs/downloads after ~2.5 min; 0.3.114 took ~15 min to deploy) — **next run: re-run `scripts/check-site-version.sh`, then tick the gpncoin.ai box**.
+- Canary is still 0.3.114 (`canary.json` job 1797636449057) — §7c waits on `gpn-canary-auto.timer` after the canary node updates; §8/§9/§10 (incl. row 443 live box update proof) not started.
+Note: `docs/pools.json` was modified by another process at 02:18Z (pool verifier refresh) — left unstaged, not mine.
+No blockers, no [TRIAGE].
+
 ## 18:09 PT AUDIT — clean
 
 Disk: `/` 69% used, **133G free (30%)** — above the 25% clean threshold, no deletions needed. `df -h /` before == after (284G used / 439G).
