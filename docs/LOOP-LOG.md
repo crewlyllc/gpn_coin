@@ -1,3 +1,17 @@
+## 06:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; 0.3.115 published & reported — ENDED
+
+A0: origin/main HEAD `8e3fe4d8` (docs) has 0 CI runs (paths-ignore expected). Latest runs all success: CI website 50432636969 `ab54cb61`, 50431235210 `63f53a83`, 50431034203 `d10fb3eb`; Windows binaries 50427871814 `4c275bdc` success.
+
+A: no release open — `~/.gpn/release-in-flight` absent, no unticked checklist (`docs/releases/*.md` = INDEX.md only). 0 IN-PROGRESS rows.
+
+C: GPN-LIST state counts (this turn): 0 NEW, 0 IN-PROGRESS, 407 COMPLETE, 2 MOVED, 7 BLOCKED (owner-decision rows 12/13/17/26/153/256/295). Nothing to bundle (batch rule: fewer than five NEW ⇒ no new version).
+
+Release state: `releases.json` 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`, 3 peers, isSyncing false; INDEX.md has the 0.3.115 row.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 06:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; 0.3.115 published & reported; pools.json refresh committed — ENDED
 
 A0: origin/main HEAD `58024326` (docs) has 0 CI runs (paths-ignore expected). Latest runs all success: CI website 50432636969 `ab54cb61`, 50431235210 `63f53a83`, 50431034203 `d10fb3eb`; Windows binaries 50427871814 `4c275bdc` success.
