@@ -1,3 +1,13 @@
+## 17:50 PT RELEASE LOOP — 0.3.115 §5 boxes 1-2 ticked: box 1 prebuild GREEN (HEAD fd0f2a31); CI still in progress — ENDED
+
+A0: origin/main HEAD `fd0f2a31` is the 17:00 loop-log/docs commit (total_count 0 expected). Code SHA `4c275bdc` (the row-443 fix) CI run **50421873930**: `in_progress` since 01:17:36Z (job `Build + unit tests (linux)` step 17/24 at 01:46Z), fmt+clippy `success`, secret-scan `success` — noted, not waited on.
+A: 0.3.115 in flight (row 443).
+- **§5 box 1 TICKED — box 1 prebuild GREEN over SSH** at `C:\gpn-ci\gpn_coin` HEAD `fd0f2a31` (ff from `c1eb2d5e`), 17:26–17:41 PT: `PASS build gpn-node (release, pq-accounts) 3s`, `PASS build gpn-agent (release, bins) 170s`, `PASS unit tests gpn-node 18s`, `PASS unit tests gpn-agent (--test-threads=1) 510s`, `PASS rustfmt 3s`, `PASS clippy -D warnings gpn-node 46s`, `PASS clippy -D warnings gpn-agent 29s`, `RESULT: GREEN — the runner should succeed; one dispatch is justified.` New Windows path compiled and tested: `update::tests::a_replacement_that_exits_immediately_is_a_failed_reexec ... ok` (+ the three `a_failed_reexec_*` tests). First ssh attempt was cut by the 900 s timeout during the gpn-agent test stage; re-ran to completion rc=0.
+- **§5 box 2 TICKED** — prebuild ran over SSH to box 1 (`C:\gpn-ci\prebuild-windows.ps1`); `ci.yml` has no build-windows job (removed 2026-12-16).
+- §4 box 4 still OPEN (CI conclusion pending); §5 box 3 (the ONE release dispatch via `scripts/dispatch-release.sh 4c275bdc…`) is next.
+Next run: query run `50421873930` once — `success` ⇒ tick §4 box 4, tick §5 box 3, dispatch `scripts/dispatch-release.sh 4c275bdc548f6d117df40e1fc829781c3817bb82` (linux-selfhosted + windows, tag `build/4c275bdc548f`), write the run ids in the box, END. If `failure` ⇒ read the failing job log and fix the cause.
+No blockers, no [TRIAGE].
+
 ## 17:00 PT RELEASE LOOP — 0.3.115 row 443 fix in tree (4c275bdc): §0e/§1/§2/§3 ticked, §4 (3/4) — ENDED
 
 A0: origin/main HEAD `715eeef6` (0.3.115 opening commit) CI run `50418679273` was `in_progress` ⇒ noted, not waited on.
