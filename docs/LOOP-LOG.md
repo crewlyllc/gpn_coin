@@ -1,3 +1,14 @@
+## 20:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
+
+A0: origin/main HEAD `af092198` is a loop-log docs commit (total_count 0 — no CI run for this SHA, expected).
+A/B: no IN-PROGRESS rows (GPN-LIST: 207 COMPLETE rows, 7 BLOCKED, 2 MOVED; 0 NEW, 0 IN-PROGRESS); no open checklist (`docs/releases/` has only INDEX/archive/evidence/timing); no `~/.gpn/release-in-flight`.
+C: **0 `NEW` rows** → nothing to bundle; wait (fewer than five, no critical item, no owner start order).
+- Fleet sanity: `releases.json` latest 0.3.115, `canary.json` 0.3.115 ok job 1797647771334, local RPC `system_version` 0.3.115, head #493129 (advancing from #493052 at 20:10), `:8093/status` can_pull true, disk 30 % free.
+- `docs/pools.json` modified by pools-refresh — left unstaged as before.
+- NEEDS-TRIAGE unchanged (no new items for the assistant; old incident alarms already noted).
+No blockers, no [TRIAGE].
+
+
 ## 20:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; fleet healthy on 0.3.115 — ENDED
 
 A0: origin/main HEAD `4143db8f` is a loop-log docs commit (no CI run for this SHA, expected); prior code SHA CI runs completed success.
