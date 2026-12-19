@@ -2668,6 +2668,29 @@ pub enum ReexecOutcome {
     },
 }
 
+/// Minimum time a Windows replacement must stay alive before an unsuccessful
+/// exit counts as "it ran the node and then stopped" rather than "it failed to
+/// start" (row 443). On Windows the replacement is spawned INTO this
+/// supervisor's kill-on-close job (`attach_kill_on_close_job`); 0.3.114 exited
+/// right after `spawn()` and the kernel killed the new binary before it could
+/// log a line, leaving both Windows boxes down with no message.
+pub const REEXEC_MIN_ALIVE_SECS: u64 = 60;
+
+/// Judge how a Windows replacement lived: `Some(reason)` means the re-exec
+/// failed and the caller must return `Err` so `reexec_with_rollback` restores
+/// the previous build; `None` means it counts as having run the node (or a
+/// clean one-shot exit such as `--version`).
+pub fn replacement_died_early(alive: Duration, success: bool) -> Option<String> {
+    if !success && alive < Duration::from_secs(REEXEC_MIN_ALIVE_SECS) {
+        Some(format!(
+            "the replacement exited after {:.1}s without becoming the node",
+            alive.as_secs_f64()
+        ))
+    } else {
+        None
+    }
+}
+
 /// Try `applied.exec`; if it will not start, roll back and start the previous
 /// build instead. `launch` returns `Err` when the program could not be started
 /// and never returns on success (a successful `exec` replaces this process).
@@ -6506,6 +6529,27 @@ mod tests {
         assert_eq!(started, vec![bak], "the .bak binary is restarted");
         assert!(matches!(out, ReexecOutcome::RolledBack { .. }), "{out:?}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_replacement_that_exits_immediately_is_a_failed_reexec() {
+        // Row 443: on Windows the replacement is spawned into the supervisor's
+        // kill-on-close job; 0.3.114 exited right after spawn and the kernel
+        // killed the new binary before it logged a line. A replacement that
+        // dies young is a failed re-exec (roll back); one that ran the node
+        // and then exited is a normal end.
+        assert!(
+            replacement_died_early(Duration::from_secs(3), false).is_some(),
+            "an immediate non-zero exit is a failed re-exec"
+        );
+        assert!(
+            replacement_died_early(Duration::from_secs(3), true).is_none(),
+            "a clean one-shot exit (e.g. --version) is not a failure"
+        );
+        assert!(
+            replacement_died_early(Duration::from_secs(REEXEC_MIN_ALIVE_SECS + 1), false).is_none(),
+            "a replacement that ran past the grace counts as running"
+        );
     }
 
     #[test]

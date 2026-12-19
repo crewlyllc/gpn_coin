@@ -4358,9 +4358,9 @@ fn spawn_staking_poller(shutdown: Arc<AtomicBool>) -> std::thread::JoinHandle<()
 /// Replace this process with the freshly staged binary.
 ///
 /// Returns `Err` only when the program could not be started; on success the
-/// process is replaced (unix) or the parent exits so the child owns the
-/// supervisor role (windows). A silent exit here is the #326 failure: the
-/// caller must log the error and roll back.
+/// process is replaced (unix) or the parent waits for the replacement and exits
+/// with its status (windows — it must stay alive, see row 443). A silent exit
+/// here is the #326 failure: the caller must log the error and roll back.
 fn launch_self(exe: &Path) -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     #[cfg(unix)]
@@ -4370,30 +4370,70 @@ fn launch_self(exe: &Path) -> std::io::Result<()> {
     }
     #[cfg(not(unix))]
     {
-        match std::process::Command::new(exe).args(&args).spawn() {
-            Ok(_) => std::process::exit(0),
-            Err(e) => Err(e),
-        }
+        spawn_and_wait_replacement(exe, &args, &[])
     }
+}
+
+/// Windows: spawn the replacement and STAY ALIVE as its parent until it exits
+/// (row 443).
+///
+/// 0.3.114 spawned the replacement and exited at once. This process is a member
+/// of the kill-on-close supervisor job (`attach_kill_on_close_job`) and every
+/// child inherits that membership, so the exit closed the last job handle and
+/// the kernel killed the freshly spawned binary before it could write its first
+/// line — both Windows boxes went down after the unattended update with no
+/// further log line. Waiting keeps the job open for the lifetime of the
+/// replacement. A replacement that dies inside `REEXEC_MIN_ALIVE_SECS` with a
+/// failure is returned as `Err` so `reexec_with_rollback` restores the previous
+/// build; once it has run as the node, this process exits with its status.
+#[cfg(not(unix))]
+fn spawn_and_wait_replacement(
+    exe: &Path,
+    args: &[String],
+    env: &[(&str, &str)],
+) -> std::io::Result<()> {
+    let start = std::time::Instant::now();
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args(args);
+    for (k, v) in env {
+        cmd.env(k, v);
+    }
+    let mut child = cmd.spawn()?;
+    let status = child.wait().map_err(|e| {
+        std::io::Error::other(format!(
+            "could not wait for the replacement {}: {e}",
+            exe.display()
+        ))
+    })?;
+    if let Some(why) = update::replacement_died_early(start.elapsed(), status.success()) {
+        return Err(std::io::Error::other(format!(
+            "{} ({status}) — {why}",
+            exe.display()
+        )));
+    }
+    // The replacement ran the node and has now exited: this task is over.
+    std::process::exit(status.code().unwrap_or(1));
 }
 
 /// Re-exec into `target`, carrying the guard that stops a switch loop.
 ///
 /// On Unix `exec` replaces this process; on Windows the child is spawned and
-/// this one exits 0 (same shape as [`launch_self`]).
+/// this one waits for it (row 443).
 fn reexec_into_bundle(target: &Path, version: &str) -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let mut cmd = std::process::Command::new(target);
-    cmd.args(&args).env(BUNDLE_REEXEC_ENV, version);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
+        let mut cmd = std::process::Command::new(target);
+        cmd.args(&args).env(BUNDLE_REEXEC_ENV, version);
         Err(cmd.exec())
     }
     #[cfg(not(unix))]
     {
-        cmd.spawn()?;
-        std::process::exit(0);
+        // Row 443: same kill-on-close job as launch_self — wait instead of
+        // exiting, or the replacement is killed before its first log line.
+        // The guard env travels with the child so a failed switch cannot loop.
+        spawn_and_wait_replacement(target, &args, &[(BUNDLE_REEXEC_ENV, version)])
     }
 }
 
@@ -7318,7 +7358,7 @@ async fn main() {
     //    BEFORE `build_children` and before any child is spawned. A second
     //    start (the failed-apply fallback that used `Win32_Process.Create`
     //    while the old tree lived) must not get as far as opening the DB.
-    let mut _supervisor_lock = match SupervisorLock::acquire(&cfg.base_path) {
+    let mut supervisor_lock = match SupervisorLock::acquire(&cfg.base_path) {
         Ok(Some(lock)) => lock,
         Ok(None) => {
             let holder = read_lock_holder(&SupervisorLock::path_for(&cfg.base_path))
@@ -7348,7 +7388,7 @@ async fn main() {
             "check that the data directory exists and is writable by this user",
         ),
     };
-    if let Err(e) = _supervisor_lock.publish_owner() {
+    if let Err(e) = supervisor_lock.publish_owner() {
         log_event(
             "node",
             &format!("could not record this pid in supervisor.lock: {e}"),
@@ -7672,6 +7712,10 @@ async fn main() {
     // the only place the live binary is ever replaced, and only after the
     // staged file was hash-verified again.
     if restart.load(Ordering::SeqCst) {
+        // Row 443: on Windows the parent now WAITS for the replacement, so the
+        // exclusive supervisor lock must be released first or the replacement
+        // exits 76 (ALREADY_RUNNING) instead of taking over.
+        drop(supervisor_lock);
         apply_staged_or_reexec(&cfg);
         log_event(
             "update",
