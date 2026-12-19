@@ -1,3 +1,29 @@
+## 12:05 PT AUDIT — clean: all units active, disk 132 G free (69%), chain 0.3.115 3 peers, box 1 0.3.115; no fixes needed
+
+**Disk (measured first):** `df -h /` ⇒ `/dev/sdb3 439G 285G 132G 69% /`; `free -h` ⇒ 23 GiB available; load 1.94; GPU 1623/8188 MiB used.
+
+**Top disk consumers (hidden paths included, `du -sh`):**
+- `~/.cache` 54 G (huggingface 53 G — models, owner rule: keep), `~/.ci-cache` 48 G (gpn-agent-target 33 G + gpn-node-target 16 G — keep per owner rule; test target dirs are in use for builds)
+- `~/gpn-loop/*/target` 36 G (gpn-agent 20 G, gpn-node 16 G — worktree build dirs, no cargo/rustc running, but free is 69% so left untouched)
+- `~/.openclaw/workspace/shared` 15 G (data, keep); `~/ollama` 8.1 G (keep)
+- `/tmp` 2.7 G (largest: /tmp/gpn114 754 M, /tmp/gpn113 716 M, /tmp/rel115 715 M, /tmp/fleet.log 226 M, /tmp/gpn-v115 104 M — youngest of the big ones 2026-12-18, <3 d, left); `~/.openclaw/plugin-runtime-deps` 1.5 G (keep)
+- `~/.openclaw/agents` 495 M (464 session jsonl, 262 >30 d — reported, not deleted); `~/.openclaw/cron/runs` 37 M (28 files >30 d — reported); `state/bin-snapshots` empty (0 files)
+No deletions performed — free space 69% ≥ 20%, nothing safe needed.
+
+**Units:** `systemctl --user list-units 'gpn*' --all` — all enabled units active: gpn-fleet, gpn-accesspoint, gpn-diffusion, gpn-explorer, gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-oracle, gpn-provider, gpn-provider-heartbeat. gpn-incident-alarm timer fires (12:05:01 log: `peers=3 height=496771 jobs_seen=2169` / `ok: no incident conditions`).
+
+**Ports:** 9944 (gpn-node), 8092 (gpn_scheduler), 8093 (gpn_provider_status), 8099 (gpn_fleet, HTTP 200), 11434 (ollama) all listening. `system_chain` = "GPN Public Testnet"; `system_version` = 0.3.115; `system_peers` = 3 (best #494946→#495942, advancing).
+
+**Logs:** `journalctl --user -u gpn-fleet -n 300` — 0 hits for panic|Reason:|Incompatible pruning|taskkill|restart; chain advancing #496765→#496771 in the last 90 s, sealer mining normally. `~/.gpn/update/update-attempts.json` last entry: version 0.3.115, outcome `confirmed`, attempts 1, release_id `cfb5bfd2…`. Release loop `openclaw cron runs --id feff1358…` last run `status: ok`, 29.7 s, nextRun scheduled.
+
+**Box 1 (`scripts/box1.sh`):** `Get-Process gpn-node` ⇒ `C:\gpn\data\update\current\gpn-node.exe` (pid 71264), `system_version` ⇒ 0.3.115.
+
+**Release consistency:** `docs/releases/INDEX.md` has rows 0.3.113/0.3.114/0.3.115; `docs/releases/archive/{0.3.113,0.3.114,0.3.115}.md` present (64 archive files); GPN-LIST rows 441/442/443 COMPLETE 0.3.113/0.3.114/0.3.115; `website/releases.json` `"version": "0.3.115"` == `gpn-agent/Cargo.toml` `version = "0.3.115"` == running node 0.3.115 (host and box 1). No `~/.gpn/release-in-flight` lock.
+
+No [TRIAGE]. No fixes applied.
+
+---
+
 ## 11:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; unchanged since 11:30 — ENDED
 
 A0: origin/main HEAD `aa0ea559` (loop log, docs) — 0 workflow runs for this SHA (docs, paths-ignore expected). Latest runs by API: last recorded conclusions all success (`50432636969` website, `50427871814` Windows binaries, `50427867957` Linux binaries); no failing conclusion.
