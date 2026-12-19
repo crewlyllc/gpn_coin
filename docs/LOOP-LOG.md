@@ -1,3 +1,17 @@
+## 14:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `188a4019` (13:50 loop-log docs commit) — 0 workflow runs for this SHA (paths-ignore, expected). Latest runs by API (all completed): `50432636969` CI website success, `50431235210` CI website success, `50431034203` CI website success, `50427871814` Windows binaries success, `50427869994` Unix binaries skipped. No failing conclusion.
+
+A: no release open — `~/.gpn/release-in-flight` absent, `docs/releases/` = INDEX.md + archive/ (no open checklist). 0 IN-PROGRESS rows.
+
+C: GPN-LIST state column parsed: 0 NEW, 0 IN-PROGRESS, 0 AWAITING-OWNER (remainder COMPLETE / BLOCKED / MOVED). Nothing to bundle (five-or-critical threshold not met).
+
+Release state: `releases.json` serves 0.3.115 (published 2026-12-19T02:20:53Z); `website/releases.json` 0.3.115; local RPC `state_getRuntimeVersion` specVersion 57. Uncommitted `docs/pools.json` (verify-pool timer refresh) left as-is, not part of this loop.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 13:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `2fc744a2` (13:30 loop-log docs commit) — 0 workflow runs for this SHA (paths-ignore, expected). Latest runs by API (all completed): `50432636969` CI website success, `50431235210` CI website success, `50431034203` CI website success, `50421873930` CI success, `50418679273` CI success; the only non-success in the last 10 is `50409722546` CI website `cancelled` (concurrency supersede). No failing conclusion.
