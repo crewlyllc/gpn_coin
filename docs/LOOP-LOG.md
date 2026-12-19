@@ -1,3 +1,13 @@
+## 16:30 PT RELEASE LOOP — 0.3.115 OPENED (critical cut): row 443 — Windows unattended update stops the node and never restarts it — ENDED
+
+A0: origin/main HEAD `ac6e12eb` is the 16:15 loop-log commit ⇒ Actions API `head_sha=ac6e12eb…` `total_count: 0` (paths-ignore expected, docs SHA).
+C: no IN-PROGRESS rows; 1 NEW row (443; 7 BLOCKED rows stay parked).
+- **Row 443 classified CRITICAL** (owner 2026-11-25 §0f / 2026-12-16): 0.3.114 unattended update stops the node on both Windows boxes — fleet 0 peers, no blocks ~6 min until a manual `schtasks /Run /TN GPN-Node`. People cannot connect (peering), so the cut does not wait for five.
+- Row 443 → IN-PROGRESS. `scripts/bump-version.py patch` ⇒ 0.3.114→0.3.115 (16 manifests + 16 lock entries + network.json); CHANGELOG §0.3.115 written; `docs/releases/0.3.115.md` generated (1 in-progress, 7 blocked); release-lock 0.3.115 taken 00:31:08Z.
+- One commit pushed (bump + CHANGELOG + GPN-LIST + checklist + this log). ENDED as §C says.
+Next run: 0.3.115 checklist — §4/§5 and the row 443 code fix (`gpn-agent/src/bin/gpn_node.rs::apply_staged_or_reexec` — process died after `switched in`, before its re-exec log; make the new binary start and log the failure path), then box 3 canary update proof.
+No blockers, no [TRIAGE].
+
 ## 16:15 PT RELEASE LOOP — 0.3.114 CLOSED: §7c box 4 ticked (box 3 unattended update), checklist archived + INDEX, rows 397/442 COMPLETE — ENDED
 
 A0: origin/main HEAD `c152a851` is a docs commit (GPN-LIST row 443) ⇒ Actions API `head_sha=c152a851…` `total_count: 0` (paths-ignore expected). Earlier code SHA `c1eb2d5e` CI run **50400322586** already `success` (22:50:39Z).

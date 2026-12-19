@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.115] - 2026-12-18
+
+Bumped from 0.3.114 (`scripts/bump-version.py patch`). A critical cut: the unattended update on
+0.3.114 stopped the node on both Windows boxes and never restarted it, leaving the fleet at 0 peers
+with no blocks for ~6 minutes until a manual `schtasks /Run /TN GPN-Node`. People cannot connect,
+so this does not wait for the five-item batch (owner rule 2026-11-25 / 2026-12-16).
+
+### Fixed
+- **A Windows node that applies an unattended update comes back by itself** (row 443) — after
+  `update: <ver> verified and switched in` the process died before its re-exec log with no
+  `NODE DOWN` and no rollback line; the new binary must be running and reporting the new version
+  with no manual start, and the failure path must be logged.
+
+### Bundled
+- Row 443 — see `docs/releases/0.3.115.md` §3b for the done-when.
+
 ## [0.3.114] - 2026-12-18
 
 Bumped from 0.3.113 (`scripts/bump-version.py patch`). A two-item batch opened at the owner's
