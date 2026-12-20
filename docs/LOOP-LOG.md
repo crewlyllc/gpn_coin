@@ -1,3 +1,17 @@
+## 02:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `870101ad` — GitHub actions runs for this SHA = 0 (paths-ignore, docs loop-log commit). Latest main runs all `completed success` (CI website 50432636969 / 50431235210 / 50431034203; CI 50421873930 / 50418679273). No failure to act on.
+
+A: no release open — `~/.gpn/release-in-flight` absent; no unticked checklist under `docs/releases/` (only archive/INDEX/timing/evidence); 0 IN-PROGRESS rows.
+
+C: GPN-LIST state column parsed: 416 rows = 407 COMPLETE, 7 BLOCKED, 2 MOVED, 0 NEW, 0 IN-PROGRESS. Five-or-critical threshold not met; nothing to bundle.
+
+Release state: gpncoin.ai `releases.json` serves 0.3.115 (published_at 2026-12-19T02:20:53Z); `canary.json` proves 0.3.115 (ok true, job 1797647771334); local RPC specVersion 57; archive/0.3.115.md complete. Tree clean at run start.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 02:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `e18e82e6` — GitHub actions runs for this SHA = 0 (paths-ignore, docs loop-log commit). Latest main runs all `completed success` (CI website 50432636969 / 50431235210 / 50431034203; Windows binaries 50427871814, Unix skipped by design 50427869994). Only non-success runs in the last 60 are stale superseded failures (CI 8059a466 2026-12-17, Windows binaries 7da8fac0 2026-12-18). No failure to act on.
