@@ -1,3 +1,17 @@
+## 18:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `8e2b0fd9` (18:05 audit docs commit) — 0 workflow runs for this SHA (paths-ignore, expected). No failing conclusion to act on.
+
+A: no release open — `~/.gpn/release-in-flight` absent, no open checklist in `docs/releases/`; 0 IN-PROGRESS rows.
+
+C: GPN-LIST state column parsed: 0 NEW, 0 IN-PROGRESS (all COMPLETE/BLOCKED/MOVED). Nothing to bundle; five-or-critical threshold not met.
+
+Release state: `releases.json` serves 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`. Uncommitted `docs/pools.json` (verify-pool timer refresh) left as-is, not part of this loop.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 18:05 PT AUDIT — clean, fixed 1 (disk cleanup)
 
 **Disk:** `df -h /` 439G size, 285G used, **134G free (31% free, 69% used)** before cleanup this run was 132G free — well above the 20% threshold so no cache/target sweep was warranted. `free -h` available **23Gi** (healthy). load 2.22/1.86/1.72. `pgrep -x cargo/rustc` empty. VRAM RTX 4060 1552/8188 MiB.
