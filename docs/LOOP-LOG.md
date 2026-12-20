@@ -1,3 +1,21 @@
+## 00:06 PT AUDIT — clean
+
+Checked (commands): `df -h /`, `free -h`, `uptime`, `nvidia-smi`, `systemctl --user list-units 'gpn*' --all`, `list-unit-files | grep gpn`, RPC `system_chain`/`system_version`/`system_peers` on :9944, `curl` :8092 `/v1/models` + :8093 `/status` + :8099 + :11434, `journalctl --user -u gpn-fleet -n 300`, `~/.gpn/update/update-attempts.json`, `openclaw cron runs --id feff1358-…`, box1 SSH (Get-Process + system_version), release record (INDEX/archive/GPN-LIST), hidden-space du.
+
+State: all enabled units running (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider); gpn-node/gpn-update disabled (expected). Ports: 9944 ok, 8092 models list ok, 8093 `/status` ok (`can_pull:true`, 5 caps), 8099 200, 11434 200.
+
+Chain: `system_chain`=GPN Public Testnet, `system_version`=0.3.115, 3 peers, best #499602 (advancing; was ~#497333 at start), finalized #0. Fleet log: no panics, no `Reason:` bans, no update failures, no taskkill. Note: 135/300 lines are `sync: dropping peer 12D3…zyxNm: ReputationChange … "DB Error"` for one behind/ahead peer — it reconnects and the node adopts the heavier branch (`peer … best=#499602 vs ours #499602; canonical/anchor-match=true; using as sync source`), so chain advances; noisy-but-benign, not a fault.
+
+Version triple: site `releases.json` 0.3.115 == tree `gpn-agent/Cargo.toml` & `gpn-node/Cargo.toml` 0.3.115 == running node 0.3.115 == box1 0.3.115 (`C:\gpn\data\update\current\gpn-node.exe`). Update ledger: 0.3.115 outcome `confirmed`, 1 attempt. Cron release loop feff1358: latest run `status: ok`. Release record: INDEX row 8 (0.3.115), `archive/0.3.115.md`, GPN-LIST row 480 `COMPLETE 0.3.115` — all three present.
+
+Disk/mem/GPU: `/` 439G total, 135G avail (~31% free, >25% threshold ⇒ no cleanup). mem 22Gi available. load 1.32. GPU RTX 4060 1616/8188 MiB, 100%.
+
+Hidden-space top 5: `~/.cache/huggingface` 53G (models — keep), `~/.ci-cache` 48G (owner: keep), `~/gpn-loop` 36G (gpn-agent/target 20G + gpn-node/target 16G — deletable only if needed), `~/.openclaw` 17G (workspace/shared 15G data — keep), `~/ollama` 8G (models — keep). No target/debug growth beyond the two worktrees; `/tmp` 468M; `~/.cache/gpn-release-cut` 596M (re-downloadable, left — free already healthy).
+
+No fix needed; nothing left open. No [TRIAGE].
+
+---
+
 ## 23:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `7180427c` (23:30 loop-log docs commit) — GitHub actions runs for this SHA = 0 (paths-ignore, expected). Latest main runs all `completed success` (CI website ab54cb61/63f53a83/d10fb3eb; Windows binaries 4c275bdc; Linux self-hosted 4c275bdc; CI 4c275bdc/715eeef6). No failing conclusion to act on.
