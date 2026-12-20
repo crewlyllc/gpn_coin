@@ -1,3 +1,13 @@
+## 17:35 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `6fd763e7` (17:10 loop-log docs commit) — 0 workflow runs for this SHA (paths-ignore, expected). No failing conclusion to act on.
+
+A: no release open — `~/.gpn/release-in-flight` absent, no open checklist in `docs/releases/` (INDEX.md + archive/ only). 0 IN-PROGRESS rows.
+
+C: GPN-LIST state column parsed: 0 NEW, 0 IN-PROGRESS (all COMPLETE/BLOCKED/MOVED). Nothing to bundle; batch threshold (5 or critical) not met. Fleet at read: `system_version` 0.3.115, peers 2, isSyncing false; `releases.json` serves 0.3.115. Note: working tree carries an uncommitted `docs/pools.json` refresh from verify-pool (measurement file, left uncommitted).
+
+No blockers, no [TRIAGE].
+
 ## 17:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `b0e8a7f2` (16:50 loop-log docs commit) — 0 workflow runs for this SHA (paths-ignore, expected). Latest runs by API (all completed): `50432636969` CI website success, `50431235210` CI website success, `50431034203` CI website success, `50427871814` Windows binaries success, `50427869994` Unix binaries skipped. No failing conclusion.
