@@ -1,3 +1,31 @@
+## 06:04 PT AUDIT — clean (fixed 1: stale /tmp log)
+
+Disk first: `df -h /` = 439G total, 277G used, **140G free (32% free, 67% used)** — healthy (>25%), no cleanup required. Memory `free -h`: 31Gi total, 22Gi available; swap 80Mi free; load 1.95 1.86 1.83. GPU RTX 4060 1555/8188 MiB, 100% util (providers active).
+
+Units: `systemctl --user list-units 'gpn*' --all` — 35 units; every ENABLED service is active/running (gpn-accesspoint, gpn-diffusion, gpn-explorer, gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-fleet, gpn-oracle, gpn-provider-heartbeat, gpn-provider); gpn-node/gpn-update disabled by design. No enabled-but-dead unit → no restart needed. Ports answer: 9944→405, 8092→404, 8093→404, 8099→200, 11434→200.
+
+Chain: `system_chain`=GPN Public Testnet, `system_version`=0.3.115, `system_peers`=3 (AUTHORITY peers at bestNumber 496794/497333/500820). Log advancing live: #500994→#501000 over ~60s, all three peers `canonical/anchor-match=true`.
+
+Logs: `journalctl --user -u gpn-fleet -n 300` → 300 lines read, grep for panic/Reason:/ban/Incompatible pruning/failed/ERROR/taskkill/restart returned **0 matches**. `~/.gpn/update/update-attempts.json` last entry: version 0.3.115, outcome `confirmed`, attempts 1, reason `""`, next_retry_at 0. Release loop `openclaw cron runs --id feff1358-…`: last run `status ok`, summary idle (0 NEW / 0 IN-PROGRESS, no release open, fleet on 0.3.115), 30s duration — no timeouts.
+
+Box 1 (SSH `scripts/box1.sh`): `Get-Process gpn-node` → pid 71264, `C:\gpn\data\update\current\gpn-node.exe`; RPC `system_version` → **0.3.115**.
+
+Release consistency: `website/releases.json` version **0.3.115** == local node **0.3.115** == box 1 **0.3.115**. INDEX row `| 0.3.115 | 2026-12-18 | 443 …` present; archive `docs/releases/archive/0.3.115.md` exists; GPN-LIST row 443 marked `COMPLETE 0.3.115`. No version missing any of the three.
+
+Top disk consumers (measured, hidden paths included):
+1. `~/.cache/huggingface/hub` 53G — models (XTTS-v2/sd/sdxl/LTX), NEVER delete, owner rule.
+2. `~/.ci-cache` 43G — owner decision keep (1450 files >7d but cache is active; not pruned at 32% free).
+3. `~/gpn-loop/gpn-agent/target` 20G — debug build artefacts, deletable but not needed at 32% free.
+4. `~/gpn-loop/gpn-node/target` 16G — same.
+5. `~/.openclaw/workspace/shared` 15G — data, NEVER delete.
+Also: `~/ollama` 8.1G (keep), `~/actions-runner` 2.7G (keep), `~/.openclaw/plugin-runtime-deps` 1.5G (keep), `~/.openclaw/agents/main/sessions` 483M (keep), `~/.openclaw/cron/runs` 36M (keep), `~/.cache/gpn-release-cut` 596M (re-downloadable), `/tmp` 468M→243M. `state/bin-snapshots` absent (0).
+
+Fixed: `/tmp/fleet.log` — stale 226M log from 2026-12-12 (8d old, >7d rule), `lsof` confirmed no holder → `rm -f`. /tmp 468M→243M. Disk unchanged at 140G free (within noise).
+
+Left deliberately: models, `shared/`, `ollama`, `~/.ci-cache`, `actions-runner` (owner rules); target/debug dirs (disk healthy, no cargo/rustc running). Nothing to escalate.
+
+## 06:04 PT AUDIT — END
+
 ## 05:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `0692c6bc` — GitHub actions runs for this SHA = 0 (docs loop-log commit, paths-ignore). Latest runs on main all green (CI 4c275bdc / 715eeef6 success; Linux binaries 50427867957 success; Windows binaries 50427871814 success; Unix skipped by design; CI website ab54cb61 / 63f53a83 / d10fb3eb success). No failure to act on.
