@@ -1,3 +1,27 @@
+## 18:05 PT AUDIT — clean, fixed 1 (disk cleanup)
+
+**Disk:** `df -h /` 439G size, 285G used, **134G free (31% free, 69% used)** before cleanup this run was 132G free — well above the 20% threshold so no cache/target sweep was warranted. `free -h` available **23Gi** (healthy). load 2.22/1.86/1.72. `pgrep -x cargo/rustc` empty. VRAM RTX 4060 1552/8188 MiB.
+
+**Units:** all enabled gpn units running/waiting this hour; no enabled-but-dead unit. (transient timer units `gpn-incident-alarm.service` exit 0 per trigger.)
+
+**Ports:** 9944 RPC 405 (POST-only, normal) · 8092 /v1/models 5 models · 8093 404 · 8099 dashboard 200 · 11434 ollama 200.
+
+**Chain:** `system_chain` GPN Public Testnet · `system_version` **0.3.115** · `system_peers` **2** (authorities 12D3KooWP1…, 12D3KooW9w…). Block advanced 0x79a1a #497178 → 0x79a1b #497179 in 6s; fleet journal mining/sealing normally, `panic`/`Reason:` ban/`Incompatible pruning`/`taskkill` scan over last 300 lines = **0 hits**.
+
+**Updater:** `~/.gpn/update/update-attempts.json` last 3 = 0.3.113/0.3.114/0.3.115 all `confirmed`, 64 entries. Release-loop cron `feff1358…`: recent runs `status: ok` (no timeout/error). No `~/.gpn/release-in-flight`, no open checklist; runners `busy:false`.
+
+**Box 1 (SSH):** `gpn-node.exe` path `C:\gpn\data\update\current\gpn-node.exe`, `system_version` **0.3.115** (matches).
+
+**Release record:** INDEX has 0.3.113/114/115; `archive/0.3.113.md, .114.md, .115.md` present; `GPN-LIST.md` row 443 `COMPLETE 0.3.115`; `releases.json` = 0.3.115 == tree Cargo.toml 0.3.115 == running node 0.3.115 == box1 0.3.115. Consistent.
+
+**Disk cleanup done:** 4 re-downloadable release-verification copies in /tmp older than 12h, none open (`lsof +D` empty, no cargo/rustc): removed `/tmp/gpn114` 754M, `/tmp/gpn113` 716M, `/tmp/rel115` 715M, `/tmp/gpn-v115` 104M ⇒ free 132G→134G.
+
+**Top consumers (hidden included):** `~/.cache/huggingface` 53G (models, keep) · `~/.ci-cache` 48G (last write 11-27; keep per owner rule) · `~/gpn-loop/gpn-agent/target` 20G + `gpn-node/target` 16G (not touched, cargo idle) · `~/.openclaw/workspace/shared` 15G (keep) · `~/ollama` 8.1G · `/tmp` 2.7G→~0.4G · `plugin-runtime-deps` 1.5G · `agents/*/sessions` 488M (263 jsonl >30d = 232M, reported not deleted) · `cron/runs` 36M (kept). Stale locks: only zero-byte/held `build.lock`, `gpu.lock`, `pools-refresh.lock` — all current, left alone.
+
+Remains: pre-existing `NEEDS-TRIAGE` alarms (PQ exposure 99.93% bound, 2026-12-19 00:01Z peer/block blips now self-resolved — current incident-alarm reports ok). Nothing new this run. No [TRIAGE].
+
+---
+
 ## 17:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `8a33640a` (17:35 loop-log docs commit) — 0 workflow runs for this SHA (paths-ignore, expected). No failing conclusion to act on.
