@@ -1,3 +1,17 @@
+## 02:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `e18e82e6` — GitHub actions runs for this SHA = 0 (paths-ignore, docs loop-log commit). Latest main runs all `completed success` (CI website 50432636969 / 50431235210 / 50431034203; Windows binaries 50427871814, Unix skipped by design 50427869994). Only non-success runs in the last 60 are stale superseded failures (CI 8059a466 2026-12-17, Windows binaries 7da8fac0 2026-12-18). No failure to act on.
+
+A: no release open — `~/.gpn/release-in-flight` absent; `docs/releases/` has no unticked checklist (only archive/INDEX/timing/evidence); 0 IN-PROGRESS rows.
+
+C: GPN-LIST state column parsed: 0 NEW, 0 IN-PROGRESS (431 COMPLETE, 8 BLOCKED, 2 MOVED, 1 AWAITING-OWNER note on a COMPLETE row). Five-or-critical threshold not met; nothing to bundle.
+
+Release state: `website/releases.json` + live gpncoin.ai serve 0.3.115; local RPC `system_version` (:9944) ⇒ `0.3.115`; archive/0.3.115.md complete (0 unticked). Tree clean at run start.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 01:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `334cd6d9` — GitHub actions runs for this SHA = 0 (paths-ignore, docs loop-log commit). Latest main runs all `completed success` (CI website 50432636969 / 50431235210 / 50431034203; CI 50421873930 / 50418679273). No failure to act on.
