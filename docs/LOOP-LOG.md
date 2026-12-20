@@ -1,3 +1,17 @@
+## 18:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `abcc084a` (18:10 loop-log docs commit) — GitHub actions runs for this SHA = 0 (paths-ignore, expected). No failing conclusion to act on.
+
+A: no release open — `~/.gpn/release-in-flight` absent, `docs/releases/` = INDEX.md + archive/ + evidence/ + timing/ (no open checklist). 0 IN-PROGRESS rows.
+
+C: GPN-LIST state column parsed: 0 NEW, 0 IN-PROGRESS (all COMPLETE/BLOCKED/MOVED). Nothing to bundle; five-or-critical threshold not met.
+
+Release state: `releases.json` serves 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`, `system_health` ⇒ 2 peers, isSyncing false. Uncommitted `docs/pools.json` (verify-pool timer refresh) left as-is, not part of this loop.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 18:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `8e2b0fd9` (18:05 audit docs commit) — 0 workflow runs for this SHA (paths-ignore, expected). No failing conclusion to act on.
