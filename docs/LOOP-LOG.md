@@ -1,3 +1,17 @@
+## 19:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `c46e3dde` (19:10 loop-log docs commit) — GitHub actions runs for this SHA = 0 (paths-ignore, expected). Recent main runs all `completed success` (CI `4c275bdc`, CI website `ab54cb61`, `63f53a83`, `d10fb3eb`). No failing conclusion to act on.
+
+A: no release open — `~/.gpn/release-in-flight` absent, `docs/releases/` = INDEX.md + archive/ + evidence/ + timing/ (no open checklist); 0 IN-PROGRESS rows.
+
+C: GPN-LIST state column parsed: 0 NEW, 0 IN-PROGRESS (404 COMPLETE, 7 BLOCKED, 2 MOVED). Nothing to bundle; five-or-critical threshold not met. Website lane (docs/WEBSITE-LIST.md): W1/W2 BLOCKED, not loop work.
+
+Release state: `releases.json` serves 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` ⇒ `0.3.115`; `system_health` ⇒ 2 peers, isSyncing false. Tree Cargo.toml 0.3.115. Tree clean at run start.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 19:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `1a7fb176` (18:50 loop-log docs commit) — GitHub actions runs for this SHA = 0 (paths-ignore, expected). No failing conclusion to act on.
