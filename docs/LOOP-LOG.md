@@ -1,3 +1,15 @@
+## 06:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `813c7445` (docs loop-log commit) — workflow runs for this SHA: none; check-runs: `Workers Builds: gpn-coin` completed/success (1 total, 0 failures). Continue to A.
+
+A: no release open — `~/.gpn/release-in-flight` absent; `docs/releases/` has no unticked checklist (only INDEX.md + archive); 0 IN-PROGRESS rows.
+
+C: GPN-LIST state parsed: 0 NEW, 0 IN-PROGRESS (407 COMPLETE, 7 BLOCKED). Five-or-critical threshold not met; nothing to bundle.
+
+Release state: local RPC `system_version` (:9944) => `0.3.115`; tree at origin/main 813c7445. `docs/pools.json` refreshed by verify-pool (checked_at 2026-12-20T14:20:17Z) — committed with this entry.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 06:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `11c609f8` (docs loop-log commit) — GitHub check-runs for this SHA: only `Workers Builds: gpn-coin` = completed/success; no failures. Continue to A.
