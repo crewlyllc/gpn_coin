@@ -1,3 +1,27 @@
+## 12:07 PT AUDIT — clean
+
+Checked (commands + evidence):
+- Disk: `df -h /` → /dev/sdb3 439G total, 278G used, **140G avail (32% free)** — above 25% threshold, no cleanup triggered.
+- Resources: `free -h` → 22Gi available (8.8Gi used); load 1.56/1.67/1.76; nvidia-smi → 1620/8188 MiB VRAM; no cargo/rustc running.
+- Units: `systemctl --user list-units 'gpn*' --all` — all enabled units active: gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive, gpn-fleet-directive. gpn-node.service disabled (expected: fleet runs the node). No enabled-but-dead unit.
+- Ports: 9944, 8092, 8093, 8099, 11434 all open. /v1/models returned 5 models.
+- Chain: `system_version` 0.3.115; `system_peers` 3; `system_health` isSyncing=false; block advanced 0x7aa95→0x7aa97 (502421→502423) in 20s; journal shows GPU sealed block #502423, 3 peers.
+- Box 1 (SSH): gpn-node pid 71264 (`C:\gpn\data\update\current\gpn-node.exe`), RPC `system_version` 0.3.115, peers=2; runner task Running, `runner-watch.json` online.
+- Update ledger `~/.gpn/update/update-attempts.json`: latest 0.3.115 outcome=confirmed, attempts=1.
+- Release loop cron `feff1358…`: last 6 entries status=ok.
+- Release consistency: `website/releases.json` version 0.3.115 == node 0.3.115 == GPN-LIST COMPLETE 0.3.115 (1 row) == docs/releases/INDEX.md row 0.3.115 == archive/0.3.115.md present.
+- CI cache prune (04:20 daily): ran today, reclaimed 5498 MiB, cache now 42 GiB; 1450 files >7d remain (safe, prune unit owns it).
+
+Top five disk consumers (hidden paths measured):
+1. `~/.cache/huggingface` — 53G — models, owner rule: DO NOT DELETE (XTTS-v2 + diffusion models in use).
+2. `~/.ci-cache` — 43G (gpn-agent-target 28G, gpn-node-target 15G) — pruned daily; owner rule: leave.
+3. `~/.openclaw/workspace/shared` — 15G — data, never delete.
+4. `~/ollama` — 8.1G — served by providers, leave.
+5. `~/.openclaw/plugin-runtime-deps` — 1.5G — needed by plugins, never touch.
+Also measured: `projectmanager07/gpn-*/target` — gone (previously 40G, no longer present); `state/bin-snapshots` — absent; `/tmp` — 243M (largest stale dirs 664K each, trivial); `agents/main/sessions` — 484M (265 files >30d, report only); `cron/runs` — 36M (28 files >30d, report only). `~/.cache/gpn-release-cut` 596M re-downloadable — left (disk healthy).
+
+What was wrong: nothing. What I did: nothing changed. What remains: none.
+
 ## 11:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `a70eee72` (loop-log commit) — GitHub workflow runs for this SHA: 0 (docs paths-ignore); check-runs: `Workers Builds: gpn-coin` completed/success (1 total, 0 failures). Continue to A.
