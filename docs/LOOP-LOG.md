@@ -1,3 +1,17 @@
+## 00:12 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `470c7c77` — GitHub actions runs for this SHA = 0 (paths-ignore, expected). Latest main runs all `completed success` (CI website ab54cb61 / 63f53a83 / d10fb3eb; CI 4c275bdc / 715eeef6). No failing conclusion to act on.
+
+A: no release open — `~/.gpn/release-in-flight` absent; `docs/releases/` = INDEX.md + archive/ + evidence/ + timing/ (no unticked checklist); 0 IN-PROGRESS rows.
+
+C: GPN-LIST state column parsed: 0 NEW, 0 IN-PROGRESS (399 COMPLETE, 7 BLOCKED, 2 MOVED). Five-or-critical threshold not met; nothing to bundle.
+
+Release state: `releases.json` serves 0.3.115; local RPC `system_version` ⇒ `0.3.115`; head advancing (#499630, 08:10Z). Noted: an incident alarm `no block for 5.8 min` was raised at 08:04Z against height 499602 (docs/NEEDS-TRIAGE.md, row 276's alarm stream) — head has since advanced to 499630, so the condition has cleared; committed alongside this log.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 00:06 PT AUDIT — clean
 
 Checked (commands): `df -h /`, `free -h`, `uptime`, `nvidia-smi`, `systemctl --user list-units 'gpn*' --all`, `list-unit-files | grep gpn`, RPC `system_chain`/`system_version`/`system_peers` on :9944, `curl` :8092 `/v1/models` + :8093 `/status` + :8099 + :11434, `journalctl --user -u gpn-fleet -n 300`, `~/.gpn/update/update-attempts.json`, `openclaw cron runs --id feff1358-…`, box1 SSH (Get-Process + system_version), release record (INDEX/archive/GPN-LIST), hidden-space du.
