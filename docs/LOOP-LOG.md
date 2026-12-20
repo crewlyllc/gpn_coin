@@ -1,3 +1,15 @@
+## 06:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `11c609f8` (docs loop-log commit) — GitHub check-runs for this SHA: only `Workers Builds: gpn-coin` = completed/success; no failures. Continue to A.
+
+A: no release open — `~/.gpn/release-in-flight` absent; `docs/releases/` has no unticked checklist (only INDEX.md; archive/0.3.115.md fully ticked); 0 IN-PROGRESS rows.
+
+C: GPN-LIST state parsed: 0 NEW, 0 IN-PROGRESS (407 COMPLETE, 7 BLOCKED, 2 MOVED). Five-or-critical threshold not met; nothing to bundle.
+
+Release state: gpncoin.ai `releases.json` serves 0.3.115 (published 2026-12-19T02:20:53Z); local RPC `system_version` (:9944) => `0.3.115`. Tree clean at run start (HEAD == origin/main 11c609f8, 0.3.115 in Cargo.toml).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 06:04 PT AUDIT — clean (fixed 1: stale /tmp log)
 
 Disk first: `df -h /` = 439G total, 277G used, **140G free (32% free, 67% used)** — healthy (>25%), no cleanup required. Memory `free -h`: 31Gi total, 22Gi available; swap 80Mi free; load 1.95 1.86 1.83. GPU RTX 4060 1555/8188 MiB, 100% util (providers active).
