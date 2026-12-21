@@ -1,3 +1,13 @@
+## 14:05 PT RELEASE LOOP — row 443 fix implemented in tree (1 NEW, 0 IN-PROGRESS; version still waits) — ENDED
+
+A0: origin/main HEAD `bf179f12` (13:30 loop-log, docs-only) — only `Workers Builds: gpn-coin` (completed/success) on the SHA; latest Actions run on main: CI `5b998e69` → completed success (2026-12-21T14:49:47Z). Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds only archive/, evidence/, INDEX.md, timing/); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 443). Five-or-critical threshold still not met (provider serving since live keystore restore), so no version started. Worked the NEW row in tree instead (not bundled, not a release): row 443 — `Sr25519Signer::drop_unauthorised_pq_key` + `reconcile_push_signer_pq_key` compare the local PQ keystore with on-chain `PqAccounts::AuthorisedKeys(account)` before the heartbeat push loop starts; mismatch ⇒ drop the PQ key, fall back to the sr25519 overlap (provider still serves), log `PQ KEYSTORE MISMATCH (row 443)`. Tests: `cargo test --lib pq_signature_tests` 5/5 green (new `a_keystore_key_that_is_not_authorised_falls_back_to_sr25519`); `cargo build --bin gpn_provider_status` ok. Row 443 stays `NEW` (unreleased; note added).
+
+Release state: gpncoin.ai `releases.json` ⇒ `0.3.115`; local RPC `system_version` (:9944) ⇒ `0.3.115`.
+
+No boxes ticked (no checklist open), no blockers, no [TRIAGE].
+
 ## 13:30 PT RELEASE LOOP — idle: no release in flight, 1 NEW (row 443), 0 IN-PROGRESS; batch waits — ENDED
 
 A0: origin/main HEAD `818431cf` (13:10 loop-log, docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest main run: CI `5b998e69` → completed success (2026-12-21T14:49:47Z). Continue to A.

@@ -240,6 +240,40 @@ impl Sr25519Signer {
     pub fn public_key(&self) -> [u8; 32] {
         self.account
     }
+
+    /// Row 443: does this signer carry an attached ML-DSA-65 key?
+    pub fn has_pq_key(&self) -> bool {
+        self.pq_key.is_some()
+    }
+
+    /// Row 443: the PQ address of the attached key, for the mismatch log.
+    pub fn pq_key_ss58(&self) -> Option<String> {
+        self.pq_key.as_ref().map(|k| crate::pq::ss58(&k.account))
+    }
+
+    /// Row 443: drop the attached PQ key when it is NOT what the chain's
+    /// `PqAccounts::AuthorisedKeys(account)` holds, so the signer falls back
+    /// to the sr25519 overlap (a rekeyed legacy account keeps both on chain)
+    /// and the provider still serves instead of signing with an unauthorised
+    /// key forever. A PQ-native signer (no sr25519 pair) is never stripped.
+    /// Returns true when a key was dropped.
+    pub fn drop_unauthorised_pq_key(&mut self, authorised: Option<(u8, u8, &[u8])>) -> bool {
+        let Some(key) = self.pq_key.as_ref() else {
+            return false;
+        };
+        let matches = matches!(
+            authorised,
+            Some((sch, slt, pk))
+                if sch == crate::pq::PQ_SCHEME_ML_DSA_65
+                    && slt == key.salt
+                    && pk == key.pk.as_slice()
+        );
+        if matches || self.pair.is_none() {
+            return false;
+        }
+        self.pq_key = None;
+        true
+    }
 }
 
 impl Signer<GpnConfig> for Sr25519Signer {
@@ -1582,6 +1616,58 @@ mod pq_signature_tests {
         assert!(crate::provider_heartbeat::verify_signature(
             &tagged, "hello", &account
         ));
+    }
+
+    /// Row 443: a local PQ key that is NOT the chain's AuthorisedKeys must be
+    /// dropped so the signer falls back to the sr25519 overlap — the provider
+    /// keeps serving instead of signing with an unauthorised key forever.
+    #[test]
+    fn a_keystore_key_that_is_not_authorised_falls_back_to_sr25519() {
+        let local = crate::pq::PqKey::from_seed([21u8; 32]).expect("local key");
+        let chain_key = crate::pq::PqKey::from_seed([22u8; 32]).expect("chain key");
+        let mut signer = Sr25519Signer::from_uri("//Alice")
+            .expect("alice")
+            .with_pq_key(local);
+        assert!(signer.has_pq_key());
+
+        // The chain names a DIFFERENT key: the local one is unauthorised.
+        let authorised = Some((
+            crate::pq::PQ_SCHEME_ML_DSA_65,
+            chain_key.salt,
+            chain_key.pk.as_slice(),
+        ));
+        assert!(signer.drop_unauthorised_pq_key(authorised));
+        assert!(!signer.has_pq_key());
+
+        // Still serves: the heartbeat now verifies as sr25519 against the account.
+        let msg = "gpn-hb-v1|row-443|mismatch";
+        let sig = signer.sign_message(msg.as_bytes());
+        assert!(!sig.starts_with("mldsa65:"));
+        assert!(crate::provider_heartbeat::verify_signature(
+            &sig,
+            msg,
+            &signer.public_key()
+        ));
+
+        // A key that IS the authorised one is kept and still signs ML-DSA-65.
+        let mut good = Sr25519Signer::from_uri("//Alice")
+            .expect("alice")
+            .with_pq_key(crate::pq::PqKey::from_seed([23u8; 32]).expect("good key"));
+        let match_key = crate::pq::PqKey::from_seed([23u8; 32]).expect("good key");
+        let auth = Some((
+            crate::pq::PQ_SCHEME_ML_DSA_65,
+            match_key.salt,
+            match_key.pk.as_slice(),
+        ));
+        assert!(!good.drop_unauthorised_pq_key(auth));
+        assert!(good.sign_message(b"m").starts_with("mldsa65:"));
+
+        // A PQ-native signer has no sr25519 pair to fall back to: never stripped.
+        let mut native = Sr25519Signer::from_pq_key(
+            crate::pq::PqKey::from_seed([24u8; 32]).expect("native key"),
+        );
+        assert!(!native.drop_unauthorised_pq_key(None));
+        assert!(native.has_pq_key());
     }
 
     /// The classical variants keep the exact `sp_runtime::MultiSignature`

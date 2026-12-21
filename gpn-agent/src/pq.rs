@@ -724,14 +724,21 @@ pub fn parse_authorised_key(b: &[u8]) -> Result<(u8, u8, Vec<u8>), String> {
     Ok((sch, slt, b[i..i + n].to_vec()))
 }
 
+/// Storage key for `PqAccounts::AuthorisedKeys(account)` (row 443: shared by
+/// the async reader and the heartbeat's sync mismatch check).
+pub fn authorised_key_storage_key(account: &[u8; 32]) -> Vec<u8> {
+    let mut key = sp_core::hashing::twox_128(b"PqAccounts").to_vec();
+    key.extend_from_slice(&sp_core::hashing::twox_128(b"AuthorisedKeys"));
+    key.extend_from_slice(&crate::gov::blake2_128_concat(account));
+    key
+}
+
 /// Read `PqAccounts::AuthorisedKeys(account)` over JSON-RPC. `None` when empty.
 pub async fn fetch_authorised_key(
     endpoint: &str,
     account: &[u8; 32],
 ) -> Result<Option<(u8, u8, Vec<u8>)>, String> {
-    let mut key = sp_core::hashing::twox_128(b"PqAccounts").to_vec();
-    key.extend_from_slice(&sp_core::hashing::twox_128(b"AuthorisedKeys"));
-    key.extend_from_slice(&crate::gov::blake2_128_concat(account));
+    let key = authorised_key_storage_key(account);
     let raw = rpc_call(
         endpoint,
         "state_getStorage",

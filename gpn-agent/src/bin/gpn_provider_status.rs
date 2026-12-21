@@ -2795,7 +2795,7 @@ fn now_secs() -> u64 {
 /// `GPN_SIGNER_FILE`, then `~/.gpn/keystore.json`. No signer means no push — the
 /// node stays poll-only rather than sending data the AP would (correctly)
 /// refuse.
-fn resolve_push_signer(args: &[String]) -> Option<Sr25519Signer> {
+fn resolve_push_signer_local(args: &[String]) -> Option<Sr25519Signer> {
     let explicit = opt(args, "--signer").or_else(|| std::env::var("GPN_SIGNER").ok());
     if let Some(uri) = explicit
         .map(|s| s.trim().to_string())
@@ -2834,6 +2834,74 @@ fn resolve_push_signer(args: &[String]) -> Option<Sr25519Signer> {
             None
         }
     }
+}
+
+/// Row 443: a local PQ keystore can disagree with the chain (a leftover key
+/// from another ceremony or machine). `Sr25519Signer::from_uri` trusts the
+/// local `pq-rekey.json`; when `PqAccounts::AuthorisedKeys(account)` names a
+/// different key, every signed heartbeat is rejected `bad signature or
+/// unregistered account` forever (box 3, 23,533 rejections over 3 days).
+/// Compare once before the push loop starts; on a definite mismatch, fall
+/// back to the sr25519 overlap and log it loudly.
+fn reconcile_push_signer_pq_key(signer: &mut Sr25519Signer, endpoint: &str) {
+    if !signer.has_pq_key() || signer.is_pq_native() {
+        return;
+    }
+    let account = signer.public_key();
+    let key_hex = format!(
+        "0x{}",
+        hex::encode(gpn_agent::pq::authorised_key_storage_key(&account))
+    );
+    let Some(res) = rpc_call(endpoint, "state_getStorage", json!([key_hex])) else {
+        // Chain RPC unreachable at startup: keep current behaviour (the push
+        // loop reports the AP rejection) rather than strip a key we could
+        // not check.
+        return;
+    };
+    let authorised: Option<(u8, u8, Vec<u8>)> = match res.as_str() {
+        Some(h) if !h.trim().is_empty() => {
+            let bytes = match hex::decode(h.trim().trim_start_matches("0x")) {
+                Ok(b) if !b.is_empty() => b,
+                _ => return,
+            };
+            match gpn_agent::pq::parse_authorised_key(&bytes) {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    eprintln!(
+                        "[heartbeat] WARNING: AuthorisedKeys(account) unreadable ({e}) \
+                         — keeping the local PQ key"
+                    );
+                    return;
+                }
+            }
+        }
+        _ => None,
+    };
+    let auth_ref = authorised
+        .as_ref()
+        .map(|(sch, slt, pk)| (*sch, *slt, pk.as_slice()));
+    let before = signer.pq_key_ss58().unwrap_or_default();
+    if signer.drop_unauthorised_pq_key(auth_ref) {
+        let chain = authorised
+            .as_ref()
+            .map(|(sch, slt, pk)| {
+                gpn_agent::pq::ss58(&gpn_agent::pq::pq_account_id(*sch, *slt, pk))
+            })
+            .unwrap_or_else(|| "none".to_string());
+        eprintln!(
+            "[heartbeat] PQ KEYSTORE MISMATCH (row 443): local PQ key {before} is not \
+             PqAccounts::AuthorisedKeys({}) (chain={chain}) — falling back to the sr25519 \
+             overlap so this provider still serves. Restore the authorised pq-keystore.json \
+             (or re-authorise this key on chain).",
+            gpn_agent::provider_heartbeat::pubkey_to_ss58(&account)
+        );
+    }
+}
+
+fn resolve_push_signer(args: &[String], endpoint: &str) -> Option<Sr25519Signer> {
+    let mut signer = resolve_push_signer_local(args)?;
+    reconcile_push_signer_pq_key(&mut signer, endpoint);
+    Some(signer)
 }
 
 /// One signed POST to `<AP>/provider/heartbeat`.
@@ -3113,7 +3181,7 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
         .url()
         .map(str::to_string);
     let push_signer = if push_settings.enabled {
-        resolve_push_signer(&args)
+        resolve_push_signer(&args, &endpoint)
     } else {
         None
     };
