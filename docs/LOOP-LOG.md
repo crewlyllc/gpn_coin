@@ -1,3 +1,31 @@
+## 12:05 PT AUDIT — clean
+
+**Disk:** `df -h /` → 439G size, 302G used, **115G avail (26.2% free, 73% used)** — above the 25% clean threshold, no deletion performed. `free -h` → 21Gi available of 31Gi; load 2.18/1.87/1.84; GPU 1617 MiB / 8188 MiB (VRAM in use by diffusion/finetune/provider, normal).
+
+**Units (expected vs actual):** `systemctl --user list-units 'gpn*' --all` → 35 units; every `enabled` unit is `active running`: gpn-accesspoint, gpn-fleet, gpn-diffusion, gpn-explorer, gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-oracle, gpn-provider, gpn-provider-heartbeat, ollama. All enabled timers `active waiting`. `gpn-node.service` / `gpn-update.service` are `disabled` (oneshot/timer-driven — expected, not a fault). No enabled-but-dead units.
+
+**Ports:** `ss -ltn` → 9944 (chain RPC), 8092 (AP), 8093 (heartbeat), 8099 (dashboard, loopback), 11434 (ollama) all LISTEN. `GET :8092/v1/models` → 5 models (deepseek-r1:14b/7b, llama3.2:1b, qwen2.5:0.5b/7b).
+
+**Chain:** `system_chain` → "GPN Public Testnet"; `system_version` → **0.3.115**; `system_peers` → **3** peers; `chain_getHeader` #507065 (0x7c0b9) → #507067 (0x7c0bb) over 4 s — advancing.
+
+**Logs:** `journalctl --user -u gpn-fleet -n 300` grep panic|Reason:|banned|restart|Incompatible pruning|update fail|taskkill|error → **0 hits**; tail shows normal block import/mining (#508089 mined, 3 peers idle). `~/.gpn/update/update-attempts.json` → last attempt 0.3.115 `outcome: confirmed`, release_id cfb5bfd2…de63, attempts 1. `gpn-update` journal → last 4 runs clean. `openclaw cron runs --id feff1358…` → latest `finished ok`, 23.6 s, release loop healthy.
+
+**Box 1 (SSH):** `Get-Process gpn-node` → `C:\gpn\data\update\current\gpn-node.exe` (pid 71264, started 12/18 19:21); `C:\gpn\update.log` tail → `check: -> up to date (0.3.115)`.
+
+**Release record consistency:** `docs/releases/INDEX.md` vs `docs/releases/archive/` → 0 versions missing an archive file, 0 archives missing an INDEX row. GPN-LIST states: 0 NEW, 0 IN-PROGRESS, 411 COMPLETE rows, BLOCKED rows only; latest COMPLETE version = 0.3.115. Version triple: gpncoin.ai `releases.json` **0.3.115** == GPN-LIST/tree **0.3.115** == running node **0.3.115** (Linux) and box 1 **0.3.115**.
+
+**Hidden space (measured every run, top consumers):**
+- `~/.ci-cache` 64G (2 entries >7d; left — owner decision says keep)
+- `~/.cache` 54G (huggingface hub 53G, gpn-release-cut 596M, Brave 511M — models left intact)
+- `~/gpn-loop` 36G (`gpn-agent/target` 20G: release 15G + debug 4.8G; `gpn-node/target` 16G: release 15G + debug 784M; release artefacts untouched)
+- `~/.gpn` 26G (chain data — never delete)
+- `~/.openclaw` 17G (workspace 16G incl. `shared` 15G; plugin-runtime-deps 1.5G; agents sessions 485M — 268 jsonl >30d = 265M, counted not deleted; cron/runs 36M — 28 entries >30d, counted not deleted; state/bin-snapshots absent)
+- `/tmp` 2.3G (oldest scratch dir 9.1M, nothing worth deleting); `~/ollama` 8.1G (kept)
+
+**Fixes applied:** none needed. No unit restart, no cleanup, no re-dispatch (no release build in flight; no failed job).
+
+**Remaining:** nothing blocking. `[TRIAGE]` none.
+
 ## 11:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `58f46675` (11:30 loop-log, docs-only) — GitHub Actions runs for this SHA: 0 (paths-ignore); latest branch run 50826504339 (`CI`, main, `5b998e69`) → completed success. Continue to A.
