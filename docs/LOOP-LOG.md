@@ -1,3 +1,15 @@
+## 18:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; committed the timer's pools.json measurement — ENDED
+
+A0: origin/main HEAD `446db6c9` (docs loop-log) — GitHub workflow runs for this SHA: 0 (docs paths-ignore). Latest runs: `CI website` (ab54cb61) success. Continue to A.
+
+A/C: no release open — `~/.gpn/release-in-flight` absent; `docs/releases/` holds only INDEX.md + archive/evidence/timing (archive/0.3.115.md fully ticked); 0 IN-PROGRESS rows; 0 NEW rows. Five-or-critical threshold not met; nothing to bundle.
+
+Housekeeping: `gpn-pools-refresh.timer` wrote `docs/pools.json` at 02:20:53Z (checked_at 2026-12-21T02:20:53Z; required pools herominers/woolypooly/2miners/k1pool/woolypooly dns+stratum ok; optional entries as measured). Committed + pushed this run as docs-only (no CI per paths-ignore), per the script's comment that the next loop pass commits it.
+
+Release state: gpncoin.ai `releases.json` ⇒ `0.3.115`; local RPC `system_version` (:9944) ⇒ `0.3.115`. Tree at origin/main 446db6c9 + this docs commit.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 18:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `c2a4bf69` — GitHub workflow runs for this SHA: 0 (docs paths-ignore). Latest runs on main: `CI website` (ab54cb61) success. Continue to A.
