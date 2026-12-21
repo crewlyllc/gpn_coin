@@ -1,3 +1,13 @@
+## 20:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD at start of run — GitHub workflow runs for HEAD: 0 (docs paths-ignore). Latest runs on main: `CI website` (ab54cb61) success, `CI website` (63f53a83) success, `CI website` (d10fb3eb) success. Continue to A.
+
+A/C: no release open — `~/.gpn/release-in-flight` absent; `docs/releases/` holds only INDEX.md + archive/evidence/timing (archive/0.3.115.md fully ticked); GPN-LIST states parsed: 407 COMPLETE, 7 BLOCKED, 2 MOVED, 0 IN-PROGRESS, 0 NEW. Five-or-critical threshold not met; nothing to bundle. Tree clean.
+
+Release state: gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z); local RPC `system_version` (:9944) ⇒ `0.3.115`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 19:51 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `e8a67234` (docs loop-log) — GitHub workflow runs for this SHA: 0 (docs paths-ignore). Latest runs on main: `CI website canary` (ab54cb61) success, `CI website` (63f53a83) success, `CI website release` (d10fb3eb) success, `CI` (4c275bdc) success, `CI release` (715eeef6) success. Continue to A.
