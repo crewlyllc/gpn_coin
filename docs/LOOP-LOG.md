@@ -1,3 +1,27 @@
+## 00:05 PT AUDIT — clean
+
+Disk FIRST: `df -h /` ⇒ 139G avail / 439G (67% used, **32% free** — above the 25% clean trigger, nothing deleted). `free -h` ⇒ 22Gi available, 2.0Gi swap used. Load 1.72. VRAM 1603/8188 MiB, 36%. No cargo/rustc running.
+
+**Units**: `systemctl --user list-units 'gpn*' --all` ⇒ all enabled units active (gpn-fleet, gpn-accesspoint, gpn-diffusion, gpn-explorer, gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-oracle, gpn-provider-heartbeat, gpn-provider). No enabled-but-dead unit (gpn-node/gpn-update are disabled by design; timers waiting). 0 failed units.
+**Ports**: 8092 `/v1/models` 200 (5 models), 8093 `/health` 200 `{"status":"ok"}`, 8099 200, 11434 200, 9944 RPC answers (405 on GET = POST-only).
+**Chain**: `system_chain` "GPN Public Testnet", `system_version` **0.3.115**, `system_peers` **2** (two AUTHORITY peers, best #500820). Blocks advancing: journal shows #505262 → #505267 in 35 s (GPU sealed, imported each). 
+**Logs**: `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines read, **0** matches for panic|Reason:|restart|pruning modes|error|taskkill|failed. `journalctl --user -u 'gpn*' --since '6 hours ago' -p err` ⇒ -- No entries --.
+**Updater**: last `~/.gpn/update/update-attempts.json` entry 0.3.115 `outcome: confirmed`. **Cron** release loop (`feff1358…`): last run `status: ok`, 42.5 s.
+**Box 1** (SSH): `C:\gpn\data\update\current\gpn-node.exe`, RPC `system_version` **0.3.115**.
+**Release record**: `website/releases.json` = 0.3.115 == Cargo.toml gpn-agent/gpn-node = 0.3.115 == local node RPC 0.3.115 == box 1 RPC 0.3.115. `docs/releases/INDEX.md` row 0.3.115 present, `docs/releases/archive/0.3.115.md` present, GPN-LIST row 443 `COMPLETE 0.3.115`. No version missing any of the three.
+
+**Hidden space (measured every run)** — top consumers:
+- `~/.cache/huggingface` 53G (models: XTTS-v2, sd/sdxl/LTX — NOT deleted, owner decision)
+- `~/.ci-cache` 43G (65,384 files, 1,476 >7 d; below trigger, left alone — owner: stays)
+- `~/.openclaw/workspace/shared` 15G (data, never delete)
+- `~/ollama` 8.1G (weights, stays)
+- `~/gpn-loop/gpn-agent/target/debug` 4.8G (+incremental 509M), `gpn-node/target/debug` 784M — left: 32% free, no cleanup needed
+- `~/.openclaw/agents/main/sessions` 483M (267 jsonl >30 d — reported, not deleted; owner decision)
+- `~/.openclaw/cron/runs` 36M (kept), `plugin-runtime-deps` 1.5G (needed), `/tmp` 244M (largest stale dir /tmp/gpn-spec56-rehearsal 8.5M)
+- `~/.cache/gpn-release-cut` 596M — NOT deleted (free space healthy, re-downloadable but not needed)
+
+**What I did**: nothing (clean). No faults, no [TRIAGE].
+
 ## 23:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `4497d08e` — GitHub Actions runs for this SHA: 0 (docs-only loop-log commit, paths-ignore); latest main runs are `CI website` success (ab54cb61, 63f53a83). Continue to A.
