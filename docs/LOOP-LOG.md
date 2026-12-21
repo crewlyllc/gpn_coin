@@ -1,3 +1,15 @@
+## 14:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (renumbered 444); CI in flight on dd0de11c, batch waits — ENDED
+
+A0: origin/main HEAD `7f4817ea` (14:05 list note, docs-only) — CI run **50907951893** on `dd0de11c` (row 443→444 code commit) is **in_progress** (started 21:52:45Z / 13:52 PT). Per A0, noted and not waited on. Last completed CI on main: **5b998e69 success** (2026-12-21T14:49:47Z). Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases has only archive/, evidence/, INDEX.md, timing/); GPN-LIST: 0 IN-PROGRESS, 1 NEW. Five-or-critical threshold not met and no critical cut applies (box 3 provider serving since the live keystore restore), so per the 2026-12-18 owner rule the next version waits.
+
+Housekeeping: the 12:5x run added the box-3 PQ-keystore event as a second row **443**, colliding with the COMPLETE 0.3.115 row 443. Renumbered the NEW row to **444** (row kept, nothing deleted; note in row: code comments still say "row 443"). Code NOT touched so the in-flight CI run for `dd0de11c` is not cancelled.
+
+Release state: gpncoin.ai `releases.json` ⇒ `0.3.115`; local RPC `system_version` (:9944) ⇒ `0.3.115`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 14:05 PT RELEASE LOOP — row 443 fix implemented in tree (1 NEW, 0 IN-PROGRESS; version still waits) — ENDED
 
 A0: origin/main HEAD `bf179f12` (13:30 loop-log, docs-only) — only `Workers Builds: gpn-coin` (completed/success) on the SHA; latest Actions run on main: CI `5b998e69` → completed success (2026-12-21T14:49:47Z). Continue to A.
