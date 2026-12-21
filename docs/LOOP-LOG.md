@@ -1,3 +1,19 @@
+## 06:05 PT AUDIT — clean
+
+Checked (all commands run this turn, host openclawassist + box 1 SSH):
+- Disk/mem/GPU: `df -h /` ⇒ `/dev/sdb3 439G 280G 137G 68%` (31% free — healthy, no cleanup needed); `free -h` available 21 GiB (fault threshold <4 GiB not met); `uptime` load 2.20/1.97/1.85; `nvidia-smi` RTX 4060 1607/8188 MiB.
+- Units: `systemctl --user list-units 'gpn*' --all` — all enabled gpn units active/running (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider; all enabled timers waiting). `gpn-node.service` is disabled (fleet runs the chain) — not a fault. No enabled-but-dead unit.
+- Ports: 9944⇒405, 8092⇒404, 8093⇒404, 8099⇒200, 11434⇒200 (all answer).
+- Chain: `system_chain` "GPN Public Testnet"; `system_version` 0.3.115; `system_peers` 3 authorities; `system_health` peers 3 isSyncing false; blocks advancing (#506665→#506672 observed in 60 s, GPU-sealed).
+- Box 1 via `scripts/box1.sh`: `Get-Process gpn-node` path `C:\gpn\data\update\current\gpn-node.exe`; RPC `system_version` 0.3.115.
+- Logs: `journalctl --user -u gpn-fleet -n 300` — 0 lines matching panic|Reason:|banned|Incompatible pruning|update fail|taskkill. `gpn-update` ran 01:25/02:46/03:58/05:08 all "Finished". `~/.gpn/update/update-attempts.json` last = 0.3.115 outcome `confirmed` attempts 1.
+- Release loop: `openclaw cron runs --id feff1358-…` last run status `ok` (idle, 29 s, no release in flight, 0 NEW / 0 IN-PROGRESS).
+- Release record consistency: 0.3.115 present in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.115.md`, `GPN-LIST.md` row 443 COMPLETE 0.3.115; site `website/releases.json` version 0.3.115 == `gpn-agent/Cargo.toml`/`gpn-node/Cargo.toml` 0.3.115 == live node RPC 0.3.115 == box 1 0.3.115. No mismatch.
+- Hidden space (measured every run): `~/.cache` 54G (huggingface 53G — models, never delete), `~/.ci-cache` 42G, `~/gpn-loop` 36G (gpn-agent 20G incl `target/debug` 4.8G; gpn-node 16G incl `target/debug` 784M), `~/.gpn` 26G (chain data), `~/.openclaw` 17G (`workspace/shared` 15G; `plugin-runtime-deps` 1.5G; `agents` 484M; `cron` 36M). Also `/tmp` 2.3G, `~/ollama` 8.1G. `state/bin-snapshots` empty. Sessions >30 d: 268 files / 265M (reported, not deleted — owner decision). Cron runs >30 d: 28 files (reported, not deleted).
+- Cleanup: not triggered — free 31% ≥ 25% threshold; no deletions made.
+
+Wrong: nothing. Remains: none. (Note: no cargo/rustc running at check time; target/debug left in place.)
+
 ## 05:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `9389dae3` — GitHub Actions runs for this SHA: 0 (docs-only loop-log commit, paths-ignore); check-runs: `Workers Builds: gpn-coin` completed success. Working tree clean.
