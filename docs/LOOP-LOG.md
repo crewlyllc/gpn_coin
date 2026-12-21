@@ -1,3 +1,13 @@
+## 13:30 PT RELEASE LOOP — idle: no release in flight, 1 NEW (row 443), 0 IN-PROGRESS; batch waits — ENDED
+
+A0: origin/main HEAD `818431cf` (13:10 loop-log, docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest main run: CI `5b998e69` → completed success (2026-12-21T14:49:47Z). Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds only archive/, evidence/, INDEX.md, timing/); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 443, PQ keystore ≠ AuthorisedKeys detection/recovery — incident fixed live on box 3, code fix pending); five-or-critical threshold not met and no critical cut applies (provider serving), so per the 2026-12-18 owner rule the next version waits. Working tree clean. AP re-checked: 4 providers, 4 healthy, 1 unreachable endpoint (row 443 recovery holding).
+
+Release state: gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z); local RPC `system_version` (:9944) ⇒ `0.3.115`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 13:10 PT RELEASE LOOP — idle: no release in flight, 1 NEW (row 443), 0 IN-PROGRESS; batch waits — ENDED
 
 A0: origin/main HEAD `c0239181` (13:09 GPN-LIST row 443 event, docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest main run: CI `5b998e69` → completed success (2026-12-21T14:49:47Z). Continue to A.
