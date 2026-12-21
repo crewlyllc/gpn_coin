@@ -1,3 +1,13 @@
+## 02:30 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `299d7df7` — GitHub Actions runs for this SHA: 0 (docs-only loop-log commit, paths-ignore); latest main runs (`ab54cb6` CI website) completed success. Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; `docs/releases/` holds only INDEX.md + archive/evidence/timing; archive/0.3.115.md fully ticked); GPN-LIST states: 403 COMPLETE / 7 BLOCKED / 2 MOVED / 0 IN-PROGRESS / 0 NEW. Five-or-critical threshold not met; nothing to bundle. Committed the timer-refreshed `docs/pools.json` measurement with this entry.
+
+Release state: gpncoin.ai `releases.json` ⇒ `0.3.115`; local RPC `system_version` (:9944) ⇒ `0.3.115`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 02:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `c65bcd04` — commit check-runs: `Workers Builds: gpn-coin` completed success; GitHub Actions runs for this SHA: 0 (docs-only loop-log commit, paths-ignore). Continue to A.
