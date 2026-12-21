@@ -1,3 +1,13 @@
+## 09:10 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
+
+A0: origin/main HEAD `7a55a526` (soak day 27, docs-only) — GitHub Actions runs for this SHA: 0 (paths-ignore); latest branch run 50826504339 (`CI`, `schedule`, main, `5b998e69`) → completed success.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; archive/0.3.115.md fully ticked, 63 `[x]`, 0 real `[ ]` — the 1 match is checklist prose at line 69); GPN-LIST states: 0 IN-PROGRESS / 0 NEW (207 plain COMPLETE + versioned COMPLETE, 7 BLOCKED).
+
+Release state: gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z); local RPC `system_version` (:9944) ⇒ `0.3.115`; `system_health` peers 3, isSyncing false; disk 115G avail (73% used).
+
+No boxes ticked, no blockers, no [TRIAGE]. NEEDS-TRIAGE carries 83 unticked alarm lines (PQ exposure re-fires, idle-gap alarms) — noted, not decisions this loop raises.
+
 ## 08:50 PT RELEASE LOOP — idle: no release in flight, 0 NEW, 0 IN-PROGRESS; nothing to bundle — ENDED
 
 A0: origin/main HEAD `826cd431` — GitHub Actions runs for this SHA: 0 (docs-only loop-log commit, paths-ignore); continue to A.
