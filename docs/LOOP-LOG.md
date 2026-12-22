@@ -1,3 +1,13 @@
+## 22:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
+
+A0: origin/main HEAD `c3766e44` (docs-only loop-log) — check-runs for this SHA: `Workers Builds: gpn-coin` completed success; 0 Actions runs (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success** (2026-12-21T22:24:27Z). Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds only archive/, evidence/, INDEX.md, timing/); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 444, PQ keystore ≠ AuthorisedKeys detection/recovery — implementation + 5 tests in tree, unreleased). Five-or-critical threshold not met (1 of 5; no critical cut), so the next version waits (Cargo.toml 0.3.115, unchanged). Working tree clean, no local commits at start.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.115`; gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 21:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `2169d2a7` (21:30 loop-log, docs-only) — 5 most recent main runs checked via GitHub API; latest CI is run **50907951893** on `dd0de11c` → **completed success** (2026-12-21T22:24:27Z). Continue to A.
