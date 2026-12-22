@@ -1,3 +1,13 @@
+## 08:30 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
+
+A0: origin/main HEAD `256ff199` (docs-only loop-log) — 0 Actions runs for this SHA (paths-ignore, expected). Latest CI run on main: **50907951893** on `dd0de11c` → **completed success** (2026-12-21T21:52:45Z). Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; no unticked checklist in `docs/releases/`); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 444 — box 3 PQ keystore mismatch detection/recovery; implementation + tests in tree, unreleased). Five-or-critical threshold not met (1 of 5), so the next version waits (Cargo.toml 0.3.115, unchanged). Working tree clean, HEAD == origin/main at start.
+
+Live check: local RPC `system_version` `:9944` ⇒ `0.3.115`; gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 08:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `2e4b3d06` (docs-only loop-log) — 0 Actions runs for this SHA (paths-ignore, expected). Latest CI run on main: **50907951893** on `dd0de11c` → **completed success** (2026-12-21T21:52:45Z). Continue to A.
