@@ -1,3 +1,13 @@
+## 18:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
+
+A0: origin/main HEAD `a039fe7c` (docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success**. Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds only archive/, evidence/, INDEX.md, timing/); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 444, PQ keystore ≠ AuthorisedKeys detection/recovery — implementation + test in tree, unreleased). Five-or-critical threshold not met (1 of 5; no critical cut — box 3 serving again since the 13:01 keystore restore), so the next version waits. Working tree clean.
+
+Live check: local RPC `system_version` ⇒ `0.3.115`; AP :8092 `/providers` 3 rows.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 18:30 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `68b34851` (18:10 loop-log, docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success**. Continue to A.
