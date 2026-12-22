@@ -1420,6 +1420,53 @@ struct PushBlocked {
 /// is the resolver's cache-miss, `429` is the AP's own rate limiter — three
 /// very different operator actions, all of which used to log as the same
 /// generic `push failed`.
+/// Row 446: build + emit the `heartbeat-refused` connect-report. Queued at
+/// `<base>/connect-report.json` first; an `Err` means "queued, AP did not
+/// answer" — the operator can still read the file.
+fn emit_heartbeat_refused_report(
+    client: &reqwest::blocking::Client,
+    ap: &str,
+    addr: &str,
+    detail: &str,
+    started_at: u64,
+) -> Result<(), String> {
+    let base = std::env::var("GPN_NODE_DATA")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(gpn_agent::firstrun::default_base_path);
+    let path = gpn_agent::connect_report::path_for(&base);
+    let log_path = std::env::var("GPN_NODE_LOG")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| base.join("node.log"));
+    let input = gpn_agent::connect_report::ReportInput {
+        node_version: gpn_agent::firstrun::build_version().to_string(),
+        git_sha: gpn_agent::firstrun::git_sha_opt().map(str::to_string),
+        peer_id: None,
+        account: addr.to_string(),
+        base_path: base.display().to_string(),
+        pruning_mode: "unknown".to_string(),
+        peers_seen: 0,
+        last_peer_errors: vec![detail.to_string()],
+        last_connect_attempts: vec![format!(
+            "POST {}/provider/heartbeat",
+            ap.trim_end_matches('/')
+        )],
+        disk_free_gb: None,
+        uptime_secs: now_secs().saturating_sub(started_at),
+        log_tail: gpn_agent::connect_report::read_log_tail(
+            &log_path,
+            gpn_agent::connect_report::LOG_TAIL_LINES,
+        ),
+    };
+    let report =
+        gpn_agent::connect_report::build_report(now_secs(), "heartbeat-refused", &input, &[]);
+    let url = gpn_agent::connect_report::url_for(ap);
+    gpn_agent::connect_report::emit(client, &url, &path, &report)
+}
+
 fn classify_push_failure(err: &str) -> &'static str {
     if let Some(code) = err.rsplit("AP returned ").next().and_then(|t| {
         t.split(|c: char| !c.is_ascii_digit())
@@ -3264,6 +3311,8 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             };
             let started_at = now_secs();
+            let mut refused_since: Option<std::time::Instant> = None;
+            let mut last_refused_report: Option<std::time::Instant> = None;
             gpn_agent::provider_heartbeat::run_push_loop(
                 &settings,
                 None,
@@ -3294,6 +3343,35 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                                 retry_at: now_secs().saturating_add(interval),
                             }),
                         };
+                    }
+                    // Row 446: a heartbeat refused/unreachable for REFUSED_SECS
+                    // leaves a connect-report — queued locally first, then sent
+                    // to `<AP>/api/node-report`; retried at most every 30 min.
+                    match &attempt {
+                        Ok(()) => refused_since = None,
+                        Err(e) => {
+                            let since = *refused_since.get_or_insert_with(std::time::Instant::now);
+                            let held = since.elapsed().as_secs();
+                            let due = last_refused_report
+                                .map(|t| t.elapsed() >= Duration::from_secs(1800))
+                                .unwrap_or(true);
+                            if gpn_agent::connect_report::trigger_for(0, held)
+                                == Some("heartbeat-refused")
+                                && due
+                            {
+                                last_refused_report = Some(std::time::Instant::now());
+                                match emit_heartbeat_refused_report(
+                                    &client, &ap, &addr, e, started_at,
+                                ) {
+                                    Ok(()) => eprintln!(
+                                        "[heartbeat] connect-report sent (heartbeat-refused held {held}s)"
+                                    ),
+                                    Err(err) => eprintln!(
+                                        "[heartbeat] connect-report QUEUED locally: {err}"
+                                    ),
+                                }
+                            }
+                        }
                     }
                     attempt
                 },

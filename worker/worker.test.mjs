@@ -1420,6 +1420,44 @@ test("POST /api/v1/jobs is proxied to the AP's /v1/jobs with the body intact", a
   assert.deepEqual(JSON.parse(seen[0].body), reqBody);
 });
 
+test("POST /api/node-report is proxied to the AP's /api/node-report with the report intact (row 446)", async () => {
+  const seen = [];
+  const report = {
+    schema: 1,
+    ts: 1700000000,
+    trigger: "no-peers",
+    node_version: "0.3.116",
+    peer_id: null,
+    account: "5Example",
+    base_path: "/home/x/.gpn/node",
+    pruning_mode: "archive",
+    peers_seen: 0,
+    last_peer_errors: [],
+    last_connect_attempts: ["/ip4/1.2.3.4/tcp/30333"],
+    disk_free_gb: 42.5,
+    uptime_secs: 300,
+    log_tail: ["[node] listening"],
+  };
+  const res = await worker.fetch(
+    new Request("https://gpncoin.ai/api/node-report", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.62" },
+      body: JSON.stringify(report),
+    }),
+    {
+      AP_TOKEN: "t",
+      __test_ap_transport: stubAp(jsonReply(200, { ok: true, received: 1 }), seen),
+    },
+    { waitUntil() {} },
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { ok: true, received: 1 });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].method, "POST");
+  assert.equal(seen[0].path, "/api/node-report");
+  assert.deepEqual(JSON.parse(seen[0].body), report);
+});
+
 test("GET /api/v1/tasks is proxied and readable cross-origin", async () => {
   const seen = [];
   const doc = { object: "list", default: "chat", data: [{ task: "chat", served: true }] };

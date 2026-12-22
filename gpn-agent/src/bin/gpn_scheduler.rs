@@ -5101,6 +5101,48 @@ const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 const MAX_MEDIA_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 
 /// The body limit for one request, by route.
+/// `<prefix>/node-reports.jsonl` — row 446 connect-reports, one JSON per line.
+fn node_reports_path() -> std::path::PathBuf {
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_else(|_| ".".into());
+    let prefix = std::env::var("GPN_PREFIX").unwrap_or_else(|_| format!("{home}/.gpn"));
+    std::path::PathBuf::from(prefix).join("node-reports.jsonl")
+}
+
+/// Load the persisted reports (newest last), tolerating a missing/corrupt file.
+fn load_node_reports() -> Vec<Value> {
+    let Ok(text) = std::fs::read_to_string(node_reports_path()) else {
+        return Vec::new();
+    };
+    let mut rows: Vec<Value> = text
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        .collect();
+    if rows.len() > 200 {
+        let drop_n = rows.len() - 200;
+        rows.drain(..drop_n);
+    }
+    rows
+}
+
+/// Append one report line (best effort; a write failure never fails the POST).
+fn append_node_report(rec: &Value) {
+    use std::io::Write;
+    let path = node_reports_path();
+    if let Some(p) = path.parent() {
+        let _ = std::fs::create_dir_all(p);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let _ = writeln!(f, "{}", serde_json::to_string(rec).unwrap_or_default());
+    }
+}
+
 fn max_request_bytes(method: &Method, path: &[&str]) -> usize {
     if *method == Method::Post && path == ["v1", "audio", "speech"] {
         MAX_MEDIA_REQUEST_BYTES
@@ -6589,6 +6631,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // running" is answerable from here (`GET /api/rejected`).
     let reject_store: Arc<Mutex<gpn_agent::provider_heartbeat::RejectStore>> =
         Arc::new(Mutex::new(gpn_agent::provider_heartbeat::RejectStore::new()));
+    // Row 446 — connect-reports from nodes that cannot connect (`POST
+    // /api/node-report`). Kept in memory (newest 200) and appended one JSON
+    // line each to `<prefix>/node-reports.jsonl` so a trace survives an AP
+    // restart; the node keeps its own queued copy until a 2xx answers.
+    let node_reports: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(load_node_reports()));
     // Warm the GPN-price snapshot (chat//jobs convert USD → GPN base units) and
     // keep an eye on providers earning below their own declared cost.
     spawn_feed_refresh(
@@ -6735,6 +6782,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let assign_token_expected = assign_token_expected.clone();
         let reject_log = reject_log.clone();
         let reject_store = reject_store.clone();
+        let node_reports = node_reports.clone();
         let assign_store = assign_store.clone();
         let health = health.clone();
         let callback_url = callback_url.clone();
@@ -6860,10 +6908,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let is_provenance_post = method == Method::Post
                     && path.first() == Some(&"v1")
                     && path.get(1) == Some(&"provenance");
+                // Row 446: a node that cannot connect carries no AP token — the
+                // report IS the diagnostic, so the route is exempt from the
+                // caller-token gate like `/report` and `/provider/heartbeat`.
+                let is_node_report_post = method == Method::Post
+                    && path.first() == Some(&"api")
+                    && path.get(1) == Some(&"node-report");
                 let protected = !is_result_post
                     && !is_report_post
                     && !is_provider_heartbeat
                     && !is_provenance_post
+                    && !is_node_report_post
                     && (method == Method::Post
                         || is_result_path
                         || path
@@ -7494,7 +7549,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .first()
                         .and_then(|ma| gpn_agent::network_directory::tcp_port_of(ma))
                         .unwrap_or(30333);
-                    gpn_agent::network_directory::build_full(
+                    let mut net = gpn_agent::network_directory::build_full(
                         &ts,
                         self_id.as_deref(),
                         live,
@@ -7502,7 +7557,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         &seeds,
                         onchain,
                         canonical_port,
-                    )
+                    );
+                    // Row 446: nodes that reported "cannot connect" ride along,
+                    // so `/nodes` can label them instead of showing nothing.
+                    let reports: Vec<Value> =
+                        node_reports.lock().map(|s| s.clone()).unwrap_or_default();
+                    if !reports.is_empty() {
+                        net["node_reports"] = json!(reports);
+                    }
+                    net
                 }
                 // GET /account/{ss58} — a read-only balance read (item #211 (b)).
                 // The item's requirement is "an operator on another machine can
@@ -7568,6 +7631,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         "count": rows.len(),
                         "note": "a version of null means the refused build was too old to say"
                     })
+                }
+                // Row 446 — the connect-reports the AP has received (newest
+                // last). Public like `/api/rejected`: the dashboard's `/nodes`
+                // reads it to show "reported: cannot connect".
+                (Method::Get, ["api", "node-report"]) => {
+                    let rows: Vec<Value> =
+                        node_reports.lock().map(|s| s.clone()).unwrap_or_default();
+                    json!({"reports": rows, "count": rows.len()})
                 }
                 (Method::Get, ["api", "referrals"]) => {
                     let code = query_param(&url, "code")
@@ -7819,6 +7890,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 // and announced in Discord. `X-Forwarded-For` is honoured only
                 // because this POST is token-gated for non-loopback callers — the
                 // header comes from our own Worker, not the applicant.
+                // Row 446 — a node that cannot connect reports itself here.
+                // Accepts the connect-report JSON (`schema` + `trigger` are the
+                // contract); appends a line to `<prefix>/node-reports.jsonl`
+                // and keeps the newest 200 in memory for `GET /api/node-report`.
+                (Method::Post, ["api", "node-report"]) => {
+                    let v: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+                    let shape_ok = v.is_object()
+                        && v.get("schema").and_then(|x| x.as_u64()).is_some()
+                        && v.get("trigger").and_then(|x| x.as_str()).is_some();
+                    if !shape_ok {
+                        json!({"_status": 400, "error": {"message": "expected a connect-report JSON object with schema + trigger", "type": "gpn_bad_request"}})
+                    } else {
+                        eprintln!(
+                            "[node-report] trigger={} account={} version={} peers_seen={} base={}",
+                            v["trigger"].as_str().unwrap_or("?"),
+                            v["account"].as_str().unwrap_or("?"),
+                            v["node_version"].as_str().unwrap_or("?"),
+                            v["peers_seen"].as_u64().unwrap_or(0),
+                            v["base_path"].as_str().unwrap_or("?"),
+                        );
+                        let mut rec = v;
+                        rec["received_at"] = json!(now_secs());
+                        append_node_report(&rec);
+                        let mut g = node_reports.lock().unwrap();
+                        g.push(rec);
+                        if g.len() > 200 {
+                            let drop_n = g.len() - 200;
+                            g.drain(..drop_n);
+                        }
+                        json!({"ok": true, "received": g.len()})
+                    }
+                }
                 (Method::Post, ["join"]) => {
                     let peer = req
                         .remote_addr()

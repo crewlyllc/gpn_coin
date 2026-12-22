@@ -1,3 +1,24 @@
+## 15:56 PT RELEASE LOOP — 0.3.116: row 446 AP route + worker proxy + heartbeat-refused trigger; checklist §1/§2 DONE (9/64 → 15/64) — ENDED
+
+A0: origin/main HEAD `e5e55d1f` (row 446 node-side code) → CI run **51199008203** `pending` (created 2026-12-22T23:34:49Z) — noted, not waited on.
+
+A: release 0.3.116 open (`~/.gpn/release-in-flight` since 23:06Z). Checklist `docs/releases/0.3.116.md` had 9/64 ticked; now 15/64.
+
+Boxes ticked (evidence in the file):
+- §1 3/3 — box 3 n/a (all three items have tests in tree and passing).
+- §2 6/6 — tests pass (`cargo test --lib` 1023 passed; `--bin gpn_scheduler` 125; `gpn-node sync_tolerance` 14; worker 67/67); `cargo fmt --check` + CI clippy `-D warnings` clean; call sites verified; no env flag gating; changes in tree.
+- §3b 444 ticked (implementation + `pq_signature_tests` 5/5 incl. `a_keystore_key_that_is_not_authorised_falls_back_to_sr25519`; live observation rides §10).
+
+Code (this run's one commit): row 446 remaining pieces —
+- AP `gpn_scheduler.rs`: `POST /api/node-report` (exempt from caller token, validates `schema`+`trigger`, appends JSON to `<prefix>/node-reports.jsonl`, keeps newest 200 in memory), `GET /api/node-report`, `node_reports` attached to `GET /network`.
+- `worker/worker.js`: `POST /api/node-report` → AP `/api/node-report` (128 KB cap, no prompt validation); worker test added.
+- `gpn_provider_status.rs`: `emit_heartbeat_refused_report` — a failed push held ≥ `REFUSED_SECS` (120 s) queues+sends a `heartbeat-refused` connect-report (at most every 30 min); logs `connect-report sent|QUEUED`.
+- `cargo build --bin gpn_scheduler --bin gpn_provider_status` ok; fmt+clippy clean.
+
+Still open in 0.3.116: 445(b) archive pruning on this host (needs node restart + DB re-create); 446 live proof (bad-bootnode node writes report; refused-heartbeat node seen by deployed AP); §3b 445/446 boxes unticked; §4→§10.
+
+No blockers, no [TRIAGE].
+
 ## 15:45 PT RELEASE LOOP — 0.3.116: row 446 connect-report module + watchdog (node side); tests 4/4 — ENDED
 
 A0: origin/main HEAD `c2fafae1` (row 445(a) code) → CI run **51196851143** `pending` (created 2026-12-22T23:23:00Z) — noted, not waited on. HEAD is now this run's commit.

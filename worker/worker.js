@@ -97,6 +97,10 @@ const AP_PROXY_TIMEOUT_MS = 110_000;
 /** Largest JSON request body the proxy will forward (chat prompts). */
 const AP_PROXY_MAX_BODY = 64 * 1024;
 
+/** Row 446: a connect-report carries a scrubbed log tail (<=64 KB read) plus
+ * the node's fields; the AP caps its own request at 1 MiB. */
+const NODE_REPORT_MAX_BODY = 128 * 1024;
+
 /** Refuse runaway upstream bodies (a chat answer is a few KB). */
 const AP_PROXY_MAX_RESPONSE = 8 * 1024 * 1024;
 
@@ -1347,6 +1351,7 @@ async function handleApi(request, env, path) {
   let binary = false;
   let finetune = false;
   let audio = false;
+  let nodeReport = false;
 
   if (route === "/health" || route === "/ping") upstream = "/health";
   else if (route === "/mode") upstream = "/mode";
@@ -1421,6 +1426,13 @@ async function handleApi(request, env, path) {
   } else if (/^\/v1\/finetunes\/\d{1,20}$/.test(route)) {
     // Poll: queued -> running -> succeeded | failed.
     upstream = route;
+  } else if (route === "/node-report") {
+    // Row 446: a node that cannot connect POSTs its connect-report here. The
+    // AP accepts it without a caller token (the report IS the diagnostic) and
+    // answers 200 so the node can drop its queued local copy.
+    upstream = "/api/node-report";
+    allow = "POST";
+    nodeReport = true;
   } else {
     const m = /^\/(?:jobs?)\/(\d{1,20})$/.exec(route);
     if (m) upstream = `/job/${m[1]}`;
@@ -1473,11 +1485,13 @@ async function handleApi(request, env, path) {
   /** @type {string | null} */
   let body = null;
   if (isChat) {
-    const bodyCap = finetune
-      ? FINETUNE_MAX_BODY
-      : audio
-        ? AUDIO_MAX_BODY
-        : AP_PROXY_MAX_BODY;
+    const bodyCap = nodeReport
+      ? NODE_REPORT_MAX_BODY
+      : finetune
+        ? FINETUNE_MAX_BODY
+        : audio
+          ? AUDIO_MAX_BODY
+          : AP_PROXY_MAX_BODY;
     const declared = Number(request.headers.get("content-length") || 0);
     if (declared > bodyCap) {
       return apiJson(
@@ -1508,7 +1522,10 @@ async function handleApi(request, env, path) {
     }
     // Refuse a request with no usable payload before it becomes an on-chain
     // job (the AP rejects it too, but a clear message here is cheaper).
-    if (finetune) {
+    // A connect-report (row 446) is not a job: the AP validates its shape.
+    if (nodeReport) {
+      void parsed;
+    } else if (finetune) {
       // A tune needs a base model and a non-empty dataset of prompt/completion
       // pairs. The AP's parser is authoritative; this is only the cheap guard.
       const ds = parsed && typeof parsed === "object" ? parsed.dataset : null;
@@ -1933,6 +1950,7 @@ export const __test = {
   rateLimit,
   originAllowed,
   AP_PROXY_MAX_BODY,
+  NODE_REPORT_MAX_BODY,
   CHAT_RATE_MAX,
   FINETUNE_RATE_MAX,
   FINETUNE_RATE_WINDOW_SECONDS,
