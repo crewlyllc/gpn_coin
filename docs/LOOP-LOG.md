@@ -1,3 +1,19 @@
+## 15:45 PT RELEASE LOOP — 0.3.116: row 446 connect-report module + watchdog (node side); tests 4/4 — ENDED
+
+A0: origin/main HEAD `c2fafae1` (row 445(a) code) → CI run **51196851143** `pending` (created 2026-12-22T23:23:00Z) — noted, not waited on. HEAD is now this run's commit.
+
+A: release 0.3.116 open (`~/.gpn/release-in-flight` since 23:06Z). Checklist `docs/releases/0.3.116.md` (8/64 ticked before this run).
+
+Boxes / work this run (one commit):
+- Row 446 (connect-report) node-side: new `gpn-agent/src/connect_report.rs` — `ConnectReport` payload (schema/ts/trigger/node_version/git_sha/peer_id/account/base_path/pruning_mode/peers_seen/last_peer_errors/last_connect_attempts/disk_free_gb/uptime_secs/log_tail), `scrub_line` (withholds secret-marker lines + exact secrets), `enqueue`/`pending`/`flush`/`emit` (local file first, POST `<AP>/api/node-report`, clear on 2xx), `trigger_for` (0 peers ≥120 s / refused ≥120 s). 4 tests pass (`cargo test --lib connect_report` ⇒ 4 passed, 0 failed; incl. 500-keeps-file → 200-clears-file).
+- `spawn_connect_report_watch` in `gpn_node.rs`: node up + 0 peers for 120 s ⇒ build scrubbed report (signer as exact secret), queue `<base>/connect-report.json`, POST, retry every 15 s; logs `connect-report sent|QUEUED`.
+- `cargo fmt --check` clean; CI-allow-list clippy `-D warnings` clean on `--bin gpn_node --lib`.
+- Checklist §1 box 2 ticked (evidence in file); §3b item 446 notes updated — box stays UNTICKED pending live proof.
+
+Still open in 0.3.116: 444 (implemented, needs box + live proof), 445(b) archive pruning on this host, 446 heartbeat-refused trigger in `gpn_provider_status`, AP `/api/node-report` route + worker proxy, live bad-bootnode proof.
+
+No blockers, no [TRIAGE].
+
 ## 15:22 PT RELEASE LOOP — 0.3.116 open (444/445/446); §0e + §1(1) + §3 ticked; row 445(a) DB-Error drop fixed — ENDED
 
 A0: origin/main HEAD `5e8ed304` (0.3.116 bump, code) → CI run **51193780379** `in_progress` (started 2026-12-22T23:06:35Z) — noted, not waited on (queued/in_progress rule). Previous run on `dd0de11c` concluded success.

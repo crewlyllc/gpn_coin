@@ -18,6 +18,7 @@ pub mod cli;
 pub mod compute;
 pub mod compute_unit;
 pub mod config;
+pub mod connect_report;
 pub mod dialcheck;
 pub mod disk;
 pub mod earnings;

@@ -5371,6 +5371,146 @@ fn spawn_stall_watchdog(
     })
 }
 
+/// Row 446 — **connect-report** watchdog. A node that cannot connect must leave
+/// a trace instead of vanishing: when the node is up and has had 0 peers for
+/// `connect_report::ZERO_PEER_SECS`, build the report (secrets scrubbed) and
+/// queue it to `<base>/connect-report.json`, then POST it to `<AP>/api/node-report`.
+/// Pending reports are retried every check until a 2xx answers, so a node that
+/// cannot reach the AP still leaves the file for the operator.
+fn spawn_connect_report_watch(
+    cfg: &Config,
+    shared: Shared,
+    shutdown: Arc<AtomicBool>,
+) -> std::thread::JoinHandle<()> {
+    let port = cfg.rpc_port;
+    let base = cfg.base_path.clone();
+    let account = cfg.account.clone();
+    let bootnodes = cfg.bootnodes.clone();
+    let node_args = cfg.node_args.clone();
+    let signer = cfg.signer.clone();
+    std::thread::spawn(move || {
+        use gpn_agent::connect_report as cr;
+        let check = Duration::from_secs(15);
+        let repeat = Duration::from_secs(1800);
+        let report_path = cr::path_for(&base);
+        let log_path = nodelog::path_for(&base, std::env::current_exe().ok().as_deref());
+        let pruning_mode = match pruning_plan(&node_args, &base) {
+            PruningPlan::Archive | PruningPlan::ArchiveKeep => "archive",
+            PruningPlan::Explicit => {
+                if node_args.iter().any(|a| a.contains("archive")) {
+                    "archive"
+                } else {
+                    "explicit"
+                }
+            }
+            PruningPlan::LeaveAlone => "default",
+        };
+        let start = Instant::now();
+        let mut zero_since: Option<Instant> = None;
+        let mut last_report: Option<Instant> = None;
+        let mut last_flush_log: Option<Instant> = None;
+        let client = reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(3))
+            .build()
+            .ok();
+        let ap_url = gpn_agent::assign_pull::ap_url_from_env()
+            .url()
+            .map(str::to_string);
+        while !shutdown.load(Ordering::SeqCst) {
+            sleep_steps(&shutdown, check.as_millis() as u64);
+            if shutdown.load(Ordering::SeqCst) {
+                break;
+            }
+            let node_up = {
+                let m = shared.lock().unwrap();
+                m.get("node").map(|s| s.up).unwrap_or(false)
+            };
+            if !node_up {
+                zero_since = None;
+                continue;
+            }
+            // Retry any queued report first (best effort).
+            if let (Some(client), Some(ap)) = (client.as_ref(), ap_url.as_ref()) {
+                let url = cr::url_for(ap);
+                if let Err(e) = cr::flush(client, &url, &report_path) {
+                    let due = last_flush_log
+                        .map(|t| t.elapsed() >= Duration::from_secs(600))
+                        .unwrap_or(true);
+                    if due {
+                        log_event(
+                            "connect-report",
+                            &format!("queued report not yet delivered: {e}"),
+                        );
+                        last_flush_log = Some(Instant::now());
+                    }
+                }
+            }
+            let peers = peer_count(port);
+            match peers {
+                Some(0) => {
+                    let since = *zero_since.get_or_insert_with(Instant::now);
+                    let held = since.elapsed().as_secs();
+                    let due = last_report.map(|t| t.elapsed() >= repeat).unwrap_or(true);
+                    if cr::trigger_for(held, 0) == Some("no-peers") && due {
+                        let free_gb = {
+                            let d = gpn_agent::disk::disk_space(&base.display().to_string());
+                            d.is_known().then(|| d.free_mb as f64 / 1024.0)
+                        };
+                        let input = cr::ReportInput {
+                            node_version: gpn_agent::firstrun::build_version().to_string(),
+                            git_sha: gpn_agent::firstrun::git_sha_opt().map(str::to_string),
+                            peer_id: None,
+                            account: account.clone(),
+                            base_path: base.display().to_string(),
+                            pruning_mode: pruning_mode.to_string(),
+                            peers_seen: 0,
+                            last_peer_errors: Vec::new(),
+                            last_connect_attempts: bootnodes.clone(),
+                            disk_free_gb: free_gb,
+                            uptime_secs: start.elapsed().as_secs(),
+                            log_tail: cr::read_log_tail(&log_path, cr::LOG_TAIL_LINES),
+                        };
+                        let report = cr::build_report(
+                            std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .map(|d| d.as_secs())
+                                .unwrap_or(0),
+                            "no-peers",
+                            &input,
+                            std::slice::from_ref(&signer),
+                        );
+                        let outcome = match (client.as_ref(), ap_url.as_ref()) {
+                            (Some(client), Some(ap)) => {
+                                cr::emit(client, &cr::url_for(ap), &report_path, &report)
+                            }
+                            _ => cr::enqueue(&report_path, &report),
+                        };
+                        match outcome {
+                            Ok(()) => log_event(
+                                "connect-report",
+                                &format!(
+                                    "no peers for {held}s with node up — connect-report sent (trigger=no-peers, file {})",
+                                    report_path.display()
+                                ),
+                            ),
+                            Err(e) => log_event(
+                                "connect-report",
+                                &format!(
+                                    "no peers for {held}s with node up — connect-report QUEUED at {}: {e}",
+                                    report_path.display()
+                                ),
+                            ),
+                        }
+                        last_report = Some(Instant::now());
+                    }
+                }
+                _ => zero_since = None,
+            }
+        }
+        log_event("connect-report", "connect-report watchdog exiting");
+    })
+}
+
 /// Unconditional kill, used only after a graceful stop was ignored. The DB being
 /// discarded is a fork we are about to set aside, so an unclean exit costs
 /// nothing we keep.
@@ -7642,6 +7782,9 @@ async fn main() {
     // Sync-stall watchdog (auto-recover a silently wedged node).
     let watchdog_handle = spawn_stall_watchdog(&cfg, shared.clone(), shutdown.clone());
 
+    // Row 446: a node that cannot connect must leave a trace (connect-report).
+    let connect_report_handle = spawn_connect_report_watch(&cfg, shared.clone(), shutdown.clone());
+
     // Silence watchdog (row 336): a node that stops *speaking* while its RPC is
     // also dead is wedged, and says so in the log instead of passing silently.
     let silence_handle = spawn_silence_watchdog(&cfg, shared.clone(), shutdown.clone());
@@ -7697,6 +7840,7 @@ async fn main() {
     let _ = auto_idle_handle.join();
     let _ = status_handle.join();
     let _ = watchdog_handle.join();
+    let _ = connect_report_handle.join();
     let _ = silence_handle.join();
     let _ = gpu_tenant_handle.join();
     let _ = selfheal_handle.join();
