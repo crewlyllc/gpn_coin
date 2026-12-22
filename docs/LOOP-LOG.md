@@ -1,3 +1,24 @@
+## 00:08 PT AUDIT — clean (fixed 1: removed a 2.1 G stale /tmp snapshot leftover) — disk 116 G free (27%), 0 faults
+
+**Units** (`systemctl --user list-units 'gpn*' --all` / `list-unit-files 'gpn*'`): 16 active/running incl. gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive, gpn-provider-heartbeat; every enabled unit is active — no enabled-but-dead.
+
+**Ports** 9944 / 8092 / 8093 / 8099 / 11434 all OPEN. RPC: `system_chain` = GPN Public Testnet, `system_version` = 0.3.115, `system_peers` = 2 AUTHORITY peers, `system_health` = peers 2 / isSyncing false. Header `0x7cbc9` (#510921) at 00:07 vs #510913 at 00:04 — advancing (~3 blocks/min). AP `/v1/models` lists 5 models; dashboard 200; ollama /api/tags answers.
+
+**Logs**: `journalctl --user -u gpn-fleet -n 300` → 0 matches panic|error|Reason:|banned|Incompatible pruning|taskkill|fatal; blocks mined continuously. `~/.gpn/update/update-attempts.json` last = 0.3.115 outcome `confirmed`, attempts 1. Release-loop cron `feff1358…` last run status `ok`, 51 s. Provider/diffusion/finetune `[assign] pull failed` lines are all Dec 18 18:33 or earlier (stale). Heartbeat push-failed 04:00–04:01 on Dec 19–21 correlates with the weekly snapshot's `--freeze` (mining/RPC paused); recovered each time, none today. Oracle one RPC broken-pipe Dec 21 04:15 then reconnect. Soak day 27 committed `7a55a526`.
+
+**Box 1** (SSH): gpn-node pid 46228 @ `C:\gpn\data\update\current\gpn-node.exe`; box1 update-attempts last = 0.3.115 `installed` (release_id 0ba433dc…); SSH alive, PS 5.1.22621. RPC not reachable from here (bound to box1 localhost only).
+
+**Release record**: 0.3.110–0.3.115 each have 1 row in docs/releases/INDEX.md and an archive/ file (through 0.3.115.md); GPN-LIST has 2 `COMPLETE 0.3.115` rows; `gpn-agent/Cargo.toml` = `gpn-node/Cargo.toml` = 0.3.115 = website/releases.json = running node 0.3.115. Consumers match providers.
+
+**Disk** (`df -h /`): 439 G total, 304 G used, **114 G free (27%)** before → **116 G free (27%)** after.
+- Top consumers: ~/.ci-cache 66 G; ~/.cache/huggingface 53 G; ~/.gpn 26 G (models 16 G, node 4.8 G, ollama 2.1 G, update 2.0 G, public 1.1 G); gpn-loop/gpn-agent/target 21 G (debug 6.1 G); ~/.openclaw 17 G (workspace 16 G of which shared 15 G; plugin-runtime-deps 1.5 G; agents 485 M — sessions 484 M / 470 .jsonl, 270 files >30 d = 265 MB; cron/runs 36 M, 28 files >30 d); gpn-loop/gpn-node/target 16 G (debug 784 M); ~/ollama 8.1 G; /tmp 2.3 G.
+- Deleted: `/tmp/gpn-testnet-snapshot-20261221-120012.tar.gz` 2.1 G — weekly snapshot export leftover, upload confirmed on the mirror (`snapshot-latest` updated_at 2026-12-21T12:01:39Z), no lsof holder, 20 h old. /tmp now 0.2 G.
+- Left on purpose: ~/.ci-cache, ~/.cache/huggingface, ~/ollama models, workspace/shared, sessions >30 d (report only), cron/runs, chain data.
+- `projectmanager07` worktree no longer exists under workspace; `state/bin-snapshots` absent. pgrep cargo/rustc = 0.
+
+**Resources**: `free -h` available 21 Gi; load 3.2; RTX 4060 1611/8188 MiB VRAM, 100 % util.
+
+No faults found, no [TRIAGE].
 ## 23:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `ad76d8ec` (docs-only loop-log) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success** (2026-12-21T21:52:45Z). Continue to A.
