@@ -8,6 +8,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.116] - 2026-12-22
+
+Bumped from 0.3.115 (`scripts/bump-version.py patch`). Opened at the owner's instruction (2026-12-22
+15:06 PT): the fleet-visibility fixes below. Three items, no critical rule applied.
+
+### Fixed
+- **A node whose PQ keystore differs from the chain's `AuthorisedKeys(account)` now recovers instead
+  of signing with an unauthorised key forever** (row 444) — box 3 stayed rejected 3 days
+  (23,533 `bad signature or unregistered account` heartbeats) because its local key was not the
+  key the chain had authorised. Detect the mismatch, re-authorise or fall back to the sr25519
+  overlap, and log it loudly.
+- **A request for a block/state this node does not hold is answered as unavailable, not punished as
+  a `DB Error` reputation drop** (row 445) — this host's pruned history caused ~20 peer drops in
+  15 s and box 4's disappearance (10:08–10:24 PT). Also switches this host to archive pruning so a
+  syncing peer can always pull history.
+
+### Added
+- **A connect-report from a node that cannot connect** (row 446) — when a node has 0 peers, is
+  refused by the AP (401/403), or cannot reach the AP for N s, it writes a scrubbed diagnostic
+  JSON locally and (when able) POSTs it to `gpncoin.ai/api/node-report`; the AP records it and
+  `/nodes` shows the report.
+
+### Bundled
+- Rows 444, 445, 446 — see `docs/releases/0.3.116.md` §3b for each item's done-when.
+
+### Fixed
+- _TODO_
+
 ## [0.3.115] - 2026-12-18
 
 Bumped from 0.3.114 (`scripts/bump-version.py patch`). A critical cut: the unattended update on
