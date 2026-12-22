@@ -1,3 +1,25 @@
+## 06:05 PT AUDIT — clean (0 fixed, 0 needs-attention) — disk 115 G free (26%), 13 gpn units active, chain 0.3.115 @ #512343, 2 peers, RAM avail 21 Gi, GPU 1.6/8.2 GiB
+
+Matched brief `0 */6 * * *`. No faults found; nothing fixed (free ≥ 25%, so no cleanup pass triggered).
+
+**Units** — `systemctl --user list-units 'gpn*' --all`: every enabled unit active (`gpn-fleet gpn-accesspoint gpn-provider gpn-provider-heartbeat gpn-diffusion gpn-finetune gpn-oracle gpn-explorer gpn-faucet gpn-fleet-directive` all `active`; timers waiting). Disabled `gpn-node.service`/`gpn-update.service` are on-demand/static — not a fault.
+
+**Ports** — 9944 (405 = JSON-RPC), 8092 /v1/models 200 (5 models), 8093 /health `{"status":"ok"}`, 8099 200, 11434 200.
+
+**Chain** — `system_version` `0.3.115`, `system_chain` `GPN Public Testnet`, `system_peers` 2, head `512343` and advancing (512339→512343 in seconds), fleet self-heal divergence verdict `match` vs signed checkpoint.
+
+**Logs** — `journalctl --user -u gpn-fleet -n 300` : 0 lines matching error/panic/warn/pruning/update-fail/taskkill; only normal mining/peer lines. `~/.gpn/update/update-attempts.json`: last 6 versions 0.3.110–0.3.115 all `outcome: confirmed`, attempts 1, reason "". `gpn-update.service` runs every ~hour, finished clean 05:54 PT.
+
+**Release loop** — `openclaw cron runs --id feff1358…`: total 2000, last 6 runs `ok` (dur 31–43 s, 0 errors/timeouts).
+
+**Box 1 (SSH)** — `gpn-node.exe` running from `C:\gpn\data\update\current\gpn-node.exe` (pid 46228); RPC `system_version` ⇒ `0.3.115`.
+
+**Release consistency** — 0.3.115 in `docs/releases/INDEX.md`, `docs/releases/archive/0.3.115.md` present, rows `COMPLETE 0.3.115` in GPN-LIST.md; `website/releases.json` version `0.3.115` == running node `0.3.115` on both hosts.
+
+**Disk (measured first & every run)** — `/` 302G/439G used, **115 G free (26%)**, above the 25% clean trigger. `free -h` avail 21 Gi; load 3.17; GPU 1611/8188 MiB, 100% (provider working). `pgrep -x cargo/rustc` empty (no build in flight). Top consumers (hidden paths included): `~/.ci-cache` 63 G; `~/.cache/huggingface/hub` 53 G (XTTS + diffusion, kept per owner); `~/gpn-loop/gpn-agent/target` 21 G; `~/gpn-loop/gpn-node/target` 16 G; `~/.openclaw/workspace/shared` 15 G (data); `~/ollama` 8.1 G; `/tmp` 3.1 G (largest >3 d dir 9.1 M — nothing worth deleting); `~/.openclaw/plugin-runtime-deps` 1.5 G; `~/.openclaw/agents` 485 M (270 `.jsonl` files >30 d = 266 M — reported, not deleted per rule); `~/.openclaw/cron/runs` 36 M. `~/.openclaw/workspace/state/bin-snapshots` absent/empty. Deliberately left: models, shared/, ollama, ci-cache, agent transcripts.
+
+**Verdict:** clean. No [TRIAGE].
+
 ## 05:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `b1100c0c` (docs-only loop-log) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success** (2026-12-21T21:52:45Z). Continue to A.
