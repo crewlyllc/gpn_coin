@@ -1,3 +1,21 @@
+## 18:04 PT AUDIT — fixed 2 (stale lock, re-downloadable cache); healthy
+
+Disk: `/` 305G used / 112G avail (74%, 26% free) → after cleanup 304G / 113G (74%). Above 25% threshold, no emergency clean needed.
+Top-5 hidden consumers (measured every run): `~/.ci-cache` 66G (do-not-delete, report only), `~/.cache/huggingface` 53G (models, do-not-delete), `~/.openclaw/workspace/shared` 15G (data, never delete), `~/ollama` 8.1G (weights, never delete), `~/gpn-loop/gpn-agent/target/debug` 6.1G (deletable, no cargo/rustc running, left — disk healthy). Also measured: plugin-runtime-deps 1.5G, agents/main/sessions 484M, cron/runs 36M, state 28M.
+
+Units: `systemctl --user list-units 'gpn*' --all` — all enabled gpn units active (gpn-fleet, accesspoint, provider, provider-heartbeat, diffusion, finetune, oracle, explorer, faucet, fleet-directive). Enabled-but-dead: none. `gpn-node.service` disabled (expected). Ports 9944/8092/8093/8099/11434 all LISTEN.
+Chain: `system_chain` = "GPN Public Testnet"; `system_version` = 0.3.115; `system_peers` 2 (>=1); best #509519 advancing; ~7.7 Mhash/s GPU sealer mining every ~7s. Fleet log last 300 lines: 0 panic/Reason:/incompatible-pruning/taskkill/error matches.
+Box 1 (SSH): gpn-node PID 46228, `C:\gpn\data\update\current\gpn-node.exe`, `system_version` = 0.3.115.
+Resources: mem available 21GiB (>=4); load 2.07; GPU 0 RTX 4060 1634/8188 MiB, 100% util (provider/diffusion active).
+Updater: update-attempts.json newest confirmed; `gpn-update.service` finished clean at 17:54. Release loop cron ok (last 36s, status ok). No `release-in-flight`.
+Release record: releases.json (gpncoin.ai + website/) = 0.3.115 == local RPC 0.3.115 == box 1 0.3.115; archive/0.3.115.md present; INDEX.md has 0.3.111–0.3.115; GPN-LIST has 2 `COMPLETE 0.3.115` rows. Consistent. deploy-drift ran clean 18:01.
+
+Fixed:
+- Removed `~/.cache/gpn-release-cut` (596M, re-downloadable) — before 112G avail → after 113G avail.
+- Removed stale `~/.gpn/build.lock` (3d old, 0 lsof holders, no cargo/rustc, no release in flight).
+
+Left deliberately: models/huggingface 53G, ~/.ci-cache 66G, ollama 8.1G, shared 15G (owner do-not-delete); ~/.gpn/pools-refresh.lock (today, service finished) and ~/.gpn/gpu.lock (in use). No [TRIAGE].
+
 ## 17:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `f5a0349a` (17:30 loop-log, docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success**. Continue to A.
