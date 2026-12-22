@@ -1,3 +1,17 @@
+## 12:10 PT AUDIT — clean (0 fixed, 0 needs-attention) — disk 115 G free (26%), all 10 enabled gpn units active, chain 0.3.115 @ #512650+, 2 peers, RAM avail 21 Gi, GPU 1.6/8.2 GiB
+
+**Disk (§3b/§3c):** free 115 G / 439 G = 26% (≥20%, below the 25% urgent-clean threshold). Top consumers: `~/.ci-cache` 63 G, `~/.cache/huggingface` 53 G (models — owner-protected), `~/.openclaw/workspace/shared` 15 G (protected), `~/ollama` 8.1 G (protected), `~/.openclaw/plugin-runtime-deps` 1.5 G (protected). `/tmp` 3.1 G, stale >3d dirs are all 664 K `tmp*` scratch (~15 M total) or 8.5 M `gpn-spec56-rehearsal` — left, no gain. No `*/target/debug` present under projectmanager07. Sessions >30d: 271 files / 267 M (report only, not deleted). `~/.openclaw/workspace/state` 28 M; `bin-snapshots` absent. `pgrep cargo/rustc` empty.
+
+**Units (§1):** `systemctl --user list-units 'gpn*' --all` — 10 enabled services all active (fleet, accesspoint, diffusion, finetune, provider, provider-heartbeat, oracle, faucet, explorer, fleet-directive); all enabled timers waiting. No enabled-but-dead unit. Ports: 9944 `system_chain` "GPN Public Testnet", `system_version` 0.3.115, `system_peers` 2 (bestNumber 512029→512650 advancing); 8092 `/v1/models` 5 models; 8093 `{"status":"ok"}`; 8099 dashboard HTML; 11434 `/api/tags` qwen2.5:14b etc.
+
+**Logs (§2):** `journalctl --user -u gpn-fleet -n 300` → 300 lines, 0 panic/Reason:/Incompatible pruning/taskkill/error/warn lines. `~/.gpn/update/update-attempts.json` last 3 attempts all `outcome: confirmed` (0.3.113/114/115, attempts 1, reason ""). `journalctl --user -u gpn-update -n 20` last run 11:46:37 Finished. `openclaw cron runs --id feff1358-…` latest `status: ok` 29.5 s, delivered false (expected).
+
+**Box 1:** `Get-Process gpn-node` pid 46228 `C:\gpn\data\update\current\gpn-node.exe`, started 12/21 13:44; listening :9944, :8099, :8093; `system_version` ⇒ 0.3.115, `system_peers` ⇒ 2.
+
+**Release record (§4):** running node 0.3.115 == gpncoin.ai `releases.json` 0.3.115 == Cargo.toml 0.3.115; INDEX.md row 0.3.115 present; `docs/releases/archive/0.3.115.md` present (58 KB); GPN-LIST.md 2 rows marked `COMPLETE 0.3.115`. Soak: day 28 recorded + committed/pushed (`soak-commit pushed … day 28`).
+
+No fixes applied; nothing needs triage.
+
 ## 11:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `67d7bd9d` (docs-only loop-log) — 0 Actions runs for this SHA (paths-ignore, expected). Latest CI run on main: **50907951893** on `dd0de11c` → **completed success** (created 2026-12-21T21:52:45Z). Continue to A.
