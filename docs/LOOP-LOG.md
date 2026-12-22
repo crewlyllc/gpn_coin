@@ -1,3 +1,15 @@
+## 17:30 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
+
+A0: origin/main HEAD `9c2bacaf` (17:10 loop-log, docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` (row 444 code commit) → **completed success**. Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds only archive/, evidence/, INDEX.md, timing/); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 444, PQ keystore ≠ AuthorisedKeys detection/recovery — implementation + tests in tree, unreleased). Five-or-critical threshold not met (1 of 5; no critical cut — box 3 serving since the live keystore restore), so per the 2026-12-18 owner rule the next version waits. Working tree clean.
+
+Live check: AP :8092 `/network` peers_live 3, serving_ai 3, healthy_now 3; `/providers` lists 5ENq, 5HVtpoz (box 3, recovery holding), 5Hgbpi; `/api/rejected` last 5HVtpoz rejection `2026-12-21T21:07:50Z` (13:07 PT) — none since the 13:01 live keystore restore (the other entry, 5HjkJ5, is 13× "not a registered provider", last 2026-12-19T11:55:20Z, unchanged).
+
+Release state: gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z); local RPC `system_version` (:9944) ⇒ `0.3.115`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 17:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `f0d4f9f4` (16:50 loop-log, docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` (row 444 code commit) → **completed success**. Continue to A.
