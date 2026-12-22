@@ -1,3 +1,13 @@
+## 00:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
+
+A0: origin/main HEAD `3052dc29` (docs-only audit commit) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success** (2026-12-21T22:24:27Z). Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds only INDEX.md/archive/evidence); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 444 — implementation + 5 tests in tree, unreleased). Five-or-critical threshold not met (1 of 5; live incident fixed 2026-12-21, no critical cut), so the next version waits (Cargo.toml 0.3.115, unchanged). Working tree clean at start.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.115`; gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 00:08 PT AUDIT — clean (fixed 1: removed a 2.1 G stale /tmp snapshot leftover) — disk 116 G free (27%), 0 faults
 
 **Units** (`systemctl --user list-units 'gpn*' --all` / `list-unit-files 'gpn*'`): 16 active/running incl. gpn-fleet, gpn-accesspoint, gpn-provider, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive, gpn-provider-heartbeat; every enabled unit is active — no enabled-but-dead.
