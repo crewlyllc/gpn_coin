@@ -141,6 +141,31 @@ pub fn is_no_block(rep: &ReputationChange) -> bool {
     rep.reason == NO_BLOCK_REASON && rep.value == NO_BLOCK_VALUE
 }
 
+/// The SDK's report for a message that led to a database read error.
+///
+/// Two sites in `substrate/client/network/sync/src/strategy/chain_sync.rs`
+/// share one literal:
+///
+/// ```text
+/// :104  pub const BLOCKCHAIN_READ_ERROR: Rep = Rep::new(-(1 << 16), "DB Error");
+/// :129  pub const UNKNOWN_ANCESTOR:      Rep = Rep::new(-(1 << 16), "DB Error");
+/// ```
+///
+/// Row 445: this host runs with legacy pruning (`--state-pruning 256`,
+/// finality-relative; no finality gadget, so old blocks are pruned). A peer
+/// announcing or asking about data inside our pruned window makes the SDK's
+/// `block_status` / ancestor lookup error, and `chain_sync` answers that
+/// legitimate query with `DropPeer(BadPeer(peer, "DB Error"))`. Measured
+/// 2026-12-22: 25,705 such drops in one day, ~2/s, box 4 dropped ~20× in
+/// 15 s and then never came back. A peer asking for data we no longer hold is
+/// not a bad peer: keep the link and treat the answer as unavailable.
+pub const DB_ERROR_REASON: &str = "DB Error";
+pub const DB_ERROR_VALUE: i32 = -(1 << 16);
+
+pub fn is_db_error(rep: &ReputationChange) -> bool {
+    rep.reason == DB_ERROR_REASON && rep.value == DB_ERROR_VALUE
+}
+
 /// What to write to the journal for one observation.
 ///
 /// The counters are kept for every abort; only the *logging* is bounded, so a
@@ -371,6 +396,14 @@ pub fn screen(
         );
         return false;
     }
+    if is_db_error(rep) {
+        // A query about data outside our pruned window — keep the peer,
+        // charge nothing. See [`is_db_error`] (row 445).
+        log::debug!(
+            "sync: peer {peer} asked for data we do not hold (pruned history) — kept connected (row 445)"
+        );
+        return false;
+    }
     if !is_inflight_abandon(rep) {
         // Everything else stays fatal, and is named in the log so a
         // reason-string drift above is visible rather than silent.
@@ -544,6 +577,59 @@ mod tests {
         );
         drop(net);
         assert!(rx.try_recv().is_err(), "no report and no disconnect");
+    }
+
+    /// Row 445: a peer that asks for a block/state this node has pruned used
+    /// to be dropped and punished with `ReputationChange { value: -65536,
+    /// reason: "DB Error" }`. The peer is not misbehaving — keep the link and
+    /// report nothing.
+    #[test]
+    fn a_pruned_history_read_error_keeps_the_link() {
+        let mut tol = tolerance();
+        let (net, mut rx) = channel();
+        let peer = PeerId::random();
+        let rep = Rep::new(DB_ERROR_VALUE, DB_ERROR_REASON);
+        assert!(is_db_error(&rep));
+        assert!(
+            !screen(&mut tol, peer, &rep, &net, Instant::now()),
+            "a pruned-history DB Error must not drop the peer"
+        );
+        drop(net);
+        assert!(rx.try_recv().is_err(), "no report and no disconnect");
+    }
+
+    /// The reason literal is the whole match; fail if the pinned SDK changes it.
+    #[test]
+    fn db_error_string_matches_pinned_sdk() {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let checkouts = std::path::Path::new(&home).join(".cargo/git/checkouts");
+        let mut found = false;
+        if let Ok(entries) = std::fs::read_dir(&checkouts) {
+            for e in entries.flatten() {
+                if !e.file_name().to_string_lossy().starts_with("polkadot-sdk") {
+                    continue;
+                }
+                for rev in std::fs::read_dir(e.path()).into_iter().flatten().flatten() {
+                    let f = rev
+                        .path()
+                        .join("substrate/client/network/sync/src/strategy/chain_sync.rs");
+                    if let Ok(src) = std::fs::read_to_string(&f) {
+                        found = true;
+                        assert_eq!(DB_ERROR_VALUE, -(1 << 16));
+                        let literal = format!("Rep::new(-(1 << 16), \"{DB_ERROR_REASON}\")");
+                        let n = src.matches(&literal).count();
+                        assert!(
+                            n >= 2,
+                            "the pinned SDK no longer has the two {literal} sites ({n} found) \
+                             — the wrapper's match must be updated"
+                        );
+                    }
+                }
+            }
+        }
+        if !found {
+            eprintln!("pinned polkadot-sdk checkout not present; skipping SDK source check");
+        }
     }
 
     /// The counter the wrapper owns, bare, because `screen()` is generic-free.

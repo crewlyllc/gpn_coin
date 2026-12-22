@@ -33,9 +33,6 @@ Bumped from 0.3.115 (`scripts/bump-version.py patch`). Opened at the owner's ins
 ### Bundled
 - Rows 444, 445, 446 — see `docs/releases/0.3.116.md` §3b for each item's done-when.
 
-### Fixed
-- _TODO_
-
 ## [0.3.115] - 2026-12-18
 
 Bumped from 0.3.114 (`scripts/bump-version.py patch`). A critical cut: the unattended update on

@@ -1,3 +1,20 @@
+## 15:22 PT RELEASE LOOP — 0.3.116 open (444/445/446); §0e + §1(1) + §3 ticked; row 445(a) DB-Error drop fixed — ENDED
+
+A0: origin/main HEAD `5e8ed304` (0.3.116 bump, code) → CI run **51193780379** `in_progress` (started 2026-12-22T23:06:35Z) — noted, not waited on (queued/in_progress rule). Previous run on `dd0de11c` concluded success.
+
+A: release 0.3.116 open (`~/.gpn/release-in-flight` since 23:06Z, opened by the owner instruction 15:06 PT); checklist `docs/releases/0.3.116.md`; 3 IN-PROGRESS rows: 444, 445, 446.
+
+Boxes ticked (evidence in the file):
+- §0e 3/3 — no clean Windows guest this release (box 1/3 live fleet nodes on 0.3.115, box 4 unreachable); `scripts/tests/test-lifecycle-fail-actions.py` ⇒ PASS 17.
+- §1 box 1 — behaviours + observable proof named for 444, 445, 446.
+- §3 3/4 — bump in `5e8ed304`; `bump-version.py --check` ⇒ lockstep 16/16 agree; seed parity PASSED 7/7; removed the stray `### Fixed / - _TODO_` placeholder from CHANGELOG §0.3.116.
+
+Code (this run's one commit): row 445(a) — `gpn-node/node/src/sync_tolerance.rs`: `ReputationChange { value: -65536, reason: "DB Error" }` (SDK `chain_sync.rs:104` BLOCKCHAIN_READ_ERROR + `:129` UNKNOWN_ANCESTOR) is now non-fatal — keep the peer, charge nothing. Journal evidence: 25,705 such drops today in `gpn-fleet`, ~2/s against `12D3KooWD7PQm4…`. Test red before (`panicked … a pruned-history DB Error must not drop the peer`) → green after (`14 passed; 0 failed`), plus `db_error_string_matches_pinned_sdk`.
+
+Still open in the checklist: 445(b) archive pruning on this host; 446 connect-report (no code yet); §1 box 2 (failing-test output for 444/446), §2, §5+.
+
+No blockers, no [TRIAGE].
+
 ## 14:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `5a94648e` (docs-only loop-log) — 0 Actions runs for this SHA (paths-ignore, expected). Latest CI run on main: **50907951893** on `dd0de11c` → **completed success** (created 2026-12-21T21:52:45Z). Continue to A.
