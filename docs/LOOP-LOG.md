@@ -1,3 +1,13 @@
+## 00:30 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits + pools.json measurement refresh — ENDED
+
+A0: origin/main HEAD `484f95c1` (loop-log docs commit) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run on `dd0de11c` → **completed success** (2026-12-21T21:52:45Z, 2026-12-21T22:24:27Z finish). Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 444 — implementation + tests in tree, unreleased). Five-or-critical threshold not met (1 of 5), so the next version waits (Cargo.toml 0.3.115, unchanged).
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.115`; gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z). docs/pools.json refreshed by verify-pool.py at 08:20Z (all required pools ok), committed with this log.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 00:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
 
 A0: origin/main HEAD `3052dc29` (docs-only audit commit) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success** (2026-12-21T22:24:27Z). Continue to A.
