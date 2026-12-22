@@ -1,3 +1,13 @@
+## 18:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
+
+A0: origin/main HEAD `33233c2e` (18:04 audit, docs-only) — 0 Actions runs for this SHA (paths-ignore). Latest CI on main: run **50907951893** on `dd0de11c` → **completed success**. Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds only archive/, evidence/, INDEX.md, timing/); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 444, PQ keystore ≠ AuthorisedKeys detection/recovery — implementation + 5 tests in tree, unreleased). Five-or-critical threshold not met (1 of 5; no critical cut — box 3 serving since the live keystore restore), so the next version waits. Working tree clean.
+
+Live check: local RPC `system_version` ⇒ `0.3.115`, peers 2; AP :8092 `/providers` 3 healthy (5ENqSp, 5HVtpo box 3, 5Hgbpi); gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 18:04 PT AUDIT — fixed 2 (stale lock, re-downloadable cache); healthy
 
 Disk: `/` 305G used / 112G avail (74%, 26% free) → after cleanup 304G / 113G (74%). Above 25% threshold, no emergency clean needed.
