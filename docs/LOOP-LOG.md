@@ -1,8 +1,8 @@
-## 15:56 PT RELEASE LOOP — 0.3.116: row 446 AP route + worker proxy + heartbeat-refused trigger; checklist §1/§2 DONE (9/64 → 15/64) — ENDED
+## 15:56 PT RELEASE LOOP — 0.3.116: row 446 AP route + worker proxy + heartbeat-refused trigger; checklist §1/§2 DONE (9/64 → 17/64) — ENDED
 
 A0: origin/main HEAD `e5e55d1f` (row 446 node-side code) → CI run **51199008203** `pending` (created 2026-12-22T23:34:49Z) — noted, not waited on.
 
-A: release 0.3.116 open (`~/.gpn/release-in-flight` since 23:06Z). Checklist `docs/releases/0.3.116.md` had 9/64 ticked; now 15/64.
+A: release 0.3.116 open (`~/.gpn/release-in-flight` since 23:06Z). Checklist `docs/releases/0.3.116.md` had 9/64 ticked; now 17/64.
 
 Boxes ticked (evidence in the file):
 - §1 3/3 — box 3 n/a (all three items have tests in tree and passing).
