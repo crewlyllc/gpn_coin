@@ -1,3 +1,13 @@
+## 12:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
+
+A0: origin/main HEAD `c2e0398a` (docs-only audit log) — 0 Actions runs for this SHA (paths-ignore, expected). Latest CI run on main: **50907951893** on `dd0de11c` → **completed success** (created 2026-12-21T21:52:45Z). Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; `docs/releases/` holds only INDEX.md/archive/evidence — no unticked checklist); GPN-LIST.md: 0 IN-PROGRESS, 1 NEW (row 444 — box 3 PQ keystore mismatch detection/recovery; implementation + 5 tests in tree, unreleased). Five-or-critical threshold not met (1 of 5; no critical cut), so the next version waits (Cargo.toml `0.3.115`, unchanged). Working tree clean at start, HEAD == origin/main.
+
+Live check: local RPC `system_version` `:9944` ⇒ `0.3.115`; gpncoin.ai `releases.json` ⇒ `0.3.115`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 12:10 PT AUDIT — clean (0 fixed, 0 needs-attention) — disk 115 G free (26%), all 10 enabled gpn units active, chain 0.3.115 @ #512650+, 2 peers, RAM avail 21 Gi, GPU 1.6/8.2 GiB
 
 **Disk (§3b/§3c):** free 115 G / 439 G = 26% (≥20%, below the 25% urgent-clean threshold). Top consumers: `~/.ci-cache` 63 G, `~/.cache/huggingface` 53 G (models — owner-protected), `~/.openclaw/workspace/shared` 15 G (protected), `~/ollama` 8.1 G (protected), `~/.openclaw/plugin-runtime-deps` 1.5 G (protected). `/tmp` 3.1 G, stale >3d dirs are all 664 K `tmp*` scratch (~15 M total) or 8.5 M `gpn-spec56-rehearsal` — left, no gain. No `*/target/debug` present under projectmanager07. Sessions >30d: 271 files / 267 M (report only, not deleted). `~/.openclaw/workspace/state` 28 M; `bin-snapshots` absent. `pgrep cargo/rustc` empty.
