@@ -1,3 +1,13 @@
+## 06:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (row 444); CI green, batch waits — ENDED
+
+A0: origin/main HEAD `ef0a6a0c` (docs-only loop-log) — no Actions run for this SHA (paths-ignore); check-run `Workers Builds: gpn-coin` completed success. Latest CI on main: run **50907951893** on `dd0de11c` → **completed success**. Continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; no unticked checklist in `docs/releases/`); GPN-LIST: 0 IN-PROGRESS, 1 NEW (row 444 — box 3 PQ keystore mismatch detection/recovery). Five-or-critical threshold not met (1 of 5), so the next version waits (Cargo.toml 0.3.115, unchanged). Working tree clean at start.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.115`; gpncoin.ai `releases.json` ⇒ `0.3.115`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 06:05 PT AUDIT — clean (0 fixed, 0 needs-attention) — disk 115 G free (26%), 13 gpn units active, chain 0.3.115 @ #512343, 2 peers, RAM avail 21 Gi, GPU 1.6/8.2 GiB
 
 Matched brief `0 */6 * * *`. No faults found; nothing fixed (free ≥ 25%, so no cleanup pass triggered).
