@@ -1,3 +1,19 @@
+## 06:05 PT AUDIT — fixed 1 (2.8 G stale snapshot copy); otherwise clean
+
+Measured first: `df -h /` ⇒ 109 G free / 439 G (74% used); `free -h` ⇒ 25 Gi available; load 1.71; GPU 1.6/8 GiB used. After cleanup: **112 G free (74% used)**.
+
+Units: `systemctl --user list-units 'gpn*' --all` ⇒ 35 loaded; every enabled+active unit is running (gpn-fleet, gpn-accesspoint, gpn-diffusion, gpn-finetune, gpn-provider, gpn-provider-heartbeat, gpn-explorer, gpn-faucet, gpn-fleet-directive, gpn-oracle). `gpn-node.service` / `gpn-update.service` are disabled by design (fleet supervisor runs the node). No enabled-but-dead unit.
+
+Ports: 9944 405 (answers), 8092 404 (AP answers), 8093 404 (heartbeat answers), 8099 200 (dashboard), 11434 200 (ollama).
+Chain: `system_chain` = GPN Public Testnet; `system_version` = 0.3.116; `system_peers` = 2 (`12D3KooWP1JAF…`, `12D3KooW9w2nz…`); head #517972 at 06:04 PT, blocks advancing (GPU sealed block 517972). `journalctl --user -u gpn-fleet -n 300` review: **0** lines matching `panic|Reason:|Incompatible pruning|update fail|taskkill`; 300/300 lines read, last line 06:05:05 IDLE 2 peers best #517972.
+Updater ledger `~/.gpn/update/update-attempts.json`: newest 0.3.116 outcome `confirmed`, attempts 1, release `af9f0dcc…`. Release loop cron `feff1358…`: last run status `ok` (30.9 s), no timeout/error.
+Box 1 SSH: `gpn-node.exe` pid 1440 at `C:\gpn\data\update\current\gpn-node.exe`; local RPC `system_version` ⇒ `0.3.116`; 2 listeners on :9944. (Tailnet-IP :9944 probe did not answer; node is healthy on loopback — noted, not a fault.)
+Release record: 0.3.110–0.3.116 all have `docs/releases/archive/<v>.md`, INDEX rows, and COMPLETE rows in GPN-LIST. Site `website/releases.json` version 0.3.116 == Cargo.toml 0.3.116 == host RPC 0.3.116 == box1 RPC 0.3.116.
+
+Disk (hidden-space review, every run): top consumers — `~/.ci-cache` 62 G (73,337 files, 17,371 touched <3 d ⇒ hot, left alone per rule), `~/.cache/huggingface` 53 G (models, never delete), `~/.openclaw/workspace/shared` 15 G (data, keep), `/tmp` 11 G → 8.2 G, `~/ollama` 8.1 G (weights, keep); then `plugin-runtime-deps` 1.5 G, `agents/main/sessions` 487 M, `cron/runs` 36 M. No `*/target/debug` or `incremental` present (cargo/rustc not running).
+Fix: deleted `/tmp/gpn-testnet-snapshot-20261222-120013.tar.gz` (2.8 G, >12 h old, superseded by the 2026-12-23 copy, no `lsof` reference) — free 109 G → 112 G. Left `/tmp/gpn-testnet-snapshot-20261223-120009.tar.gz` (3.6 G, today's), `/tmp/row445-behind` 2.6 G and `/tmp/row116` 1.2 G (<3 d, scratch, no pressure).
+No [TRIAGE]. No blockers.
+
 ## 05:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `96e55946` is docs-only (loop-log; paths-ignore → API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z). No failure to work.
