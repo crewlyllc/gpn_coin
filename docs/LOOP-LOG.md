@@ -1,3 +1,20 @@
+## 16:15 PT RELEASE LOOP — 0.3.116: row 445(b) archive migration started on this host; fresh archive DB syncing — ENDED
+
+A0: origin/main HEAD `4959077b` is a docs-only commit (loop-log) — no CI run exists for it (paths-ignore), as expected.
+
+A: release 0.3.116 open (`~/.gpn/release-in-flight` since 23:06Z). Checklist still 17/64.
+
+Work this run — row 445(b), archive pruning on this host:
+- Stopped `gpn-fleet` (node exited cleanly at 16:11:35 PT), moved the legacy (state-pruning=256, 3.6G, head #514727) DB aside to `~/.gpn/node/chains/gpn_testnet/db.legacy-20261222-1615`.
+- `~/.gpn/fleet/run-fleet.sh` `GPN_NODE_ARGS` now carries `--state-pruning archive --blocks-pruning archive` (backup `run-fleet.sh.bak-20261222-1615`), comment updated.
+- Restarted `gpn-fleet` at 16:11:50 PT: FRESH DB created, `chains/gpn_testnet/.gpn-pruning-archive` marker present, `ps` shows both archive flags, no "Incompatible pruning modes".
+- Full sync in flight from #0: `system_syncState` currentBlock 4030 at 16:12 PT → 11304 at 16:15 PT, highest 514729, 0 new errors/panics.
+- NOT yet proven: sync reaching tip and a behind peer pulling history from it → §3b 445 box stays unticked; next run checks syncState, then behind-peer proof, then ticks 445.
+
+Commit (docs only): checklist 445 notes + GPN-LIST 445 evidence + this log.
+
+No blockers, no [TRIAGE].
+
 ## 15:56 PT RELEASE LOOP — 0.3.116: row 446 AP route + worker proxy + heartbeat-refused trigger; checklist §1/§2 DONE (9/64 → 17/64) — ENDED
 
 A0: origin/main HEAD `e5e55d1f` (row 446 node-side code) → CI run **51199008203** `pending` (created 2026-12-22T23:34:49Z) — noted, not waited on.
