@@ -1,3 +1,13 @@
+## 06:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `23ff0eae` is docs-only (loop-log; paths-ignore → API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z). No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
+
+Live check: gpncoin.ai `releases.json` ⇒ 0.3.116 (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; head #517994; disk 112 G free (74% used).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 06:05 PT AUDIT — fixed 1 (2.8 G stale snapshot copy); otherwise clean
 
 Measured first: `df -h /` ⇒ 109 G free / 439 G (74% used); `free -h` ⇒ 25 Gi available; load 1.71; GPU 1.6/8 GiB used. After cleanup: **112 G free (74% used)**.
