@@ -1,3 +1,15 @@
+## 17:30 PT RELEASE LOOP — 0.3.116 §3b: row 445(b) behind-peer pull PROVEN; row 446 no-peers live proof PROVEN — boxes ticked — ENDED
+
+A0: origin/main HEAD `f7bdc0c4` → CI run **51215000394** `pending` (created 2026-12-23T01:06:27Z) — noted, not waited on.
+
+Checklist `docs/releases/0.3.116.md` §3b — both remaining boxes ticked with this run's evidence:
+- **445(b)** — this host's archive node (ps: `--state-pruning archive --blocks-pruning archive`; `system_syncState` 514919/514919; `system_health` peers 2, isSyncing false; `chain_getBlock` #1000 returns the block, 4 extrinsics) served a behind peer on a fresh base (`/tmp/row445-behind`, peer 12D3KooWCVR…): it synced #0 → 71,345+ (`currentBlock 71345 / highestBlock 514943`), its log `peer 12D3KooWAFtUNxc… … using as sync source`, zero `DB Error`/banned lines on the peer and zero `block-serving: rejected|throttling` on the archive node. Scratch peer stopped.
+- **446** — no-peers live proof: scratch 0.3.116 supervisor (tree `f7bdc0c4`) in an isolated netns with no reachable bootnodes (`/tmp/row446-nopeers`): node up, 0 peers; at held=120 s logged `connect-report: no peers for 120s with node up — connect-report QUEUED at /tmp/row446-nopeers/connect-report.json` (415 B; `schema 1`, `trigger no-peers`, `node_version 0.3.116`, `git_sha f7bdc0c`, `base_path /tmp/row446-nopeers`, `pruning_mode archive`, `peers_seen 0`, `uptime_secs 255`, 0 secret markers), retry every 15 s (`queued report not yet delivered: POST http://127.0.0.1:1/api/node-report`). Payload/retry tests: `cargo test --lib connect_report` 4 passed. AP-side 200 after 0.3.116 deploys rides §10.
+
+Note: in the isolated netns the child node's RPC only came up ~2 min in (after the dialability gate concluded); until then the watchdog correctly reads `peers=None` (RPC unreachable) and does not start the clock — a node that is down/unreachable is not reported as "0 peers". Scratch processes cleaned up; live node untouched (peers 2).
+
+No blockers; no [TRIAGE]. Commit: checklist §3b 445/446 ticks + GPN-LIST evidence + this log (docs only).
+
 ## 17:10 PT RELEASE LOOP — 0.3.116 §3b: row 445(b) archive sync reached tip; row 446 live proof + base-dir defect fixed — ENDED
 
 A0: origin/main HEAD `680a809c` (GPN-LIST.md only, docs-only → 0 runs expected). Release code SHAs in CI: run **51209191968** on `d2d2ff38` `pending`, run **51202815852** on `17f48ed2` `in_progress` — noted, not waited on (the Linux CI job was occupying the shared cargo target lock).
