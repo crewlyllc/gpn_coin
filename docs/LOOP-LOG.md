@@ -1,3 +1,11 @@
+## 20:50 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `2da3cfd4` (docs-only loop-log commit, no runs). Latest code SHA `5daafe16` (row 447 fix) — CI run **51241593979 `completed / success`**. No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — implementation + tests in tree at 5daafe16, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (no release-in-flight, no open checklist).
+
+No boxes ticked, no blockers, no [TRIAGE]. `docs/pools.json` local refresh (18:26 PT) left untouched.
+
 ## 20:30 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447, in tree at 5daafe16); batch waits — ENDED
 
 A0: origin/main HEAD `737afae2` (docs-only loop-log commit, no runs). Latest code SHA `5daafe16` (row 447 fix) — CI run **51241593979 `completed / success`**; `CI website` runs 51234804069 / 51234353896 / 51233950312 / 51233565794 all `success`. No failure to work.
