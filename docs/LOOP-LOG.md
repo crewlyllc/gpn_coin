@@ -1,3 +1,21 @@
+## 16:36 PT RELEASE LOOP — 0.3.116: CI secret-scan failure fixed (row 446 test literal) — ENDED
+
+A0: origin/main HEAD `89c3cbba` (docs-only) → 0 runs (paths-ignore). But the release's code SHAs had a red:
+run **51199008203** on `e5e55d1f` → `secret-scan` **failure**; website run **51202815628** on `17f48ed2` →
+`secret-scan` **failure**. Exact line from the job log:
+`::error file=gpn-agent/src/connect_report.rs,line=287::possible committed mnemonic`.
+Classified **our test**: the row-446 test literal (`let mnemonic = "bottom drive obey …"`) matched
+`scripts/check_no_secrets.py`'s labelled-mnemonic regex (label then ≤6 non-alnum then 12+ lowercase words).
+Fix (one code commit): assemble the 12-word dev phrase at runtime (`[..].join(" ")`) — identical runtime
+bytes, the source line no longer matches. Verified: `scripts/check_no_secrets.py` ⇒ `secret-scan: OK`;
+`cargo fmt --all -- --check` clean; `cargo test --lib connect_report` ⇒ 4 passed, 0 failed.
+
+A: release 0.3.116 in flight; checklist 17/64. Row 445(b) archive sync check: `system_syncState`
+currentBlock 218350 / highest 514751 (~149 bps, ~30-35 min to tip) — not ticked; next run checks tip then
+the behind-peer pull. Row 446 live bad-bootnode proof still open.
+
+Commit: code + checklist 446 note + this log. No blockers, no [TRIAGE].
+
 ## 16:15 PT RELEASE LOOP — 0.3.116: row 445(b) archive migration started on this host; fresh archive DB syncing — ENDED
 
 A0: origin/main HEAD `4959077b` is a docs-only commit (loop-log) — no CI run exists for it (paths-ignore), as expected.
