@@ -1,3 +1,15 @@
+## 07:54 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `05827baf` is docs-only (loop-log; paths-ignore → API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z). No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
+
+Live check: gpncoin.ai `releases.json` ⇒ `0.3.116`; this host RPC `system_version` ⇒ `0.3.116`; head #518396; disk 112 G free (74% used).
+
+Recorded: uncommitted `docs/NEEDS-TRIAGE.md` alarm line `ALARM-2026-12-23T15:29Z` (PQ exposure 99.93 % > 99.5 % bound; script append) committed with this entry.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 07:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `838204a5` is docs-only (loop-log; paths-ignore → no CI run for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z). No failure to work.
