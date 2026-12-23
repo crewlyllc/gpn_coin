@@ -1,3 +1,13 @@
+## 19:51 PT RELEASE LOOP — no IN-PROGRESS/only 1 NEW (<5, wait); implemented row 447 fix in tree, tests green — ENDED
+
+A0: origin/main `aa1110e1` (docs-only — 0 runs for that SHA). Latest runs all green: `CI website` 51234804069/51234353896/51233950312/51233565794 `success`; Windows binaries 51225634824 `success`.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447) → batch rule says wait (not critical, <5), no version opened. 0.3.116 remains COMPLETE/published.
+
+Work done while waiting: row 447 fix implemented in tree (stays `NEW`, implementation+tests exist): `scripts/incident-alarm.py` drops rate samples older than `height_reset.at` so the 20-min evidence clock restarts at a height reset, and a `slow_chain` alarm after re-accumulating notes the reset; `scripts/tests/test-incident-alarm.py` §13 added — 68 checks / 0 failed, pre-fix control reproduces `chain is slow: -729409 blocks/hour` (3 failures).
+
+No blockers, no [TRIAGE]. `docs/pools.json` local refresh left untouched (not this job's).
+
 ## 19:38 PT RELEASE LOOP — 0.3.116 §7c(4/4) + §10 + §10b + §0b DONE; checklist 64/64 ARCHIVED; rows 444/445/446 COMPLETE — ENDED
 
 A0: origin/main HEAD `a5ee34ee` — 0 Actions runs for this SHA (docs-only / release code SHA f7bdc0c470 CI was green).

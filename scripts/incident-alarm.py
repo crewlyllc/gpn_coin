@@ -236,6 +236,14 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
     # sick. This measures the mean, not the tail.
     if isinstance(height, int):
         samples = st.setdefault("rate_samples", [])
+        # Row 447 (2026-12-22): a deliberate re-create/resync (or a big reorg) moves the
+        # height backwards. Samples from before the drop describe a different chain, so
+        # the rate window must restart at the reset — otherwise the alarm reads
+        # "chain is slow: -270162 blocks/hour" and judges the new chain on old evidence.
+        reset = st.get("height_reset")
+        if isinstance(reset, dict) and reset.get("at") is not None:
+            r_at = float(reset["at"])
+            samples = [x for x in samples if float(x[0]) >= r_at]
         samples.append([ts, height])
         st["rate_samples"] = [x for x in samples if float(x[0]) >= ts - 3600]
         span = st["rate_samples"]
@@ -258,12 +266,20 @@ def evaluate(now, sample, state, thresholds=None, cooldown_s=COOLDOWN_S):
                           f"chain {per_hour:.0f} blocks/hour with {peers} peer(s) — "
                           f"slowness explained by missing miners, not a fault")
                 elif per_hour < floor:
+                    reset = st.get("height_reset")
+                    note = ""
+                    if (isinstance(reset, dict) and reset.get("at") is not None
+                            and float(reset["at"]) >= ts - 3600):
+                        note = (f" [rate window restarted after height reset "
+                                f"{reset.get('from')}->{reset.get('to')} at "
+                                f"{_num_iso(float(reset['at']))}]")
                     raise_alarm(
                         "blocks", "slow_chain",
                         f"chain is slow: {per_hour:.0f} blocks/hour over "
-                        f"{elapsed/60:.0f} min (floor {floor}/hour, ~15 s target)",
+                        f"{elapsed/60:.0f} min (floor {floor}/hour, ~15 s target){note}",
                         {"per_hour": round(per_hour, 1), "elapsed_s": elapsed,
-                         "floor": floor, "height": h1})
+                         "floor": floor, "height": h1,
+                         "height_reset": reset if note else None})
                 else:
                     clear("blocks_slow", f"chain rate back to {per_hour:.0f} blocks/hour")
 

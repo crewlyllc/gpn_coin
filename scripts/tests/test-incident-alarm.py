@@ -309,6 +309,38 @@ eq(len([a for a in a1 if a.get("key") == "jobs"]), 1, "the first bad job pages")
 a2, st, _ = ia.evaluate(T0 + timedelta(hours=3), sample(mins=180, jobs=early), st)
 eq(len([a for a in a2 if a.get("key") == "jobs"]), 0, "a job pruned from the window must not be re-stamped and paged again")
 
+# ---- 13. a height reset restarts the rate window (row 447) ----------------
+# Measured 2026-12-22: an intentional archive DB re-create dropped the height
+# 514,7xx -> 4,030 and the alarm reported "chain is slow: -270162 blocks/hour".
+st = {}
+res = []
+for mins, h in [(0, 514700), (10, 514710), (20, 514720), (21, 4030),
+                (31, 4030 + 40), (41, 4030 + 80), (42, 4030 + 84)]:
+    alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=mins),
+                                {"peers": 3, "height": h, "jobs": []}, st)
+    res.append(alarms)
+slow = [a for a in res[-1] if a.get("condition") == "slow_chain"]
+eq(slow, [], "height reset: no slow_chain alarm from pre-reset samples")
+eq(int(st["rate_samples"][0][1]) >= 4030, True,
+   f"rate window starts at/after the reset height: {st['rate_samples'][0]!r}")
+
+# ...and if the chain is genuinely slow AFTER re-accumulating, the alarm says
+# the window was restarted by a reset.
+st = {}
+res = []
+for mins, h in [(0, 514700), (10, 514710), (20, 514720), (21, 4030),
+                (31, 4033), (41, 4036), (42, 4037)]:
+    alarms, st, _ = ia.evaluate(T0 + timedelta(minutes=mins),
+                                {"peers": 3, "height": h, "jobs": []}, st)
+    res.append(alarms)
+slow = [a for a in res[-1] if a.get("condition") == "slow_chain"]
+ok(len(slow) == 1, f"20 blocks/hour after the reset still alarms: {res[-1]}")
+if slow:
+    ok("height reset" in slow[0]["text"] and "514720->4030" in slow[0]["text"],
+       f"the alarm text notes the reset: {slow[0]['text']!r}")
+    ok("-" not in slow[0]["text"].split("blocks/hour")[0],
+       f"the rate is not negative: {slow[0]['text']!r}")
+
 for f in fails:
     print(f)
 
