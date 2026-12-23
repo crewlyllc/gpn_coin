@@ -1,3 +1,15 @@
+## 18:11 PT RELEASE LOOP — 0.3.116 §4 DONE + §5 prebuild GREEN + ONE dispatch (runs 51225628326 / 51225634824) — ENDED
+
+A0: origin/main HEAD `9c60a8f5` (docs-only) → total_count 0 expected. Release code SHA `f7bdc0c470…` CI run **51215000394** `completed success` 01:58:44Z (non-md diff `f7bdc0c4..HEAD` empty).
+
+Checklist `docs/releases/0.3.116.md`: §4 4/4 DONE; §5 5/11.
+- §4 last box ticked — CI run 51215000394 success for the release code SHA.
+- §5 prebuild: box 1 `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-22T17:54:30` and `RESULT: GREEN` (built at `26080c82`, code-identical to `f7bdc0c4`).
+- §5 SSH-gate box, per-item Windows evidence (box 1 runs 0.3.115, pid 46228), second-miner n/a ticked.
+- **ONE dispatch** `scripts/dispatch-release.sh f7bdc0c470f0aabd77496622bfeb72ccf2f3d8fb` (tag `build/f7bdc0c470f0`): `release-linux-selfhosted.yml` run **51225628326** queued; `release-windows.yml` run **51225634824** queued; `release-unix.yml` 51225631833 in_progress (skipped/macOS). ENDED THE RUN — no waiting.
+
+Next run: ask GitHub once for 51225628326 and 51225634824, tick §5 boxes 482/483/484, then §5 attestation boxes → §6 scan → §7 cut. No blockers; no [TRIAGE].
+
 ## 18:07 PT AUDIT — fixed 1 (disk), needs-attention (validate_transaction wasm-trap burst 16:19–16:54 PT)
 
 **Health — clean.** `systemctl --user list-units 'gpn*' --all`: 11 gpn/ollama units `active running`, 9 timers `active waiting`; enabled-but-dead: 0 (`list-unit-files | grep enabled` → gpn-node/gpn-update/gpn-spec43-execute are `disabled enabled`, i.e. on-demand). Ports 9944/8092/8093/8099/11434 all answer (405/404/404/200/200; listeners `gpn-node` pid 709622, `gpn_scheduler`, `gpn_provider_st`, `gpn_fleet`, `ollama`).
