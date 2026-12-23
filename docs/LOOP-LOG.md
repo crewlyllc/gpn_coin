@@ -1,3 +1,15 @@
+## 00:30 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: current code HEAD `6e0f5d28` is docs-only (paths-ignore → no run for it); latest code SHA `5daafe16` (row 447) — CI run **51241593979 `completed / success`** (2026-12-23T04:28:31Z). No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no release-in-flight; no open checklist; `docs/releases/` holds only INDEX.md/archive/evidence).
+
+Live check: gpncoin.ai `releases.json` ⇒ 0.3.116 (published 2026-12-23T03:01:04Z).
+
+Housekeeping: committed the 08:18Z `docs/pools.json` refresh (verify-pool.py output; all required pools dns+stratum ok; docs-only lane, no CI).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 00:10 PT AUDIT — fixed 1 (disk 109→110 G free), needs-attention (snapshot-latest release missing its tarball; weekly upload exceeds GitHub's 2 GiB asset limit)
 
 **Health — clean.** `systemctl --user list-units 'gpn*' --all`: 10 gpn units + ollama `active running` (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive); 12 gpn timers `active waiting`; enabled-but-dead: 0 (`list-unit-files` enabled → only `gpn-node`/`gpn-update`/`gpn-spec43-execute` are `disabled enabled` = on-demand). Ports 9944 / 8092 / 8093 / 8099 (200) / 11434 (200) all answer; AP `/v1/models` lists 5 models.
