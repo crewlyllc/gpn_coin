@@ -849,3 +849,13 @@ A/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds onl
 Live check: local RPC `system_version` (:9944) ⇒ `0.3.115`; gpncoin.ai `releases.json` ⇒ `0.3.115` (published 2026-12-19T02:20:53Z).
 
 No boxes ticked, no blockers, no [TRIAGE].
+
+## 23:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `53269d7a` (docs-only loop-log commit, no CI runs). Latest code SHA `5daafe16` (row 447) — CI run **51241593979 `completed / success`**; `CI website` runs `success`. No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — implementation + tests in tree at 5daafe16, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no release-in-flight; no open checklist).
+
+Live check: local node `system_version` ⇒ `0.3.116`; gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z).
+
+No boxes ticked, no blockers, no [TRIAGE]. `docs/pools.json` local refresh left untouched.
