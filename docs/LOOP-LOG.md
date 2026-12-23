@@ -1,3 +1,13 @@
+## 20:30 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447, in tree at 5daafe16); batch waits — ENDED
+
+A0: origin/main HEAD `737afae2` (docs-only loop-log commit, no runs). Latest code SHA `5daafe16` (row 447 fix) — CI run **51241593979 `completed / success`**; `CI website` runs 51234804069 / 51234353896 / 51233950312 / 51233565794 all `success`. No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — implementation + tests already in tree at 5daafe16, 68 checks pass; unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no release-in-flight; no open checklist).
+
+Live check: local RPC `system_version` ⇒ `0.3.116`; gpncoin.ai `releases.json` ⇒ `0.3.116`; rows 444/445/446 COMPLETE, checklist archived, INDEX row present. Nothing to mark, nothing to file.
+
+No boxes ticked, no blockers, no [TRIAGE]. `docs/pools.json` local refresh left untouched.
+
 ## 20:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447, fix committed 5daafe16, CI in progress); batch waits — ENDED
 
 A0: origin/main HEAD `5daafe16` (row 447 fix: chain-rate alarm restarts its window at a height reset). CI run **51241593979** on that SHA `in_progress` → noted, did not block, continued to A.
