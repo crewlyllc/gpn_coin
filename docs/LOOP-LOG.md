@@ -1,3 +1,13 @@
+## 17:52 PT RELEASE LOOP — 0.3.116 §5 prebuild still running; CI still in progress — ENDED (no ticks)
+
+A0: origin/main HEAD `bccc24ae` (docs-only) → Actions runs API `total_count: 0` (expected, paths-ignore). Release code SHA `f7bdc0c4` run **51215000394** `in_progress` (created 01:06:27Z, ~45 min) — noted, not waited on.
+
+Checklist `docs/releases/0.3.116.md` §5:
+- prebuild box dispatched 17:35 PT: box 1 checked at 17:51 PT — `C:\gpn-ci\prebuild-rc.txt` absent, `prebuild.log` 1,757,522 B still growing (`test diagnose_* ... ok`, lib tests phase). Still running; box stays unticked until `rc=0` + `RESULT: GREEN`. Runners: box1 `DESKTOP-USBUADL` busy with prebuild; linux runner busy with CI run 51215000394.
+- §4 remaining box (code SHA CI conclusion `success`) also waits on 51215000394.
+
+Nothing else safe/non-blocking in checklist order. Ended without waiting (dispatch-and-end). No blockers; no [TRIAGE].
+
 ## 17:36 PT RELEASE LOOP — 0.3.116 §4 ticks (docs-only = 0 runs verified); §5 box-1 prebuild dispatched — ENDED
 
 A0: origin/main HEAD `26080c82` (docs-only) → Actions runs API `total_count: 0` (expected, paths-ignore). Last code SHA `f7bdc0c4` run **51215000394** `in_progress` (created 01:06:27Z) — noted, not waited on; `d2d2ff38` run 51209191968 `success`. Runners: box1 `DESKTOP-USBUADL` online idle; linux runner busy (that CI run).
