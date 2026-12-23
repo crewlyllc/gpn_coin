@@ -1,3 +1,13 @@
+## 17:10 PT RELEASE LOOP — 0.3.116 §3b: row 445(b) archive sync reached tip; row 446 live proof + base-dir defect fixed — ENDED
+
+A0: origin/main HEAD `680a809c` (GPN-LIST.md only, docs-only → 0 runs expected). Release code SHAs in CI: run **51209191968** on `d2d2ff38` `pending`, run **51202815852** on `17f48ed2` `in_progress` — noted, not waited on (the Linux CI job was occupying the shared cargo target lock).
+
+Checklist `docs/releases/0.3.116.md` §3b:
+- **445(b) progress** — this host's archive DB resync reached the tip: `system_syncState` ⇒ `currentBlock 514901 / highestBlock 514901`, `system_health` ⇒ `peers 2, isSyncing false`; node `ps` carries `--state-pruning archive --blocks-pruning archive`, `.gpn-pruning-archive` present. Still open: a behind peer pulling history from it.
+- **446 live proof (partial)** — built 0.3.116 from tree and ran a scratch node (`GPN_BASE_PATH=/tmp/row446-badboot`, RPC :19944): heartbeat refused by the deployed 0.3.115 AP (403) for 120 s ⇒ report queued (`connect-report QUEUED locally: POST …/api/node-report: HTTP 401`, 401 expected until 0.3.116 AP), payload `trigger heartbeat-refused`, `last_peer_errors: [AP returned 403]`, `uptime_secs 128`, no secrets. Found and fixed a defect in the new code: the report landed in default `~/.gpn/node/` because the heartbeat child got no `GPN_BASE_PATH` and `emit_heartbeat_refused_report` read only `GPN_NODE_DATA` — heartbeat ChildSpec now passes the resolved base, `connect_report_base_dir` prefers `GPN_BASE_PATH` → `GPN_NODE_DATA` → default (+ test, 77/77). Still open: the no-peers trigger live proof (scratch node found peers at ~114 s from the chain spec's bootnodes, under the 120 s threshold) and the AP 200 after deploy. The stray report written to `~/.gpn/node/connect-report.json` was removed.
+
+Rows stay IN-PROGRESS; no box ticked (both done-when clauses incomplete); no blockers; no [TRIAGE]. One code commit pushed (base-path fix + this checklist note).
+
 ## 16:36 PT RELEASE LOOP — 0.3.116: CI secret-scan failure fixed (row 446 test literal) — ENDED
 
 A0: origin/main HEAD `89c3cbba` (docs-only) → 0 runs (paths-ignore). But the release's code SHAs had a red:

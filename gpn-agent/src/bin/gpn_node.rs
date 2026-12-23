@@ -6357,6 +6357,14 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
         // same resolved values the provider children already get.
         envs.push(("GPN_SIGNER".to_string(), cfg.signer.clone()));
         envs.push(("GPN_AP_URL".to_string(), ap_env.clone()));
+        // Row 446: the heartbeat-refused connect-report is queued at
+        // `<base>/connect-report.json`; give the child the SAME resolved base
+        // the node ended up with (a --base-path / config-file node is not the
+        // ~/.gpn default, and the report landed in the default dir without it).
+        envs.push((
+            "GPN_BASE_PATH".to_string(),
+            cfg.base_path.to_string_lossy().into_owned(),
+        ));
         specs.push(ChildSpec {
             label: "heartbeat",
             prefix: "[heartbeat]",

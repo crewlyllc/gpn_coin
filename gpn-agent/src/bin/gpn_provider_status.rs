@@ -1423,6 +1423,23 @@ struct PushBlocked {
 /// Row 446: build + emit the `heartbeat-refused` connect-report. Queued at
 /// `<base>/connect-report.json` first; an `Err` means "queued, AP did not
 /// answer" — the operator can still read the file.
+/// Row 446: which base dir the heartbeat-refused report belongs in.
+/// `GPN_BASE_PATH` (what the supervisor passes its children, row 440) wins,
+/// then `GPN_NODE_DATA` (the fleet lane's export), then the default — the
+/// same precedence the node's own base-path resolution uses.
+fn connect_report_base_dir(
+    base_path: Option<String>,
+    node_data: Option<String>,
+) -> std::path::PathBuf {
+    let chosen = base_path
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| node_data.filter(|s| !s.trim().is_empty()));
+    match chosen {
+        Some(s) => std::path::PathBuf::from(s),
+        None => gpn_agent::firstrun::default_base_path(),
+    }
+}
+
 fn emit_heartbeat_refused_report(
     client: &reqwest::blocking::Client,
     ap: &str,
@@ -1430,11 +1447,10 @@ fn emit_heartbeat_refused_report(
     detail: &str,
     started_at: u64,
 ) -> Result<(), String> {
-    let base = std::env::var("GPN_NODE_DATA")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(gpn_agent::firstrun::default_base_path);
+    let base = connect_report_base_dir(
+        std::env::var("GPN_BASE_PATH").ok(),
+        std::env::var("GPN_NODE_DATA").ok(),
+    );
     let path = gpn_agent::connect_report::path_for(&base);
     let log_path = std::env::var("GPN_NODE_LOG")
         .ok()
@@ -5863,5 +5879,26 @@ mod tests {
         let stale = body["pq_exposure_stale"].as_str().unwrap();
         assert!(stale.contains("49 h ago"), "{stale}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Row 446: the heartbeat-refused report follows the node's base dir —
+    /// GPN_BASE_PATH (what the supervisor passes) wins over GPN_NODE_DATA.
+    #[test]
+    fn connect_report_base_prefers_gpn_base_path_over_node_data() {
+        assert_eq!(
+            connect_report_base_dir(
+                Some("/tmp/scratch".into()),
+                Some("/home/x/.gpn/node".into())
+            ),
+            std::path::PathBuf::from("/tmp/scratch")
+        );
+        assert_eq!(
+            connect_report_base_dir(Some("  ".into()), Some("/home/x/.gpn/node".into())),
+            std::path::PathBuf::from("/home/x/.gpn/node")
+        );
+        assert_eq!(
+            connect_report_base_dir(None, None),
+            gpn_agent::firstrun::default_base_path()
+        );
     }
 }
