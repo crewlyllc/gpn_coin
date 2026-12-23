@@ -1,3 +1,15 @@
+## 19:38 PT RELEASE LOOP — 0.3.116 §7c(4/4) + §10 + §10b + §0b DONE; checklist 64/64 ARCHIVED; rows 444/445/446 COMPLETE — ENDED
+
+A0: origin/main HEAD `a5ee34ee` — 0 Actions runs for this SHA (docs-only / release code SHA f7bdc0c470 CI was green).
+
+Checklist `docs/releases/0.3.116.md` → moved to `docs/releases/archive/0.3.116.md`, 64/64 boxes:
+- §7c box 4 DONE: box 1 (non-canary, Windows) `C:\gpn\update.log` — 19:02:55 held → 19:11:40 `update available: 0.3.116` → 19:11:54 downloading 266.8 MB → 19:21:08 `installed 0.3.116` → 19:21:19 `CONFIRMED: 0.3.116 is running (rpc http://127.0.0.1:9944) after 8 s`.
+- §10 DONE with live proof on 0.3.116: 444 — scratch base with a wrong PQ key logged `[heartbeat] PQ KEYSTORE MISMATCH (row 443): local PQ key 5EsKJuKH… is not PqAccounts::AuthorisedKeys(5GrwvaEF…) (chain=5EB6QkRH…) — falling back to the sr25519 overlap so this provider still serves`; 445 — archive node tip 515495/515495, `chain_getBlock` #1000 served, behind peer synced #0→71,345+ with 0 DB Error/bans; 446 — deployed AP holds a real 0.3.116 no-peers report (`GET :8092/api/node-report` count 1 at 03:10Z) + worker `POST https://gpncoin.ai/api/node-report` ⇒ `{"ok":true,"received":2}`, `/network` `node_reports: 2`. Peers hold: 0 `Reason:`/banned/gpn-isolated/gpn-forked since 19:04 restart; `system_health` peers 2, providers 3 healthy.
+- §10b DONE: `docs/releases/timing/0.3.116.json` + `.md` committed (64/64, total 4h26m; slowest step 1h30m — item 445 waiting on the archive DB resync; shorten by starting the archive migration when the row opens).
+- §0b FILED: archive moved, INDEX row 0.3.116 added; GPN-LIST rows 444, 445, 446 → `COMPLETE 0.3.116 (2026-12-22) — archive/0.3.116.md`.
+
+No blockers, no [TRIAGE]. 0.3.116 fully ticked + published + running node = COMPLETE. Next run: no IN-PROGRESS → bundle NEW items when 5 exist (C rule).
+
 ## 19:15 PT RELEASE LOOP — 0.3.116 PUBLISHED (cut 3cec330f, canary b0b8f917); §5/§6/§7/§7b/§7c(3/4)/§8/§9 ticked; §10 open — ENDED
 
 A0: origin/main HEAD `c822543e` — 0 Actions runs for this SHA. Release code SHA `f7bdc0c470` CI run 51215000394 `success`; linux 51225628326 + windows 51225634824 both `completed success` on the same SHA.
