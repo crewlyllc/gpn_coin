@@ -1,3 +1,13 @@
+## 12:14 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `e490b880` is docs-only (audit: docs/LOOP-LOG.md + docs/NEEDS-TRIAGE.md; no CI run for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist). Working tree clean at start.
+
+Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`, peers 3, head #519425; disk 115 G free (73% used).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 12:04 PT AUDIT — fixed 1 (3.8 G scratch); needs-attention (snapshot-latest still has no archive asset — 3rd day; 24 stale slow-chain alarms in triage)
 
 Measured first: `df -h /` ⇒ **112 G free / 439 G (74% used)**; `free -h` ⇒ 24 Gi available; load 1.81; GPU 1638/8188 MiB. After cleanup: **115 G free (73% used)**. `pgrep -x cargo`/`rustc` empty.
