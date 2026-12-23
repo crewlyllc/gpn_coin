@@ -1,3 +1,14 @@
+## 18:31 PT RELEASE LOOP — 0.3.116 §5 linux build DONE (run 51225628326 success), windows still in_progress — ENDED
+
+A0: origin/main HEAD `f73df1d5` (docs-only) — no CI run expected. Release code SHA `f7bdc0c470` CI run 51215000394 already `success`.
+
+Checklist `docs/releases/0.3.116.md` §5:
+- Linux build box ticked — run **51225628326** `completed success` 02:28:29Z, `linux-latest` has `gpn-linux.tar.gz` 358,102,378 B (02:28:22Z) + `.bundle` 9,229 B.
+- Windows build run **51225634824** `in_progress` since 02:11:44Z — handle recorded in the box, not waited on. Next run asks GitHub once.
+- `release-unix.yml` 51225631833 `skipped` as expected.
+
+No blockers; no [TRIAGE].
+
 ## 18:11 PT RELEASE LOOP — 0.3.116 §4 DONE + §5 prebuild GREEN + ONE dispatch (runs 51225628326 / 51225634824) — ENDED
 
 A0: origin/main HEAD `9c60a8f5` (docs-only) → total_count 0 expected. Release code SHA `f7bdc0c470…` CI run **51215000394** `completed success` 01:58:44Z (non-md diff `f7bdc0c4..HEAD` empty).
