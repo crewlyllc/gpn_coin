@@ -1,3 +1,13 @@
+## 20:10 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447, fix committed 5daafe16, CI in progress); batch waits — ENDED
+
+A0: origin/main HEAD `5daafe16` (row 447 fix: chain-rate alarm restarts its window at a height reset). CI run **51241593979** on that SHA `in_progress` → noted, did not block, continued to A.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — implementation + tests are IN tree at 5daafe16, unreleased; test-incident-alarm.py §13 added, 68 checks). Five-or-critical threshold not met (1 of 5, not critical), so no version opened (Cargo.toml 0.3.116 unchanged; release-in-flight absent).
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.116`; gpncoin.ai `releases.json` ⇒ `0.3.116`. 0.3.116 rows 444/445/446 stay COMPLETE.
+
+No boxes ticked, no blockers, no [TRIAGE]. `docs/pools.json` local refresh left untouched (not this job's).
+
 ## 19:51 PT RELEASE LOOP — no IN-PROGRESS/only 1 NEW (<5, wait); implemented row 447 fix in tree, tests green — ENDED
 
 A0: origin/main `aa1110e1` (docs-only — 0 runs for that SHA). Latest runs all green: `CI website` 51234804069/51234353896/51233950312/51233565794 `success`; Windows binaries 51225634824 `success`.
