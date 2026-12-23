@@ -1,3 +1,17 @@
+## 17:36 PT RELEASE LOOP — 0.3.116 §4 ticks (docs-only = 0 runs verified); §5 box-1 prebuild dispatched — ENDED
+
+A0: origin/main HEAD `26080c82` (docs-only) → Actions runs API `total_count: 0` (expected, paths-ignore). Last code SHA `f7bdc0c4` run **51215000394** `in_progress` (created 01:06:27Z) — noted, not waited on; `d2d2ff38` run 51209191968 `success`. Runners: box1 `DESKTOP-USBUADL` online idle; linux runner busy (that CI run).
+
+Checklist `docs/releases/0.3.116.md` §4 (3/4 now ticked):
+- docs-only SHAs `89c3cbba`, `4959077b`, `26080c82` all `total_count: 0` (full 40-char shas) — paths-ignore intact.
+- docs edits batched: `26080c82` carried checklist + GPN-LIST + loop-log in one commit.
+- CI observed not waited on: run 51215000394 noted, work continued.
+- remaining §4 box (code SHA conclusion must be `success`) waits on 51215000394.
+
+§5: **box-1 local prebuild dispatched** 17:35 PT — `schtasks /Run /TN gpn-prebuild` on box 1 (runs `C:\gpn-ci\prebuild-run.ps1` → `prebuild-windows.ps1`, ff's `C:\gpn-ci\gpn_coin` to origin/main, logs `C:\gpn-ci\prebuild.log`, rc in `C:\gpn-ci\prebuild-rc.txt`). Box 1 clone was at 0.3.115 (`c1eb2d5e`); the script fetches and ff's. Next run: read `prebuild-rc.txt` + `RESULT: GREEN` in the log and tick the box, then proceed to §5 remaining boxes. Ended without waiting (dispatch-and-end).
+
+No blockers; no [TRIAGE]. Commit: docs-only (checklist §4/§5 ticks + this log).
+
 ## 17:30 PT RELEASE LOOP — 0.3.116 §3b: row 445(b) behind-peer pull PROVEN; row 446 no-peers live proof PROVEN — boxes ticked — ENDED
 
 A0: origin/main HEAD `f7bdc0c4` → CI run **51215000394** `pending` (created 2026-12-23T01:06:27Z) — noted, not waited on.
