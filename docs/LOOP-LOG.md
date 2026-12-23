@@ -1,3 +1,19 @@
+## 19:15 PT RELEASE LOOP — 0.3.116 PUBLISHED (cut 3cec330f, canary b0b8f917); §5/§6/§7/§7b/§7c(3/4)/§8/§9 ticked; §10 open — ENDED
+
+A0: origin/main HEAD `c822543e` — 0 Actions runs for this SHA. Release code SHA `f7bdc0c470` CI run 51215000394 `success`; linux 51225628326 + windows 51225634824 both `completed success` on the same SHA.
+
+Checklist `docs/releases/0.3.116.md` (55/64 → 63/64 boxes ticked this run):
+- §5 DONE (11/11): windows run **51225634824** success 02:36:17Z, `gpn-windows.zip` 266,838,355 B sha256 `8972e621…742ffa` + `.bundle`; linux+windows same SHA; provenance gate step 23 before publish step 24; both assets verified by hand with `cosign verify-blob` ⇒ `Verified OK`.
+- §6 DONE: zips carry row-444 `PQ KEYSTORE MISMATCH`, row-446 `connect-report`/`heartbeat-refused`/`node-report` in `gpn_provider_status.exe`/`gpn_node.exe`, row-445 `sync_tolerance`/`DB Error` in `gpn-node.exe`; `--version` 0.3.116 (box 1 `gpn-node.exe 0.3.116`).
+- §7 DONE: `release-cut.sh --timeout 300` exit 0, commit **3cec330f**, released 0.3.116, `releases.json` twice 0.3.116 (2026-12-23T03:01:04Z), `network.json latest_version` 0.3.116.
+- §7b DONE: surface stamp commit **fc9bbb83** (`download.html`, docs/downloads, run-a-node at block 515,366); `check-site-version.sh` all OK; sitemap lastmod regenerated (`147d3e49`) — all 29 entries current; capability box n/a (no new capability).
+- §7c 3/4: canary host self-updated via `gpn-update.service` (19:04:44→19:05:11 `confirm: process=up rpc=yes 24s version=0.3.116` / `confirmed 0.3.116 is running`); `gpn-canary-auto` proved **b0b8f917** from Completed job **1797912050586**; live canary.json 0.3.116 twice. UNTICKED: non-canary node installing unattended (box 1 showed HELD at 19:02:55 when proof was 0.3.115; canary proof now open, next non-canary update tick will show it).
+- §8 DONE: `release-cut.sh --verify-published --version 0.3.116` ⇒ `PASS: both manifest assets are publicly downloadable by exact filename and match their sha256/size` (linux 358,102,378 B `af9f0dcc…`, windows 266,838,355 B `8972e621…`).
+- §9 DONE: this host updated itself 0.3.115→0.3.116, RPC `system_version` 0.3.116, at tip 515,397/515,397 with 2 peers; `~/.gpn/update/versions/0.3.115` retained for rollback.
+- §10 OPEN: rows 444/445/446 live behaviour proofs not yet observed on a real machine this run (note: AP `POST /api/node-report` on the upgraded 0.3.116 AP returned 200 `{"ok":true,"received":1}` and `/network` carries `node_reports`; 444 needs a mismatched-PQ-key node observation).
+
+No blockers, no [TRIAGE]. Next run: §7c box 4 + §10 proofs → §10b timing → §0b filing → mark rows 444/445/446 COMPLETE.
+
 ## 18:31 PT RELEASE LOOP — 0.3.116 §5 linux build DONE (run 51225628326 success), windows still in_progress — ENDED
 
 A0: origin/main HEAD `f73df1d5` (docs-only) — no CI run expected. Release code SHA `f7bdc0c470` CI run 51215000394 already `success`.
