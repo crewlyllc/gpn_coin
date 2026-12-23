@@ -1,3 +1,15 @@
+## 08:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `05310496` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z). No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
+
+Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; head #518546; disk 112 G free (74% used).
+
+Noted (no action): the 00:32–00:36Z negative `chain is slow` alarm burst in `docs/NEEDS-TRIAGE.md` is the row-447 bug during the row-445b archive resync — fix in tree (unreleased), chain healthy. PQ alarm `ALARM-2026-12-23T15:29Z` recorded at 07:54, already in NEEDS-TRIAGE.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 08:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `4b08843e` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
