@@ -1,3 +1,13 @@
+## 13:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `a4994168` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore by design). Latest CI on main: run **51241593979** (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); remaining recent runs all success. No failure to work.
+
+State: 0 IN-PROGRESS, 0 AWAITING-OWNER, 1 NEW (447 — chain-rate alarm fires a nonsense negative blocks/hour during an intentional resync; implementation + tests already in tree at `5daafe16`, unreleased), no checklist open, `~/.gpn/release-in-flight` absent, `gpn-agent/Cargo.toml` stays 0.3.116. Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical ⇒ next version waits.
+
+Live evidence this run: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); node RPC :9944 `system_version` ⇒ `0.3.116`, `system_health` peers 4 / not syncing, Idle at best #525487; gpn-fleet last 60 min: 0 error/panic/fail lines; disk 117G free. Re-ran narrow check for queued row 447: `scripts/tests/test-incident-alarm.py` ⇒ 68 checks run, 0 failed. Working tree had `docs/pools.json` modified (pool measurement refresh, unrelated) — left uncommitted/untouched.
+
+No boxes ticked, no blockers, no new [TRIAGE] this run.
+
 ## 13:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `63580778` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore by design). Latest CI on main: run **51241593979** (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); prior runs `51234804069`/`51234353896`/`51233950312`/`51233565794` all success. No failure to work.
