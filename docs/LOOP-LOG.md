@@ -1,3 +1,13 @@
+## 17:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `3a0df84c` is docs-only (loop-log; `head_sha` runs ⇒ total_count 0, expected under paths-ignore). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (created 2026-12-23T03:52:07Z); website runs all success. No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm fires a negative blocks/hour during intentional resync; implementation + tests already in tree at `5daafe16`, unreleased). Batch rule (owner 2026-11-25): 1 of 5 NEW, not critical ⇒ no version opened; no checklist open, `gpn-agent/Cargo.toml` stays 0.3.116; `~/.gpn/release-in-flight` absent.
+
+Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; disk 115 G free (73% used).
+
+No boxes ticked, no blockers, no [TRIAGE]. Committed the auto-refreshed `docs/pools.json` (timestamps/measurements only) with this entry.
+
 ## 17:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `719d0586` is docs-only (loop-log; under paths-ignore, no run expected — `actions/runs?branch=main` latest is CI **51241593979** on `5daafe16` → **completed success**, 2026-12-23T04:28:31Z; website runs success). No failure to work.
