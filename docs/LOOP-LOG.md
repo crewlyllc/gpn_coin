@@ -1,3 +1,15 @@
+## 07:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits; [TRIAGE] PQ-exposure alarm — ENDED
+
+A0: latest CI on main: run **51241593979** (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); website runs 51234804069 / 51234353896 success. origin/main HEAD `33508585` is a docs-only loop-log commit ⇒ no run by design. No failure to work.
+
+State: 0 IN-PROGRESS, 0 AWAITING-OWNER, 1 NEW (447 — chain-rate alarm fires a nonsense negative blocks/hour during an intentional resync; implementation + tests already in tree, unreleased), no checklist open, `~/.gpn/release-in-flight` absent, `gpn-agent/Cargo.toml` stays 0.3.116. Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical ⇒ next version waits.
+
+[TRIAGE] `docs/NEEDS-TRIAGE.md` carries a new 6-hourly-audit item **ALARM-2026-12-24T15:30Z**: PQ exposure above bound — `revealed share of issuance 0.9994 > 0.9950` while PQ migration is incomplete (raw metric at 2026-12-24T15:30:27Z, head 524008, 30 distinct signers). Options A/B in the file; recommend A (open new accounts PQ-first). Needs the assistant's triage; no loop code change.
+
+Live evidence this run: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); host RPC `system_version` ⇒ `0.3.116`. Committed in this run's docs-only commit: fresh `docs/pools.json` (14:24Z cron refresh) and the NEEDS-TRIAGE alarm row.
+
+No boxes ticked, no blockers.
+
 ## 07:34 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `b1097ed5` (docs-only loop-log commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run **51241593979** (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
