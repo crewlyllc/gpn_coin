@@ -1,4 +1,24 @@
-## 11:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+## 12:10 PT AUDIT — fixed 1 (removed 122-line duplicate block breaking LOOP-LOG edits); otherwise clean
+
+Checked (commands run this turn):
+- Disk/mem/GPU: `df -h /` ⇒ /dev/sdb3 439G, 300G used, **117G avail (28% free)** — above the 25% immediate-clean line, no deletions. `free -h` ⇒ avail **24Gi** (>4Gi OK). load avg 2.03/1.87/1.86. `nvidia-smi` ⇒ RTX 4060, 1611/8188 MiB, 100% util.
+- Units: `systemctl --user list-units 'gpn*' --all` — every enabled unit ACTIVE/running (gpn-fleet, accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, oracle, provider, provider-heartbeat); `gpn-node` + `gpn-update` disabled as intended. ollama active.
+- Ports 9944/8092/8093/8099/11434 all LISTEN. `:9944` system_chain "GPN Public Testnet", system_version **0.3.116**, system_peers **4**. `:8092/v1/models` ⇒ 5 models; `:8099/` 200.
+- Chain advancing: fleet journal `🏆 Imported #525075` at 12:04:29, sealer on 525076 (slow solve ~50s, 3.5x target, GPU not throttled — noted, not a fault). `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines, 0 matching `panic|Reason:|ban|restart|pruning|taskkill|error|fail`.
+- Updater: `~/.gpn/update/update-attempts.json` newest **0.3.116 confirmed** (af9f0dcc…); gpn-update journal all "Finished", no errors.
+- Release record consistent: `releases.json` 0.3.116 == `gpn-agent/Cargo.toml` 0.3.116 == host RPC 0.3.116 == box1 RPC 0.3.116; `INDEX.md` row 0.3.116, `archive/0.3.116.md` present, `GPN-LIST.md` 3 `COMPLETE 0.3.116` rows.
+- Box 1 (SSH): `gpn-node.exe` at `C:\gpn\data\update\current\gpn-node.exe` pid 1440, `system_version` ⇒ 0.3.116.
+- Hidden space: `.ci-cache` **57G**, `.cache` **54G** (huggingface 53G — models, left), `.gpn` **31G** (chain data, left), `.openclaw` **17G** (shared 15G, plugin-runtime-deps 1.5G, agents 490M — left), `/tmp` **7.3G** (no scratch >3d), `~/ollama` 8.1G (weights). No projectmanager07 target/debug. Deletions: **none** (28% free > 25%).
+
+FIXED 1 — LOOP-LOG duplicate block:
+- `openclaw cron runs --id feff1358…` showed 4/20 recent release-loop runs `status=error`, error `⚠️ 📝 Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed`.
+- Cause (observed): `docs/LOOP-LOG.md` had 12 headings duplicated — entries 08:13–11:53 PT appeared twice (lines 1–111 newest `d035c63d`, and again lines 799–920 stale `5db66caf`), so the loop's exact-text edit anchor matched two occurrences and the `edit` tool refuses non-unique matches. `grep -c '^## '` = 192, duplicate heading texts = 12.
+- Fix: removed the 122-line stale duplicate block (lines 799–920). Before/after: headings 192 → **180**, duplicate headings 12 → **0**, lines 2085 → **1964**, size 209391 → 199210 B; line 1 intact, boundary (…06:05 AUDIT → 07:54 entry) clean. Backed up at `/tmp/LOOP-LOG.md.bak-20261224`. Committed + pushed docs-only (paths-ignore ⇒ no CI).
+- Next loop tick should edit cleanly; watch for recurrence.
+
+Remaining: none new. Prior escalated NEEDS-TRIAGE (AUDIT-2026-12-23a: snapshot-latest carries no archive asset, weekly export 3.8G > GitHub 2GiB cap) unchanged.
+
+
 
 A0: origin/main HEAD `d035c63d` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore by design). Latest CI on main: run **51241593979** (`5daafe16`) `completed / success`; website runs success. No failure to work.
 
@@ -795,128 +815,6 @@ Release record: 0.3.116 present in `docs/releases/INDEX.md` (1 row), `docs/relea
 Disk hidden-space review (every run): top five — `~/.ci-cache` **62 G** (prune timer ran 04:20, kept per owner rule), `~/.cache/huggingface` **53 G** (models, never delete), `~/gpn-loop/*/target` **30 G** (15 G gpn-node + 15 G gpn-agent, build cache), `~/.gpn` **31 G** (models 16 G, node 9.3 G, ollama 2.1 G, update 2.0 G), `~/.openclaw` **17 G** (workspace/shared 15 G = data; plugin-runtime-deps 1.5 G; agents/main/sessions 487 M). Also `/tmp` 7.3 G → 3.7 G, `~/ollama` 8.1 G (weights). Sessions: 274 `.jsonl` >30 d = 265.7 MB (reported, not deleted — needs owner decision); `cron/runs` 36 M (kept).
 Fix: deleted `/tmp/row445-behind` (2.6 G, row-445 behind-peer proof, 2026-12-22 17:26, `lsof +D` empty) and `/tmp/row116` (1.2 G, 2026-12-22 19:08, `lsof +D` empty) ⇒ free 112 G → 115 G. Left `/tmp/gpn-testnet-snapshot-20261223-120009.tar.gz` (3.8 G, today's export — the only copy, owner decision pending).
 Needs attention (already escalated, unchanged): `snapshot-latest` still carries only `snapshot.json` (2026-12-20, block 500536) and no archive asset; today's weekly export is **3,838,256,315 B (3.8 G)** — again over GitHub's 2 GiB asset cap ⇒ third consecutive day with no downloadable snapshot. See NEEDS-TRIAGE `AUDIT-2026-12-23a`. Also flagged: **24** `ALARM-2026-12-23` slow-chain rows (00:25–00:36Z, negative block rate) are stale artifacts of the row-445 archive resync (height 154319 → **519387** now, alarm unit reports `ok: no incident conditions`) and are clutter in NEEDS-TRIAGE.
-
-## 11:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `5db66caf` is docs-only (loop-log; no run for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`, peers 3, head #519339; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 11:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `3dd72974` is docs-only (loop-log; no run for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`, peers 3, head #519259; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 11:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `5b732efc` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; peers 2, head #519191; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 10:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `d261229b` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; peers 2, head #519367; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 10:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `a03e200b` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116`; this host RPC `system_version` ⇒ `0.3.116`; peers 3, head #519026; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 10:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `7f7506f4` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; head #518952; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 09:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `a7afe595` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; head #518858; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 09:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `b4e83cb1` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; head #518796; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 09:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `8f46208c` is docs-only (soak day 29 record; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116`; this host RPC `system_version` ⇒ `0.3.116`; head #518713; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 08:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `767c3379` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; head #518628; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 08:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `05310496` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z). No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; head #518546; disk 112 G free (74% used).
-
-Noted (no action): the 00:32–00:36Z negative `chain is slow` alarm burst in `docs/NEEDS-TRIAGE.md` is the row-447 bug during the row-445b archive resync — fix in tree (unreleased), chain healthy. PQ alarm `ALARM-2026-12-23T15:29Z` recorded at 07:54, already in NEEDS-TRIAGE.
-
-No boxes ticked, no blockers, no [TRIAGE].
-
-## 08:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
-
-A0: origin/main HEAD `4b08843e` is docs-only (loop-log; API `total_count: 0` for that sha). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (2026-12-23T03:52:07Z); website runs all success. No failure to work.
-
-State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm negative rate on resync, implementation + tests in tree at `5daafe16`, unreleased). Batch rule: 1 of 5 NEW, not critical ⇒ no version opened (Cargo.toml stays 0.3.116; no `~/.gpn/release-in-flight`; no open checklist).
-
-Live check: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; head #518464; disk 112 G free (74% used).
-
-No boxes ticked, no blockers, no [TRIAGE].
 
 ## 07:54 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
