@@ -1,3 +1,13 @@
+## 00:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `417623b7` (`audit: 00:04 PT — clean`, docs-only ⇒ no code build required); GitHub check `Workers Builds: gpn-coin` on HEAD = **completed / success**. Latest CI run on main: 51241593979 (`5daafe16`) `completed / success` (`2026-12-23T03:52:07Z`). No failure to work.
+
+State: 0 IN-PROGRESS rows, 0 AWAITING-OWNER, 1 NEW (447 — chain-rate alarm fires a negative blocks/hour during intentional resync; implementation + tests already in tree at `5daafe16`, unreleased). Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical ⇒ next version waits; no checklist open; `gpn-agent/Cargo.toml` stays 0.3.116; `~/.gpn/release-in-flight` absent. Working tree clean, no local commits at start. 0.3.116 archive checklist: 0 unticked boxes.
+
+Evidence this run: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 00:04 PT AUDIT — clean
 
 Every check run this turn, evidence pasted.
