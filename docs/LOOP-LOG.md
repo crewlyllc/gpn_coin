@@ -1,3 +1,24 @@
+## 18:08 PT AUDIT — clean
+
+Every check run this turn, evidence pasted.
+
+**Host units/ports** — `systemctl --user list-units 'gpn*' --all`: all enabled units active (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`); `gpn-node.service` and `gpn-update.service` are deliberately disabled (fleet runs the node; update is a timer). No enabled-but-dead unit. Ports: 9944→405, 8092→404, 8093→404, 8099→200, 11434→200.
+
+**Chain** — `system_chain` "GPN Public Testnet"; `system_version` **0.3.116**; `system_peers` 3 (2 AUTHORITY at #517012/#516332, 1 at #481013); `system_health` peers 3, isSyncing false. `gpn-fleet` journal last 300 lines: block #520806→#520811 mined in the visible window, 0 lines matching panic|Reason:|restart|Incompatible pruning|update fail|taskkill|error.
+
+**Updater / loop** — `~/.gpn/update/update-attempts.json`: last entry 0.3.116 `outcome: confirmed` (release af9f0dcc…), attempts 1, 0.3.114–0.3.116 all confirmed. `openclaw cron runs --id feff1358…`: 6/6 latest runs `status: ok` (durations 18–42 s). No timeouts. `gpn-update.timer` last fired 16:49 PT, exited 0.
+
+**Box 1 (SSH)** — `Get-Process gpn-node` → `C:\gpn\data\update\current\gpn-node.exe`; `C:\gpn\update.log` 17:11:30 `check: current 0.3.116 … latest 0.3.116 … up to date (0.3.116)`; node tail log importing #520777→#520801. Same version as this host.
+
+**Release record** — `website/releases.json` version 0.3.116 == running node 0.3.116 == `docs/releases/INDEX.md` row 0.3.116 == `docs/releases/archive/0.3.116.md` (67 KB) == GPN-LIST rows 444/445/446 `COMPLETE 0.3.116`. No version missing any of the three. `~/.gpn/release-in-flight` absent; 0 IN-PROGRESS rows, 1 NEW (447) — nothing in flight, no restart conflict.
+
+**Disk** — `df -h /`: **115 G free / 439 G = 26% (73% used)**; free ≥ 25% ⇒ no deletion this run. `free -h`: 24 Gi available (≥ 4 Gi); load 1.71; GPU 1612/8188 MiB, 100%, 62 °C. `cargo`/`rustc`: none running.
+Top 5 consumers (measured): `~/.ci-cache` 62 G (prune unit healthy: 04:20 run reclaimed 2722 MiB, 4205 files >7 d left), `~/.cache/huggingface` 53 G (models — owner decision: never delete), `~/.gpn` 31 G (chain data — never delete), `~/.openclaw/workspace/shared` 15 G (never delete), `~/ollama` 8.1 G (never delete). Also: `/tmp` 3.7 G (largest is `gpn-testnet-snapshot-20261223-120009.tar.gz` 3.8 G written today — left, no /tmp dir >3 d with meaningful size), `agents/main/sessions` 487 M (275 jsonl >30 d = 268 M — reported, not deleted per rule), `cron/runs` 36 M (28 files >30 d — reported only), `plugin-runtime-deps` 1.5 G, `bin-snapshots` empty. No `target/debug` under the workspace (none present).
+
+**Soak** — day 29 record committed and pushed (`soak-commit pushed … day 29`), verdict rc=1 as recorded by the recorder.
+
+No faults found, nothing changed, nothing waiting on a decision. No [TRIAGE].
+
 ## 17:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `3a0df84c` is docs-only (loop-log; `head_sha` runs ⇒ total_count 0, expected under paths-ignore). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (created 2026-12-23T03:52:07Z); website runs all success. No failure to work.
