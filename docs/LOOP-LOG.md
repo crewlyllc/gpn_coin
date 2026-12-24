@@ -1,3 +1,13 @@
+## 04:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `eb76b6f9` (docs-only loop-log commit); check-runs for that SHA: Workers Builds: gpn-coin `completed / success` (https://github.com/jeremyzguo/gpn_coin/runs/159439743584). No failure to work.
+
+State: 0 IN-PROGRESS, 0 AWAITING-OWNER, 1 NEW (447 — chain-rate alarm fires a nonsense negative blocks/hour during intentional resync; implementation + tests already in tree, unreleased), 7 BLOCKED, 2 MOVED. Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical ⇒ next version waits; no checklist open (`docs/releases/` latest is INDEX only); `gpn-agent/Cargo.toml` stays 0.3.116; `~/.gpn/release-in-flight` absent. Working tree clean at start, no local commits.
+
+Evidence this run: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`; `pgrep -c -f gpn` ⇒ 16 processes.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 04:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `7d283a9c` (docs-only loop-log commit ⇒ 0 workflow runs for that SHA, confirmed via runs API by head_sha). Latest CI on main: run 51241593979 (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
