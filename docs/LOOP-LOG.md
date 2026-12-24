@@ -1,3 +1,21 @@
+## 06:05 PT AUDIT — clean (no action needed)
+
+Disk FIRST: `df -h /` ⇒ `/dev/sdb3 439G 300G 117G 72%` (28% free, >25% ⇒ no cleanup triggered). `free -h` ⇒ 24Gi available. Load 2.45/2.03/1.95. `pgrep -x cargo`/`rustc` ⇒ empty. VRAM RTX 4060 1613/8188 MiB.
+
+Units: `systemctl --user list-units 'gpn*' --all` ⇒ gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-explorer, gpn-faucet, gpn-fleet-directive, gpn-oracle all active. `list-unit-files` enabled-but-not-active ⇒ none (gpn-node.service inactive+disabled, expected: fleet supervisor owns the node).
+
+Ports: 9944 `system_chain` ⇒ GPN Public Testnet, `system_version` ⇒ 0.3.116, `system_peers` ⇒ 4 peers (bestNumber 519883–522501, later tip #523667, hash 0xc6c6…0811), `chain_getHeader` ⇒ #0x7fd93 (523667, advancing). 8092 `/v1/models` ⇒ 5 models. 8093 `/health` ⇒ ok. 8099 ⇒ HTML. 11434 `/api/tags` ⇒ models incl. qwen2.5:14b.
+
+Logs: `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines, 0 grep hits for panic/Reason:/restart/pruning/update/taskkill/error; tail shows 4 peers idle at #523667. `~/.gpn/update/update-attempts.json` ⇒ last entry 0.3.116 outcome `confirmed`, attempts 1. Cron feff1358 release loop: total 2000 runs, latest 6 all `ok` (~27–32 s each). gpn-accesspoint: 1 transient at 04:02 `[directory] could not read 5Hgbpi…'s GPU attestation (Broken pipe; restart required)`; gpn-provider: 1 stale heal failure on Dec 22 (wasm trap) — both isolated.
+
+Box 1 (SSH): `Get-Process gpn-node` ⇒ pid 1440 `C:\gpn\data\update\current\gpn-node.exe`; `system_version` ⇒ 0.3.116.
+
+Release consistency: website/releases.json = 0.3.116 = host RPC 0.3.116 = box1 0.3.116; INDEX.md 65 rows / archive 65 files, 0 missing.
+
+Disk tenants (measured, `du -sh`, left untouched per owner decision): ~/.ci-cache 57G, ~/.cache/huggingface 53G, ~/gpn-loop 31G, ~/.openclaw/workspace/shared 15G, ~/ollama 8.1G, /tmp 7.3G (incl. fresh 3.8G snapshot tarball 04:02 today — left, <12 h), ~/.openclaw total 17G (workspace 16G, plugin-runtime-deps 1.5G, agents/main/sessions 488M, cron 36M). No `target/debug` in projectmanager07 worktrees (0 found). `~/.ci-cache` entries >7 d: 1 (not pruned — free 28%). Sessions >30 d: 275 files in ~/.openclaw/agents (488M total) — reported, not deleted. /tmp dirs >3 d: only 4K system dirs.
+
+Verdict: clean; 0 fixes, 0 [TRIAGE].
+
 ## 05:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `f87cffe3` (docs-only loop-log commit ⇒ 0 workflow runs for that SHA). Latest CI on main: run 51241593979 (`5daafe16`) `completed / success`; website runs success. No failure to work.
