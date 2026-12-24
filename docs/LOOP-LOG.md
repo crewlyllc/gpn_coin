@@ -1,3 +1,26 @@
+## 00:04 PT AUDIT — clean
+
+Every check run this turn, evidence pasted.
+
+**Host units/ports** — `systemctl --user list-units 'gpn*' --all`: all enabled units active (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`); `gpn-node.service` and `gpn-update.service` are deliberately disabled (fleet runs the node; update is a timer). No enabled-but-dead unit. Ports: 9944→405, 8092→404, 8093→404, 8099→200, 11434→200.
+
+**Chain** — `system_chain` "GPN Public Testnet"; `system_version` **0.3.116**; `system_peers` 3; `system_health` peers 3, isSyncing false; header `#0x7f803` → `#0x7f805` in 25 s (advancing, ~12 s/block); fleet journal last 300 lines: 0 lines matching panic|Reason:|restart|Incompatible pruning|update fail|taskkill|error.
+
+**Updater / loop** — `~/.gpn/update/update-attempts.json`: last entry 0.3.116 `outcome: confirmed` (release af9f0dcc…), attempts 1. `openclaw cron runs --id feff1358…`: latest 30 runs all `status: ok`, no timeouts. `gpn-update.timer` active (waiting), next trigger 00:36 PT.
+
+**Box 1 (SSH)** — `Get-Process gpn-node` → `C:\gpn\data\update\current\gpn-node.exe`; :9944 `system_version` ⇒ 0.3.116. Same version as this host.
+
+**Release record** — `website/releases.json` version 0.3.116 == running node 0.3.116 == `docs/releases/INDEX.md` row 0.3.116 == `docs/releases/archive/0.3.116.md` == GPN-LIST rows 444/445/446 `COMPLETE 0.3.116`. No version missing any of the three. `~/.gpn/release-in-flight` absent; 0 IN-PROGRESS rows, 1 NEW (447) — nothing in flight, no restart conflict.
+
+**Disk** — `df -h /`: **116 G free / 439 G = 26% (73% used)**; free ≥ 25% ⇒ no deletion this run. `free -h`: 24 Gi available (≥ 4 Gi); load 1.91; GPU 1620/8188 MiB; `cargo`/`rustc`: none running.
+Top 5 consumers (measured): `~/.ci-cache` 62 G (owner decision: keep), `~/.cache/huggingface` 53 G (models — never delete), `~/.gpn` 31 G (chain data — never delete), `~/.openclaw/workspace/shared` 15 G (never delete), `~/ollama` 8.1 G (never delete). Also: `~/gpn-loop/gpn-agent/target` 15 G + `gpn-loop/gpn-node/target` 15 G (cargo idle — left, free ≥ 25%), `/tmp` 3.7 G (largest `gpn-testnet-snapshot-20261223-120009.tar.gz` 3.6 G — left, sole copy, see triage AUDIT-2026-12-23b), `agents/main/sessions` 487 M (275 jsonl >30 d = 268 M — reported, not deleted per rule), `cron/runs` 36 M (28 files >30 d — reported only), `plugin-runtime-deps` 1.5 G, `~/.openclaw` total 17 G.
+
+**Soak** — day 29 record committed and pushed (`soak-commit pushed … day 29`), verdict rc=1 as recorded by the recorder.
+
+Still open in NEEDS-TRIAGE (unchanged, not new): AUDIT-2026-12-23a/b (snapshot-latest has no archive asset — GitHub 2 GiB cap), AUDIT-2026-12-23c (24 stale slow-chain alarm rows), ALARM-2026-12-23T15:29Z (PQ exposure 99.93 % > 99.5 % bound).
+
+No faults found this run, nothing changed. No new [TRIAGE].
+
 ## 23:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `4d7fe1cb` (`loop-log: 23:33 PT …`, docs-only ⇒ no code build required); GitHub check `Workers Builds: gpn-coin` on HEAD = **completed / success**. Latest CI run on main: 51241593979 (`5daafe16`) `completed / success` (`2026-12-23T03:52:07Z`). No failure to work.
