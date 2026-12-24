@@ -1,3 +1,13 @@
+## 22:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `dc166e7f` (`loop-log: 22:33 PT …`, docs-only ⇒ no code build required); GitHub check `Workers Builds: gpn-coin` on HEAD = **completed / success**. No failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm fires a negative blocks/hour during intentional resync; implementation + tests already in tree at `5daafe16`, unreleased). Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical ⇒ next version waits.
+
+Evidence refreshed this run: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); this host RPC `system_version` ⇒ `0.3.116`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 22:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `3d94e986` is docs-only (loop-log; docs/**.md under paths-ignore ⇒ 0 CI runs for HEAD). Latest code SHA `5daafe16` — CI run **51241593979 `completed / success`** (`2026-12-23T03:52:07Z`). No failure to work.
