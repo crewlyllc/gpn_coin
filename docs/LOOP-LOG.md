@@ -1,3 +1,13 @@
+## 18:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `22b7bad7` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); website runs all success. No failure to work.
+
+State: 0 IN-PROGRESS, 0 AWAITING-OWNER, 1 NEW (447 — chain-rate alarm negative blocks/hour on intentional resync; implementation + tests in tree, unreleased), no checklist open, `~/.gpn/release-in-flight` absent, `gpn-agent/Cargo.toml` stays 0.3.116. Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical ⇒ next version waits.
+
+Live evidence this run: gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z); node RPC :9944 `system_version` ⇒ `0.3.116`; disk 121G free (72%). Narrow check for queued row 447: `/usr/bin/python3 scripts/tests/test-incident-alarm.py` ⇒ 68 checks run, 0 failed. Working tree had `docs/pools.json` modified (pool measurement refresh, unrelated) — left uncommitted/untouched.
+
+No boxes ticked, no blockers, no new [TRIAGE] this run.
+
 ## 18:05 PT AUDIT — fixed 2 (disk cleanup only); fleet, chain, versions all healthy
 
 Disk FIRST: `/` 117G free of 439G (72% used) before; **121G free after** (threshold 20%/25% not hit).
