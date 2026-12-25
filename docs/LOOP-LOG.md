@@ -1,3 +1,20 @@
+## 06:07 PT AUDIT — clean
+
+Checked (commands run this turn, Fri 2026-12-25 06:05–06:07 PT):
+- Units: `systemctl --user list-units 'gpn*' --all` — enabled units all `active running`: gpn-fleet, gpn-accesspoint (gpn_scheduler :8092), gpn-provider, gpn-provider-heartbeat (:8093), gpn-diffusion, gpn-finetune, gpn-oracle, gpn-faucet, gpn-explorer, gpn-fleet-directive. All timers `waiting`. No enabled-but-dead unit.
+- Ports: 9944, 8092, 8093, 8099, 11434 all OPEN (`/dev/tcp` probe).
+- Chain: `system_chain` = "GPN Public Testnet", `system_version` = 0.3.116, `system_peers` = 4 (3 AUTHORITY at best #529312, advancing #529312→#529317 during audit). GPU sealing: RTX 4060 1608/8188 MiB, 99% util.
+- Box 1 (SSH): `Get-Process gpn-node` → `C:\gpn\data\update\current\gpn-node.exe`; `system_version` = 0.3.116.
+- Logs: `journalctl --user -u gpn-fleet -n 300` = 300 lines, **0** matching panic/ban/Reason:/Incompatible pruning/error/failed/taskkill. Update ledger `~/.gpn/update/update-attempts.json` last = 0.3.116 outcome `confirmed`, release_id `af9f0dcc…`. `openclaw cron runs --id feff1358…` = `finished / status ok` (39 s).
+- Release record: `docs/releases/INDEX.md` has row 0.3.116; `docs/releases/archive/0.3.116.md` present; GPN-LIST rows 444/445/446 `COMPLETE 0.3.116`. Version chain agrees: gpncoin.ai `releases.json` = 0.3.116 = tree `gpn-agent/Cargo.toml` 0.3.116 = local node 0.3.116 = box 1 node 0.3.116.
+- Disk: `df -h /` → 439G total, 283G used, **134G free (68% used, 32% free)** — above the 25% immediate-clean threshold, so **no deletions performed**; free before = after = 134G.
+- Resources: `free -h` available 23 Gi (>4 Gi OK); load 2.17 1.97 1.94.
+- Top five disk consumers (measured): `~/.cache/huggingface` **53G** (models, owner-protected), `~/.ci-cache` **45G** (37G gpn-agent-target + 7.3G gpn-node-target; 2329/37795 files >7d, cache hot ⇒ left), `~/.openclaw/workspace` **16G**, `~/ollama` **8.1G** (weights, protected), `/tmp` **3.7G** (no scratch dirs >3d; only systemd-private dirs). `~/.openclaw/agents/main/sessions` 484M, `~/.openclaw/cron/runs` 36M, `plugin-runtime-deps` 1.5G — all left per owner rule.
+
+Noted, not a fault: `gpn-provider-heartbeat` logs `[heartbeat] push failed: … node RPC unreachable (non-fatal; continuing poll-only)` at 04:00–04:01 on Dec 23/24/25 — transient, self-recovering, unit active/running; diffusion/finetune error lines are pre-restart (Dec 22 19:05 / Dec 18).
+
+No fixes needed, no [TRIAGE].
+
 ## 05:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `0d47607d` (docs-only loop-log commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
