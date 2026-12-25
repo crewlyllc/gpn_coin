@@ -1,3 +1,23 @@
+## 00:04 PT AUDIT — fixed 1 (removed 3.6G stale snapshot export); fleet, chain, versions all healthy
+
+Disk FIRST: `/` **122G free of 439G (71% used) before → 125G free (70%) after** (30% free; 20%/25% thresholds not hit).
+
+Checked (commands × result):
+- `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`: every enabled unit active — gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive, ollama (active). All dead units are `static` oneshots; no enabled-but-dead unit. gpn-node / gpn-update are `disabled` (expected).
+- Ports: 9944 (405 on /), 8092 (404), 8093 (404), 8099 (200), 11434 (200) — all answering.
+- Chain RPC: `system_version` 0.3.116; `system_chain` "GPN Public Testnet"; `system_peers` 4; `system_health` peers 4 / isSyncing false; `chain_getHeader` 0x80e16 → 0x80e17 over 8s (journal: mined #527891–#527894, 4 peers, Idle). `journalctl --user -u gpn-fleet -n 300`: 0 panic / `Reason:` / pruning-mode / update-fail / taskkill lines.
+- `~/.gpn/update/update-attempts.json`: last = 0.3.116 outcome `confirmed`, attempts 1, empty reason. `gpn-update.service` journal last run `Finished` (Dec 24 23:34), no apply error.
+- Box 1 (SSH): `Get-Process gpn-node` ⇒ pid 1440 `C:\gpn\data\update\current\gpn-node.exe`; RPC `system_version` ⇒ 0.3.116.
+- Release loop cron `feff1358`: last runs status `ok` (~30–36 s), no timeouts/errors.
+- Release record consistency: `website/releases.json` 0.3.116 == Cargo.toml 0.3.116 == RPC 0.3.116; GPN-LIST.md rows `COMPLETE 0.3.116`; INDEX.md lists 0.3.116; archive/0.3.116.md present. All consistent.
+- Resources: mem 23Gi available (7.6Gi used) OK; load 2.35; GPU RTX 4060 1556/8188 MiB, 100% util; no cargo/rustc running. Runners: both online, busy=false.
+
+Fixed (1):
+1. `/tmp/gpn-testnet-snapshot-20261224-120009.tar.gz` (3.6G, mtime 12/24 04:02 PT >12h old, no `lsof` holder, re-downloadable from `snapshot-latest`; superseded export scratch) removed. Free 122G → 125G.
+
+Top 5 disk consumers (hidden included): `~/.ci-cache` 57G (kept — owner rule), `~/.cache/huggingface` 53G (models — kept), `~/.gpn` 31G (16G models + 9.4G node + 2.1G ollama + 2G update), `~/.openclaw/workspace` 16G (15G `shared/` — kept), `~/ollama` 8.1G (weights — kept). Hidden: `~/.openclaw/agents/main/sessions` 484M (275 `.jsonl` >30 d — report only, not deleted), `cron/runs` 36M, `plugin-runtime-deps` 1.5G (kept). `state/bin-snapshots`: absent. No `*/target/debug` in openclaw workspace; `/tmp` after cleanup tops out at 6.6M. Journal disk 3.7G (needs root — noted only).
+Left deliberately: `~/.ci-cache` (57G), huggingface/ollama/.gpn models, `shared/`. No [TRIAGE] this run.
+
 ## 23:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `65d8a67f` (docs-only loop-log commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success` (2026-12-23T04:28:31Z); website runs success. No failure to work.
