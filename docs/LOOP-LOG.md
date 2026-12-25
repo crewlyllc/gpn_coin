@@ -1,3 +1,23 @@
+## 12:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `60ea9905` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore by design). Latest CI on main: run **51241593979** (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
+
+State: 0 IN-PROGRESS, 0 AWAITING-OWNER, 1 NEW (447 — chain-rate alarm fires a nonsense negative blocks/hour during an intentional resync; implementation + tests already in tree at `5daafe16`, unreleased), no checklist open (`docs/releases/` has only INDEX.md/archive), `~/.gpn/release-in-flight` absent, `gpn-agent/Cargo.toml` stays 0.3.116. Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical ⇒ next version waits.
+
+Live evidence this run: gpncoin.ai `releases.json` ⇒ `0.3.116`; node RPC :9944 `system_version` ⇒ `0.3.116`. Working tree clean before this log.
+
+No boxes ticked, no blockers, no new [TRIAGE] this run.
+
+## 19:35 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `823a398a` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); latest website runs success. No failure to work.
+
+State: 0 IN-PROGRESS, 0 AWAITING-OWNER, 1 NEW (447 — chain-rate alarm negative blocks/hour on intentional resync; implementation + tests in tree, unreleased), no checklist open, `~/.gpn/release-in-flight` absent, `gpn-agent/Cargo.toml` stays 0.3.116. Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical ⇒ next version waits.
+
+Live evidence this run: node RPC :9944 `system_version` ⇒ `0.3.116` (spec 57); gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z). Narrow check for queued row 447: `/usr/bin/python3 scripts/tests/test-incident-alarm.py` ⇒ 68 checks run, 0 failed. Committed the pending `docs/pools.json` measurement refresh (checked_at 2026-12-25T02:27:06Z, 5/9 pools answering — unchanged from the prior file; herominers/2miners/ironpool/kryptex not answering, pre-existing).
+
+No boxes ticked, no blockers, no new [TRIAGE] this run.
+
 ## 19:14 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `9df96b78` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); latest website runs success. No failure to work.
