@@ -1,3 +1,13 @@
+## 18:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `b8016928` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); website runs all success. No failure to work.
+
+State: 0 IN-PROGRESS, 1 NEW (447 — implementation + tests in tree, unreleased), no checklist open, `~/.gpn/release-in-flight` absent, `gpn-agent/Cargo.toml` stays 0.3.116. Batch rule: 1 of 5 NEW, not critical ⇒ next version waits.
+
+Live evidence this run: node RPC :9944 `system_version` ⇒ `0.3.116`; gpncoin.ai `releases.json` ⇒ `0.3.116`. Working tree had `docs/pools.json` modified (pool measurement refresh at 02:27Z) — left untouched, as prior runs.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 18:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `22b7bad7` has 0 Actions runs (docs-only loop-log commit ⇒ paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z); website runs all success. No failure to work.
