@@ -1,3 +1,18 @@
+## 12:09 PT AUDIT — clean
+
+Checked (commands run this turn, Fri 2026-12-25 12:04–12:09 PT):
+- Units: `systemctl --user list-units 'gpn*' --all` + `list-unit-files 'gpn*'` — every enabled unit `active running`: gpn-fleet, gpn-accesspoint (gpn_scheduler :8092), gpn-provider, gpn-provider-heartbeat (:8093), gpn-diffusion, gpn-finetune, gpn-oracle, gpn-faucet, gpn-explorer, gpn-fleet-directive. All timers `waiting`. No enabled-but-dead unit.
+- Ports: 9944 (RPC 200 via POST), 8092, 8093, 8099 (dashboard 200), 11434 (ollama 200) all answering.
+- Chain: `system_chain` = "GPN Public Testnet", `system_version` = 0.3.116, `system_peers` = 4 (3 AUTHORITY). Block advanced #530745→#530751 during the audit (16→51 in ~60 s), GPU sealing (RTX 4060 1557/8188 MiB, load 2.22 2.00 2.00).
+- Box 1 (SSH): `Get-Process gpn-node` → `C:\gpn\data\update\current\gpn-node.exe`; `system_version` = 0.3.116.
+- Logs: `journalctl --user -u gpn-fleet -n 300 --no-pager` = 300 lines, **0** matching panic|error|Reason:|banned|restart|Incompatible pruning|taskkill. Update ledger `~/.gpn/update/update-attempts.json` last = 0.3.116 outcome `confirmed`, release_id `af9f0dcc…`. `openclaw cron runs --id feff1358…` latest = `finished / status ok` (33 s).
+- Release record: `docs/releases/INDEX.md` row 0.3.116 present (1); `docs/releases/archive/0.3.116.md` present; 3 GPN-LIST rows `COMPLETE 0.3.116`. Version chain agrees: gpncoin.ai `releases.json` = 0.3.116 = tree `gpn-agent/Cargo.toml` 0.3.116 = local node 0.3.116 = box 1 node 0.3.116. Runners: both online, none busy (DESKTOP-USBUADL, openclawassist).
+- Disk: `df -h /` → 439G total, 283G used, **134G free (68% used, 32% free)** — above the 25% immediate-clean threshold, so **no deletions performed**; free before = after = 134G.
+- Resources: `free -h` available 23 Gi (>4 Gi OK); swap 1.7/2.0 Gi; load 2.22 2.00 2.00.
+- Top five disk consumers (measured, hidden paths included): `~/.cache/huggingface` **53G** (models, owner-protected), `~/.ci-cache` **45G** (5581/37795 files >7d, cache hot ⇒ left), `~/.openclaw/workspace` **16G** (of which `shared/` 15G, protected), `~/ollama` **8.1G** (weights, protected), `/tmp` **3.7G** (dominated by `/tmp/gpn-testnet-snapshot-20261225-120014.tar.gz` 3.7G, created 12:00 today — fresh verification tarball, <12h old, left running-safe; no stale scratch dirs >3d, largest was 664K). `~/.openclaw` total 17G: `agents/main/sessions` 484M (277 jsonl >30d — report only, owner rule), `cron/runs` 36M (28 entries >30d — report only), `plugin-runtime-deps` 1.5G. No `*/target/debug` in ~/gpn-loop or projectmanager07.
+
+No fixes needed, no [TRIAGE].
+
 ## 11:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `3471e946` (docs-only loop-log commit, 11:33 PT) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success` (2026-12-23T03:52:07Z). No failure to work.
