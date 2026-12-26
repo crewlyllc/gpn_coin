@@ -1,3 +1,19 @@
+## 00:07 PT AUDIT (6-hourly) — clean
+
+Disk: `df -h /` ⇒ 439G size, 283G used, **134G avail (68% used, 31% free)** — healthy (>25%, no cleanup triggered). `free -h` available 22Gi; load 1.77; RTX 4060 VRAM 1620/8188 MiB. Top consumers: `~/.cache/huggingface` 53G (models, protected — never delete), `~/.ci-cache` 45G (protected by owner decision), `~/.openclaw/workspace/shared` 15G (data, protected), `~/ollama` 8.1G (models, protected), `/tmp` 3.7G (largest scratch dirs only 664K each; nothing >3d worth deleting). `plugin-runtime-deps` 1.5G, `agents/main/sessions` 485M, `cron/runs` 36M, `state/bin-snapshots` empty (0 files), no `*/target/debug` under projectmanager07 or gpn-loop, `pgrep cargo/rustc` empty.
+
+Units: all enabled gpn user units active (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-explorer`, `gpn-faucet`, `gpn-fleet-directive`, `gpn-oracle`); timers waiting/running. `list-units --state=failed` ⇒ 0. `gpn-incident-alarm` oneshot ran at 00:04:56: `peers=4 height=533550 jobs_seen=2285`, `ok: no incident conditions`.
+
+Ports: :9944 405 (JSON-RPC alive), :8092 `/v1/models` 200 (5 models), :8093 `/status` 200 (`can_pull:true`, disk_free_pct 30), :8099 200, :11434 200. Chain: `system_version` 0.3.116, peers 4, best block advancing (533546→533550 while checked; `Imported #533550`), GPU sealing live (`7.7 Mhash/s`).
+
+Logs: `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines, 0 panic/`Reason:` ban/restart-loop/`Incompatible pruning`/error matches; steady block production and peer sync. `~/.gpn/update/update-attempts.json` last = 0.3.116 `confirmed` (release_id `af9f0dcc…`, attempts 1). `gpn-update.service` ran hourly through 23:41 PT, exit 0. Release loop cron `feff1358…` last runs `status: ok`, ~30 s.
+
+Release consistency: `docs/releases/archive/` and `docs/releases/INDEX.md` agree for all 0.3.x (0.3.100–0.3.116 both present, no differences); GPN-LIST COMPLETE rows reach 0.3.116; tree `gpn-agent/Cargo.toml` version 0.3.116; gpncoin.ai `releases.json` 0.3.116 == running node 0.3.116. No release-in-flight.
+
+Box 1: `gpn-node` pid 1440 at `C:\gpn\data\update\current\gpn-node.exe`; its :9944 `system_version` ⇒ 0.3.116 (matches host).
+
+Nothing fixed (nothing broken). No `[TRIAGE]`. Next audit ~06:04 PT.
+
 ## 23:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `5d9c9c35` is a docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main (jeremyzguo/gpn_coin): run `51241593979` (`5daafe16`) `completed / success`; no failure to work.
