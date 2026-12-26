@@ -1,3 +1,13 @@
+## 18:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `0e31d851` (docs-only commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success`; no failure to work.
+
+State: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm fires `-270162 blocks/hour` during resync; implementation + tests in tree, unreleased). Re-ran `scripts/tests/test-incident-alarm.py`: 68 checks, 0 failed. Batch rule (owner 2026-11-25/2026-12-18): 1 of 5 NEW, not critical, no owner start ⇒ no version opened (Cargo.toml stays 0.3.116; no release-in-flight; no open checklist). Uncommitted `docs/pools.json` = website-lane pool verify refresh, left untouched.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.116`; gpncoin.ai `releases.json` ⇒ `0.3.116`.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 18:34 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `0011a80d` (docs-only loop-log commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` (`5daafe16`) `completed / success`; no failure to work.
