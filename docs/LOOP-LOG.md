@@ -1,3 +1,23 @@
+## 06:04 PT AUDIT — clean
+
+Disk first: `df -h /` ⇒ 439G size, 279G used, **139G free, 67% used** (healthy, >25% ⇒ no cleanup performed). `free -h` ⇒ 31Gi total, 22Gi available. Load 1.99. GPU: 1632/8188 MiB, 100% util. `pgrep -x cargo/rustc` ⇒ none.
+
+Units (`systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`): every enabled unit is active — gpn-fleet, gpn-accesspoint, gpn-diffusion, gpn-explorer, gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-oracle, gpn-provider, gpn-provider-heartbeat all running; all 11 timers waiting; no enabled-but-dead unit. `gpn-node.service` is disabled (expected — gpn-fleet's run-fleet.sh supervises the node).
+
+Chain: :9944 `system_chain` = GPN Public Testnet, `system_version` = **0.3.116**, `system_peers` = 4; block advanced 534969 → 534970 in ~12 s. Ports: 9944 RPC answers (chain_getHeader ok; GET / ⇒ 405), 8092 `/v1/models` 200 (AP `in_flight=18–19, stuck=0`) (`in_flight=18–19, stuck=0`), 8093 `/status` 200, 8099 200, 11434 200.
+
+Box 1 (SSH): `Get-Process gpn-node` path `C:\gpn\data\update\current\gpn-node.exe`; :9944 `system_version` = **0.3.116**.
+
+Logs: `journalctl --user -u gpn-fleet -n 300` ⇒ 0 panic / reason-ban / Incompatible-pruning / taskkill lines; steady blocks + 4 peers. `update-attempts.json` last = 0.3.116 `confirmed`, attempts 1, reason empty. `gpn-update` journal: 5 clean hourly runs overnight, all Finished.
+
+Cron release loop (`feff1358…`): latest run ok (05:53 PT); recent history 8 ok / 4 marked error with `Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed` (02:33, 04:53, 05:13, 05:33) — but `git log -- docs/LOOP-LOG.md` shows those runs' commits DID land (`2ad1126a`, `50c6bba1`, `83df1997`, `6e66f100`), so the work completed and only a trailing Edit reported an error; not a stall, noting only. (Side note: the 05:53 block currently appears 3× in this file — lines 1, 775, 1587 — a duplicate-insert, left untouched.)
+
+Release consistency: 0.3.116 in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.116.md` present, `GPN-LIST.md` has COMPLETE 0.3.116 rows (444/445/446); releases.json version 0.3.116 == Cargo.toml 0.3.116 == local node 0.3.116 == box1 node 0.3.116. Tree clean, HEAD == origin/main `3ea9ef78`.
+
+Hidden space (top consumers, every-run review): `~/.cache/huggingface/hub` 53G, `~/.ci-cache` 36G, `~/gpn-loop` 31G (gpn-agent/target 15G + gpn-node/target 15G), `~/.openclaw/workspace/shared` 15G, `~/ollama` 8.1G, `/tmp` 7.4G (2 × 3.7G fresh testnet-snapshot tarballs from 12-25/12-26), `~/.openclaw/plugin-runtime-deps` 1.5G, agents/main/sessions 484M, cron/runs 36M. Nothing deleted; no stale >3-day /tmp scratch dirs of note (largest 664K).
+
+No fixes needed, no [TRIAGE].
+
 ## 05:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `6e66f100` is the docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
