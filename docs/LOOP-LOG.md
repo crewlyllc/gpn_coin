@@ -1,3 +1,15 @@
+## 07:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits; [TRIAGE] PQ-exposure alarm (repeat) — ENDED
+
+A0: origin/main HEAD `dd4efd37` is the docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
+
+State: 0 IN-PROGRESS, 0 AWAITING-OWNER, 1 NEW (447 — chain-rate alarm fires a nonsense negative rate during an intentional resync; implementation + tests in tree, unreleased), 7 BLOCKED, no checklist open, `~/.gpn/release-in-flight` absent, Cargo.toml stays 0.3.116. Batch rule (owner 2026-11-25 / 2026-12-18): 1 of 5 NEW, not critical, no explicit owner start ⇒ next version waits.
+
+[TRIAGE] `docs/NEEDS-TRIAGE.md` carries a new 6-hourly-alarm row **ALARM-2026-12-26T15:29Z** (same condition as 12-25's: PQ exposure above bound, revealed share 0.9994 > 0.9950, head 535316, 30 signers; options A/B in the file, recommend A). Repeat alarm, no loop code change; committed here with the loop log in one docs-only commit.
+
+Live check: gpncoin.ai `releases.json` ⇒ `0.3.116`; local RPC `system_version` ⇒ `0.3.116`. No boxes ticked, no blockers.
+
+---
+
 ## 07:34 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `af2c1a81` is the docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success; check-runs on HEAD: Workers Builds gpn-coin ⇒ success. No failure to work.
