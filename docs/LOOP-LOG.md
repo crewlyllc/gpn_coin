@@ -1,3 +1,13 @@
+## 08:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `5b29562f` is the docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z). No failure to work.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; `docs/releases/` holds only INDEX.md). GPN-LIST parse: 0 IN-PROGRESS, 1 NEW (447 — chain-rate alarm fires a nonsense negative rate during an intentional resync; implementation + tests in tree, unreleased), 7 BLOCKED. Owner batch rule (2026-11-25 / 2026-12-18): 1 of 5 NEW, not critical, no explicit owner start ⇒ no version opened; Cargo.toml stays 0.3.116. Working tree clean.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.116`. No new alarm since the 15:29Z PQ-exposure row (already triaged 07:53 PT). No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 07:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits; [TRIAGE] PQ-exposure alarm (repeat) — ENDED
 
 A0: origin/main HEAD `dd4efd37` is the docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
