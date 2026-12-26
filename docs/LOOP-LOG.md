@@ -1,3 +1,32 @@
+## 12:04 PT AUDIT — clean (all healthy)
+
+**Disk (measured first):** `/` 439G total, 279G used, **139G free = 32%** (above 25% ⇒ no cleanup performed). `free -h`: 22Gi available (>4 GiB). Load 2.14. GPU: RTX 4060 1617/8188 MiB. `pgrep -x cargo/rustc` empty.
+
+**Top disk consumers (measured every run, hidden paths included):**
+- `~/.cache` 54G (models — do not delete per owner decision)
+- `~/.ci-cache` 36G (do not delete per owner decision, 2026-11-20)
+- `~/.openclaw/workspace` 16G
+- `~/ollama` 8.1G (served by providers — do not delete)
+- `/tmp` 7.4G (scratch dirs >3d are all tiny ≤664K)
+- plus `~/gpn-loop/gpn-agent/target` 15G + `~/gpn-loop/gpn-node/target` 15G (left untouched; free is healthy and no cleanup needed)
+- `~/.openclaw/agents` 485M (279 session jsonl >30d — reported, not deleted), `~/.openclaw/cron` 36M (28 files >30d — reported), `bin-snapshots` empty.
+
+**Units:** 35 gpn* user units loaded; all enabled units active. Enabled-but-dead: none (gpn-node/gpn-update are disabled/static). Ports: 9944 gpn-node pid 850453, 8092 gpn_scheduler 850336, 8093 provider-status 850335, 8099 gpn_fleet 850371, 11434 ollama 1219 — all listening.
+
+**Chain:** `chain_getHeader` #536402 (0x82f52), advancing. `system_version` 0.3.116. `system_peers` 4 peers. `/v1/models` 5 models. `/health` ok. dashboard 200. Self-heal divergence verdict: match (local == signed checkpoint #500536).
+
+**Logs:** `journalctl --user -u gpn-fleet -n 300` grep for panic|Reason:|Incompatible pruning|restart loop|taskkill|update fail ⇒ **0 hits**. Blocks sealing + importing normally. `update-attempts.json`: last entry 0.3.116 `confirmed`, release_id af9f0dcc…, attempts 1.
+
+**Release loop cron** feff1358: last run `finished / ok`, 34s, tokens 57891.
+
+**Box 1 (SSH):** gpn-node running from `C:\gpn\data\update\current\gpn-node.exe`; RPC `system_version` ⇒ **0.3.116**. Runners: DESKTOP-USBUADL online/busy=false, openclawassist online/busy=false (no build in flight).
+
+**Release record consistency:** `releases.json` 0.3.116 = `Cargo.toml` (agent+node) 0.3.116 = running node 0.3.116 = box1 0.3.116. `docs/releases/INDEX.md` has 0.3.116 row; `docs/releases/archive/0.3.116.md` exists; GPN-LIST COMPLETE 0.3.116 rows present (444/445/446). GPN-LIST: 3 rows NEW/IN-PROGRESS (0 IN-PROGRESS, 1 NEW 447) — batch waits, no version opened.
+
+**Nothing wrong; nothing fixed. No [TRIAGE].**
+
+---
+
 ## 11:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `69e474d9` (docs-only loop-log commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
