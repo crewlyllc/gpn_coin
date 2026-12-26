@@ -1,3 +1,13 @@
+## 00:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `b7c5d11a` is the docs-only audit commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` → `completed / success` (2026-12-23T03:52:07Z). No failure to work; continue to A.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; `docs/releases/` holds only INDEX.md/archive); GPN-LIST parse: 0 IN-PROGRESS, 1 NEW (row 447 — chain-rate alarm negative rate during resync; implementation + tests in tree, unreleased), 7 BLOCKED. Five-or-critical threshold not met (1 of 5, not critical) ⇒ no version opened; Cargo.toml stays 0.3.116. Working tree clean, no local commits at start.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.116`; gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 00:07 PT AUDIT (6-hourly) — clean
 
 Disk: `df -h /` ⇒ 439G size, 283G used, **134G avail (68% used, 31% free)** — healthy (>25%, no cleanup triggered). `free -h` available 22Gi; load 1.77; RTX 4060 VRAM 1620/8188 MiB. Top consumers: `~/.cache/huggingface` 53G (models, protected — never delete), `~/.ci-cache` 45G (protected by owner decision), `~/.openclaw/workspace/shared` 15G (data, protected), `~/ollama` 8.1G (models, protected), `/tmp` 3.7G (largest scratch dirs only 664K each; nothing >3d worth deleting). `plugin-runtime-deps` 1.5G, `agents/main/sessions` 485M, `cron/runs` 36M, `state/bin-snapshots` empty (0 files), no `*/target/debug` under projectmanager07 or gpn-loop, `pgrep cargo/rustc` empty.
