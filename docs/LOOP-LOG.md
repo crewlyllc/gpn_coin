@@ -1,3 +1,29 @@
+## 18:06 PT AUDIT — clean (fixed 1: removed superseded snapshot copy)
+
+**Units/ports:** `systemctl --user list-units 'gpn*' --all` — all 10 enabled services active/running (gpn-accesspoint :8092, gpn-diffusion, gpn-explorer, gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-fleet, gpn-oracle, gpn-provider-heartbeat :8093, gpn-provider). Timers waiting. No enabled-but-dead unit. Ports answer: 9944 (405), 8092 (404), 8093 (404), 8099 (200), 11434 (200).
+
+**Chain:** `system_chain` GPN Public Testnet; `system_version` 0.3.116; `system_peers` 3 authorities (best #481013–#535246); fleet log advancing #537795→#537800 in 6 s, GPU-sealed blocks, 3 peers, `finalized #0` unchanged. `journalctl --user -u gpn-fleet -n 300 | grep -iE 'panic|Reason: |ban|Incompatible pruning|taskkill|ERROR|fatal'` → 0 matches.
+
+**Box 1 (SSH):** gpn-node running (`C:\gpn\data\update\current\gpn-node.exe`), :9944 LISTEN pid 1440; `system_version` → 0.3.116 (matches).
+
+**Updater:** last `update-attempts.json` entry 0.3.116 outcome `confirmed`, release_id `af9f0dcc…`, attempts 1. gpn-update timer firing hourly, all `Finished`.
+
+**Cron:** release loop `feff1358` last 15 runs = 14 `ok`, 1 `error` (`Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed` — transient concurrent-write contention with the release loop; tree clean now). Not repeated → noted, not a fault.
+
+**Release record:** 0.3.116 present in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.116.md` exists, `GPN-LIST.md` has 0.3.116 COMPLETE rows. `website/releases.json` version 0.3.116 == tree == local node == box 1 node. No `~/.gpn/release-in-flight`.
+
+**Disk (measured first):** `/` 439G total, 139G free (67% used) → **after cleanup 142G free (66% used)**.
+- Removed `/tmp/gpn-testnet-snapshot-20261225-120014.tar.gz` (3.7G): >12 h old, superseded by the 20261226 copy, `lsof` empty (no holder). Safe per 12 h duplicate rule.
+- Left `/tmp/gpn-testnet-snapshot-20261226-120011.tar.gz` (3.7G, current day).
+
+**Top five consumers (measured):** `~/.cache/huggingface` 53G (XTTS + diffusion models — never delete), `~/.ci-cache` 36G (owner: keep), `/tmp` 3.7G after cleanup, `~/ollama` 8.1G (weights — keep), `~/.openclaw` 18G (`workspace/shared` 15G, `plugin-runtime-deps` 1.5G, `agents/main/sessions` 484M, `cron/runs` 36M). `*/target`: `gpn-loop/gpn-node/target` 15G, `gpn-loop/gpn-agent/target` 15G (cargo/rustc idle; left — free 32% > 25%).
+
+**Resources:** mem 22Gi available; load 2.18; GPU RTX 4060 1620/8188 MiB, 100% util (mining).
+
+**Remaining:** none actionable. No [TRIAGE].
+
+---
+
 ## 17:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `828d265e` (docs-only loop-log commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
