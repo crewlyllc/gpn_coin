@@ -1,3 +1,13 @@
+## 07:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447), CI green; batch waits — ENDED
+
+A0: origin/main HEAD `a30d394d` is the docs-only 07:14 loop-log commit ⇒ 0 Actions runs for that SHA. Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z). No failure to work.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; latest checklist `archive/0.3.116.md` fully ticked). GPN-LIST parse: 0 IN-PROGRESS, 1 NEW (447 — chain-rate alarm nonsense negative rate during intentional resync; implementation + tests already in tree, unreleased), 7 BLOCKED. Batch rule (owner 2026-11-25 / 2026-12-18): 1 of 5 NEW, not critical, no explicit owner start ⇒ no version opened; Cargo.toml stays 0.3.116.
+
+Live check: local RPC `system_version` (:9944) ⇒ 0.3.116; gpncoin.ai `releases.json` ⇒ 0.3.116 (published 2026-12-23T03:01:04Z).
+
+Housekeeping: committed the 15:25Z PQ-exposure alarm (`docs/NEEDS-TRIAGE.md`, 6-hourly audit) with this entry (docs-only, no CI). Already-filed ALARM-2026-12-26T15:29Z remains in NEEDS-TRIAGE for triage. No boxes ticked, no blockers, no [TRIAGE].
+
 ## 07:14 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447), CI green; batch waits — ENDED
 
 A0: origin/main HEAD `2911934c` is the docs-only 06:54 loop-log commit ⇒ 0 Actions runs for that SHA. Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); latest website run `51234804069` success. No failure to work.
