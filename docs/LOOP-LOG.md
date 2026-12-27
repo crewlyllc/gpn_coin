@@ -1,3 +1,21 @@
+## 06:04 PT AUDIT — clean
+
+Disk 145G free of 439G (66% used, >25% threshold) — no cleanup needed. `df -h /`; `free -h` available 22Gi; load 2.12; GPU 1628/8188 MiB.
+
+Units: all enabled gpn user units active (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-explorer`, `gpn-faucet`, `gpn-oracle`, `gpn-fleet-directive`, plus timers). Oneshot services (`canary-auto`, `runner-watch`, `deploy-drift`, `cadence-gate`) all last run `Result=success ExecMainStatus=0`; `gpn-node.service` disabled (expected; fleet supervisor runs the node). No enabled-but-dead unit found.
+
+Ports 9944/8092/8093/8099/11434 all listening. Chain: `system_chain` GPN Public Testnet, `system_version` 0.3.116, 4 peers, blocks advancing (#540631→#540634 during the check). `gpn-fleet` last 300 log lines: 0 matches for panic/Reason:/Incompatible pruning/banned/restart/failed/error.
+
+Updater: last attempt 0.3.116 `outcome: confirmed`, 1 attempt, empty reason; `gpn-update` hourly runs finished clean. Release loop cron `feff1358…`: latest runs `status: ok` (~52–56 s, no timeouts).
+
+Box 1: `gpn-node.exe` running at `C:\gpn\data\update\current\gpn-node.exe`, RPC `system_version` = 0.3.116.
+
+Release record: 0.3.116 present in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.116.md`, 6 `COMPLETE 0.3.116` rows in `GPN-LIST.md`; `website/releases.json` version 0.3.116 == running local node 0.3.116 == box 1 node 0.3.116.
+
+Top disk consumers (measured): `~/.cache/huggingface` 53G (models, keep), `~/.gpn` 31G (chain data, keep), `~/.ci-cache` 30G (keep per owner), `~/ollama` 8.1G (keep), `/tmp` 7.4G, `~/.openclaw/workspace` 16G (15G of it `shared/`), `plugin-runtime-deps` 1.5G. `target/debug` in worktrees: none present. Stale `/tmp` scratch dirs >3d: only 6.6M `node-compile-cache` + small row446 dirs — left (trivial, below threshold). Sessions >30d: 281 jsonl files, 269M — reported, not deleted (owner decision). No fixable faults found; nothing added to NEEDS-TRIAGE.
+
+---
+
 ## 05:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447), CI green, batch waits
 
 A0: origin/main HEAD `f806bbbb` (docs-only loop-log commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success`; CI website `147d3e49` ⇒ `success`. No failure to work.
