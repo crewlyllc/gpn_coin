@@ -1,3 +1,27 @@
+## 00:04 PT AUDIT — clean
+
+**Units/ports:** `systemctl --user list-units 'gpn*' --all` → all enabled units active: gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive. `gpn-node.service` disabled-by-design (node runs under gpn-fleet). Ports: 9944 gpn-node, 8092 gpn_scheduler, 8093 heartbeat, 8099 gpn_fleet, 11434 ollama — all LISTEN.
+
+**Chain:** `system_chain` → GPN Public Testnet; `system_version` → 0.3.116; block advancing 539225 → 539226 (fleet journal, 00:04:42–00:04:58); `system_peers` → 3 (incl. 2 AUTHORITY); finalized #0 (archive mode, expected). Heartbeat `/health` ok, `/status` 200. Dashboard :8099 HTTP 200. AP /v1/models lists 5 models.
+
+**Box 1 (SSH):** `gpn-node` pid 1440, `C:\gpn\data\update\current\gpn-node.exe`, `system_version` 0.3.116.
+
+**Logs:** `journalctl --user -u gpn-fleet -n 300` → 300 lines, 0 panic / 0 `Reason:` ban / 0 pruning-mode errors. Other units' last errors date from the 2026-12-22/26 node-restart windows (RPC unreachable during restart) and are resolved — heartbeat serving ok now (no new lines = poll-only healthy, no errors since 04:02 Dec 26).
+
+**Updater:** `~/.gpn/update/update-attempts.json` last = version 0.3.116, outcome `confirmed`, attempts 1, release_id af9f0dcc…4985b0.
+
+**Cron:** release loop `feff1358` → 3 consecutive `error` runs at 22:54 / 23:14 / 23:34 PT (`Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed`, delivery not-delivered), then **ok** at 23:54 PT; cron list shows last 12m ago ok, next in 8m. Self-recovered (transient edit contention); no action taken beyond noting it. Other GPN crons ok.
+
+**Release consistency:** tree `Cargo.toml` 0.3.116 == node `system_version` 0.3.116 == gpncoin.ai `releases.json` 0.3.116 (published 2026-12-23T03:01:04Z) == `docs/releases/INDEX.md` latest 0.3.116; `archive/0.3.116.md` present; `GPN-LIST.md` 3 `COMPLETE 0.3.116` rows, 2 `COMPLETE 0.3.115`; 0 IN-PROGRESS, 1 NEW.
+
+**Disk:** `df -h /` 439G total, 275G used, **142G avail (32% free)** — above the 25% threshold, no cleanup required. `free -h` 22 Gi available (9.2 used, 1.7 swap). Load 2.30 / 1.95 / 1.82. GPU 1556 / 8188 MiB used. `pgrep -x cargo`/`rustc` empty.
+
+**Top five consumers (hidden paths included):** `~/.cache/huggingface` **53 G** (models, never delete), `~/.ci-cache` **36 G** (owner: keep), `~/.openclaw/workspace/shared` **15 G** (data, never delete; ~/.openclaw total 18 G), `/tmp` **3.8 G** (single file: `gpn-testnet-snapshot-20261226-120011.tar.gz` 3.6 G, mtime Dec 26 04:02, no lsof holder — left: not clearly a re-downloadable verification copy), `~/ollama` **8.1 G**. `~/.openclaw/agents/main/sessions` 483 M (280 jsonl files >30 d — reported only per rule). No `target/debug` under `~/.openclaw/workspace`. `~/.openclaw/workspace/state` 28 M (bin-snapshots already pruned). No deletions performed.
+
+**Remaining/none:** nothing actionable; no [TRIAGE] needed.
+
+---
+
 ## 23:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `a5cb4212` (docs-only loop-log commit) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success`; CI website `51234804069` ⇒ `success`. No failure to work.
