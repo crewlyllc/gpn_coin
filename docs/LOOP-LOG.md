@@ -1,3 +1,13 @@
+## 09:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447), CI green; batch waits — ENDED
+
+A0: origin/main HEAD `7ba96122` is the docs-only 09:13 PT loop-log commit ⇒ 0 Actions runs for that SHA (GitHub API total_count 0). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z). No failure to work.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; latest checklist `archive/0.3.116.md` fully ticked; Cargo.toml 0.3.116). GPN-LIST: 0 IN-PROGRESS rows, 1 NEW (447 — chain-rate alarm nonsense negative rate during intentional resync; implementation + tests already in tree, unreleased), 7 BLOCKED. Batch rule (owner 2026-11-25 / 2026-12-18): 1 of 5 NEW, not critical, no explicit owner start ⇒ no version opened.
+
+Live check: local RPC `system_version` ⇒ 0.3.116; `system_health` peers 4 / isSyncing false; 145G free; gpncoin.ai `releases.json` ⇒ 0.3.116 (published 2026-12-23T03:01:04Z). Working tree clean at start; `docs/NEEDS-TRIAGE.md` clean.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
 ## 09:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447), CI green; batch waits — ENDED
 
 A0: origin/main HEAD `8d29a46d` is the docs-only soak day-33 record commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
