@@ -1,3 +1,13 @@
+## 18:14 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `4b7ef86e` (docs-only audit/loop-log commits) ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z). No failure to work.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; no open checklist in `docs/releases/`). GPN-LIST parse: 0 IN-PROGRESS, 1 NEW (447 — chain-rate alarm during intentional resync; implementation + tests already in tree, unreleased), 7 BLOCKED. Owner batch rule (2026-11-25 / 2026-12-18): 1 of 5 NEW, not critical, no explicit owner start ⇒ no version opened; Cargo.toml stays 0.3.116. Fetch at start clean, working tree clean.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.116`; gpncoin.ai `releases.json` ⇒ `0.3.116`. No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 18:06 PT AUDIT — clean (fixed 1: removed superseded snapshot copy)
 
 **Units/ports:** `systemctl --user list-units 'gpn*' --all` — all 10 enabled services active/running (gpn-accesspoint :8092, gpn-diffusion, gpn-explorer, gpn-faucet, gpn-finetune, gpn-fleet-directive, gpn-fleet, gpn-oracle, gpn-provider-heartbeat :8093, gpn-provider). Timers waiting. No enabled-but-dead unit. Ports answer: 9944 (405), 8092 (404), 8093 (404), 8099 (200), 11434 (200).
