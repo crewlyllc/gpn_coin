@@ -1,3 +1,23 @@
+## 12:04 PT AUDIT — clean (1 record anomaly noted, no fix)
+
+Disk FIRST: `df -h /` ⇒ 145G avail of 439G (66% used, **34% free**, >25% threshold) ⇒ no cleanup performed. `free -h` avail 21Gi (>4Gi). Load 2.01. GPU 1610/8188 MiB.
+
+Units (`systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`): all 10 enabled gpn user services active (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-explorer`, `gpn-faucet`, `gpn-oracle`, `gpn-fleet-directive`); all enabled timers waiting. `gpn-node.service` disabled (expected — fleet supervisor runs the node). No enabled-but-dead unit.
+
+Ports: 9944 (405), 8092 (404 on `/`), 8093 (404 on `/`), 8099 (200), 11434 (200) all answering. `:8092/v1/models` lists 5 models. Chain: `system_chain` ⇒ GPN Public Testnet, `system_version` ⇒ 0.3.116, `system_peers` ⇒ 4, block advancing 0x8456e→0x8456f over 8 s (#541550→#541551). `journalctl --user -u gpn-fleet -n 300 | grep -Ei 'panic|Reason:|Incompatible pruning|banned|restart|failed|error|fatal'` ⇒ 0 matches.
+
+Updater: `~/.gpn/update/update-attempts.json` last attempt 0.3.116 `outcome: confirmed`, 1 attempt, empty reason. Release-loop cron `feff1358…`: last 12 runs 11 `ok` (25–35 s), 1 transient `error` at 11:33 PT — `Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed`; that run's own summary recorded the log via commit `ead9a972` and the next run was `ok` — one-off EDIT race, not recurring.
+
+Box 1 (SSH): `gpn-node.exe` pid 1440 at `C:\gpn\data\update\current\gpn-node.exe`; RPC `system_version` ⇒ 0.3.116.
+
+Release record consistency: 0.3.106–0.3.116 each have an INDEX row + archive file + GPN-LIST `COMPLETE` rows; running node 0.3.116 == website/releases.json 0.3.116 == Cargo.toml 0.3.116 == box 1 0.3.116 (git tree clean, main `e05230ac`). **Anomaly NOTED (not ticked — state word gate):** `0.3.109` has INDEX row + archive file but **0** rows marked `COMPLETE 0.3.109` in GPN-LIST — it was a §0f critical cut whose sole bundled row 434 stayed `IN-PROGRESS` (live image jobs still refunded on 0.3.109, documented in its INDEX row and archive). Left as-is; this is the documented exception, not an accidental gap.
+
+Hidden-space top consumers (measured, ages): ~/.cache 54G (huggingface hub 53G); ~/gpn-loop 31G (gpn-agent/target 15G + gpn-node/target 15G — build caches, left, free 34%); ~/.ci-cache 30G (19,737 files, 2,366 >7 d); ~/.openclaw 18G (workspace 16G, plugin-runtime-deps 1.5G, agents/main/sessions 484M over 471 jsonl, cron/runs 36M); ~/ollama 8.1G; /tmp 7.4G (top >3 d dir only 6.6M node-compile-cache). No `*/target/debug` under projectmanager07 (clean). Left by owner rule: huggingface models, ollama, ci-cache, shared; reported-only (no delete, >30 d needs owner): 471 session jsonl (484M), cron/runs (36M).
+
+Nothing to fix; no [TRIAGE].
+
+---
+
 ## 11:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447), CI green; batch waits — ENDED
 
 A0: origin/main HEAD `ead9a972` is the docs-only 11:33 PT loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
