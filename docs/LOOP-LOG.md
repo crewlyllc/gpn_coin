@@ -1,3 +1,11 @@
+## 14:57 PT (2026-12-28) RELEASE LOOP — 0.3.117 §5: prebuild GREEN, ONE release dispatch (linux 52403284969 / windows 52403290893) — ENDED
+
+A0: origin/main code SHA `3242f768` CI run `52393741011` ⇒ `completed success` (21:54:59Z). Docs SHAs above it have no run (paths-ignore). Nothing red.
+
+A: read box-1 prebuild result over SSH — `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-28T14:39:46-08:00`; `prebuild.log` ⇒ `RESULT: GREEN - the runner should succeed; one dispatch is justified.` Ticked §5 boxes: prebuild GREEN, prebuild-gate-is-SSH, exactly-one-dispatch, per-item Windows evidence (read-only SSH: running `0.3.116`, process path `C:\gpn\data\update\current\gpn-node.exe`), second-miner n/a. Dispatched ONE release build for `3242f768df54911cfd5afd185677c265cdd7f341` via `scripts/dispatch-release.sh` (tag `build/3242f768df54`): linux run `52403284969`, windows run `52403290893`, unix skipped (macOS not in manifest). Handles written into §5 boxes; NEXT RUN: ask GitHub once for both runs and tick or re-dispatch. Ends here per dispatch-and-end rule. No blockers, no [TRIAGE].
+
+---
+
 ## 14:26 PT (2026-12-28) RELEASE LOOP — 0.3.117 checklist boxes 1–28 ticked; box-1 prebuild dispatched — ENDED
 
 A0: origin/main HEAD `756c7d33` (docs) ⇒ runs API total 0 (paths-ignore, expected). Code SHA `3242f768` (rustfmt fix for f7e8a2a5) run `52393741011` ⇒ `in_progress` — noted, not waited on.
