@@ -1,3 +1,12 @@
+## 00:06 PT AUDIT — clean (no faults; disk 33% free)
+
+1. UNITS/PORTS: `systemctl --user list-units 'gpn*' --all` ⇒ all enabled user units active (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-diffusion`, `gpn-finetune`, `gpn-explorer`, `gpn-faucet`, `gpn-provider-heartbeat`, `gpn-oracle`, `gpn-fleet-directive`); 0 failed units. Ports 9944/8092/8093/8099/11434 all answer. `system_chain` "GPN Public Testnet", `system_version` 0.3.116, `system_health` peers 3, isSyncing false; best #544888 advancing (sealing at 00:04:32). Load 1.93, mem avail 21 GiB, GPU 1613/8188 MiB.
+2. LOGS: `journalctl --user -u gpn-fleet -n 300` ⇒ 300 lines read, 0 panic / 0 `Reason:` ban / 0 `Incompatible pruning` in 24 h. Update ledger last entry 0.3.116 outcome `confirmed` (attempts 1). Release loop cron `feff1358`: last run status ok (24.7 s), idle — 0 IN-PROGRESS, 1 NEW (447).
+3. DISK: free 146 G / 439 G = 33% (before = after; >=20% ⇒ no deletion performed). Top consumers: `~/.cache/huggingface` 53 G (models, owner-protected), `~/.ci-cache` 30 G (owner-protected; 2366 of 19737 files >7 d — prune unit ran today 04:20), `~/.openclaw/workspace/shared` 15 G (owner-protected), `gpn-loop/{gpn-agent,gpn-node}/target` 15 G each (release artefacts, cargo/rustc absent — left), `/tmp` 7.4 G (two snapshot exports 3.7 G each: `gpn-testnet-snapshot-20261226-120011.tar.gz`, `...20261227-120023.tar.gz` — left, free >20%), `~/ollama` 8.1 G (owner-protected). Hidden: `~/.openclaw` 18 G = workspace 16 G (shared 15 G) + plugin-runtime-deps 1.5 G + agents 486 M (sessions 485 M, 471 files, 282 >30 d — reported only) + cron 36 M. No `target/debug`; `release/incremental` present but no cargo running. Old `/tmp` dirs (>3 d): 1392 dirs, 31 MB total — left (negligible).
+4. RELEASE RECORD: 0.3.116 in `docs/releases/INDEX.md` (1 row), `docs/releases/archive/0.3.116.md` present, 3 COMPLETE rows in GPN-LIST. `site releases.json` 0.3.116 == `Cargo.toml` 0.3.116 == local RPC 0.3.116 == box1 exe FileVersion 0.3.116 (box1 node pid 1440, listening `[::1]:9944`, RPC result 0.3.116).
+5. FIXES: none needed. No [TRIAGE].
+
+---
 ## 23:54 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `e6f4e713` is a docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); website runs success. No failure to work.
