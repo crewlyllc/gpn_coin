@@ -1,3 +1,32 @@
+## 12:04 PT (2026-12-28) AUDIT — needs-attention (snapshot publish failing day 8) [TRIAGE]
+
+Checked (commands run this turn):
+- Disk FIRST: `df -h /` ⇒ 439G / 280G used / 137G avail = 68% used, 31% free before cleanup (>= 20%, healthy). After safe cleanup (below): 273G used, 144G avail, 66% used / 33% free.
+- Units: `systemctl --user list-units 'gpn*' --all` + `list-unit-files`. All 12 enabled services active: gpn-accesspoint, gpn-fleet-directive, gpn-fleet, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-explorer, gpn-faucet, gpn-oracle, ollama. No enabled-but-dead. Timers all waiting. (`gpn-node`/`gpn-update` disabled by design.)
+- Ports: 9944, 8092, 8093, 8099, 11434 all OPEN (`/dev/tcp`). AP `/v1/models` ⇒ 5 models; dashboard :8099 ⇒ HTTP 200.
+- Chain :9944: `system_version` 0.3.116; `system_chain` "GPN Public Testnet"; `system_peers` 4; `chain_getHeader` 0x85b5c → 0x85b5d within 6 s; fleet log `Imported #547677`, proposing 547678. Version at 547686 by end of audit.
+- Box 1 (SSH `scripts/box1.sh`): `Get-Process gpn-node` ⇒ `C:\gpn\data\update\current\gpn-node.exe`; `system_version` 0.3.116.
+- Logs: `journalctl --user -u gpn-fleet -n 300` — 0 matches for panic/Reason:/banned/Incompatible pruning/update fail/taskkill. Tail = normal block import + proposal.
+- Updater: `~/.gpn/update/update-attempts.json` last = 0.3.116, outcome "confirmed", attempts 1, reason "".
+- Cron release loop (feff1358): last 10 runs all `status: ok`, no timeouts/errors.
+- Release record: INDEX.md has 0.3.116 (`| 0.3.116 | 2026-12-23 |`), `archive/0.3.116.md` present, GPN-LIST has `COMPLETE 0.3.116` rows. site releases.json 0.3.116 == tree Cargo.toml 0.3.116 (gpn-node + gpn-agent) == running node 0.3.116 == box 1 0.3.116. Consistent.
+- Resources: `free -h` 20Gi available (fault line <4GiB), load 1.84, GPU 1618/8188 MiB at 99%. `pgrep -x cargo`/`rustc` empty.
+
+WRONG — daily chain snapshot has failed to publish on 8 consecutive runs (Dec 21–28), and leaks 3.7 G/day in /tmp:
+- `openclaw cron runs` for job 8fe6222a ("GPN daily chain snapshot", `0 4 * * *`): last 8 finished runs all FAIL, exit 4. Quote (Dec 28): `upload failed HTTP 422` `{"errors":[{"resource":"ReleaseAsset","code":"custom","field":"size","message":"size must be less than 2147483648"}]}` — export `/tmp/gpn-testnet-snapshot-20261228-120012.tar.gz` is 3,930,704,094 B (3.7 GiB), GitHub's release-asset cap is 2 GiB.
+- Public `releases/download/snapshot-latest/snapshot.json` last-modified 2026-12-20T12:10:03Z (block 500536, 1.3 GiB); chain is at 547686 ⇒ the public bootstrap snapshot is ~47k blocks stale. `scripts/snapshot-weekly.sh` deletes the old asset before upload and never reaches its trailing `rm -f "$OUT"` on the exit-4 path, so every failed run leaves the tarball in `/tmp`.
+- Already escalated as AUDIT-2026-12-23a / 23b / 25a (same fault, same options). Adding AUDIT-2026-12-28a as the day-8 update; no new decision, nothing the auditor may do (hosting/format decision).
+
+FIXED (safe only):
+- Removed 2 superseded local exports: `/tmp/gpn-testnet-snapshot-20261226-120011.tar.gz` (3.7 G) and `/tmp/gpn-testnet-snapshot-20261227-120023.tar.gz` (3.7 G) — older than 12 h, `lsof` holders 0, superseded by the Dec-28 export, re-exportable from the chain. Kept today's Dec-28 3.7 G export (only copy of the newest snapshot, per AUDIT-2026-12-25a). Disk 137G → 144G free.
+
+Top 5 consumers incl. hidden (this run): ~/.cache 54G (huggingface 53G — models, owner-protected) · ~/.ci-cache 35G (owner-protected) · ~/.openclaw/workspace/shared 15G (data) · /tmp 12G before / 4.2G after (the 3 snapshot exports; one 3.7G remaining) · ~/.openclaw/workspace 16G (incl. shared). ~/.openclaw total: plugin-runtime-deps 1.5G, agents 528M (main/sessions 527M, 473 jsonl files, 283 >30 d — reported only), cron/runs 36M. No `*/target/debug` under worktrees (absent). No ollama pull growth (2.6G).
+Left deliberately: huggingface models, ollama weights, .ci-cache, shared/, ~/.openclaw agent sessions >30 d, ~/.openclaw/cron/runs, the Dec-28 snapshot tarball, ~/actions-runner. Journal rotate needs root — noted, not attempted.
+
+Still needs attention: AUDIT-2026-12-28a (snapshot hosting — 8 days).
+
+---
+
 ## 11:53 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `5fcd501e` is the docs-only loop-log commit ⇒ no Actions run for this SHA (paths-ignore). Latest CI run `9f731053` ⇒ `completed / success` (scheduled, 2026-12-28T16:09:01Z); latest push CI `5daafe16` ⇒ `success`. No failure to work.
