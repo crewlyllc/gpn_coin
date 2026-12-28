@@ -191,14 +191,22 @@ Rules that follow from this:
 
 When the fifth fix lands, the loop opens the next version, bundles everything `NEW`, and releases.
 
-**Only three things start a new version (owner, 2026-12-18).**
+**Only four things start a new version (owner 2026-12-18; the 24-hour rule added 2026-12-28).**
 
 1. **Five or more `NEW` items on the list** (`GPN-LIST.md` rows in state `NEW`).
 2. **An emergency / critical item** — people cannot connect, or AI does not work (§0f above).
 3. **The owner explicitly says to start one** — an instruction for *that* version only; it does
    not carry over to the next one.
+4. **A `NEW` item that has waited 24 hours** (owner, 2026-12-28): *"if there are any NEW items
+   that's been there for 24 hours or more, then start a new version. I don't want items to wait
+   too long to start."* The age of a `NEW` row is the time its row was **first added** to
+   `GPN-LIST.md` — `python3 scripts/new-item-age.py` prints each row's age and a `START`/`WAIT`
+   verdict (`git log --reverse -S` on the row id, never the handwritten date cells; re-wording a
+   row does not reset its clock). When the oldest `NEW` row is ≥ 24 h old, open the next version
+   and bundle **everything `NEW`**, exactly as for a critical cut.
 
-Anything else — two items, a fix sitting in tree, a "we're already here" — **waits**. A version was
+Anything else — two items younger than 24 h, a fix sitting in tree, a "we're already here" —
+**waits**. A version was
 opened on 2026-12-18 with two items and no critical rule by reading an earlier "start the next
 version even if fewer than five" as a standing rule; it was not one. Opening a version is not a
 free action: it bumps 16 manifests, takes the release lock and starts a build.
