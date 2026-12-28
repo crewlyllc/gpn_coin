@@ -1,3 +1,9 @@
+## 13:56 PT (2026-12-28) RELEASE LOOP — A0: CI failure fixed (rustfmt SHARE_HOOK in gui.rs) — ENDED
+
+A0: 0.3.117 opening commit `f7e8a2a5` CI run `52390415150` ⇒ `failure`. Failing job `fmt + clippy` (162053234686), step `rustfmt (check, agent)`: `Diff in gpn-agent/src/gui.rs:228` — `const SHARE_HOOK` line needed wrapping after row 448's edits (`-const SHARE_HOOK: &str = "I'm running…` → `+const SHARE_HOOK: &str =` newline). Class: our code (formatting). Fix: `cargo fmt` in gpn-agent; `cargo fmt --check` clean; `cargo test --lib gui::tests::` ⇒ 28 passed, 0 failed. Commit `3242f768` pushed once (gpn-agent/src/gui.rs only; docs/pools.json left uncommitted). Stopped per A0 — one fix per run. No checklist boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 13:33 PT (2026-12-28) RELEASE LOOP — 24h rule: opened 0.3.117 bundling rows 447 + 448 — ENDED
 
 A0: origin/main HEAD `22bd1a93` check-runs ⇒ `Workers Builds` `completed / success`; no Actions workflow run for the docs SHA (paths-ignore, expected). No failure to work.
