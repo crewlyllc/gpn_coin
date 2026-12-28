@@ -1,3 +1,13 @@
+## 13:14 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (447, 448); CI pending; batch waits — ENDED
+
+A0: origin/main HEAD `25514eff` CI run `52386719260` ⇒ `pending` (created 21:12:57Z); previous clippy-fix run `52383768654` on `39ffcd9f` ⇒ `in_progress`. No conclusion yet ⇒ do not block, continued to A. Two cancelled runs (`52386530634`/`52385348481`) are superseded pushes, not failures. Working tree: only `docs/pools.json` modified (cron data refresh, not loop work, left as-is).
+
+A/C: no release open (Cargo.toml 0.3.116 = released 0.3.116, no open checklist). GPN-LIST by state column: 0 IN-PROGRESS, 2 NEW (447 chain-rate alarm negative rate during resync; 448 dashboard share panel — both implementation + tests already in tree, unreleased), 7 BLOCKED. Batch rule (owner 2026-11-25 / 2026-12-18): 2 of 5 NEW, not critical, no explicit owner start ⇒ no version opened.
+
+Live check: releases.json 0.3.116 (published 2026-12-23T03:01:04Z), running node 0.3.116. No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 12:53 PT (2026-12-28) RELEASE LOOP — A0: CI failure fixed (clippy `useless_format!` in gui share post) — ENDED
 
 A0: origin/main HEAD `746c79e8` CI run `52382936367` ⇒ `completed / failure`; job `fmt + clippy`, step 14 `Clippy - gpn-agent (warnings as errors)`: `error: useless use of format!` at `src/gui.rs:200:20` (`let mut text = format!("{SHARE_HOOK}");` — row 448's share post). Classified: our code. Fix: `SHARE_HOOK.to_string()`. Local check: `cargo clippy --release --lib -- <CLIPPY_ALLOWS> -D warnings` ⇒ `Finished` (0 errors); `cargo fmt --check` clean. Pushed once: `39ffcd9f` (`clippy: useless format! in gui share post (row 448)`).
