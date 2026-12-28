@@ -1,3 +1,13 @@
+## 15:33 PT (2026-12-28) RELEASE LOOP — 0.3.117 §5–§7b: both builds green + cosign-verified, CUT & PUBLISHED 0.3.117, site stamped — ENDED
+
+A0: origin/main code SHA `3242f768` CI run `52393741011` ⇒ `completed success`. Docs SHAs have no run (paths-ignore). Nothing red.
+
+A: asked GitHub once for the two dispatched release runs — **52403284969** (linux) and **52403290893** (windows) both `completed success` at head_sha `3242f768` (22:54Z → 23:12Z / 23:09Z). Ticked §5 11/11: prebuild GREEN already ticked; both assets on `linux-latest` / `windows-latest` (linux 358,115,996 B `70dd2efc…`, windows 266,871,632 B `f5c49a72…`, each with `.bundle`); repo `visibility: private` ⇒ cosign path, steps sign (linux 9 / windows 22) → provenance gate (10 / 23) → publish (12 / 24) all `success`; re-downloaded BOTH assets from the API and ran `cosign verify-blob` by hand ⇒ `Verified OK` for both. Ticked §6 2/2: `gpn_node.exe` carries row 448 literals (`Copy post` ×2, `sharepanel` ×4, `platgrid` ×2, `Share your node` ×5); row 447 is ops script `scripts/incident-alarm.py` (live from `~/gpn-loop`, last run `ok: no incident conditions`); `--version` ⇒ box 1 `gpn-node.exe 0.3.117`.
+
+§7: ran `scripts/release-cut.sh --timeout 300` (exec wrapper killed mid-run at step 4c/6, the script itself finished alone) ⇒ release commit `7ba75388` (`release: sign 0.3.117`), lock released at 23:25:57Z; `network.json` `latest_version` 0.3.117; `releases.json` serves 0.3.117 twice 10 s apart (`published_at 23:24:37Z`). §7b 5/5: surface pages stamped 0.3.117 (commit `4222ab70`), `check-site-version.sh` OK on releases.json ×2 / download / docs/downloads / seeds.json; sitemap first check STALE: 3 → regenerated → commit `680bd540`. §7c NOT YET: `canary.json` still 0.3.116 (canary-auto timer waits for the running canary node to update) — NEXT RUN: check canary proof, then §8–§10. No blockers, no [TRIAGE].
+
+---
+
 ## 14:57 PT (2026-12-28) RELEASE LOOP — 0.3.117 §5: prebuild GREEN, ONE release dispatch (linux 52403284969 / windows 52403290893) — ENDED
 
 A0: origin/main code SHA `3242f768` CI run `52393741011` ⇒ `completed success` (21:54:59Z). Docs SHAs above it have no run (paths-ignore). Nothing red.
