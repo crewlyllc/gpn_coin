@@ -1,3 +1,11 @@
+## 14:26 PT (2026-12-28) RELEASE LOOP — 0.3.117 checklist boxes 1–28 ticked; box-1 prebuild dispatched — ENDED
+
+A0: origin/main HEAD `756c7d33` (docs) ⇒ runs API total 0 (paths-ignore, expected). Code SHA `3242f768` (rustfmt fix for f7e8a2a5) run `52393741011` ⇒ `in_progress` — noted, not waited on.
+
+A: 0.3.117 checklist worked in order and ticked with this run's evidence: §0e 3/3 (`test-lifecycle-fail-actions.py` PASS 17; no clean Windows guest), §1 3/3, §2 6/6 (`cargo test --lib` 1023 passed / 0 failed / 16 ignored; `gui::tests` 28 passed; `test-incident-alarm.py` 68 checks 0 failed; `cargo fmt --all -- --check` exit 0; clippy w/ CI allows `-D warnings` clean), §3b 2/2 (447 `5daafe16`, 448 `746c79e8`+`3242f768`), §3 4/4 (bump lockstep 16 agree; seed parity 7/7), §4 4/4 (docs SHA total 0; CI observed not waited). §5 prebuild: dispatched `schtasks /Run /TN gpn-prebuild` on box 1 (task Status Running, origin/main `756c7d33`), handle written in the box — ENDED before waiting. Next run: read `C:\gpn-ci\prebuild-rc.txt` + `RESULT: GREEN`, tick, dispatch the one release build. No blockers, no [TRIAGE].
+
+---
+
 ## 13:56 PT (2026-12-28) RELEASE LOOP — A0: CI failure fixed (rustfmt SHARE_HOOK in gui.rs) — ENDED
 
 A0: 0.3.117 opening commit `f7e8a2a5` CI run `52390415150` ⇒ `failure`. Failing job `fmt + clippy` (162053234686), step `rustfmt (check, agent)`: `Diff in gpn-agent/src/gui.rs:228` — `const SHARE_HOOK` line needed wrapping after row 448's edits (`-const SHARE_HOOK: &str = "I'm running…` → `+const SHARE_HOOK: &str =` newline). Class: our code (formatting). Fix: `cargo fmt` in gpn-agent; `cargo fmt --check` clean; `cargo test --lib gui::tests::` ⇒ 28 passed, 0 failed. Commit `3242f768` pushed once (gpn-agent/src/gui.rs only; docs/pools.json left uncommitted). Stopped per A0 — one fix per run. No checklist boxes ticked, no blockers, no [TRIAGE].
