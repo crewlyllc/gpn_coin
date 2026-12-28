@@ -218,9 +218,11 @@ fn share_json(status: &Value) -> Value {
 }
 
 /// The first line of every share post (2026-12-28). Says what a node *does* —
-/// the one-card-two-jobs pitch — instead of repeating the link twice.
-const SHARE_HOOK: &str =
-    "I'm running a GPN node \u{2014} it mines GPN and serves AI jobs on the same GPU.";
+/// the one-card-two-jobs pitch — instead of repeating the link twice; the owner
+/// asked for the two optional extras (a second coin, Solana staking) to be named
+/// here too (2026-12-28 13:04 PT).
+const SHARE_HOOK: &str = "I'm running a GPN node \u{2014} it mines GPN and serves AI jobs on the same GPU. \
+It can also mine a second coin and stake Solana.";
 
 /// Per-platform share shapes for `GET /api/share` (row 441).
 ///
@@ -234,7 +236,7 @@ fn share_variants(link: &str, facts: &[String], full: &str) -> Value {
 
     // X counts the whole tweet against 280 characters, link included: keep the
     // hook and the link, then add as many measured facts as still fit.
-    let x_hook = "I'm running a GPN node \u{2014} mines GPN and serves AI on the same GPU.";
+    let x_hook = "I'm running a GPN node \u{2014} mines GPN, serves AI on the same GPU; it can also mine a second coin and stake Solana.";
     let x_link = format!("Join the network: {link}");
     let mut x = format!("{x_hook}\n{x_link}");
     for n in (1..=facts.len()).rev() {
@@ -245,8 +247,8 @@ fn share_variants(link: &str, facts: &[String], full: &str) -> Value {
         }
     }
 
-    let reddit_title =
-        "I'm running a GPN node \u{2014} mining GPN and serving AI on the same GPU".to_string();
+    let reddit_title = "I'm running a GPN node \u{2014} mining GPN, serving AI, mining a second coin and staking Solana"
+        .to_string();
     let reddit_body = if facts.is_empty() {
         link.to_string()
     } else {
@@ -254,11 +256,11 @@ fn share_variants(link: &str, facts: &[String], full: &str) -> Value {
     };
     let discord_text = if facts.is_empty() {
         format!(
-            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU.\nJoin the network: {link}"
+            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU, and can also mine a second coin and stake Solana.\nJoin the network: {link}"
         )
     } else {
         format!(
-            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU.\n{}\nJoin the network: {link}",
+            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU, and can also mine a second coin and stake Solana.\n{}\nJoin the network: {link}",
             facts.join(" \u{00b7} ")
         )
     };
@@ -1261,6 +1263,10 @@ mod tests {
         assert!(text.contains("0.3.110"), "{text}");
         assert!(text.contains("#481353"), "{text}");
         assert!(text.contains("2 peers"), "{text}");
+        assert!(
+            text.contains("second coin") && text.contains("Solana"),
+            "the post must name the second coin and Solana staking: {text}"
+        );
     }
 
     #[test]
