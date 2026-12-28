@@ -228,7 +228,8 @@ fn share_json(status: &Value) -> Value {
 /// asked for the two optional extras (a second coin, Solana staking) to be named
 /// here too (2026-12-28 13:04 PT), and for the card to sit behind "I'm running"
 /// (13:11 PT: "otherwise it kind feels meaningless").
-const SHARE_HOOK: &str = "I'm running a GPN node \u{2014} it mines GPN and serves AI jobs on the same GPU. \
+const SHARE_HOOK: &str =
+    "I'm running a GPN node \u{2014} it mines GPN and serves AI jobs on the same GPU. \
 It can also mine a second coin and stake Solana.";
 
 /// The hook with the node's own card named: `I'm running a GPN node on <gpu> —`.
