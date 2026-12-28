@@ -8,6 +8,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.117] - 2026-12-28
+
+Bumped from 0.3.116 (`scripts/bump-version.py patch`). Opened by the 24-hour rule (owner
+2026-12-28): row 447 had been `NEW` for 141 h. Both `NEW` rows bundled; no critical rule applied.
+
+### Fixed
+- **The chain-rate alarm no longer reports a nonsense negative rate after an intentional resync**
+  (row 447) — `chain is slow: -270162 blocks/hour` was computed from samples across a height
+  reset. The rate window now restarts at the last `height_reset` (pre-reset samples dropped, the
+  20-minute evidence clock restarted), and a slow-chain alarm fired after re-accumulating notes the
+  reset in its text.
+
+### Changed
+- **The dashboard's "Share your node" is a distinct panel with a nicer post and platform cards**
+  (row 448) — the share action moves out of the referral code row into its own `.sharepanel` with a
+  gradient primary button; the post is a styled preview with a `Copy post` bar, and the platform
+  buttons are a `.platgrid` of cards instead of 13 loose buttons. The post copy is a three-line
+  hook/stats/link shape, with X, Reddit and Discord variants and the owner's closing question.
+
+### Bundled
+- Rows 447, 448 — see `docs/releases/0.3.117.md` §3b for each item's done-when.
+
 ## [0.3.116] - 2026-12-22
 
 Bumped from 0.3.115 (`scripts/bump-version.py patch`). Opened at the owner's instruction (2026-12-22

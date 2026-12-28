@@ -1,6 +1,6 @@
 [package]
 name = "pallet-profitability-oracle"
-version = "0.3.116"
+version = "0.3.117"
 license.workspace = true
 edition = "2021"
 
