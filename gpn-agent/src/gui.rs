@@ -207,7 +207,8 @@ fn share_json(status: &Value) -> Value {
         text.push('\n');
         text.push_str(&facts.join(" \u{00b7} "));
     }
-    text.push_str(&format!("\nJoin the network: {link}"));
+    text.push_str(&format!("\nWhat are you running? Join the network: {link}"));
+
     // Row 441: each platform gets its own shape, all built from the same
     // measured facts above — never a second source of numbers.
     let variants = share_variants(link, &facts, &text, gpu_name.as_deref());
@@ -259,7 +260,7 @@ fn share_variants(link: &str, facts: &[String], full: &str, gpu: Option<&str>) -
         ),
         None => "I'm running a GPN node \u{2014} mines GPN, serves AI on the same GPU; it can also mine a second coin and stake Solana.".to_string(),
     };
-    let x_link = format!("Join the network: {link}");
+    let x_link = format!("What are you running? Join the network: {link}");
     let mut x = format!("{x_hook}\n{x_link}");
     for n in (1..=facts.len()).rev() {
         let cand = format!("{x_hook}\n{}\n{x_link}", facts[..n].join(" \u{00b7} "));
@@ -276,17 +277,20 @@ fn share_variants(link: &str, facts: &[String], full: &str, gpu: Option<&str>) -
         None => "I'm running a GPN node \u{2014} mining GPN, serving AI, mining a second coin and staking Solana".to_string(),
     };
     let reddit_body = if facts.is_empty() {
-        link.to_string()
+        format!("What are you running? Join the network: {link}")
     } else {
-        format!("{}\n{link}", facts.join(" \u{00b7} "))
+        format!(
+            "{}\nWhat are you running? Join the network: {link}",
+            facts.join(" \u{00b7} ")
+        )
     };
     let discord_text = if facts.is_empty() {
         format!(
-            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU, and can also mine a second coin and stake Solana.\nJoin the network: {link}"
+            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU, and can also mine a second coin and stake Solana.\nWhat are you running? Join the network: {link}"
         )
     } else {
         format!(
-            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU, and can also mine a second coin and stake Solana.\n{}\nJoin the network: {link}",
+            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU, and can also mine a second coin and stake Solana.\n{}\nWhat are you running? Join the network: {link}",
             facts.join(" \u{00b7} ")
         )
     };
@@ -1299,6 +1303,10 @@ mod tests {
         assert!(text.contains("0.3.110"), "{text}");
         assert!(text.contains("#481353"), "{text}");
         assert!(text.contains("2 peers"), "{text}");
+        assert!(
+            text.contains("What are you running?"),
+            "the post must ask what they are running: {text}"
+        );
         assert!(
             text.contains("second coin") && text.contains("Solana"),
             "the post must name the second coin and Solana staking: {text}"
