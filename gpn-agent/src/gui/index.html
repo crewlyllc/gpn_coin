@@ -73,12 +73,59 @@
     color:var(--text);background:var(--panel);border:1px solid var(--line);
     border-radius:var(--radius-sm);padding:10px 14px;word-break:break-all;
   }
-  .refcode button{background:var(--grad);border:0;color:#08101a;font-weight:800;
-    border-radius:var(--radius-sm);padding:11px 18px;font-size:14px;cursor:pointer;font-family:var(--font)}
+  .refcode button{background:var(--panel);border:1px solid var(--line);color:var(--text);
+    font-weight:650;border-radius:var(--radius-sm);padding:11px 18px;font-size:14px;
+    cursor:pointer;font-family:var(--font)}
+  .refcode button:hover{border-color:var(--accent)}
   .refcode button:disabled{opacity:.5;cursor:not-allowed}
   .refsub{color:var(--muted);font-size:12.5px;margin:10px 0 0;word-break:break-all}
   .refsub a{color:#22d3ee}
   .refsub.bad{color:var(--amber)}
+  #refLink{margin-top:12px}
+  #refLink a{font-family:var(--mono);font-size:13px;text-decoration:none}
+  #refLink a:hover{text-decoration:underline}
+
+  /* Share your node (2026-12-28): its own panel and its own primary button, so
+     it never reads as a second "Copy code" next to the referral code. */
+  .sharepanel{
+    margin-top:18px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(124,108,255,.16),rgba(18,26,40,.55) 85%);
+  }
+  .sharepanel h3{margin:0;font-size:17px;font-weight:650;color:var(--text)}
+  .sharepanel .explain{margin:6px 0 14px}
+  .sharebtn{
+    background:var(--grad);border:0;color:#08101a;font-weight:800;font-size:15px;
+    border-radius:var(--radius-sm);padding:13px 24px;cursor:pointer;font-family:var(--font);
+    box-shadow:0 8px 24px rgba(34,211,238,.22);
+  }
+  .sharebtn:hover{filter:brightness(1.06)}
+  .sharebtn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+  .postwrap{margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+  .posthead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    gap:10px;margin-bottom:8px}
+  .posthead .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);font-weight:700}
+  .postpreview{
+    display:block;width:100%;min-height:98px;resize:vertical;background:var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--text);
+    font-family:var(--font);font-size:14px;line-height:1.55;padding:12px 14px;
+  }
+  button.ghost{
+    background:var(--panel);border:1px solid var(--line);color:var(--text);font-weight:650;
+    border-radius:var(--radius-sm);padding:9px 14px;font-size:13px;cursor:pointer;
+    font-family:var(--font);
+  }
+  button.ghost:hover{border-color:var(--accent)}
+  .platgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;
+    margin-top:12px}
+  .plat{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 14px;
+    border:1px solid var(--line-soft);border-radius:var(--radius-sm);background:var(--panel)}
+  .plat .name{flex:1;font-size:14px;font-weight:650;color:var(--text)}
+  .plat button{background:rgba(124,108,255,.14);border:1px solid rgba(124,108,255,.35);
+    color:var(--text);border-radius:7px;padding:6px 10px;font-size:12.5px;font-weight:650;
+    cursor:pointer;font-family:var(--font)}
+  .plat button:hover{border-color:var(--accent)}
+  .plat button[data-act="copy"]{background:transparent;border-color:var(--line)}
 
   /* Second coin (row 294) — the operator's own coin, never GPN's numbers. */
   .secgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
@@ -246,27 +293,30 @@
     </p>
     <div class="refcode">
       <code id="refCode">…</code>
-      <button id="refCopy" type="button" disabled>Copy code</button>
-      <button id="shareBtn" type="button" disabled>Share your node</button>
+      <button id="refCopy" type="button" class="ghost" disabled>Copy code</button>
     </div>
     <p class="refsub" id="refLink" hidden></p>
-    <div id="shareBox" hidden>
-      <textarea id="shareText" readonly rows="3" aria-label="Share post"></textarea>
-      <button id="shareCopy" type="button">Copy post</button>
-      <div id="sharePlatforms" hidden>
-        <button type="button" data-platform="x" data-act="open">Post to X</button>
-        <button type="button" data-platform="x" data-act="copy">Copy X text</button>
-        <button type="button" data-platform="facebook" data-act="open">Facebook</button>
-        <button type="button" data-platform="facebook" data-act="copy">Copy Facebook text</button>
-        <button type="button" data-platform="linkedin" data-act="open">LinkedIn</button>
-        <button type="button" data-platform="linkedin" data-act="copy">Copy LinkedIn text</button>
-        <button type="button" data-platform="reddit" data-act="open">Reddit</button>
-        <button type="button" data-platform="reddit" data-act="copy">Copy Reddit post</button>
-        <button type="button" data-platform="telegram" data-act="open">Telegram</button>
-        <button type="button" data-platform="telegram" data-act="copy">Copy Telegram text</button>
-        <button type="button" data-platform="whatsapp" data-act="open">WhatsApp</button>
-        <button type="button" data-platform="whatsapp" data-act="copy">Copy WhatsApp text</button>
-        <button type="button" data-platform="discord" data-act="copy">Copy for Discord</button>
+
+    <div class="sharepanel" id="sharePanel" aria-labelledby="shareH">
+      <h3 id="shareH">Share your node</h3>
+      <p class="explain">Builds a ready-made post from your referral link and this node's own, live
+        stats — then copies it, or opens the post on a site you pick.</p>
+      <button id="shareBtn" type="button" class="sharebtn" disabled>Share your node</button>
+      <div id="shareBox" class="postwrap" hidden>
+        <div class="posthead"><span class="label">Your post</span>
+          <button id="shareCopy" type="button" class="ghost">Copy post</button></div>
+        <textarea id="shareText" class="postpreview" readonly rows="5" aria-label="Share post"></textarea>
+        <div id="sharePlatforms" hidden>
+          <div class="platgrid">
+            <div class="plat"><span class="name">X</span><button type="button" data-platform="x" data-act="open">Post</button><button type="button" data-platform="x" data-act="copy">Copy text</button></div>
+            <div class="plat"><span class="name">Facebook</span><button type="button" data-platform="facebook" data-act="open">Post</button><button type="button" data-platform="facebook" data-act="copy">Copy text</button></div>
+            <div class="plat"><span class="name">LinkedIn</span><button type="button" data-platform="linkedin" data-act="open">Post</button><button type="button" data-platform="linkedin" data-act="copy">Copy text</button></div>
+            <div class="plat"><span class="name">Reddit</span><button type="button" data-platform="reddit" data-act="open">Post</button><button type="button" data-platform="reddit" data-act="copy">Copy text</button></div>
+            <div class="plat"><span class="name">Telegram</span><button type="button" data-platform="telegram" data-act="open">Post</button><button type="button" data-platform="telegram" data-act="copy">Copy text</button></div>
+            <div class="plat"><span class="name">WhatsApp</span><button type="button" data-platform="whatsapp" data-act="open">Post</button><button type="button" data-platform="whatsapp" data-act="copy">Copy text</button></div>
+            <div class="plat"><span class="name">Discord</span><button type="button" data-platform="discord" data-act="copy">Copy text</button></div>
+          </div>
+        </div>
       </div>
     </div>
     <p class="refsub" id="refNote">&nbsp;</p>

@@ -154,24 +154,12 @@ fn share_json(status: &Value) -> Value {
         .map(str::trim)
         .filter(|s| !s.is_empty() && *s != "\u{2014}")
     {
-        facts.push(format!("GPU: {gpu}"));
+        facts.push(gpu.to_string());
         stats.insert("gpu".into(), json!(gpu));
-    }
-    // Version — the running supervisor's own reading (row 344), not a
-    // compiled-in guess.
-    if let Some(v) = status
-        .get("versions")
-        .and_then(|v| v.get("supervisor"))
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        facts.push(format!("version {v}"));
-        stats.insert("version".into(), json!(v));
     }
     // Chain height and peers — measured numbers, shown only when numeric.
     if let Some(best) = status.get("best").and_then(Value::as_u64) {
-        facts.push(format!("chain height #{best}"));
+        facts.push(format!("block #{best}"));
         stats.insert("height".into(), json!(best));
     }
     if let Some(peers) = status.get("peers").and_then(Value::as_u64) {
@@ -189,15 +177,32 @@ fn share_json(status: &Value) -> Value {
         .and_then(Value::as_str)
         == Some("ok")
     {
-        facts.push("serving AI jobs".to_string());
+        facts.push("serving AI".to_string());
         stats.insert("serving".into(), json!(true));
     }
+    // Version — the running supervisor's own reading (row 344), not a
+    // compiled-in guess.
+    if let Some(v) = status
+        .get("versions")
+        .and_then(|v| v.get("supervisor"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        facts.push(format!("v{v}"));
+        stats.insert("version".into(), json!(v));
+    }
 
-    let mut text = format!("I'm running a GPN node \u{2014} join the network: {link}");
+    // The post (2026-12-28): a hook that says what a node does, one line of the
+    // stats this node actually measured, then the referral link. The stats line
+    // is omitted entirely when nothing has been measured yet — never a
+    // placeholder.
+    let mut text = format!("{SHARE_HOOK}");
     if !facts.is_empty() {
         text.push('\n');
         text.push_str(&facts.join(" \u{00b7} "));
     }
+    text.push_str(&format!("\nJoin the network: {link}"));
     // Row 441: each platform gets its own shape, all built from the same
     // measured facts above — never a second source of numbers.
     let variants = share_variants(link, &facts, &text);
@@ -212,6 +217,11 @@ fn share_json(status: &Value) -> Value {
     })
 }
 
+/// The first line of every share post (2026-12-28). Says what a node *does* —
+/// the one-card-two-jobs pitch — instead of repeating the link twice.
+const SHARE_HOOK: &str =
+    "I'm running a GPN node \u{2014} it mines GPN and serves AI jobs on the same GPU.";
+
 /// Per-platform share shapes for `GET /api/share` (row 441).
 ///
 /// Every variant is derived from the same `facts` list and `link` the plain
@@ -222,38 +232,36 @@ fn share_variants(link: &str, facts: &[String], full: &str) -> Value {
     use crate::assign_pull::urlencode;
     let enc_link = urlencode(link);
 
-    // X counts the whole tweet against 280 characters, link included.
-    let x_base = format!("I'm running a GPN node \u{2014} join the network: {link}");
-    let mut x = x_base.clone();
-    let mut joined = String::new();
-    for f in facts {
-        let next = if joined.is_empty() {
-            f.clone()
-        } else {
-            format!("{joined} \u{00b7} {f}")
-        };
-        let candidate = format!("{x_base}\n{next}");
-        if candidate.chars().count() <= 280 {
-            joined = next;
-            x = candidate;
-        } else {
+    // X counts the whole tweet against 280 characters, link included: keep the
+    // hook and the link, then add as many measured facts as still fit.
+    let x_hook = "I'm running a GPN node \u{2014} mines GPN and serves AI on the same GPU.";
+    let x_link = format!("Join the network: {link}");
+    let mut x = format!("{x_hook}\n{x_link}");
+    for n in (1..=facts.len()).rev() {
+        let cand = format!("{x_hook}\n{}\n{x_link}", facts[..n].join(" \u{00b7} "));
+        if cand.chars().count() <= 280 {
+            x = cand;
             break;
         }
     }
 
-    let reddit_title = "I'm running a GPN node \u{2014} join the network".to_string();
+    let reddit_title =
+        "I'm running a GPN node \u{2014} mining GPN and serving AI on the same GPU".to_string();
     let reddit_body = if facts.is_empty() {
         link.to_string()
     } else {
         format!("{}\n{link}", facts.join(" \u{00b7} "))
     };
-    let discord_text = format!("**Running a GPN node** \u{2014} join the network: {link}");
     let discord_text = if facts.is_empty() {
-        discord_text
+        format!(
+            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU.\nJoin the network: {link}"
+        )
     } else {
-        format!("{discord_text}\n{}", facts.join(" \u{00b7} "))
+        format!(
+            "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU.\n{}\nJoin the network: {link}",
+            facts.join(" \u{00b7} ")
+        )
     };
-
     let t = urlencode(full);
     json!({
         "x": {
@@ -1271,9 +1279,10 @@ mod tests {
             "None",
             "undefined",
             "0 peers",
-            "GPU",
+            "RTX",
             "version",
             "height",
+            "\u{00b7}",
         ] {
             assert!(!text.contains(bad), "post invented {bad:?}: {text}");
         }
@@ -1312,6 +1321,12 @@ mod tests {
         assert!(
             r.body.contains("id=\"shareCopy\"") && r.body.contains("navigator.clipboard"),
             "the post must be copyable in one click"
+        );
+        // 2026-12-28: sharing is its own panel, not a second button beside the
+        // referral code.
+        assert!(
+            r.body.contains("class=\"sharepanel\""),
+            "sharing must be its own panel, separate from the referral code"
         );
     }
 
@@ -1401,8 +1416,9 @@ mod tests {
         let variants = v["variants"].as_object().expect("variants");
         for (p, var) in variants {
             let t = var["text"].as_str().unwrap();
-            assert!(!t.contains("GPU"), "{p} invented a GPU: {t}");
+            assert!(!t.contains("RTX"), "{p} invented a GPU: {t}");
             assert!(!t.contains("0 peers"), "{p} invented peers: {t}");
+            assert!(!t.contains("\u{00b7}"), "{p} invented a stats line: {t}");
             assert!(
                 t.chars().count() <= 280
                     || p == "telegram"
