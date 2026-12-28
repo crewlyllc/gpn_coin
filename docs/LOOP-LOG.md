@@ -1,3 +1,11 @@
+## 12:53 PT (2026-12-28) RELEASE LOOP — A0: CI failure fixed (clippy `useless_format!` in gui share post) — ENDED
+
+A0: origin/main HEAD `746c79e8` CI run `52382936367` ⇒ `completed / failure`; job `fmt + clippy`, step 14 `Clippy - gpn-agent (warnings as errors)`: `error: useless use of format!` at `src/gui.rs:200:20` (`let mut text = format!("{SHARE_HOOK}");` — row 448's share post). Classified: our code. Fix: `SHARE_HOOK.to_string()`. Local check: `cargo clippy --release --lib -- <CLIPPY_ALLOWS> -D warnings` ⇒ `Finished` (0 errors); `cargo fmt --check` clean. Pushed once: `39ffcd9f` (`clippy: useless format! in gui share post (row 448)`).
+
+A/C: no release open (no `~/.gpn/release-in-flight`, Cargo.toml 0.3.116, only archive checklists). By state column: 0 IN-PROGRESS, 2 NEW (447, 448), 7 BLOCKED. Batch rule: 2 of 5 NEW, not critical, no explicit owner start ⇒ no version opened. `docs/pools.json` left as-is (uncommitted data refresh, not loop work).
+
+---
+
 ## 12:14 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `fee1106f` is the docs-only audit commit ⇒ no Actions run for this SHA (paths-ignore). Latest CI run `52333429059` (`9f731053`) ⇒ `completed / success` (2026-12-28T16:09:01Z). No failure to work.
