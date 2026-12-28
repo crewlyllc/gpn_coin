@@ -47,9 +47,11 @@ Owner file: `GPN-LIST.md`, copied into `docs/UPDATE-CHECKLIST.md` §3b and `AGEN
 ## Batch size (`docs/UPDATE-CHECKLIST.md` §0f)
 
 - Wait for **five fixes** before opening the next version.
-- **Only three things start a new version (owner, 2026-12-18):** five or more `NEW` items on the list · an
-  emergency/critical item · **the owner explicitly says so for that version** (never a standing
-  carry-over from an earlier one).
+- **Only four things start a new version (owner, 2026-12-18; 24 h added 2026-12-28):** five or more
+  `NEW` items on the list · an emergency/critical item · **the owner explicitly says so for that
+  version** (never a standing carry-over from an earlier one) · **a `NEW` item that has waited 24
+  hours** (`python3 scripts/new-item-age.py` → `START`/`WAIT`). On any of them, bundle **everything
+  `NEW`**.
 - **Exception — cut immediately** for a critical fix: people cannot connect (peering, registration,
   dialability, discovery) or AI does not work (chat, images, audio, fine-tuning, routing).
   **Critical updates must not exclude new items (owner, 2026-12-16).**
