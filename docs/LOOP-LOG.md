@@ -1,3 +1,17 @@
+## 18:07 PT AUDIT — clean
+
+Fleet: `systemctl --user list-units 'gpn*' --all` → 35 loaded, 0 failed (`--failed` empty); all enabled units active (gpn-fleet, accesspoint, provider, provider-heartbeat, diffusion, finetune, oracle, explorer, faucet, fleet-directive). Ports 9944/8092/8093/8099/11434 all LISTEN.
+
+Chain: `system_chain` = GPN Public Testnet; `system_version` = 0.3.116; `system_peers` = 3; `chain_getHeader` 0x84aee = #543469 → #543470 across two calls 2 s apart (mining confirmed in fleet log: `🏆 Imported #543470`). Box 1 over SSH: gpn-node pid 1440 at `C:\gpn\data\update\current\gpn-node.exe`, `system_version` = 0.3.116.
+
+Logs: `journalctl --user -u gpn-fleet -n 300` → 300 lines, 0 matches for panic|Reason:|ban|incompatible|ERROR|fatal; 24 h grep for panic/ban/taskkill → 0. `update-attempts.json` last 5: 0.3.112–0.3.116 all `confirmed`. `gpn-update` unit runs hourly, last finished 17:26 normal. `openclaw cron runs` release loop: last 10 all `finished/ok` (25–48 s).
+
+Release record: tree Cargo.toml 0.3.116 == releases.json 0.3.116 == node 0.3.116 == box1 0.3.116. INDEX.md has 0.3.116 row (2026-12-23), archive/0.3.116.md present (67 KB), GPN-LIST has 3 rows naming 0.3.116 as COMPLETE. No version missing any of the three.
+
+Resources: `df -h /` → 439G total, 272G used, 145G avail (33% free, ≥20% so no cleanup required). `free -h` → 21 GiB available. Load 2.17. GPU RTX 4060 1620/8188 MiB, 100% util. No cargo/rustc running. `/tmp` scratch >3 d total < 20 MB → nothing to delete. Hidden space measured (top consumers): `~/.cache/huggingface` 53 G (models, owner-protected), `~/.ci-cache` 30 G (owner-protected), `~/gpn-loop/{gpn-agent,gpn-node}/target` 15 G + 15 G, `~/.openclaw` 18 G (workspace/shared 15 G, plugin-runtime-deps 1.5 G, agents/main/sessions 484 M incl. 281 files >30 d — reported, not deleted, cron/runs 36 M), `~/ollama` 8.1 G, `/tmp` 7.4 G. Nothing deleted; no triage.
+
+No fixes needed, no [TRIAGE].
+
 ## 17:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447), CI green, fleet healthy; batch waits — ENDED
 
 A0: origin/main HEAD `0ba1e375` is the 17:33 PT loop-log docs commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52Z); website runs success. No failure to work.
