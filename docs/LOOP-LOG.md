@@ -1,3 +1,13 @@
+## 15:44 PT (2026-12-28) RELEASE LOOP — 0.3.117 §7c(1-3) canary proof published (312428f5), §8 4/4 verify-published rc0, §9 4/4 self-update — ENDED
+
+A0: origin/main HEAD `e1e78d80` (docs) ⇒ runs API total 0 (paths-ignore, expected). Code SHA `3242f76` CI run `52393741011` already `success`. Nothing red.
+
+A: canary host self-updated 15:35:44→15:35:54 (`gpn-update.service`: `confirm: process=up rpc=yes 10s version=0.3.117` / `confirmed 0.3.117 is running`); sent a channel job on 0.3.117 (`tuned-6542:latest`, mode channel) ⇒ job `1798501081884` Completed channel 37 for `5ENqSp5Q…`; `canary-auto.sh` ⇒ `committed 312428f5`, `published canary proof for 0.3.117`, live polling OK. Ticked §7c 3/4 (box 4 = non-canary node unattended: box 1 last checked 15:09, next tick ~16:07 — NOT YET). Ticked §8 4/4 (`release-cut.sh --verify-published --version 0.3.117` ⇒ exit 0, both assets anonymous download, sha256/size match). Ticked §9 4/4 (self-update, pid 3469350 `/home/jeremyg/.local/bin/gpn-node` system_version 0.3.117, journal confirm lines, previous 0.3.116 retained). §10: peers 3 at +7 min, 0 bans/isolated/forked; row 447 live (alarm 15:41:54 `ok: no incident conditions`, alarm-state `height_reset` at 2026-12-22 + `rate_samples` only after it). §10 row 448 visual NOT YET: box 1 GUI still 0.3.116 (0 `sharepanel` in live HTML; updates ~16:07 PT). NEXT RUN: box 1 `C:\gpn\update.log` 0.3.117 install + dashboard HTML `.sharepanel`/`Copy post`/`.platgrid`, tick §7c4 + §10 3/3, §10b timing, §0b archive+INDEX, mark rows 447/448 COMPLETE.
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 15:33 PT (2026-12-28) RELEASE LOOP — 0.3.117 §5–§7b: both builds green + cosign-verified, CUT & PUBLISHED 0.3.117, site stamped — ENDED
 
 A0: origin/main code SHA `3242f768` CI run `52393741011` ⇒ `completed success`. Docs SHAs have no run (paths-ignore). Nothing red.
