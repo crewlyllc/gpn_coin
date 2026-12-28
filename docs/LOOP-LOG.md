@@ -1,3 +1,13 @@
+## 12:14 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `fee1106f` is the docs-only audit commit ⇒ no Actions run for this SHA (paths-ignore). Latest CI run `52333429059` (`9f731053`) ⇒ `completed / success` (2026-12-28T16:09:01Z). No failure to work.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; Cargo.toml 0.3.116; no open checklist under `docs/releases/`). GPN-LIST by state column: 0 IN-PROGRESS, 1 NEW (447 — chain-rate alarm negative rate during resync; implementation + tests in tree, unreleased), 7 BLOCKED. Batch rule (owner 2026-11-25 / 2026-12-18): 1 of 5 NEW, not critical, no explicit owner start ⇒ no version opened.
+
+Live check: local RPC `system_version` (:9944) ⇒ 0.3.116; gpncoin.ai `releases.json` ⇒ 0.3.116 (published 2026-12-23T03:01:04Z). Working tree clean. No boxes ticked, no blockers, no new [TRIAGE] (snapshot hosting already escalated as AUDIT-2026-12-28a).
+
+---
+
 ## 12:04 PT (2026-12-28) AUDIT — needs-attention (snapshot publish failing day 8) [TRIAGE]
 
 Checked (commands run this turn):
