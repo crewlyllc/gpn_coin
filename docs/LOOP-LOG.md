@@ -1,3 +1,13 @@
+## 21:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
+
+A0: origin/main HEAD `00975f40` is a docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore); `scripts/release-status.sh` ⇒ ci none on `00975f40`. Latest CI on the last code commit `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z). No failure to work.
+
+A/C: no release open (`~/.gpn/release.lock` absent; Cargo.toml 0.3.116; `docs/releases/` has only INDEX.md/archive — no open checklist). GPN-LIST by state column: 0 IN-PROGRESS, 1 NEW (447 — chain-rate alarm negative rate during resync; implementation + tests already in tree, unreleased), 7 BLOCKED. Batch rule (owner 2026-11-25 / 2026-12-18): 1 of 5 NEW, not critical, no explicit owner start ⇒ no version opened.
+
+Live check: local RPC `system_version` (:9944) ⇒ 0.3.116; gpncoin.ai `releases.json` ⇒ 0.3.116. Working tree clean (fetch: no local commits, no staged/untracked). No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 21:13 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `b3bf5a70` is a docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore); `scripts/release-status.sh` ⇒ ci none on b3bf5a70. Latest CI on main: run on `5daafe16` ⇒ `completed / success` (2026-12-23T03:52:07Z); latest website runs success. No failure to work.
