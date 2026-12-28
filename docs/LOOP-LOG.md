@@ -1,3 +1,13 @@
+## 09:14 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI in flight; batch waits — ENDED
+
+A0: origin/main HEAD `9685f79b` is the docs-only soak record for 2026-12-28 ⇒ 0 Actions runs for this SHA (paths-ignore). CI run `52333429059` on `9f731053` still `in_progress` (started 16:09Z, ~64 min) — not a conclusion, not blocked on it. Latest completed CI on main: run `51241593979` on `5daafe16` ⇒ `success` (2026-12-23T03:52:07Z).
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; Cargo.toml 0.3.116; no open checklist under `docs/releases/`). GPN-LIST by state column: 0 IN-PROGRESS, 1 NEW (447 — chain-rate alarm negative rate during resync; implementation + tests in tree, unreleased), 7 BLOCKED. Batch rule (owner 2026-11-25 / 2026-12-18): 1 of 5 NEW, not critical, no explicit owner start ⇒ no version opened.
+
+Live check: local RPC `system_version` (:9944) ⇒ 0.3.116; gpncoin.ai `releases.json` ⇒ 0.3.116 (published 2026-12-23T03:01:04Z); `gpn-fleet` + `gpn-accesspoint` + `gpn-provider` active; disk 137 G free (68% used). Working tree clean. No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 08:53 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI in flight; batch waits — ENDED
 
 A0: origin/main HEAD `fe9e4ef6` is a docs-only loop-log commit ⇒ 0 Actions runs for this SHA (paths-ignore). CI run `52333429059` on `9f731053` still `in_progress` (started 16:09Z, ~47 min) — not a conclusion, not blocked on it. Latest completed CI on main: run `51241593979` on `5daafe16` ⇒ `success` (2026-12-23T03:52:07Z).
