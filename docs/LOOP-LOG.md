@@ -1,3 +1,21 @@
+## 06:04 PT AUDIT — clean
+
+Checked (commands run this turn):
+- Units: `systemctl --user list-units 'gpn*' --all` + `list-unit-files`. All enabled services active: gpn-fleet, gpn-accesspoint (gpn_scheduler), gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-explorer, gpn-faucet, gpn-fleet-directive, gpn-oracle. No enabled-but-dead unit. Timers all waiting.
+- Ports (`ss -ltnp`): 9944 gpn-node, 8092 gpn_scheduler, 8093 gpn_provider_st, 8099 gpn_fleet (loopback), 11434 ollama — all listening.
+- Chain RPC :9944: `system_chain` "GPN Public Testnet"; `system_version` 0.3.116; `system_peers` 4 (2 AUTHORITY at #546137, 1 at #545272, 1 at #481013); fleet log best block advancing #546296. AP `/v1/models` returns 5 models; dashboard :8099 HTTP 200.
+- Box 1 (SSH): `Get-Process gpn-node` path `C:\gpn\data\update\current\gpn-node.exe`; RPC `system_version` 0.3.116.
+- Logs: `journalctl --user -u gpn-fleet -n 300` — 0 lines matching panic/Reason:/Incompatible pruning/update fail/taskkill. Tail shows 4 peers, idle at best #546296; sealer searching template (normal, no seal yet).
+- Updater: `~/.gpn/update/update-attempts.json` 64 attempts; last 0.3.116 outcome "confirmed", release_id af9f0dcc…, attempts 1, reason "". `journalctl --user -u gpn-update` last run 05:13:47 Finished clean. No `~/.gpn/release-in-flight`.
+- Release record: docs/releases/INDEX.md has 0.3.116 (row 8); archive/0.3.116.md present; GPN-LIST.md has COMPLETE 0.3.116 rows. site releases.json = 0.3.116 == tree Cargo.toml 0.3.116 == running node 0.3.116 == box 1 0.3.116. Consistent.
+- Cron release loop (feff1358): last 8 runs 7 ok, 1 error at 05:54 ("Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed"). Not repeated — the 05:54 entry is present in LOOP-LOG and subsequent state ok. Transient; next 06:14 run will confirm. Not escalating.
+
+Disk (measured first): 439G size, 275G used, 142G avail = 66% used / 32% free. >= 20%, so no safe-list cleanup executed this run (`pgrep -x cargo`/`rustc` both empty, no cleanup needed).
+Top consumers (incl. hidden): ~/.cache 54G (huggingface/hub 53G — models, kept by owner rule) · ~/.ci-cache 30G (kept) · ~/.openclaw/workspace/shared 15G (kept) · /tmp 12G · ~/ollama 8.1G (kept) · ~/.openclaw 18G (agents/sessions 486M, cron/runs 36M; 283/471 session jsonl and 28 cron-run files >30 d — reported only, not deleted per rule).
+Left deliberately: huggingface models, ollama weights, .ci-cache, shared/, ~/.openclaw/agents sessions >30 d (owner decision needed), ~/actions-runner. Stale /tmp gpn-* scratch from 12-21/12-22 exists (all old test dirs) but free space is healthy so not touched.
+
+Memory 20Gi available (>=4GiB), load 1.75, GPU 1613/8188 MiB used. Nothing to fix.
+
 ## 05:54 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED
 
 A0: origin/main HEAD `265ada2b` is a docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore). Latest CI on main: run `51241593979` on `5daafe16` ⇒ `completed / success` (2026-12-23T04:28:31Z); website runs success. No failure to work.
