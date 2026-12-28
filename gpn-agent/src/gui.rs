@@ -145,16 +145,18 @@ fn share_json(status: &Value) -> Value {
 
     let mut facts: Vec<String> = Vec::new();
     let mut stats = serde_json::Map::new();
+    let mut gpu_name: Option<String> = None;
 
     // GPU model — the status card's own string; "—" is the dashboard's
-    // placeholder for unknown and must not leak into a post.
+    // placeholder for unknown and must not leak into a post. It goes into the
+    // hook ("I'm running a GPN node on <gpu>"), not the stats line.
     if let Some(gpu) = status
         .get("gpu")
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|s| !s.is_empty() && *s != "\u{2014}")
     {
-        facts.push(gpu.to_string());
+        gpu_name = Some(gpu.to_string());
         stats.insert("gpu".into(), json!(gpu));
     }
     // Chain height and peers — measured numbers, shown only when numeric.
@@ -193,11 +195,14 @@ fn share_json(status: &Value) -> Value {
         stats.insert("version".into(), json!(v));
     }
 
-    // The post (2026-12-28): a hook that says what a node does, one line of the
-    // stats this node actually measured, then the referral link. The stats line
-    // is omitted entirely when nothing has been measured yet — never a
+    // The post (2026-12-28): a hook that says what a node does — and, when the
+    // node knows its card, *what it is running on* (owner 13:11 PT: the model
+    // has to sit behind "I'm running" or the name means nothing) — one line of
+    // the stats this node actually measured, then the referral link. The stats
+    // line is omitted entirely when nothing has been measured yet — never a
     // placeholder.
-    let mut text = SHARE_HOOK.to_string();
+    let hook = share_hook(gpu_name.as_deref());
+    let mut text = hook.clone();
     if !facts.is_empty() {
         text.push('\n');
         text.push_str(&facts.join(" \u{00b7} "));
@@ -205,7 +210,7 @@ fn share_json(status: &Value) -> Value {
     text.push_str(&format!("\nJoin the network: {link}"));
     // Row 441: each platform gets its own shape, all built from the same
     // measured facts above — never a second source of numbers.
-    let variants = share_variants(link, &facts, &text);
+    let variants = share_variants(link, &facts, &text, gpu_name.as_deref());
     json!({
         "ok": true,
         "wallet": true,
@@ -220,9 +225,21 @@ fn share_json(status: &Value) -> Value {
 /// The first line of every share post (2026-12-28). Says what a node *does* —
 /// the one-card-two-jobs pitch — instead of repeating the link twice; the owner
 /// asked for the two optional extras (a second coin, Solana staking) to be named
-/// here too (2026-12-28 13:04 PT).
+/// here too (2026-12-28 13:04 PT), and for the card to sit behind "I'm running"
+/// (13:11 PT: "otherwise it kind feels meaningless").
 const SHARE_HOOK: &str = "I'm running a GPN node \u{2014} it mines GPN and serves AI jobs on the same GPU. \
 It can also mine a second coin and stake Solana.";
+
+/// The hook with the node's own card named: `I'm running a GPN node on <gpu> —`.
+/// With no GPU known it falls back to [`SHARE_HOOK`] — never a placeholder.
+fn share_hook(gpu: Option<&str>) -> String {
+    match gpu {
+        Some(g) => format!(
+            "I'm running a GPN node on {g} \u{2014} it mines GPN and serves AI jobs on the same GPU. It can also mine a second coin and stake Solana."
+        ),
+        None => SHARE_HOOK.to_string(),
+    }
+}
 
 /// Per-platform share shapes for `GET /api/share` (row 441).
 ///
@@ -230,13 +247,18 @@ It can also mine a second coin and stake Solana.";
 /// post uses, so a platform can never advertise a number the node did not
 /// measure. `url` is a prefilled intent URL; Discord has no web intent, so it
 /// carries the copyable markdown text only.
-fn share_variants(link: &str, facts: &[String], full: &str) -> Value {
+fn share_variants(link: &str, facts: &[String], full: &str, gpu: Option<&str>) -> Value {
     use crate::assign_pull::urlencode;
     let enc_link = urlencode(link);
 
     // X counts the whole tweet against 280 characters, link included: keep the
     // hook and the link, then add as many measured facts as still fit.
-    let x_hook = "I'm running a GPN node \u{2014} mines GPN, serves AI on the same GPU; it can also mine a second coin and stake Solana.";
+    let x_hook = match gpu {
+        Some(g) => format!(
+            "I'm running a GPN node on {g} \u{2014} mines GPN, serves AI on the same GPU; it can also mine a second coin and stake Solana."
+        ),
+        None => "I'm running a GPN node \u{2014} mines GPN, serves AI on the same GPU; it can also mine a second coin and stake Solana.".to_string(),
+    };
     let x_link = format!("Join the network: {link}");
     let mut x = format!("{x_hook}\n{x_link}");
     for n in (1..=facts.len()).rev() {
@@ -247,8 +269,12 @@ fn share_variants(link: &str, facts: &[String], full: &str) -> Value {
         }
     }
 
-    let reddit_title = "I'm running a GPN node \u{2014} mining GPN, serving AI, mining a second coin and staking Solana"
-        .to_string();
+    let reddit_title = match gpu {
+        Some(g) => format!(
+            "I'm running a GPN node on {g} \u{2014} mining GPN, serving AI, mining a second coin and staking Solana"
+        ),
+        None => "I'm running a GPN node \u{2014} mining GPN, serving AI, mining a second coin and staking Solana".to_string(),
+    };
     let reddit_body = if facts.is_empty() {
         link.to_string()
     } else {
@@ -263,6 +289,13 @@ fn share_variants(link: &str, facts: &[String], full: &str) -> Value {
             "**Running a GPN node** \u{2014} it mines GPN and serves AI on the same GPU, and can also mine a second coin and stake Solana.\n{}\nJoin the network: {link}",
             facts.join(" \u{00b7} ")
         )
+    };
+    let discord_text = match gpu {
+        Some(g) => discord_text.replace(
+            "**Running a GPN node**",
+            &format!("**Running a GPN node** on {g}"),
+        ),
+        None => discord_text,
     };
     let t = urlencode(full);
     json!({
@@ -1259,7 +1292,10 @@ mod tests {
             text.contains("https://gpncoin.ai/join?ref=GPN-AX3R-YC7C-KV"),
             "{text}"
         );
-        assert!(text.contains("RTX 4060 8 GB"), "{text}");
+        assert!(
+            text.contains("I'm running a GPN node on RTX 4060 8 GB"),
+            "the GPU name must sit behind 'I'm running': {text}"
+        );
         assert!(text.contains("0.3.110"), "{text}");
         assert!(text.contains("#481353"), "{text}");
         assert!(text.contains("2 peers"), "{text}");
