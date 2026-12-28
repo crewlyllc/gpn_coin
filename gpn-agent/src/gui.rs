@@ -197,7 +197,7 @@ fn share_json(status: &Value) -> Value {
     // stats this node actually measured, then the referral link. The stats line
     // is omitted entirely when nothing has been measured yet — never a
     // placeholder.
-    let mut text = format!("{SHARE_HOOK}");
+    let mut text = SHARE_HOOK.to_string();
     if !facts.is_empty() {
         text.push('\n');
         text.push_str(&facts.join(" \u{00b7} "));
