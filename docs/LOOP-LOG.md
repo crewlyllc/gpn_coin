@@ -1,3 +1,11 @@
+## 13:33 PT (2026-12-28) RELEASE LOOP — 24h rule: opened 0.3.117 bundling rows 447 + 448 — ENDED
+
+A0: origin/main HEAD `22bd1a93` check-runs ⇒ `Workers Builds` `completed / success`; no Actions workflow run for the docs SHA (paths-ignore, expected). No failure to work.
+
+C: no release open (Cargo.toml 0.3.116 = released, only archive checklists). GPN-LIST by state column: 0 IN-PROGRESS, 2 NEW, 7 BLOCKED. `scripts/new-item-age.py` ⇒ `START: #447 has been NEW for 141.0h (>= 24h)` (row 448 is 0.7h). Trigger = 24-hour rule (owner 2026-12-28). Bundled BOTH NEW rows: 447, 448 → `IN-PROGRESS`. `scripts/bump-version.py patch` ⇒ 0.3.117 (16 manifests + lockfiles + network.json); CHANGELOG §0.3.117 written (Fixed: row 447; Changed: row 448); checklist generated `docs/releases/0.3.117.md` (2 in-progress). Commit `f7e8a2a5` pushed once; release lock held for 0.3.117. `docs/pools.json` data refresh left uncommitted (not loop work, separate lane). Next run: work box 1 of the checklist. No boxes ticked this run, no blockers, no [TRIAGE].
+
+---
+
 ## 13:14 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (447, 448); CI pending; batch waits — ENDED
 
 A0: origin/main HEAD `25514eff` CI run `52386719260` ⇒ `pending` (created 21:12:57Z); previous clippy-fix run `52383768654` on `39ffcd9f` ⇒ `in_progress`. No conclusion yet ⇒ do not block, continued to A. Two cancelled runs (`52386530634`/`52385348481`) are superseded pushes, not failures. Working tree: only `docs/pools.json` modified (cron data refresh, not loop work, left as-is).
