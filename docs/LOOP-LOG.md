@@ -5302,3 +5302,9 @@ A/C: no release open (`~/.gpn/release-in-flight` absent; latest archive `0.3.116
 Live check: local RPC `system_version` (:9944) ⇒ `0.3.116`; gpncoin.ai `releases.json` ⇒ `0.3.116` (published 2026-12-23T03:01:04Z).
 
 No boxes ticked, no blockers, no [TRIAGE].
+
+## 14:35 PT (2026-12-28) RELEASE LOOP — 0.3.117: prebuild still running on box 1; CI green — ENDED
+
+A0: origin/main HEAD `99b6a340` (docs-only: checklist ticks + prebuild dispatch) ⇒ runs API total 0 (paths-ignore, expected). Code SHA `3242f768` run `52393741011` ⇒ `completed / success`.
+
+A: 0.3.117 checklist at §5. Box 1 prebuild (dispatched 14:25 PT, task `gpn-prebuild` State `Running`): `C:\gpn-ci\prebuild-rc.txt` empty, no `RESULT:` line yet — log shows gpn-agent release test binaries passing (`provider_failure_signs_a_refund... ok`, `cli_info` 6 passed, `diagnose_cli` running). Not ticked (no GREEN yet). ENDED without waiting per dispatch-and-end; next run reads `prebuild-rc.txt` + `RESULT: GREEN`, ticks §5 box 1, dispatches the one release build. No blockers, no [TRIAGE].
