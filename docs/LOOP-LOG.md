@@ -1,3 +1,19 @@
+## 06:04 PT AUDIT — clean
+
+- Units: `systemctl --user list-units 'gpn*' --all` — all enabled units `active running` / timers `waiting` (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-faucet, gpn-explorer, gpn-fleet-directive); no enabled-but-dead unit. `gpn-update.service` ran `status=0/SUCCESS` at 06:04:58 (hourly timer).
+- Ports: 9944 ⇒ 405, 8092 ⇒ 404, 8093 ⇒ 404, 8099 ⇒ 200, 11434 ⇒ 200 (all answering).
+- Chain: `system_chain` GPN Public Testnet, `system_version` 0.3.118, `system_peers` 4 (AUTHORITY); head advancing 551943 → 551955 during the check (14 blocks/30s window), `gpn-fleet` journal has 0 panic/ban/restart-loop/`Incompatible pruning` lines in last 3000 (`grep -iE ...` exit 0 with no output).
+- Box 1 (SSH): `gpn-node` pid 83460 `C:\gpn\data\update\current\gpn-node.exe`, listening 127.0.0.1:9944, RPC `system_version` ⇒ 0.3.118.
+- Updater: `update-attempts.json` last entry 0.3.118 outcome `confirmed`, attempts 1, release_id `866e7966…`.
+- Cron release loop `feff1358`: last 10 runs all `ok` (05:56 back to 02:50).
+- Release record: 0.3.118 has row 449 `COMPLETE 0.3.118` in GPN-LIST (0 non-complete 0.3.118 rows), `docs/releases/archive/0.3.118.md` present, INDEX.md row present; node 0.3.118 == box 1 0.3.118 == website/releases.json 0.3.118 — consistent.
+- Disk: `df -h /` 146G avail / 439G (65% used, 33% free) — healthy (>20%, no cleanup triggered). Top consumers: `~/.cache/huggingface/hub` 53G, `~/.ci-cache` 19G, `~/.openclaw/workspace/shared` 15G, `~/ollama` 8.1G, `~/.openclaw/plugin-runtime-deps` 1.5G; then `~/.openclaw/agents/main/sessions` 546M, `~/.cache/gpn-release-cut` 596M. No `projectmanager07/gpn-*/target/debug` or `incremental` present. Left models/shared/ci-cache untouched per owner rule; `/tmp` scratch all < 1M (nothing worth removing).
+- Memory: 25Gi available of 31Gi; load 2.08; VRAM query failed with `NVML Driver/library version mismatch` (driver 580.196 vs loaded library — noted, not a node fault; GPU mining still sealing blocks).
+- Sessions >30d: 284 jsonl (counted, not deleted); cron/runs >30d: 28 files (counted, not deleted).
+- Nothing fixed, nothing remaining. No [TRIAGE].
+
+---
+
 ## 05:55 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
 
 - A0 CI: origin/main HEAD `72ca7530` is docs-only (loop log) ⇒ 0 workflow runs for that sha (paths-ignore, expected). Latest completed runs all `success` (CI website 16e37c8b, Windows binaries 1f55a579, Linux binaries 1f55a579).
