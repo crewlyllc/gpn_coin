@@ -2072,13 +2072,9 @@ pub fn stage_bundle_file(
             )));
         }
         let _ = std::fs::remove_dir_all(&tmp);
-    } else if let Err(e) = std::fs::rename(&tmp, &final_dir) {
+    } else if let Err(e) = publish_staging_dir(&tmp, &final_dir, bundle, version, asset) {
         let _ = std::fs::remove_dir_all(&tmp);
-        return Err(UpdateError::Io(io_context(
-            "publish-version-dir",
-            &final_dir,
-            &e,
-        )));
+        return Err(e);
     }
 
     // 4. A staging directory is useless on its own: record the switch to make.
@@ -2094,6 +2090,96 @@ pub fn stage_bundle_file(
     };
     write_pending(state_dir, &pending)?;
     Ok(pending)
+}
+
+/// How many times the publish rename is retried when a third-party AV answers
+/// "Access is denied" while it finishes scanning the freshly extracted files.
+/// 250 + 500 + 1s + 2s + 4s = ~7.75 s of patience before the fallback below.
+const PUBLISH_RENAME_ATTEMPTS: u32 = 6;
+
+/// Test hook: number of upcoming rename attempts to fake as `PermissionDenied`
+/// (0 in every real process) so the retry and the in-place fallback can be
+/// exercised on Linux, where no AV will ever deny the rename.
+#[cfg(test)]
+static SIMULATE_RENAME_DENIED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// One `rename` of the staging dir, or the simulated denial in unit tests.
+fn rename_dir_once(tmp: &Path, final_dir: &Path) -> std::io::Result<()> {
+    #[cfg(test)]
+    {
+        use std::sync::atomic::Ordering;
+        if SIMULATE_RENAME_DENIED.load(Ordering::SeqCst) > 0 {
+            SIMULATE_RENAME_DENIED.fetch_sub(1, Ordering::SeqCst);
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "simulated AV denial of directory rename",
+            ));
+        }
+    }
+    std::fs::rename(tmp, final_dir)
+}
+
+/// Move the extracted staging dir to its final name, retrying a `PermissionDenied`
+/// (the shape Avast Behaviour Shield gives `MoveFile` while it scans the new exe).
+/// Any other error is returned at once.
+fn rename_dir_with_retry(tmp: &Path, final_dir: &Path) -> std::io::Result<()> {
+    let mut last: Option<std::io::Error> = None;
+    for attempt in 0..PUBLISH_RENAME_ATTEMPTS {
+        match rename_dir_once(tmp, final_dir) {
+            Ok(()) => return Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+                last = Some(e);
+                if attempt + 1 < PUBLISH_RENAME_ATTEMPTS {
+                    let ms = 250u64 << attempt.min(4);
+                    std::thread::sleep(std::time::Duration::from_millis(ms));
+                }
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Err(last.unwrap_or_else(|| std::io::Error::other("publish rename denied")))
+}
+
+/// Publish the extracted staging dir as `final_dir`.
+///
+/// Box 2, 2026-12-28: `publish-version-dir C:\gpn\data\update\versions\0.3.117:
+/// Access is denied. (os error 5)` — Avast denied the rename of the freshly
+/// extracted directory, the update never staged, and the operator was told to
+/// add AV exceptions by hand. "Manual steps for users" is not a fix, so:
+/// rename with retry first (an AV scan is seconds), and if the denial
+/// outlasts the retries, extract the same archive a second time **straight
+/// into `final_dir`** — no rename at all. Same stamps, same per-file hashes:
+/// the verification does not care how the bytes got there.
+fn publish_staging_dir(
+    tmp: &Path,
+    final_dir: &Path,
+    bundle: &Path,
+    version: &str,
+    asset: &ReleaseAsset,
+) -> Result<(), UpdateError> {
+    match rename_dir_with_retry(tmp, final_dir) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            let _ = std::fs::remove_dir_all(tmp);
+            let _ = std::fs::remove_dir_all(final_dir);
+            let built = (|| -> Result<(), UpdateError> {
+                extract_bundle(bundle, final_dir)?;
+                ensure_executable(final_dir);
+                verify_bundle_stamps(final_dir, version)?;
+                verify_bundle_files(final_dir, &asset.files)?;
+                Ok(())
+            })();
+            if built.is_err() {
+                let _ = std::fs::remove_dir_all(final_dir);
+            }
+            built
+        }
+        Err(e) => Err(UpdateError::Io(io_context(
+            "publish-version-dir",
+            final_dir,
+            &e,
+        ))),
+    }
 }
 
 /// Point `current` at `target`.
@@ -6290,6 +6376,59 @@ mod tests {
                 .mode();
             assert_eq!(mode & 0o111, 0o111, "binaries are executable");
         }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_denied_publish_rename_is_retried_and_then_extracted_in_place() {
+        // Box 2, 2026-12-28: Avast denied `rename(versions/.0.3.117.tmp-PID ->
+        // versions/0.3.117)` with Access is denied, so the update never staged
+        // and the operator was told to add AV exceptions by hand. A transient
+        // denial must still publish through the rename; a persistent one must
+        // fall back to extracting straight into the version dir — same stamps,
+        // same per-file hashes, no manual step.
+        use std::sync::atomic::Ordering;
+
+        // 1) Transient: two denied renames, then allowed.
+        let dir = td("bundle-rename-retry");
+        let state = dir.join("update");
+        let bundle = make_bundle(&dir, "0.2.0");
+        let asset = bundle_asset("https://example/gpn-linux.tar.gz", &read_bytes(&bundle));
+        SIMULATE_RENAME_DENIED.store(2, Ordering::SeqCst);
+        let pending =
+            stage_bundle_file(&state, "0.2.0", &asset, &bundle).expect("retry must publish");
+        assert_eq!(
+            SIMULATE_RENAME_DENIED.load(Ordering::SeqCst),
+            0,
+            "the retry must have consumed both simulated denials"
+        );
+        assert_eq!(
+            pending.version_dir,
+            version_dir(&state, "0.2.0").display().to_string()
+        );
+        assert!(node_bin(&version_dir(&state, "0.2.0")).is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+
+        // 2) Persistent: every rename denied -> extract in place.
+        let dir = td("bundle-rename-fallback");
+        let state = dir.join("update");
+        let bundle = make_bundle(&dir, "0.2.0");
+        let asset = bundle_asset("https://example/gpn-linux.tar.gz", &read_bytes(&bundle));
+        SIMULATE_RENAME_DENIED.store(1000, Ordering::SeqCst);
+        let pending = stage_bundle_file(&state, "0.2.0", &asset, &bundle)
+            .expect("a denied rename must fall back to extracting in place");
+        SIMULATE_RENAME_DENIED.store(0, Ordering::SeqCst);
+        let vdir = version_dir(&state, "0.2.0");
+        assert_eq!(pending.version_dir, vdir.display().to_string());
+        assert!(node_bin(&vdir).is_file(), "binary present after fallback");
+        assert!(verify_bundle_stamps(&vdir, "0.2.0").is_ok());
+        assert!(verify_bundle_files(&vdir, &asset.files).is_ok());
+        let leftovers: Vec<_> = std::fs::read_dir(versions_root(&state))
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().starts_with('.'))
+            .collect();
+        assert!(leftovers.is_empty(), "temp dir cleaned up: {leftovers:?}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
