@@ -1,3 +1,31 @@
+## 00:06 PT (2026-12-29) AUDIT — clean
+
+**Units / ports.** `systemctl --user list-units 'gpn*' --all` → 10 enabled services, all `active running` (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider, provider-heartbeat); 0 enabled-but-dead. `gpn-node.service` and `gpn-update.service` are `disabled` (expected: supervisor and timer drive them). Ports LISTENING: 9944, 8092, 8093, 8099, 11434 — all five.
+
+**Chain.** `chain_getHeader` polled 3× at 12 s: 550534 → 550535 → 550538 (advancing); `system_version` ⇒ `0.3.118`; 4 peers (authority set, best 550010–550488 inside the window). `:8092/v1/models` ⇒ 5 models; `:8093/health` ⇒ `{"status":"ok"}`; dashboard `:8099` 200; ollama `:11434` 200. GPU: RTX 4060, 1606/8188 MiB, 100 % util.
+
+**Box 1 (SSH).** `gpn-node` pid 83460, path `C:\gpn\data\update\current\gpn-node.exe`, `system_version` ⇒ `0.3.118`.
+
+**Logs.** `journalctl --user -u gpn-fleet -n 300` (300 lines) → 0 matches for `panic|Reason:|Incompatible pruning|taskkill|update fail`. Last 24 h: 2 stops, both clean restarts — 15:35:44 and 21:46:36 (the 21:46 one logs `✌️ version 0.3.118` 1 s later, i.e. the 0.3.118 apply). `~/.gpn/update/update-attempts.json` last entry: 0.3.118, outcome `confirmed`, attempts 1, reason empty. Release-loop cron `feff1358…`: last 6 runs all `status: ok` (last 1537 s, ones before 35–159 s).
+
+**Release record.** 0.3.118 present in all three: `docs/releases/archive/0.3.118.md`, `docs/releases/INDEX.md` row, `GPN-LIST.md` (`COMPLETE 0.3.118` on the row). Site `website/releases.json` version `0.3.118` (published 2026-12-29T05:40:53Z) == tree version == local node `0.3.118` == box 1 `0.3.118`. No open bundle, `release-in-flight` absent.
+
+**Disk / resources.** `df -h /` ⇒ **151 G free of 439 G (36 %)**; before == after (no cleanup triggered — above the 25 % threshold). `free -h` ⇒ 25 Gi available (6.6 Gi free + 19 Gi cache); load 2.40/1.99/1.88; no cargo/rustc running.
+
+Top consumers (measured this run, unchanged rules):
+1. `~/.cache` **54 G** — `huggingface/` 53 G models (XTTS-v2 / sd-turbo / sd-v1-5 / sdxl-turbo / LTX-Video) — **left: owner decision 2026-11-20**
+2. `~/.gpn` **31 G** — chain data — left (never delete)
+3. `~/.ci-cache` **19 G** — cache hot (0 files >3 d); left, owner decision to keep
+4. `~/.openclaw` **18 G** — `workspace/shared` 15 G (data), `plugin-runtime-deps` 1.5 G, `agents/main/sessions` 546 M (transcripts), `cron/runs` 36 M, `state` 28 M
+5. `~/ollama` **8.1 G** — weights, served by providers — left
+Also: `/tmp` 5.4 G — `gpn-testnet-snapshot-20261228-120012.tar.gz` 3.7 G (chain snapshot, 20 h old, not re-downloadable ⇒ left), `rel117` 680 M, `rel118` 597 M, `scan118` 344 M (all < 3 d old).
+
+**Hidden-space watch.** `~/.openclaw/workspace/projectmanager07` no longer exists — the 25 G + 15 G `target/debug` trees are gone (superseded by `~/gpn-loop`, which is clean). `state/bin-snapshots` has 0 files >7 d. `agents/main/sessions`: 284 `.jsonl` older than 30 d = **301.5 M** — reported, not deleted (owner decision); `cron/runs`: 36 M total — reported, not touched. `plugin-runtime-deps`, `shared/`, credentials untouched.
+
+**Fixed:** nothing — no fault found. **Remaining:** none. No [TRIAGE].
+
+---
+
 ## 23:30 PT (2026-12-28) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
 
 - A0 CI: origin/main HEAD `1caa7838` is docs-only (`docs(loop): loop log 23:10 PT`) ⇒ 0 runs for that sha (expected, paths-ignore). Latest runs on main all `completed success`: `CI website` 52459635833 / 52458712967 / 52458310923 (16e37c8b, cf02da4b, c07ff350), `Windows binaries` 52449974516 + `Linux binaries (self-hosted)` 52449962632 (1f55a579, 0.3.118, 04:36Z).
