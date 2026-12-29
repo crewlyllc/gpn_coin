@@ -1,3 +1,22 @@
+## 20:16 PT (2026-12-28) RELEASE LOOP — 0.3.118 opened (pushed) + §0e–§4 ticked; box-1 prebuild dispatched — ENDED
+
+A0: origin/main HEAD `efd4817a` (the 0.3.118 opening commit, made 20:03 PT by the prior run and still unpushed — pushed here) ⇒ CI run `52446710801` `pending` at 04:10:58Z (code bump expects a run); observed, not waited on.
+
+A: 0.3.118 checklist worked in order, each box ticked with this run's evidence:
+- §0e 3/3 — no clean Windows guest this release (`box4.sh` unreachable); `test-lifecycle-fail-actions.py` ⇒ PASS 17.
+- §1 3/3 — behaviour named; test added with fix `597beef2`; targeted test passes.
+- §2 6/6 — `cargo test --lib update::tests::a_denied_publish_rename_is_retried_and_then_extracted_in_place` ⇒ 1 passed; full `cargo test --lib` ⇒ 1024 passed / 0 failed / 16 ignored; `cargo fmt --all -- --check` exit 0; clippy w/ ci.yml allows `-D warnings` clean; call site `gpn_node.rs:3955`; `git log` confirms `597beef2` in tree.
+- §3b 1/1 — row 449 `597beef2` (rename retry 6 attempts ~7.75 s then extract-in-place verified fallback).
+- §3 4/4 — bump in `efd4817a`, CHANGELOG written, `bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 16 lockfile entr(ies) agree`, `test-seed-parity.py` ⇒ 7/7.
+- §4 4/4 — checklist commit docs-only; CI run noted not waited.
+- §5: prebuild dispatched `schtasks /Run /TN gpn-prebuild` on box 1 at 20:14 PT (Status Running; origin/main `efd4817a`), handle written in box — ENDED before waiting. Ticked §5 boxes 4/5 (SSH evidence: box 1 runs `0.3.117` at `C:\gpn\data\update\versions\0.3.117\gpn-node.exe`; second-miner n/a).
+
+Next run: read `C:\gpn-ci\prebuild-rc.txt` + `RESULT: GREEN`, tick §5 box 1/2/3, dispatch the ONE release build (`scripts/dispatch-release.sh <sha>`), and end.
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 19:50 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW, 0.3.117 live; CI green
 
 A0: origin/main HEAD `763450c8` (loop-log docs commit) ⇒ no workflow run for that sha (docs paths-ignore, expected). Runs API (PAT): latest `CI` `52430713933` success on `40efc6a5`; `CI` `52430563312` success on `c69f3c42`; website runs `52409967427` / `52408431178` success. Nothing red.
