@@ -1,3 +1,15 @@
+## 17:50 PT (2026-12-28) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW, 0.3.117 complete, CI green; batch waits
+
+A0: origin/main HEAD `18a0d9c9` (docs, loop log) ⇒ runs API `total_count 0` (paths-ignore, expected). Latest runs: `CI website` run `52409967427` on `312428f5` ⇒ `completed success` (2026-12-28T23:38:13Z); `Windows binaries` run `52403290893` on `3242f768` ⇒ `completed success`; `Unix binaries` skipped (not a tag/dispatch run). Nothing red, nothing in flight.
+
+A/B: 0 IN-PROGRESS, 0 NEW (`scripts/new-item-age.py` ⇒ "no NEW rows"). 0.3.117: archive checklist 0 unticked boxes, `releases.json` latest `0.3.117`, local node `system_version` ⇒ `0.3.117`, no `~/.gpn/release-in-flight` lock. Working tree clean at start.
+
+C: nothing to bundle (no NEW items) — no version opened (Cargo.toml stays 0.3.117).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 17:30 PT (2026-12-28) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW, 0.3.117 complete and filed, CI green; batch waits
 
 A0: origin/main HEAD `0508c9b5` (docs, loop log) ⇒ runs API `total_count 0` (paths-ignore, expected). Latest runs on main: `CI website` run `52409967427` on `312428f5` ⇒ `completed success` (2026-12-28T23:38:13Z); preceding website runs also success. Nothing red, nothing in flight.
