@@ -1,3 +1,11 @@
+## 23:10 PT (2026-12-28) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
+
+- A0 CI: origin/main HEAD 753ee61 (docs-only, no CI run expected); latest main runs all conclusion=success.
+- GPN-LIST: 0 IN-PROGRESS, 0 NEW rows (`new-item-age.py` ⇒ "no NEW rows"). Nothing to bundle, nothing to work.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 22:50 PT (2026-12-28) RELEASE LOOP — idle: no NEW, no IN-PROGRESS, no release open; CI clean
 
 - A0: origin/main HEAD `e54e7290` is docs-only (`docs(loop): loop log 22:30 PT`) ⇒ no run for that sha (expected, paths-ignore). Latest runs on main all `completed success`: `CI website` 52459635833 / 52458712967 / 52458310923 (16e37c8b, cf02da4b, c07ff350), `Windows binaries` 52449974516 + `Linux binaries` 52449962632 (1f55a579, 0.3.118 release, 04:36Z); GitHub check-runs on main HEAD: `Workers Builds: gpn-coin completed success`.
