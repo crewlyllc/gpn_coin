@@ -1,3 +1,15 @@
+## 17:30 PT (2026-12-28) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW, 0.3.117 complete and filed, CI green; batch waits
+
+A0: origin/main HEAD `0508c9b5` (docs, loop log) ⇒ runs API `total_count 0` (paths-ignore, expected). Latest runs on main: `CI website` run `52409967427` on `312428f5` ⇒ `completed success` (2026-12-28T23:38:13Z); preceding website runs also success. Nothing red, nothing in flight.
+
+A/B: 0 IN-PROGRESS, 0 NEW (`scripts/new-item-age.py` ⇒ "no NEW rows"). 0.3.117 checklist archived (`docs/releases/archive/0.3.117.md`, 0 unticked boxes), INDEX row present, releases.json serves `0.3.117` (`published_at 2026-12-28T23:24:37Z`), local node `system_version` ⇒ `0.3.117`. Rows 447/448 `COMPLETE 0.3.117`; remaining rows are owner-gated BLOCKED — no work this loop may take.
+
+C: nothing to bundle (no NEW items) — no version opened (Cargo.toml stays 0.3.117). Working tree clean at start.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 17:10 PT (2026-12-28) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW, 0.3.117 complete and filed, CI green; batch waits
 
 A0: origin/main HEAD `7327af2a` (docs, loop log) ⇒ runs API `total_count 0` (paths-ignore, expected). Latest code SHA `3242f768`: `CI` run `52393741011` ⇒ `completed success`, `Linux binaries (self-hosted)` ⇒ `completed success`, `Windows binaries` ⇒ `completed success`; four newest runs are website-lane `CI website` ⇒ success. Nothing red, nothing in flight.
