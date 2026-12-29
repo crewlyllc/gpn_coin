@@ -1,3 +1,15 @@
+## 16:50 PT (2026-12-28) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW, 0.3.117 complete and filed, CI green; batch waits
+
+A0: origin/main HEAD `6122bd6d` (docs, loop log) ⇒ runs API `total_count 0` (paths-ignore, expected). Latest code SHA `3242f768`: `CI` run ⇒ `completed success`, `Linux binaries (self-hosted)` ⇒ `completed success`, `Windows binaries` ⇒ `completed success`; the three newest runs are website-lane `CI website` ⇒ success. Nothing red, nothing in flight.
+
+A/B: 0 IN-PROGRESS, 0 NEW (`scripts/new-item-age.py` ⇒ "no NEW rows"). 0.3.117 checklist archived (`docs/releases/archive/0.3.117.md`), INDEX row present, releases.json serves 0.3.117 (`published_at 2026-12-28T23:24:37Z`), rows 447/448 `COMPLETE 0.3.117 (2026-12-28)`. Remaining rows are owner-gated BLOCKED (12/13/17/26/153/256/295) — no work this loop may take.
+
+C: nothing to bundle (no NEW items) — no version opened. `docs/pools.json` refreshed (`5/9 pools answered`, verify-pool rc=0) and committed docs-only with this log (no CI).
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 16:30 PT (2026-12-28) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW, 0.3.117 complete and filed, CI green; batch waits
 
 A0: origin/main HEAD `5a40d91b` (docs, filing + loop log) ⇒ runs API total 0 (paths-ignore, expected). Last code SHA `3242f768` CI run `52393741011` ⇒ `completed success`; the two intermediate fmt+clippy failures (runs 52387374494 `693c56dfc`, 52390415150 `f7e8a2a52`, 21:16/21:34 UTC) were on release-branch SHAs later superseded — `secret-scan` passed, no live red on main.
