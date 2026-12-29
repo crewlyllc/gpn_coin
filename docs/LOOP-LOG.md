@@ -1,3 +1,11 @@
+## 07:46 PT (2026-12-29) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW rows, no CI run on main HEAD; filed 15:30Z PQ alarm
+- A0: origin/main HEAD 910adcb1 (docs-only) has no CI runs — clean.
+- A: no IN-PROGRESS rows, no open release checklist, no release-in-flight.
+- C: no NEW rows → nothing to bundle; batch waits.
+- Filed the 2026-12-29T15:30Z PQ-exposure alarm in docs/NEEDS-TRIAGE.md (same [TRIAGE] question as 15:26Z: PQ migration vs raise bound, recommend A).
+
+---
+
 ## 07:26 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
 - A0 CI: origin/main HEAD `1f893c9d` is docs-only (07:06 loop log) ⇒ 0 workflow runs for that sha (`/actions/runs?head_sha=…` total_count 0; paths-ignore working). check-runs: `Workers Builds: gpn-coin` completed success.
 - A/B: 0 `IN-PROGRESS` rows (parsed states: 410 COMPLETE, 7 BLOCKED, 2 MOVED); `~/.gpn/release-in-flight` absent; `docs/releases/0.3.118.md` archived; row 449 `COMPLETE 0.3.118`. Nothing to tick.
