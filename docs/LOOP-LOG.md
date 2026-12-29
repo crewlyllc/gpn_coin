@@ -1,3 +1,14 @@
+## 23:30 PT (2026-12-28) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
+
+- A0 CI: origin/main HEAD `1caa7838` is docs-only (`docs(loop): loop log 23:10 PT`) ⇒ 0 runs for that sha (expected, paths-ignore). Latest runs on main all `completed success`: `CI website` 52459635833 / 52458712967 / 52458310923 (16e37c8b, cf02da4b, c07ff350), `Windows binaries` 52449974516 + `Linux binaries (self-hosted)` 52449962632 (1f55a579, 0.3.118, 04:36Z).
+- A/B: `new-item-age.py` ⇒ `no NEW rows`; `~/.gpn/release-in-flight` absent; 0 `IN-PROGRESS` rows; 0.3.118 checklist archived (`archive/0.3.118.md`), `releases.json` serves 0.3.118 (2026-12-29T05:40:53Z), local node `system_version` ⇒ `0.3.118`. Nothing left to tick.
+- C: 0 `NEW` rows ⇒ none of the four start triggers (five / critical / 24 h / owner) apply — no version opened.
+- Queue state: 413 COMPLETE, 7 BLOCKED (owner-decision rows), 2 MOVED, 0 NEW, 0 IN-PROGRESS.
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 23:10 PT (2026-12-28) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
 
 - A0 CI: origin/main HEAD 753ee61 (docs-only, no CI run expected); latest main runs all conclusion=success.
