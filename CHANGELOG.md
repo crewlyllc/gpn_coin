@@ -8,6 +8,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.118] - 2026-12-28
+
+Bumped from 0.3.117 (`scripts/bump-version.py patch`). Opened at the owner's explicit instruction
+(2026-12-28 19:58 PT: "so it needs to be a new update that solves this problem" — start 0.3.118 now
+with row 449). One item bundled; no critical rule applied.
+
+### Fixed
+- **Auto-update no longer dies when third-party AV denies the publish rename** (row 449) —
+  `gpn_update` staged 0.3.117 and then hit `publish-version-dir … Access is denied (os error 5)`
+  when `fs::rename(versions/.0.3.117.tmp-PID -> versions/0.3.117)` was blocked by Avast Behaviour
+  Shield; the operator had to add AV exceptions by hand. `update::publish_staging_dir` now retries
+  the rename on `PermissionDenied` (6 attempts, ~7.75 s backoff) and, if the denial outlasts the
+  retries, extracts the archive a second time straight into `versions/<version>` with the same
+  bundle verification — no manual AV change needed on boxes running 0.3.118+.
+
+### Bundled
+- Row 449 — see `docs/releases/0.3.118.md` §3b for the done-when.
+
 ## [0.3.117] - 2026-12-28
 
 Bumped from 0.3.116 (`scripts/bump-version.py patch`). Opened by the 24-hour rule (owner
