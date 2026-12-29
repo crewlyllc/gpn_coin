@@ -1,3 +1,13 @@
+## 07:26 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
+- A0 CI: origin/main HEAD `1f893c9d` is docs-only (07:06 loop log) ⇒ 0 workflow runs for that sha (`/actions/runs?head_sha=…` total_count 0; paths-ignore working). check-runs: `Workers Builds: gpn-coin` completed success.
+- A/B: 0 `IN-PROGRESS` rows (parsed states: 410 COMPLETE, 7 BLOCKED, 2 MOVED); `~/.gpn/release-in-flight` absent; `docs/releases/0.3.118.md` archived; row 449 `COMPLETE 0.3.118`. Nothing to tick.
+- C: 0 `NEW` rows (`scripts/new-item-age.py` ⇒ "no NEW rows") ⇒ none of the four start triggers apply — no version opened (Cargo.toml stays 0.3.118).
+- Health: `releases.json` serves 0.3.118 (published_at 2026-12-29T05:40:53Z); local node `system_version` ⇒ `0.3.118`; peers 4; gpn-fleet / gpn-accesspoint / gpn-provider all `active`.
+- pools.json refreshed this run (verify-pool probe, checked_at 14:25:12Z).
+- Queue: 0 NEW, 0 IN-PROGRESS. No blockers, no [TRIAGE].
+
+---
+
 ## 07:06 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
 - A0 CI: origin/main HEAD `1b8350a4` is docs-only (06:46 loop log) ⇒ 0 workflow runs for that sha (`/actions/runs?head_sha=1b8350a4…` total_count 0; paths-ignore working).
 - A/B: 0 `IN-PROGRESS` rows (parsed states: 413 COMPLETE, 7 BLOCKED, 2 MOVED); `~/.gpn/release-in-flight` absent; `docs/releases/0.3.118.md` archived; GPN-LIST row 449 `COMPLETE 0.3.118`. Nothing to tick.
