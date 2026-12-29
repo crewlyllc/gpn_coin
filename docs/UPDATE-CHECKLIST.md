@@ -196,7 +196,13 @@ When the fifth fix lands, the loop opens the next version, bundles everything `N
 1. **Five or more `NEW` items on the list** (`GPN-LIST.md` rows in state `NEW`).
 2. **An emergency / critical item** — people cannot connect, or AI does not work (§0f above).
 3. **The owner explicitly says to start one** — an instruction for *that* version only; it does
-   not carry over to the next one.
+   not carry over to the next one. **"Explicitly" means the words say to start it** ("start the
+   next version", "cut 0.3.118", "ship it now"). A remark that a problem "needs a new update" or
+   "should be fixed in the next version" says where the fix belongs — it is **not** an instruction
+   to open a version; ask if in doubt. (2026-12-28 20:39 PT: 0.3.118 was opened from *"so it
+   needs to be a new update that solves this problem"*; the owner's reply: *"why did you start
+   version 0.3.118? it didn't fit one of the conditions to start."* He let the version stand —
+   1 NEW row, younger than 24 h — but the trigger was the assistant's reading, not his.)
 4. **A `NEW` item that has waited 24 hours** (owner, 2026-12-28): *"if there are any NEW items
    that's been there for 24 hours or more, then start a new version. I don't want items to wait
    too long to start."* The age of a `NEW` row is the time its row was **first added** to
