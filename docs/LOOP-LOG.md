@@ -1,3 +1,17 @@
+## 16:20 PT (2026-12-28) RELEASE LOOP — 0.3.117 §7c4 + §10 3/3: box 1 self-updated to 0.3.117, share panel live, rows 447/448 COMPLETE, filed — ENDED
+
+A0: origin/main HEAD `f7650f96` (docs) ⇒ runs API total 0 (paths-ignore, expected). Nothing red.
+
+A: everything left for 0.3.117 is done.
+- **§5 box "attestation step before publish"** ticked (it had notes but no x): runs API step order verified — linux 9 `Sign release artifact keyless` → 10 `Provenance gate` → 12 `publish GitHub Release`; windows 22 → 23 → 24, gates `success`; repo `visibility: private`.
+- **§7c box 4 (non-canary node updates unattended)** — box 1 (non-canary) updated itself at 15:58 PT, without a hand-run: `C:\gpn\node.log` supervisor lines `[supervisor 2026-12-28 23:57:59Z] update: downloading 0.3.117 … sha256=f5c49a72… size=266871632` → `23:58:15Z update: staged bundle 0.3.117 at C:\gpn\data\update\versions\0.3.117 - archive sha256 verified, build stamps matched, previous version kept for rollback` → `23:58:15Z restarting to apply 0.3.117` → `23:58:26Z update: 0.3.117 verified and switched in; previous build kept at C:\gpn\data\update\versions\0.3.116`; pids 25184/82500 now run from `…\versions\0.3.117\`, `--version` ⇒ `gpn-node.exe 0.3.117`; `C:\gpn\update.log` 16:13:41 `current 0.3.117 … -> up to date`. (Mechanism: the supervisor's own auto-update, not the wrapper; the wrapper check at 16:07 saw it already current.)
+- **§10 3/3** — row 448 live on box 1 0.3.117: GUI `:8099` HTML ⇒ `sharepanel`×4, `Copy post`×2, `platgrid`×2; `GET :8099/api/share` ⇒ `stats.version 0.3.117, serving true, peers 3`, text `I'm running a GPN node on NVIDIA GeForce RTX 5070 Ti — it mines GPN and serves AI jobs on the same GPU. It can also mine a second coin and stake Solana.` / `block #548663 · 3 peers · serving AI · v0.3.117` / `What are you running? Join the network: …`, variants x/reddit/discord/telegram/whatsapp/facebook/linkedin. Row 447 stayed as recorded (alarm 15:41:54 `ok: no incident conditions`). Rows 447 and 448 in `GPN-LIST.md` ⇒ `COMPLETE 0.3.117 (2026-12-28)` with release commit `7ba75388`, code `3242f768`, live evidence.
+- **§10b** — `docs/releases/timing/0.3.117.{json,md}` written (`total 2h40m`); slowest step 42m42s (opening run deferred the already-done §0e–§4 ticks to the next run), second 30m08s (waiting for box 1's hourly self-update). **§0b** filing: checklist moved to `archive/0.3.117.md`, INDEX row added.
+
+Checklist fully ticked and filed. No blockers, no [TRIAGE].
+
+---
+
 ## 15:44 PT (2026-12-28) RELEASE LOOP — 0.3.117 §7c(1-3) canary proof published (312428f5), §8 4/4 verify-published rc0, §9 4/4 self-update — ENDED
 
 A0: origin/main HEAD `e1e78d80` (docs) ⇒ runs API total 0 (paths-ignore, expected). Code SHA `3242f76` CI run `52393741011` already `success`. Nothing red.
