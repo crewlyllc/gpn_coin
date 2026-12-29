@@ -1,3 +1,15 @@
+## 19:30 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW, 0.3.117 live; CI green
+
+A0: origin/main HEAD `e1950d05` (loop-log docs commit) ⇒ no workflow run for that sha (paths-ignore, expected). Runs API (PAT): latest `CI` `52430713933` success on `40efc6a5`, `CI` `52430563312` success on `c69f3c42`, latest `CI website` `52409967427` success, `Windows binaries` `3242f768` success — nothing red, nothing for this run's box.
+
+A/B: 0 IN-PROGRESS, 0 NEW in GPN-LIST.md (412 COMPLETE / 7 BLOCKED / 2 MOVED); `new-item-age.py` ⇒ "no NEW rows"; no open checklist (`docs/releases/` = INDEX.md + archive/ + evidence/ + timing/; `archive/0.3.117.md` 64 ticked, 0 unticked — the lone `[ ]` match is prose); `~/.gpn/release-in-flight` absent; Cargo version 0.3.117; `https://gpncoin.ai/releases.json` ⇒ 0.3.117 (published 2026-12-28T23:24:37Z); local node `system_version` ⇒ `0.3.117`, `/health`: 5 providers.
+
+C: nothing to bundle (no NEW items) — next version waits.
+
+Boxes ticked: none (nothing open). No blockers. No [TRIAGE].
+
+---
+
 ## 19:10 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW, 0.3.117 live; one CI run in progress (not blocking)
 
 A0: origin/main HEAD `a89f7f56` (docs, loop log) ⇒ no workflow run for that sha (paths-ignore, expected). Runs API (PAT): `CI` `52430713933` in_progress on `40efc6a5` (scripts commit, started 02:08Z — in flight >90 min but it is not a §5–7 dispatch and nothing is blocked on it); last completed `CI` `52430563312` success on `c69f3c42`; latest `CI website` runs success. Nothing red needing this run's box.
