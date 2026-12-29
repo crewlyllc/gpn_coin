@@ -25,6 +25,7 @@ The loop prepended its entry by `edit`-ing the *previous* heading (`## 05:33 PT 
 What I did:
 - Added `scripts/looplog-add.py` (flock + tmp/rename, inserts at top, adds the `---` separator) — tested on a copy: `looplog-add: prepended 61 bytes`, head is `## 18:04 … TEST` then `---` then the old `## 17:50 …` entry, 5412 → 5418 lines. Committed `c69f3c42`, pushed to main (CI run started on it; scripts-only change, no version touched).
 - Appended a `LOOP-LOG WRITE` paragraph to the release-loop cron prompt (`openclaw cron edit feff1358… --message …`, 14139 → 14799 chars, verified the string is present in `~/.openclaw/cron/jobs.json`): prepend with the helper, not an edit anchor.
+- Follow-up: the helper's first version left a `docs/LOOP-LOG.md.lock` sidecar in the repo (untracked file in `git status`); moved the flock to `/tmp` in `40efc6a5` and removed the stray file — tree clean again.
 - This entry itself was written with the helper.
 
 Remaining / deliberately left:
