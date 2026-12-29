@@ -1,3 +1,14 @@
+## 22:50 PT (2026-12-28) RELEASE LOOP — idle: no NEW, no IN-PROGRESS, no release open; CI clean
+
+- A0: origin/main HEAD `e54e7290` is docs-only (`docs(loop): loop log 22:30 PT`) ⇒ no run for that sha (expected, paths-ignore). Latest runs on main all `completed success`: `CI website` 52459635833 / 52458712967 / 52458310923 (16e37c8b, cf02da4b, c07ff350), `Windows binaries` 52449974516 + `Linux binaries` 52449962632 (1f55a579, 0.3.118 release, 04:36Z); GitHub check-runs on main HEAD: `Workers Builds: gpn-coin completed success`.
+- A/B: `scripts/new-item-age.py` ⇒ `no NEW rows`; `~/.gpn/release-in-flight` absent; 0 `IN-PROGRESS` rows; 0.3.118 checklist archived (`archive/0.3.118.md`, only `[ ]` hit is prose at line 71), `INDEX.md` present, `releases.json` serves `0.3.118` (published_at 2026-12-29T05:40:53Z).
+- C: 0 `NEW` rows ⇒ none of the four start triggers (five / critical / 24 h / owner) apply — no version opened.
+- Queue state: 207 COMPLETE, 7 BLOCKED (owner-decision rows 12/13/17/26/153/256/295), 0 NEW, 0 IN-PROGRESS.
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 22:30 PT (2026-12-28) RELEASE LOOP — idle: no NEW, no IN-PROGRESS, no release open; CI clean
 
 - A0: origin/main HEAD `fc998166` (docs-only: §10b timing + loop log) ⇒ 0 runs for that sha (expected, paths-ignore). Latest runs on main all success: `CI website` 16e37c8b / cf02da4b / c07ff350, `Windows binaries` + `Linux binaries` run 1f55a579 (0.3.118 release, 04:36Z), `CI` efd4817a / 597beef2 / 40efc6a5 — all `completed success`.
