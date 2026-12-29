@@ -1,3 +1,39 @@
+## 18:04 PT (2026-12-28) AUDIT — fixed 1 (release-loop log writes were failing 6/100 runs; helper added)
+
+Checked (commands run this turn):
+- Disk FIRST: `df -h /` ⇒ 439G / 260G used / **157G avail** = 59% used, **36% free** (>= 20% ⇒ safe-cleanup steps 1–5 not triggered; nothing deleted this run).
+- Units: `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`. All 12 enabled services active (accesspoint, fleet, fleet-directive, provider, provider-heartbeat, diffusion, finetune, explorer, faucet, oracle, ollama, + timers waiting). **No enabled-but-dead.** `gpn-node`/`gpn-update` disabled by design. `gpn-ap-topup.service` was `activating` (one-shot timer unit, normal).
+- Timer units: all `ExecMainStatus 0` except `gpn-pq-exposure` = 1 — that is the alarm verdict (`verdict fired`, revealed 99.94 % > bound 99.5 %), already filed as ALARM-2026-12-20 in NEEDS-TRIAGE; not a new fault.
+- Ports: 9944 ⇒ 405 (RPC), 8092 `/v1/models` ⇒ 5 models, 8093 `/status` ⇒ can_pull true (6 caps), 8099 ⇒ 200, 11434 ⇒ 200 (qwen2.5:14b et al.).
+- Chain :9944: `system_version` **0.3.117**, `system_chain` "GPN Public Testnet", `system_peers` 3 (all AUTHORITY). Fleet log: `Imported #549106 … #549110` + `GPU sealed block` within 60 s, `💤 Idle (3 peers)`; parent-head advanced 549106 → 549110 during the audit.
+- Box 1 (SSH `scripts/box1.sh`): `Get-Process gpn-node` ⇒ `C:\gpn\data\update\versions\0.3.117\gpn-node.exe` (i.e. it self-updated off `current`). `curl.exe` probe of box1 :9944 failed on quoting (box1: command produced no output, exit 1) — the binary path is the evidence here; nothing suggests a version mismatch.
+- Logs: `journalctl --user -u gpn-fleet -n 300` (300 lines) ⇒ **0** matches for panic / `Reason:` / `Incompatible pruning` / `taskkill` / restart-loop. Tail = normal block import + proposal.
+- Provider units, `--since '6 hours ago'`: 7 error lines, **all at 15:35 PT** = the fleet restart (`ExecMainStartTimestamp=Mon 2026-12-28 15:35:44 PST`): `Could not connect to GPN chain at ws://127.0.0.1:9944 (Connection refused)` while the node was still starting; `since 16:00` ⇒ **0**. Transient, self-resolved.
+- Updater ledger `~/.gpn/update/update-attempts.json`: last = **0.3.117**, outcome `confirmed`, attempts 1, reason "".
+- Cron release loop `openclaw cron runs --id feff1358… --limit 100`: **94 ok / 6 error**.
+- Cron audit job (this one) last runs ok; `openclaw cron list` shows all other jobs ok.
+- Release record consistency (§4): `docs/releases/INDEX.md` line 8 has 0.3.117; `docs/releases/archive/0.3.117.md` exists; `GPN-LIST.md` has **2** `COMPLETE 0.3.117` rows (447, 448); gpncoin.ai `releases.json` latest **0.3.117**; `gpn-node/Cargo.toml` + `gpn-agent/Cargo.toml` = 0.3.117; local node **0.3.117**; box 1 binary **0.3.117**. All agree, no open bundle (`~/.gpn/release-in-flight` absent, no unticked checklist).
+- VRAM: `nvidia-smi` ⇒ RTX 4060 1611 MiB / 8188 MiB used, util 100 % (mining + provider — normal). Load 1.66, `free -h` available 21 GiB.
+
+WHAT WAS WRONG — the 6 cron errors:
+Five of the six are `Edit: in ~/gpn-loop/docs/LOOP-LOG.md failed` (2026-12-27 22:34, 2026-12-28 03:14, 05:54, 06:14, 12:44 PT) and one is `Agent couldn't generate a response` (12:44). Cause, from the failing session transcript `~/.openclaw/agents/main/sessions/9ea87aa4-….jsonl`:
+
+    "error": "Found 4 occurrences of the text in /home/jeremyg/gpn-loop/docs/LOOP-LOG.md. The text must be unique."
+
+The loop prepended its entry by `edit`-ing the *previous* heading (`## 05:33 PT RELEASE LOOP — idle: 0 IN-PROGRESS, 1 NEW (447); CI green; batch waits — ENDED`). Idle runs emit the **identical** heading, so the anchor text occurs 2–4 times and the edit tool refuses. Two runs then logged nothing at all (no `## 06:14` and no `## 12:44` header in the file; 05:54/03:14/22:34 were rescued by the loop's own python fallback).
+
+What I did:
+- Added `scripts/looplog-add.py` (flock + tmp/rename, inserts at top, adds the `---` separator) — tested on a copy: `looplog-add: prepended 61 bytes`, head is `## 18:04 … TEST` then `---` then the old `## 17:50 …` entry, 5412 → 5418 lines. Committed `c69f3c42`, pushed to main (CI run started on it; scripts-only change, no version touched).
+- Appended a `LOOP-LOG WRITE` paragraph to the release-loop cron prompt (`openclaw cron edit feff1358… --message …`, 14139 → 14799 chars, verified the string is present in `~/.openclaw/cron/jobs.json`): prepend with the helper, not an edit anchor.
+- This entry itself was written with the helper.
+
+Remaining / deliberately left:
+- Disk: nothing deleted (free 36 %). Left on purpose: `/tmp/gpn-testnet-snapshot-20261228-120012.tar.gz` **3.7 G** (6 h old — only copy of the newest snapshot; the daily export re-runs 04:02 PT), `/tmp/rel117` **680 M** (3 h-old 0.3.117 verification copies, re-downloadable but < 12 h), `~/gpn-loop/gpn-agent/target` **20 G** + `gpn-node/target` **15 G** (no cargo/rustc running; not needed at 36 % free).
+- Top consumers measured (for the hidden-space record): `~/.cache/huggingface` **53 G**, `~/gpn-loop/*/target` **35 G**, `~/.gpn` **31 G**, `~/.openclaw/workspace` **16 G** (`shared/` 15 G), `~/.ci-cache` **15 G**, `~/ollama` **8.1 G**, `plugin-runtime-deps` **1.5 G**, `~/.cache/gpn-release-cut` 597 M. `~/.openclaw/agents` 531 M (283 `.jsonl` > 30 d = 270 M — reported, not deleted), `~/.openclaw/cron/runs` 36 M (28 files > 30 d — reported). `state/bin-snapshots` no longer exists. `~/.openclaw/workspace/projectmanager07` is gone (owner moved to `~/gpn-loop`).
+- `[TRIAGE]` unchanged: AUDIT-2026-12-28a (snapshot hosting, day 8) still open, no new evidence since the 12:04 entry (next export 04:02 PT). No new decision raised; nothing messaged to Jeremy.
+
+---
+
 ## 17:50 PT (2026-12-28) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW, 0.3.117 complete, CI green; batch waits
 
 A0: origin/main HEAD `18a0d9c9` (docs, loop log) ⇒ runs API `total_count 0` (paths-ignore, expected). Latest runs: `CI website` run `52409967427` on `312428f5` ⇒ `completed success` (2026-12-28T23:38:13Z); `Windows binaries` run `52403290893` on `3242f768` ⇒ `completed success`; `Unix binaries` skipped (not a tag/dispatch run). Nothing red, nothing in flight.
