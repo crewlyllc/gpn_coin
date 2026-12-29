@@ -1,3 +1,12 @@
+## 00:10 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
+
+- A0 CI: origin/main HEAD `2ea41a14` is docs-only (loop log / audit) ⇒ 0 runs for that sha (expected, paths-ignore). Latest runs all `completed success` (CI website ×3, Windows binaries 52449974516, Linux binaries 52449962632, CI). Nothing red, nothing in flight.
+- A/B: `new-item-age.py` ⇒ `no NEW rows`; `~/.gpn/release-in-flight` absent; 0 `IN-PROGRESS` rows; 0.3.118 checklist archived, releases.json serves 0.3.118 (2026-12-29T05:40:53Z), local node `system_version` ⇒ `0.3.118`. Nothing left to tick.
+- C: 0 `NEW` rows ⇒ none of the four start triggers apply — no version opened.
+- Queue: 0 NEW, 0 IN-PROGRESS. No blockers, no [TRIAGE].
+
+---
+
 ## 00:06 PT (2026-12-29) AUDIT — clean
 
 **Units / ports.** `systemctl --user list-units 'gpn*' --all` → 10 enabled services, all `active running` (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider, provider-heartbeat); 0 enabled-but-dead. `gpn-node.service` and `gpn-update.service` are `disabled` (expected: supervisor and timer drive them). Ports LISTENING: 9944, 8092, 8093, 8099, 11434 — all five.
