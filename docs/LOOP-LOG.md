@@ -1,3 +1,15 @@
+## 03:29 PT (2026-12-29) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW; 0.3.118 shipped; CI green — ENDED
+
+A0: origin/main HEAD `e33ecc6b` is the docs-only loop-log commit ⇒ 0 Actions runs for that SHA (paths-ignore, expected). Latest main runs: `CI website` 52459635833 ⇒ success; `Windows binaries` 52449974516 and `Linux binaries (self-hosted)` 52449962632 on `1f55a579` ⇒ success. No failure to work.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; 0.3.118 checklist archived at `docs/releases/archive/0.3.118.md`, fully ticked). GPN-LIST parse: 0 IN-PROGRESS, 0 NEW (row 447 marked COMPLETE 0.3.117). Batch rule: nothing to bundle ⇒ no version opened (Cargo.toml stays 0.3.118).
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.118`; gpncoin.ai `releases.json` ⇒ `0.3.118` (published 2026-12-29T05:40:53Z).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 03:09 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
 
 - A0 CI: origin/main HEAD `9537e47e` is docs-only (loop log) ⇒ 0 workflow runs for that sha (expected, paths-ignore). Latest main runs all `completed success` (CI website 52459635833, Windows binaries 52449974516, Linux binaries 52449962632, CI 52446710801). Nothing red, nothing in flight.
