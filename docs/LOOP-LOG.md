@@ -1,3 +1,11 @@
+## 21:10 PT (2026-12-28) RELEASE LOOP — 0.3.118 §5 linux build still queued behind CI; nothing to tick, run ended
+
+- A0: no CI run exists for origin/main HEAD `b5eaa4eb` (docs-only). CI 52446710801 (`efd4817a`) in_progress since 04:10:58Z (60 min; single Linux runner `openclawassist` busy=True, job `Build + unit tests (linux)` running since 04:35:41Z) — below the 90 min stale threshold, not cancelled.
+- Next unticked box: §5 `release-linux-selfhosted.yml` run **52449962632** on `1f55a579` — status `queued` since 04:36:18Z (34 min), 1 job `linux` queued, runner busy with CI ⇒ contention, not a fault. Not blocking; dispatch-and-end rule ⇒ run ended.
+- Windows run 52449974516 confirmed still `completed success` (04:50:13Z).
+
+---
+
 ## 20:52 PT (2026-12-28) RELEASE LOOP — 0.3.118 §5/§6: windows build landed, ticked 4 boxes; linux run still queued
 - A0: no CI run exists for origin/main HEAD `27160618` (docs-only). CI 52446710801 (`efd4817a`) in progress 41 min — below stale threshold, not touched.
 - §5 `release-windows.yml` run 52449974516 → **success** 04:50:13Z: deploy (box 1 now `gpn-node.exe 0.3.118`), cosign sign keyless, provenance gate, publish to `windows-latest` (zip sha256 `d4c32cc3…43bb`, updated 04:50:06Z). Box TICKED.
