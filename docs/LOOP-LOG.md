@@ -1,3 +1,17 @@
+## 22:20 PT (2026-12-28) RELEASE LOOP — 0.3.118 COMPLETE: canary proof, stranger verify, deploy on two nodes; row 449 COMPLETE, checklist filed
+
+- A0: origin/main HEAD `d03b7cc4` (docs-only) ⇒ no CI run for that sha (expected). Canary publish `16e37c8b` is the website lane.
+- §7c 4/4: canary host self-updated 21:45:32→21:46:42 `confirmed 0.3.118 is running`; chat job `1798523459210` Completed for `5ENqSp5Q…` (`mode:channel`); `canary-auto.sh` ⇒ `committed 16e37c8b`, live `canary.json` 0.3.118 ×2 (+10 s) `True True 1798523459210 channel`. Non-canary: box 3 (Windows) self-updated off its `GPN-Update` task 22:03:02→22:15:18 `CONFIRMED: 0.3.118 is running` (RPC 0.3.118), no manual step. Note: pre-existing ~11 min gap between forced stop and `apply:` lines (also seen in the 16:05 0.3.116→0.3.117 cycle).
+- §8 4/4: `release-cut.sh --verify-published --version 0.3.118` exit 0 — `PASS: both manifest assets are publicly downloadable …` (linux 358,032,611 B `866e7966…c1a8`, windows 266,876,459 B `d4c32cc3…43bb`); `check-site-version.sh` ⇒ `OK — every version-bearing surface serves 0.3.118`.
+- §9 4/4: local node pid 3699117 `/home/jeremyg/.local/bin/gpn-node` since 21:46:36, RPC `system_version` 0.3.118, `current.previous` ⇒ 0.3.117.
+- §10 3/3: real-machine update on box 3 + canary; peers 4 (canary, 25 min) / 2 (box 3), 0 `Reason:`/ban/isolation/fork lines both; row 449 marked `COMPLETE 0.3.118 (2026-12-28)`. AV-denial live branch recorded as riding the NEXT update (0.3.119 staged by the 0.3.118 updater on box 2/Avast); unit tests 133 update::tests / 1024 lib.
+- §10b 2/2: timing 2h12m, 60/62 boxes; slowest step 51m21s = linux release build queued behind CI on the single runner.
+- Filed: checklist → `docs/releases/archive/0.3.118.md`; `INDEX.md` row added; commit `cd202805`.
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 21:52 PT (2026-12-28) RELEASE LOOP — 0.3.118 PUBLISHED: linux build landed, assets verified+mirrored+cut, site stamped; waiting on canary self-update
 
 - A0: CI 52446710801 (`efd4817a`) completed success 05:11:58Z; 0.3.118 CI clean.
