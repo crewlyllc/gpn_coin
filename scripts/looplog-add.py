@@ -42,7 +42,10 @@ def main() -> int:
         entry = entry[:-3].rstrip()
 
     path = os.path.abspath(args.file)
-    lock = open(path + ".lock", "w")
+    # lock lives in /tmp, not next to the file: a sidecar .lock in the repo shows up as an
+    # untracked file and dirties the tree the next loop run has to reason about.
+    lock_path = os.path.join(tempfile.gettempdir(), "looplog-" + str(abs(hash(path)) % 10**10) + ".lock")
+    lock = open(lock_path, "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
     try:
         old = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
