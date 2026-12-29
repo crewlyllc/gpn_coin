@@ -1,3 +1,15 @@
+## 19:50 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW, 0.3.117 live; CI green
+
+A0: origin/main HEAD `763450c8` (loop-log docs commit) ⇒ no workflow run for that sha (docs paths-ignore, expected). Runs API (PAT): latest `CI` `52430713933` success on `40efc6a5`; `CI` `52430563312` success on `c69f3c42`; website runs `52409967427` / `52408431178` success. Nothing red.
+
+A/B: 0 IN-PROGRESS, 0 NEW in GPN-LIST.md (412 COMPLETE / 8 BLOCKED); `new-item-age.py` ⇒ "no NEW rows"; no open checklist (`docs/releases/` = INDEX.md + archive/, evidence/, timing/ — 0.3.117 archived). releases.json serves 0.3.117 (published 2026-12-28T23:24:37Z) and the live node answers `system_version` ⇒ `0.3.117`.
+
+C: nothing to bundle (no NEW items) — next version waits.
+
+Boxes ticked: none (nothing open). No blockers. No [TRIAGE].
+
+---
+
 ## 19:30 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW, 0.3.117 live; CI green
 
 A0: origin/main HEAD `e1950d05` (loop-log docs commit) ⇒ no workflow run for that sha (paths-ignore, expected). Runs API (PAT): latest `CI` `52430713933` success on `40efc6a5`, `CI` `52430563312` success on `c69f3c42`, latest `CI website` `52409967427` success, `Windows binaries` `3242f768` success — nothing red, nothing for this run's box.
