@@ -1,3 +1,15 @@
+## 16:30 PT (2026-12-28) RELEASE LOOP — idle run: 0 IN-PROGRESS, 0 NEW, 0.3.117 complete and filed, CI green; batch waits
+
+A0: origin/main HEAD `5a40d91b` (docs, filing + loop log) ⇒ runs API total 0 (paths-ignore, expected). Last code SHA `3242f768` CI run `52393741011` ⇒ `completed success`; the two intermediate fmt+clippy failures (runs 52387374494 `693c56dfc`, 52390415150 `f7e8a2a52`, 21:16/21:34 UTC) were on release-branch SHAs later superseded — `secret-scan` passed, no live red on main.
+
+A/B: 0 IN-PROGRESS, 0 NEW (`scripts/new-item-age.py` ⇒ "no NEW rows"). 0.3.117 checklist archived (`docs/releases/archive/0.3.117.md`, INDEX row present), releases.json serves `0.3.117` (`published_at 2026-12-28T23:24:37Z`, linux 358,115,996 B `70dd2efc…`, windows 266,871,632 B `f5c49a72…`), nodes report 0.3.117 (canary + box 1, verified in §7c/§10 last run). Rows 447/448 COMPLETE 0.3.117. Remaining rows are owner-gated BLOCKED (12/13/17/26/153/256/295) — no work this loop may take.
+
+C: nothing to bundle (no NEW items); no version opened. `docs/pools.json` refreshed and committed with this log (docs lane, no CI).
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 16:20 PT (2026-12-28) RELEASE LOOP — 0.3.117 §7c4 + §10 3/3: box 1 self-updated to 0.3.117, share panel live, rows 447/448 COMPLETE, filed — ENDED
 
 A0: origin/main HEAD `f7650f96` (docs) ⇒ runs API total 0 (paths-ignore, expected). Nothing red.
