@@ -1,3 +1,14 @@
+## 22:30 PT (2026-12-28) RELEASE LOOP — idle: no NEW, no IN-PROGRESS, no release open; CI clean
+
+- A0: origin/main HEAD `fc998166` (docs-only: §10b timing + loop log) ⇒ 0 runs for that sha (expected, paths-ignore). Latest runs on main all success: `CI website` 16e37c8b / cf02da4b / c07ff350, `Windows binaries` + `Linux binaries` run 1f55a579 (0.3.118 release, 04:36Z), `CI` efd4817a / 597beef2 / 40efc6a5 — all `completed success`.
+- A/B: 0 `IN-PROGRESS` rows; `~/.gpn/release-in-flight` absent; 0.3.118 archived (`archive/0.3.118.md` 0 unticked boxes), `INDEX.md` row present, releases.json serves `0.3.118` (2026-12-29T05:40:53Z), row 449 `COMPLETE 0.3.118`. Nothing left to tick.
+- C: 0 `NEW` rows (`new-item-age.py` ⇒ `no NEW rows`), so none of the four start triggers (five / critical / 24 h / owner) apply — no version opened.
+- Queue state: 207 COMPLETE, 7 BLOCKED (owner-decision rows), 0 NEW, 0 IN-PROGRESS.
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 22:20 PT (2026-12-28) RELEASE LOOP — 0.3.118 COMPLETE: canary proof, stranger verify, deploy on two nodes; row 449 COMPLETE, checklist filed
 
 - A0: origin/main HEAD `d03b7cc4` (docs-only) ⇒ no CI run for that sha (expected). Canary publish `16e37c8b` is the website lane.
