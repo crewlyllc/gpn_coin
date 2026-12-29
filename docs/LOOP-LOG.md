@@ -1,3 +1,13 @@
+## 18:12 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW, 0.3.117 live; CI pending (not blocking)
+
+A0: origin/main HEAD `f4c58caf` — no run for that docs sha (paths-ignore, expected). Runs API: `CI` `40efc6a5` pending, `CI` `c69f3c42` in_progress (audit/scripts commits, not blocking per A0); latest completed: `CI website` `312428f5` success, `CI website` `680bd540` success. Nothing red, nothing for this run's box.
+
+A/B/C: no `IN-PROGRESS` row, no `NEW` row in GPN-LIST.md; no open checklist (`docs/releases/` has only `INDEX.md` + `archive/`, latest `archive/0.3.117.md` 63/63 ticked); `~/.gpn/release-in-flight` absent; Cargo version 0.3.117. Live node `system_version` ⇒ `0.3.117`. Nothing to bundle (C requires NEW items); next version waits.
+
+Boxes ticked: none (nothing open). No blockers. No [TRIAGE] item raised.
+
+---
+
 ## 18:04 PT (2026-12-28) AUDIT — fixed 1 (release-loop log writes were failing 6/100 runs; helper added)
 
 Checked (commands run this turn):
