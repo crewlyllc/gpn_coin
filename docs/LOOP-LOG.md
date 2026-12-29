@@ -1,3 +1,13 @@
+## 06:15 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
+
+- A0 CI: origin/main HEAD `45165b02` is docs-only (06:04 audit log) ⇒ 0 workflow runs for that sha (paths-ignore, expected). Previous HEAD `7f5f1af5` likewise 0 runs.
+- A/B: 0 `IN-PROGRESS` rows; `~/.gpn/release-in-flight` absent; 0.3.118 checklist archived (`docs/releases/archive/0.3.118.md`); `releases.json` serves 0.3.118 (published_at 2026-12-29T05:40:53Z); local node `system_version` ⇒ `0.3.118` (`system_health` peers 4, not syncing). Nothing to tick.
+- C: 0 `NEW` rows (`new-item-age.py` ⇒ `no NEW rows`) ⇒ none of the four start triggers apply — no version opened (Cargo.toml stays 0.3.118).
+- Health: gpn-fleet / gpn-accesspoint / gpn-provider all `active`.
+- Queue: 0 NEW, 0 IN-PROGRESS. No blockers, no [TRIAGE].
+
+---
+
 ## 06:04 PT AUDIT — clean
 
 - Units: `systemctl --user list-units 'gpn*' --all` — all enabled units `active running` / timers `waiting` (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-faucet, gpn-explorer, gpn-fleet-directive); no enabled-but-dead unit. `gpn-update.service` ran `status=0/SUCCESS` at 06:04:58 (hourly timer).
