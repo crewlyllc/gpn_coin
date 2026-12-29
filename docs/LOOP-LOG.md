@@ -1,3 +1,14 @@
+## 20:52 PT (2026-12-28) RELEASE LOOP — 0.3.118 §5/§6: windows build landed, ticked 4 boxes; linux run still queued
+- A0: no CI run exists for origin/main HEAD `27160618` (docs-only). CI 52446710801 (`efd4817a`) in progress 41 min — below stale threshold, not touched.
+- §5 `release-windows.yml` run 52449974516 → **success** 04:50:13Z: deploy (box 1 now `gpn-node.exe 0.3.118`), cosign sign keyless, provenance gate, publish to `windows-latest` (zip sha256 `d4c32cc3…43bb`, updated 04:50:06Z). Box TICKED.
+- §5 same-SHA box TICKED: both runs head_sha `1f55a579…` (linux 52449962632 still **queued** — linux runner busy with CI).
+- §5 attestation-order box TICKED: repo private => cosign path; run steps 20->22->23(gate, no if:)->24 publish all success.
+- §6 scan box TICKED: `publish rename denied` (row 449 literal) present in `gpn_update.exe` from the published zip.
+- §6 version box TICKED: box 1 `C:\gpn\bin` gpn-node/gpn_update `--version` => 0.3.118.
+- Next box ("attestation exists for digest in releases.json") waits on the linux build + `release-cut.sh`; linux run queued 16 min, not stale. Run ended — dispatch-and-end.
+
+---
+
 ## 20:36 PT (2026-12-28) RELEASE LOOP — 0.3.118 §5: prebuild GREEN, both release builds dispatched
 Ticked §5 prebuild box on box-1 evidence (`rc=0 finished=2026-12-28T20:35:49-08:00`, `RESULT: GREEN`), prebuild-gate box, one-dispatch box.
 Dispatched release-linux-selfhosted.yml run 52449962632 and release-windows.yml run 52449974516 on sha 1f55a579 (0.3.118) at 20:36 PT — ended run per dispatch-and-end rule.
