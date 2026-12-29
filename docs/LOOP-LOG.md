@@ -1,3 +1,19 @@
+## 21:52 PT (2026-12-28) RELEASE LOOP — 0.3.118 PUBLISHED: linux build landed, assets verified+mirrored+cut, site stamped; waiting on canary self-update
+
+- A0: CI 52446710801 (`efd4817a`) completed success 05:11:58Z; 0.3.118 CI clean.
+- §5 linux build run **52449962632** → `success` 05:27:32Z (job `linux`, 05:12→05:27Z): ticked; `linux-latest` `gpn-linux.tar.gz` 358,032,611 B sha256 `866e7966…c1a8` + `.bundle`.
+- §5 attestation-order box ticked (both runs: sign → provenance gate (no `if:`) → publish).
+- §5 attestation-exists box ticked: private path, both `.bundle`s present; downloaded all 4 assets by API asset id, sha256 == API digests.
+- §5 verify box ticked: `cosign verify-blob` windows (`release-windows.yml` regexp) ⇒ `Verified OK`; linux (`release-linux-selfhosted.yml` regexp) ⇒ `Verified OK`.
+- §7: attestation-refuse box ticked (verified before cutting); `scripts/release-cut.sh --timeout 300` exit 0 → mirror verified, manifest signed (key `78015fab…`), release commit **c07ff350**, live `releases.json` = 0.3.118; network.json `latest_version` 0.3.118; `releases.json` twice (+10 s) = 0.3.118.
+- §7b: surface pages stamped (download/downloads/run-a-node at spec 57, block 549,977) commit **cf02da4b**; sitemap lastmod regenerated after publish (`all 29 entries current`, `--check` rc 0); `check-site-version.sh` ⇒ `OK — every version-bearing surface serves 0.3.118`.
+- §7c/§8/§9/§10 NOT yet: canary gate holds the fleet on 0.3.117 (`canary.json` proves 0.3.117; `release-cut --verify-published` ABORTs on canary gate). Canary timer (this host) at 21:43Z said "waiting: canary runs 0.3.117"; gpn-update.timer next run 22:51 PT → node self-updates to 0.3.118, then canary-auto publishes proof after a job. Run ended per wait rule.
+- Next run: after 22:51 PT read `system_version` / update log; when canary.json serves 0.3.118 run `release-cut.sh --verify-published --version 0.3.118`, tick §7c/§8/§9/§10, row 449 COMPLETE, archive checklist + INDEX, timing.
+
+No blockers, no [TRIAGE].
+
+---
+
 ## 21:10 PT (2026-12-28) RELEASE LOOP — 0.3.118 §5 linux build still queued behind CI; nothing to tick, run ended
 
 - A0: no CI run exists for origin/main HEAD `b5eaa4eb` (docs-only). CI 52446710801 (`efd4817a`) in_progress since 04:10:58Z (60 min; single Linux runner `openclawassist` busy=True, job `Build + unit tests (linux)` running since 04:35:41Z) — below the 90 min stale threshold, not cancelled.
