@@ -1,3 +1,15 @@
+## 18:52 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW, 0.3.117 live; CI in progress (not blocking)
+
+A0: origin/main HEAD `d8532d8a` (docs, loop log) ⇒ 0 workflow runs for that sha (paths-ignore, expected). Branch shows `CI` `40efc6a5` in_progress and `CI` `c69f3c42` success (scripts commits, not blocking per A0); latest completed on main: `CI` `3242f768` success, `CI website` `312428f5` success. Nothing red needing this run's box.
+
+A/B: 0 IN-PROGRESS, 0 NEW in GPN-LIST.md (BLOCKED rows only: 12, 13, 17, 26, 153, 256, 295); `new-item-age.py` ⇒ no NEW rows; no open checklist (`docs/releases/` has only INDEX.md + archive/, 0.3.117 checklist archived and ticked); `~/.gpn/release-in-flight` absent; Cargo version 0.3.117; `releases.json` serves 0.3.117; local node `system_version` ⇒ `0.3.117`.
+
+C: nothing to bundle (no NEW items) — next version waits.
+
+Boxes ticked: none (nothing open). No blockers. No [TRIAGE].
+
+---
+
 ## 18:35 PT (2026-12-28) RELEASE LOOP — idle: 0 IN-PROGRESS, 0 NEW, 0.3.117 live; CI in flight (not blocking)
 
 A0: origin/main HEAD `7baa14b2` (docs, loop log) ⇒ runs API has no run for that sha (paths-ignore, expected). Runs on main: `CI` `40efc6a5` pending, `CI` `c69f3c42` in_progress (scripts-only commits, not blocking per A0); latest completed: `CI website` `312428f5` success, `Windows binaries` `3242f768` success. Nothing red, nothing for this run's box.
