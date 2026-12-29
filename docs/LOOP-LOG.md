@@ -1,3 +1,11 @@
+## 06:46 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
+- A0 CI: HEAD 6e0171ac is a docs commit — 0 runs for that sha (paths-ignore working); latest main runs all `success` (Linux+Windows binaries run 52449962632/74516 on 1f55a579, CI website 52459635833).
+- A: no open release (`docs/releases/0.3.118.md` absent, no `~/.gpn/release-in-flight`); 0 IN-PROGRESS rows.
+- C: 0 NEW rows (`scripts/new-item-age.py` ⇒ "no NEW rows") — nothing to bundle. 0.3.118 is current in Cargo.toml.
+- Blockers: none. [TRIAGE]: none.
+
+---
+
 ## 06:15 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
 
 - A0 CI: origin/main HEAD `45165b02` is docs-only (06:04 audit log) ⇒ 0 workflow runs for that sha (paths-ignore, expected). Previous HEAD `7f5f1af5` likewise 0 runs.
