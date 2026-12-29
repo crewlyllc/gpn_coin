@@ -1,3 +1,12 @@
+## 15:26 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; 0.3.118 published and live
+A0 CI: origin/main HEAD `8a4b9ca0` is the 15:06 docs-only loop-log commit ⇒ 0 workflow runs for that sha (paths-ignore working); latest runs all `success` (CI website 52459635833 on 16e37c8b; Windows binaries 52449974516 / Linux binaries 52449962632 on 1f55a579; CI 52446710801 on efd4817a).
+A/B: 0 `IN-PROGRESS` rows; `~/.gpn/release-in-flight` absent; 0.3.118 checklist archived (`docs/releases/archive/0.3.118.md`); nothing open to tick.
+C: 0 `NEW` rows ⇒ none of the four start triggers apply; no version opened (Cargo.toml stays 0.3.118).
+Health: `releases.json` 0.3.118 == Cargo.toml 0.3.118 == local node `system_version` (:9944) `0.3.118`; gpn-fleet / gpn-accesspoint / gpn-provider all `active`; working tree clean.
+Blockers: none. [TRIAGE]: none.
+
+---
+
 ## 15:06 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; 0.3.118 published and live
 A0 CI: origin/main HEAD `672e016a` is the 14:46 docs-only loop-log commit ⇒ 0 workflow runs for that sha (paths-ignore working); latest runs all `success` (CI website on 16e37c8b / cf02da4b / c07ff350).
 A/B: 0 `IN-PROGRESS` rows; `~/.gpn/release-in-flight` absent; 0.3.118 checklist archived (`docs/releases/archive/0.3.118.md`); nothing open to tick.
