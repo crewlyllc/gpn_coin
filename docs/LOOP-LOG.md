@@ -1,3 +1,10 @@
+## 20:36 PT (2026-12-28) RELEASE LOOP — 0.3.118 §5: prebuild GREEN, both release builds dispatched
+Ticked §5 prebuild box on box-1 evidence (`rc=0 finished=2026-12-28T20:35:49-08:00`, `RESULT: GREEN`), prebuild-gate box, one-dispatch box.
+Dispatched release-linux-selfhosted.yml run 52449962632 and release-windows.yml run 52449974516 on sha 1f55a579 (0.3.118) at 20:36 PT — ended run per dispatch-and-end rule.
+Next run: read the two run conclusions; tick §5 artifact boxes; then attestation/verify boxes.
+
+---
+
 ## 20:16 PT (2026-12-28) RELEASE LOOP — 0.3.118 opened (pushed) + §0e–§4 ticked; box-1 prebuild dispatched — ENDED
 
 A0: origin/main HEAD `efd4817a` (the 0.3.118 opening commit, made 20:03 PT by the prior run and still unpushed — pushed here) ⇒ CI run `52446710801` `pending` at 04:10:58Z (code bump expects a run); observed, not waited on.
