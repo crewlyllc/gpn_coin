@@ -1,3 +1,11 @@
+## 12:06 PT (2026-12-29) RELEASE LOOP — idle run (0 NEW, 0 IN-PROGRESS, CI clean)
+- A0: no CI runs for origin/main HEAD 62745bc1 (docs/audit commit, paths-ignore); last real runs: CI website 16e37c8b success.
+- A: no IN-PROGRESS rows; no open release checklist (0.3.118 COMPLETE 2026-12-28).
+- C: 0 NEW items to bundle — nothing started.
+- Blockers: none. [TRIAGE]: none.
+
+---
+
 ## 12:06 PT (2026-12-29) AUDIT — fixed 1 (disk), [TRIAGE] nvidia NVML mismatch after apt driver upgrade
 - **Disk first:** `/dev/sdb3 439G 271G used 146G avail 65%` → after cleanup `266G used 152G avail 64%`. Memory `31Gi total, 25Gi available`; load 2.56; `pgrep -x cargo/rustc` empty.
 - **Fixed (cleanup, §3b/3c):** deleted re-downloadable release-verification copies older than 12 h (`lsof +D` = 0 holders on all four): `/tmp/rel117` 680M (Dec 28 15:16), `/tmp/rel118` 597M (Dec 28 21:32), `/tmp/scan118` 344M (Dec 28 20:52), and the superseded snapshot `/tmp/gpn-testnet-snapshot-20261228-120012.tar.gz` 3.7G (superseded by the Dec-29 export). **Left on purpose:** `/tmp/gpn-testnet-snapshot-20261229-121233.tar.gz` 3.8G (only copy of newest snapshot; upload still fails 2 GiB cap — see AUDIT-2026-12-28a), `~/.cache/huggingface` 53G, `~/.ci-cache` 19G, `~/.openclaw/workspace/shared` 15G, `~/ollama` 8.1G (all owner-protected), `~/.cache/gpn-release-cut` 596M, `/tmp` misc <10M each.
