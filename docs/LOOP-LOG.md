@@ -1,3 +1,13 @@
+## 03:09 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
+
+- A0 CI: origin/main HEAD `9537e47e` is docs-only (loop log) ⇒ 0 workflow runs for that sha (expected, paths-ignore). Latest main runs all `completed success` (CI website 52459635833, Windows binaries 52449974516, Linux binaries 52449962632, CI 52446710801). Nothing red, nothing in flight.
+- A/B: 0 `IN-PROGRESS` rows; `~/.gpn/release-in-flight` absent; 0.3.118 checklist archived (`archive/0.3.118.md`), `releases.json` serves 0.3.118 (published_at 2026-12-29T05:40:53Z), local node `system_version` ⇒ `0.3.118`. Nothing left to tick.
+- C: 0 `NEW` rows (`new-item-age.py` ⇒ `no NEW rows`) ⇒ none of the four start triggers apply — no version opened.
+- Health: gpn-fleet / gpn-accesspoint / gpn-provider all `active`; chain head 0x8695b = 551259 (advancing from 551186 at the 02:50 run); disk 150G free of 439G.
+- Queue: 0 NEW, 0 IN-PROGRESS. No blockers, no [TRIAGE].
+
+---
+
 ## 02:50 PT (2026-12-29) RELEASE LOOP — idle run (no NEW, no IN-PROGRESS, CI clean)
 
 - A0 CI: origin/main HEAD `8ef846dc` is docs-only (loop log) ⇒ 0 workflow runs for that sha (expected, paths-ignore). Latest main runs all `completed success` (CI website 52459635833/52458712967/52458310923, Windows binaries 52449974516, Linux binaries 52449962632, CI 52446710801). Nothing red, nothing in flight.
