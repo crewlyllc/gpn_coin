@@ -384,6 +384,53 @@ impl PullConfig {
     }
 }
 
+/// Row 450 phase 3 (failover): the access points a provider should poll, taken
+/// from the directory document `GET /api/network` publishes.
+///
+/// The primary AP (`GPN_AP_URL`) stays first — it is what every log line has
+/// always named — and the directory's `access_points` list is appended after
+/// it, deduped and normalised (trailing `/` trimmed, blank entries dropped).
+/// That is what lets a provider serve jobs leased by *another* node's AP
+/// instead of only the AP it was configured with.
+pub fn access_point_urls(network: &Value, primary: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let first = normalize_ap_url(primary);
+    if !first.is_empty() && seen.insert(first.clone()) {
+        out.push(first);
+    }
+    if let Some(list) = network.get("access_points").and_then(|v| v.as_array()) {
+        for row in list {
+            if let Some(url) = row.get("url").and_then(|u| u.as_str()) {
+                let n = normalize_ap_url(url);
+                if !n.is_empty() && seen.insert(n.clone()) {
+                    out.push(n);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `http://host:8092` — trimmed, with no trailing slash, so two spellings of the
+/// same AP do not become two poll targets with two cursors.
+fn normalize_ap_url(u: &str) -> String {
+    u.trim().trim_end_matches('/').to_string()
+}
+
+/// Best-effort read of the primary AP's directory. `None` (unreachable, non-2xx,
+/// not JSON) is not an error: polling what we already know continues.
+fn fetch_access_points(primary: &str, timeout: Duration) -> Option<Value> {
+    let url = format!("{}/api/network", normalize_ap_url(primary));
+    let client = crate::net::ipv4_only_client(timeout).ok()?;
+    let resp = client.get(&url).send().ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let body = resp.text().ok()?;
+    serde_json::from_str::<Value>(&body).ok()
+}
+
 /// Attach this process's render-channel URL to the poll snapshot (row 263).
 ///
 /// Separate and value-only so the rule is testable without a running AP: a
@@ -888,7 +935,43 @@ pub fn run_loop(cfg: PullConfig, provider_label: String) {
         cfg.wait_ms,
         auth_label
     );
+    // Row 450 phase 3 (failover): poll every dialable node's AP, not just the
+    // one `GPN_AP_URL` names. The list comes from the directory document the
+    // primary AP already serves (`GET /api/network` → `access_points`), is
+    // refreshed at most once a minute, and is polled round-robin with a cursor
+    // per AP so a second node's AP can lease work to this provider.
+    let mut aps: Vec<String> = vec![normalize_ap_url(&cfg.ap_url)];
+    let mut cursors: std::collections::HashMap<String, u64> = std::collections::HashMap::new();
+    cursors.insert(aps[0].clone(), since);
+    let mut ap_next: usize = 0;
+    let mut discovered_at: Option<std::time::Instant> = None;
     loop {
+        // A dead directory must never stop us polling the APs we already know:
+        // a failed discovery is silent and the previous list stands.
+        let due = match discovered_at {
+            Some(t) => t.elapsed() >= Duration::from_secs(60),
+            None => true,
+        };
+        if due {
+            discovered_at = Some(std::time::Instant::now());
+            if let Some(net) = fetch_access_points(&cfg.ap_url, Duration::from_secs(5)) {
+                let fresh = access_point_urls(&net, &cfg.ap_url);
+                if fresh != aps {
+                    println!(
+                        "[assign] polling {} access point(s): {}",
+                        fresh.len(),
+                        fresh.join(", ")
+                    );
+                    for u in &fresh {
+                        cursors.entry(u.clone()).or_insert(since);
+                    }
+                    aps = fresh;
+                }
+            }
+        }
+        let ap = aps[ap_next % aps.len()].clone();
+        ap_next = ap_next.wrapping_add(1);
+        let since_ap = *cursors.get(&ap).unwrap_or(&since);
         // Fresh caps every poll: `active` (the one-GPU-one-job lock) and the
         // model list change minute to minute, so a cached snapshot would route
         // work to a box that is mid-job.
@@ -916,8 +999,8 @@ pub fn run_loop(cfg: PullConfig, provider_label: String) {
         );
         let take = blocked.is_none();
         note_serve_gate(blocked);
-        let target = cfg.poll_target(since, &caps, take);
-        let url = format!("{}{target}", cfg.ap_url);
+        let target = cfg.poll_target(since_ap, &caps, take);
+        let url = format!("{ap}{target}");
         let client = match crate::net::ipv4_only_client(Duration::from_millis(cfg.wait_ms + 10_000))
         {
             Ok(c) => c,
@@ -959,7 +1042,7 @@ pub fn run_loop(cfg: PullConfig, provider_label: String) {
                     announced = true;
                     println!("[assign] pull transport active (AP answered on first poll)");
                 }
-                let mut newest = since;
+                let mut newest = since_ap;
                 for lease in &leases {
                     let stored = apply_lease(lease, &cfg.provider, &store);
                     println!(
@@ -970,6 +1053,7 @@ pub fn run_loop(cfg: PullConfig, provider_label: String) {
                     );
                     newest = newest.max(lease.job_id);
                 }
+                cursors.insert(ap.clone(), newest);
                 if newest > since {
                     since = newest;
                     write_cursor(&cfg.provider, since);
@@ -978,7 +1062,7 @@ pub fn run_loop(cfg: PullConfig, provider_label: String) {
                 // inside `record_poll_ok`, so this is not per-poll disk churn.
                 record_poll_ok(
                     &cfg.provider,
-                    &cfg.ap_url,
+                    &ap,
                     unix_now(),
                     leases.iter().map(|l| l.job_id).max(),
                 );
@@ -999,6 +1083,17 @@ pub fn run_loop(cfg: PullConfig, provider_label: String) {
                         "[assign] AP rejected the pull (401): {reason} — this provider's account \
                          must be a registered provider on chain (and its clock within 90s)"
                     );
+                    // A *non-primary* AP that refuses us is dropped from the
+                    // poll set: it is another node's AP and nothing we can do
+                    // here changes its answer, so retrying it forever would
+                    // only steal polls from the APs that do answer. The
+                    // primary stays (its 401 is a configuration problem the
+                    // operator must see).
+                    if ap != aps[0] {
+                        aps.retain(|u| u != &ap);
+                        cursors.remove(&ap);
+                        eprintln!("[assign] dropped AP {ap} from the poll set (401)");
+                    }
                 } else if errors <= 3 || errors % 20 == 0 {
                     eprintln!("[assign] AP answered {} (attempt {errors})", resp.status());
                 }
@@ -1362,6 +1457,36 @@ mod tests {
             "http://ap:8092/assignments?provider=5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY&since=42&wait=25000&caps=%7B%22gflops%22%3A2500%7D"
         );
         assert_eq!(urlencode("0xab/cd+ef"), "0xab%2Fcd%2Bef");
+    }
+
+    /// Row 450 phase 3: the poll set is the primary AP plus the directory's
+    /// `access_points` list — deduped, normalised, primary first, and with
+    /// nothing invented when the document carries no URLs.
+    #[test]
+    fn access_point_urls_are_primary_first_then_the_directory() {
+        let net = serde_json::json!({
+            "access_points": [
+                {"peer_id": "12D3KooWA", "url": "http://10.0.0.7:8092", "version": "0.3.119"},
+                {"peer_id": "12D3KooWB", "url": "http://ap.example:8092/"},
+                {"peer_id": "12D3KooWC", "url": "http://ap.example:8092"},
+                {"peer_id": "12D3KooWD", "url": ""}
+            ]
+        });
+        assert_eq!(
+            access_point_urls(&net, "http://ap.example:8092"),
+            vec!["http://ap.example:8092", "http://10.0.0.7:8092"]
+        );
+        // No directory (or an old AP that carries no list): the primary alone.
+        assert_eq!(
+            access_point_urls(&serde_json::json!({}), "http://ap:8092/"),
+            vec!["http://ap:8092"]
+        );
+        // A directory that names only ourselves is not a second target.
+        let only_us = serde_json::json!({"access_points": [{"url": "http://ap:8092"}]});
+        assert_eq!(
+            access_point_urls(&only_us, "http://ap:8092"),
+            vec!["http://ap:8092"]
+        );
     }
 
     /// The node-side decision the owner rule puts in the provider's hands: since
