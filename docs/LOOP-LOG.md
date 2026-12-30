@@ -1,3 +1,13 @@
+## 00:26 PT (2026-12-30) RELEASE LOOP — idle (0 NEW, 0 IN-PROGRESS, no CI run on HEAD)
+
+- A0: origin/main HEAD `ac670f03` (docs-only loop-log commit) ⇒ 0 GitHub Actions runs for that sha (paths-ignore, expected).
+- GPN-LIST: 0 NEW, 0 IN-PROGRESS (7 BLOCKED unchanged: 12, 13, 17, 26, 153, 256, 295). `scripts/new-item-age.py` ⇒ "no NEW rows".
+- Version: 0.3.118 — all rows COMPLETE, releases.json and running node reported 0.3.118 (00:05 audit). No box to work, nothing to bundle.
+- docs/pools.json refreshed by verify-pool.py (checked_at 08:22Z) — committed with this entry.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 00:25 PT (2026-12-30) RELEASE LOOP — idle (0 NEW, 0 IN-PROGRESS, CI clean)
 
 - GPN-LIST: 0 NEW, 0 IN-PROGRESS (7 BLOCKED rows unchanged: 12, 13, 17, 26, 153, 256, 295). `scripts/new-item-age.py` ⇒ "no NEW rows".
