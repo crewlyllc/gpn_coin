@@ -1,3 +1,13 @@
+## 14:18 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: prebuild hung in git fetch (GCM wincredman); fixed env + re-dispatched
+- A0: origin/main HEAD `29f4f1fa` is docs-only ⇒ 0 CI runs (expected, paths-ignore).
+- 0.3.119 checklist: 23/62. First unticked remains §3b row 450 (media local-first + live proof still open); §5 prebuild is the release gate.
+- DIAGNOSED the 13:57 prebuild hang: `C:\gpn-ci\prebuild.log` frozen at the step header (14:06:10); `git.exe fetch --quiet origin main` (pid 94516→91900) 0 CPU, no socket, for 7+ min. Interactive SSH `git ls-remote` worked in 4.5 s but warned `Unable to persist credentials with the 'wincredman' credential store` ⇒ the system `credential.helper=manager` (GCM) blocks the non-interactive Task Scheduler session; credentials are already in the remote URL.
+- FIX (environment, box 1, no code): `git -C C:\gpn-ci\gpn_coin config --local credential.helper ""`; measured `git -c credential.helper= fetch --quiet origin main` ⇒ rc=0 in 885 ms (HEAD+origin/main `29f4f1f`). Ended the hung task + killed the chain, re-dispatched `schtasks /Run /TN gpn-prebuild` at 14:15:15 PT; by 14:16 PT `build gpn-node (release, pq-accounts)` PASS 28s and `build gpn-agent` compiling.
+- Ended per dispatch-and-end. Next run: read `C:\gpn-ci\prebuild-rc.txt` + `RESULT: GREEN`, tick §5 prebuild, dispatch the one release build.
+- No blockers, no [TRIAGE]. `docs/pools.json` local change left untouched.
+
+---
+
 ## 13:58 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: prebuild hung in clippy gpn-agent; task ended + re-dispatched
 - A0: origin/main HEAD `eb93f612` is docs-only ⇒ 0 CI runs (paths-ignore, expected).
 - 0.3.119 checklist: 23/62. First unticked = §5 "Local prebuild is GREEN before the dispatch".
