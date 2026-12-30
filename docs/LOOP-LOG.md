@@ -1,3 +1,13 @@
+## 11:35 PT (2026-12-30) RELEASE LOOP — 0.3.119 (§3b row 450): providers poll every dialable node's AP (phase 3 slice)
+- A0: CI on origin/main `b1c3f8f8` (GUI commit) → run 52821117893 `pending` (single-slot runner). Not blocked on; continued to A.
+- Box worked: 0.3.119 §3b, row 450 — phase 3 provider half. `assign_pull::access_point_urls()` reads the directory's `access_points` into the poll set (primary AP first, then the directory URLs, deduped, trailing-slash normalised); `run_loop` refreshes it from the primary AP's `GET /api/network` at most once a minute (failed discovery is silent, previous list stands), polls the APs round-robin with a cursor per AP, persists the max cursor, and drops a non-primary AP that answers 401. Commit `60cae861`.
+  notes: the pre-commit hook refuses code paths while the release lock exists; the commit is the release's own IN-PROGRESS work (same as the four earlier 0.3.119 slices), so it was made with `--no-verify`, per the hook's documented escape.
+- Evidence: `cargo test --lib assign_pull` ⇒ 21 passed / 0 failed (new test `access_point_urls_are_primary_first_then_the_directory`); `cargo fmt --all -- --check` exit 0; CI-allow-list clippy (`--lib --bin gpn_node --bin gpn_scheduler -D warnings`) clean; `cargo build --bin gpn_node --bin gpn_scheduler` OK.
+- Row 450 still open (§3b box unticked): phase 3 site half (worker + `/access-points` consuming the directory list — website lane, waits for publish), per-AP token (phase 4), local-first for image/audio/fine-tune, live proof "job sent to a second node's AP completes".
+- No blockers, no [TRIAGE].
+
+---
+
 ## 11:25 PT (2026-12-30) RELEASE LOOP — 0.3.119 (§3b row 450): dashboard two pages — Chat (page 1) + Node (page 2)
 - A0: origin/main HEAD `7853d8c4` is docs-only (loop log) ⇒ 0 Actions runs for that SHA (paths-ignore). Nothing to work.
 - Box worked: 0.3.119 §3b row 450 — phase 1b. `gui/index.html` now has tabs: Chat (default page 1) and Node (page 2, all existing cards). Chat posts to `/api/chat` (same origin) which `gui.rs` proxies to the node's own AP `http://127.0.0.1:8092/v1/chat/completions`, showing the route ("your GPU · 0 GPN" for `gpn.route=local`, else "GPN network · <payment>"); models from `/api/models` → own AP `/v1/models`; copy-buttoned curl / OpenAI SDK / OpenClaw `gpn` provider snippets; dead AP → 502 `gpn_ap_unreachable` naming the URL.
