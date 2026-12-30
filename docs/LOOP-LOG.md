@@ -1,3 +1,11 @@
+## 13:17 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 prebuild failed on idle_mode test; fixed + re-dispatched
+- A0: origin/main `ff4d3004` had 0 CI runs (docs-only HEAD at the time); code HEAD `bb5922fd` pushed this run.
+- §5 local prebuild on box 1 (12:52 PT, `07e58126`) FAILED rc=1: `error[E0063]: missing field ap_url in initializer of GuiOptions` at `gpn-agent/tests/idle_mode.rs:39` and `:337` (row-450 phase 1b added the field, missed the test initializers). Fixed in `bb5922fd` (ap_url: None ×2; `cargo test --test idle_mode` ⇒ 6 passed, fmt clean), pushed once.
+- Re-dispatched `schtasks /Run /TN gpn-prebuild` on box 1 at 13:17 PT (origin/main `bb5922fd`); task Running. Handle in checklist §5. Next run reads `C:\gpn-ci\prebuild-rc.txt` + prebuild.log GREEN, ticks, then dispatches the one release build.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 12:52 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: box-1 prebuild dispatched — ENDED
 
 A0: origin/main HEAD `4373da49` is the docs-only checklist/loop-log commit ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Code HEAD `07e58126` run `52831575614` (CI) is still `pending` (queued 20:15Z); `CI website` `52831575682` queued. Not waited on.
