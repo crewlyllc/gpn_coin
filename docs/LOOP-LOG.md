@@ -1,3 +1,17 @@
+## 12:52 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: box-1 prebuild dispatched — ENDED
+
+A0: origin/main HEAD `4373da49` is the docs-only checklist/loop-log commit ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Code HEAD `07e58126` run `52831575614` (CI) is still `pending` (queued 20:15Z); `CI website` `52831575682` queued. Not waited on.
+
+A: 0.3.119 checklist — item 450 box stays unticked (still open: local-first for image/audio/fine-tune, and the live proof that needs a deployed 0.3.119). Moved to §5 (the gate before the release build): ticked 3/11 — prebuild-gate-is-SSH (ci.yml has no build-windows job, only linux-gpu + macos-latest), per-item Windows evidence via read-only SSH (box 1 runs `gpn-node.exe 0.3.118` at `C:\gpn\data\update\current\gpn-node.exe`; no Windows-only item work in 450), second-miner n/a (no `secondary-status.json` on box 1, no second-coin change in 0.3.119).
+
+§5 prebuild dispatched `schtasks /Run /TN gpn-prebuild` on box 1 at 12:52 PT (origin/main `4373da49`, code HEAD `07e58126`; Status Running, Last Run 12/30 12:52:02). Handle written in the box — ENDED without waiting per dispatch-and-end. Runners both online/idle at dispatch.
+
+Next run: read `C:\gpn-ci\prebuild-rc.txt` + `RESULT: GREEN` in `C:\gpn-ci\prebuild.log`, tick §5 boxes 1/3, dispatch the ONE release build (`scripts/dispatch-release.sh <sha>`), end.
+
+No blockers, no [TRIAGE]. `docs/pools.json` local refresh (another job's) left untouched.
+
+---
+
 ## 12:4x PT (2026-12-30) RELEASE LOOP — 0.3.119 §3/§4 ticked; CI for code HEAD queued (not waited on); row 450 media local-first residual noted
 
 - §3 Bump and record DONE (4/4): `bump-version.py --check` ⇒ 16 manifests + 16 lockfile entries agree, gpn version 0.3.119; CHANGELOG `[0.3.119]`; `test-seed-parity.py` ⇒ PASSED 7/7.
