@@ -1,3 +1,10 @@
+## 16:46 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
+- A0: check-runs on origin/main a3844e40 → Workers Builds: gpn-coin completed success; no ci.yml run (docs-only SHA).
+- GPN-LIST: 0 NEW, 0 IN-PROGRESS (7 BLOCKED rows unchanged); `scripts/new-item-age.py` → no NEW rows.
+- No version opened. Nothing else to do.
+
+---
+
 ## 16:26 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; 0.3.118 published and live
 A0 CI: origin/main HEAD `3bae0f6b` is the 16:06 docs-only loop-log commit ⇒ 0 workflow runs for that sha (paths-ignore working); nothing to act on.
 A/B: 0 `IN-PROGRESS` rows; `~/.gpn/release-in-flight` absent; 0.3.118 checklist archived (`docs/releases/archive/0.3.118.md`); nothing open to tick.
