@@ -1,3 +1,15 @@
+## 17:06 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; CI green; nothing to bundle — ENDED
+
+A0: origin/main HEAD `1e9ab952` (docs-only loop-log commit) ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Latest runs on main: `CI website` 52459635833 (`16e37c8b`) completed/success, `Windows binaries` 52449974516 (`1f55a579`) completed/success. No failure to work.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; latest archive `0.3.118.md`; docs/releases holds only INDEX/archive/evidence/timing). GPN-LIST state counts: 413 COMPLETE, 7 BLOCKED, 2 MOVED, 0 NEW, 0 IN-PROGRESS; `scripts/new-item-age.py` ⇒ no NEW rows. Batch trigger (five / critical / 24 h / owner) not met ⇒ no version opened; Cargo.toml stays 0.3.118. Working tree clean at start.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.118`; gpncoin.ai `releases.json` ⇒ `0.3.118` (published 2026-12-29T05:40:53Z).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 16:46 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
 - A0: check-runs on origin/main a3844e40 → Workers Builds: gpn-coin completed success; no ci.yml run (docs-only SHA).
 - GPN-LIST: 0 NEW, 0 IN-PROGRESS (7 BLOCKED rows unchanged); `scripts/new-item-age.py` → no NEW rows.
