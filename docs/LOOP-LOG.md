@@ -1,3 +1,17 @@
+## 13:44 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: re-dispatched prebuild still running on box 1
+- A0: origin/main HEAD `c5fd1967` is docs-only ⇒ 0 CI runs (expected, paths-ignore).
+- 0.3.119 checklist: 23/62. First unticked = §5 "Local prebuild is GREEN before the dispatch".
+  Re-dispatched prebuild (13:17 PT, origin/main `bb5922fd`) confirmed RUNNING on box 1 through
+  unit tests (728s, all pass) + rustfmt PASS; at 13:42 PT it is in the final stage
+  `clippy -D warnings gpn-agent (release, all-targets)`. `prebuild-rc.txt` not written yet,
+  task Status: Running. No failure lines in `C:\gpn-ci\prebuild.log`.
+- Ended the run per dispatch-and-end: next run reads `C:\gpn-ci\prebuild-rc.txt` + `RESULT: GREEN`,
+  ticks the prebuild box, then dispatches the one release build (`release-linux-selfhosted.yml` /
+  `release-windows.yml`).
+- No blockers, no [TRIAGE].
+
+---
+
 ## 13:17 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 prebuild failed on idle_mode test; fixed + re-dispatched
 - A0: origin/main `ff4d3004` had 0 CI runs (docs-only HEAD at the time); code HEAD `bb5922fd` pushed this run.
 - §5 local prebuild on box 1 (12:52 PT, `07e58126`) FAILED rc=1: `error[E0063]: missing field ap_url in initializer of GuiOptions` at `gpn-agent/tests/idle_mode.rs:39` and `:337` (row-450 phase 1b added the field, missed the test initializers). Fixed in `bb5922fd` (ap_url: None ×2; `cargo test --test idle_mode` ⇒ 6 passed, fmt clean), pushed once.
