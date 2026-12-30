@@ -15,6 +15,32 @@ AI client points — `http://127.0.0.1:8092/v1/chat/completions` (OpenAI-compati
 routed to the best idle GPU in the network (their own provider included, when idle). No account,
 no website needed: run the installer → `127.0.0.1:8092` answers like an OpenAI API.
 
+### Local-first rule (owner, 2026-12-30 09:44)
+
+> *"when the user uses their own node, it automatically goes to their own computer, but if their
+> computer is busy, as in their own gpu is running an ai process or is running something that's not
+> gpn (your idle function on the dashboard) then it gets routed to other computers on the gpn
+> network. Running on your own gpu is free, but running on other gpu costs gpn."*
+
+A request arriving at a node's **own** access point is routed in this order:
+
+1. **This computer's GPU, if it is free** → run locally, **free** (no GPN charge, no marketplace
+   escrow, no on-chain job). This is the default path when the user's own GPU is idle.
+2. **Otherwise → another computer on the GPN network** (capability filter → idle → lowest latency,
+   the existing routing) → **costs GPN** (marketplace price, escrow, settlement — unchanged).
+
+"Busy" means any of the node's own availability signals, the same ones the dashboard already
+shows:
+
+- **idle mode active** — the operator pressed *Go idle*, or the **auto-idle** rule fired ("Step
+  aside automatically when my other GPU work runs": ≥ 40 % util from non-GPN work on a 30-min
+  window);
+- **the GPU is on a GPN job already** (capacity = 1, one job at a time);
+- the local provider is **down / not serving** (`serving` reason ≠ ok) or lacks the model.
+
+So a user who stepped aside to game, or whose card is busy, still gets an answer — from the
+network, paid in GPN — instead of a stall; and when their card is free they pay nothing.
+
 
 ## What exists today (measured 2026-12-30)
 
@@ -70,7 +96,7 @@ no website needed: run the installer → `127.0.0.1:8092` answers like an OpenAI
 
 | phase | what | done when |
 |---|---|---|
-| 1 | supervisor child `ap`: start `gpn_scheduler` on loopback on every node (UI + `[status]` + dashboard process row) | a fresh installer node runs an AP without `install-accesspoint.sh`; `/v1/models` answers locally — **the user's own computer is their AI entry point** (loopback, no token) |
+| 1 | supervisor child `ap`: start `gpn_scheduler` on loopback on every node (UI + `[status]` + dashboard process row) + **local-first route**: own idle GPU → free, busy/idle-mode → network in GPN | a fresh installer node runs an AP without `install-accesspoint.sh`; `/v1/models` answers locally; a local chat runs on the own GPU at $0 when free, and is routed to another node (GPN priced) when idle mode is on or the card is busy |
 | 2 | directory: heartbeat/directory carries the node's AP URL; `/api/network` exposes `access_points` | `/api/network` lists every dialable node's AP with its URL; leaf nodes list none |
 | 3 | client side: worker + `/access-points` page use the directory list (failover) instead of one `AP_URL` | killing the first AP leaves `gpncoin.ai/api/v1/models` answering via another node |
 | 4 | auth: per-AP token in the directory (or public rate-limited) + tests | a job submitted to a second node's AP completes and settles on-chain |
