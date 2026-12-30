@@ -1,3 +1,11 @@
+## 10:08 PT (2026-12-30) RELEASE LOOP — opened 0.3.119 (owner trigger) bundling row 450 (every node is an access point)
+- C: no IN-PROGRESS items; row 450 was the only NEW row. Owner said 10:06 PT "Let's start the next version. I want this to be built." → trigger 4 (owner instruction). Marked row 450 IN-PROGRESS, bumped 0.3.118 → 0.3.119 (`bump-version.py patch`), CHANGELOG section written, checklist generated at `docs/releases/0.3.119.md` (trigger recorded, §3b box for row 450).
+- Opening commit `860279f9` pushed once; release lock `~/.gpn/release-in-flight` = 0.3.119.
+- A0: main HEAD was a docs commit (`948ec509`), no CI run exists for it (paths-ignore).
+- Next run: work checklist box 1.
+
+---
+
 ## 09:47 PT (2026-12-30) RELEASE LOOP — idle: 1 NEW (#450, 0.2h, WAIT), 0 IN-PROGRESS, 0.3.118 shipped; CI clean — ENDED
 
 A0: origin/main HEAD `9c657457` is docs-only (`GPN-LIST.md`, `docs/design-every-node-access-point.md`) ⇒ 0 Actions runs for that SHA (paths-ignore, expected). Latest runs on main all `completed / success` (CI website 16e37c8b, Windows/Linux binaries 1f55a579, CI efd4817a). No failure to work.
