@@ -1,3 +1,13 @@
+## 15:55 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 Linux build GREEN (run 52856552146) + Linux §6 scan done; Windows build still running
+- A0: origin/main HEAD `ebbe509a` is docs-only ⇒ 0 CI runs (expected).
+- §5 Linux box TICKED: run `52856552146` `success` 23:32:07Z (head `bb5922fd`, job `linux` on `openclawassist`): keyless sign → provenance gate → publish all success; `linux-latest` now carries `gpn-linux.tar.gz` 358324245 B sha256 `f99096dc…679c381` + `.bundle`.
+- §5 "Same SHA on both runs" TICKED: Linux `52856552146`, Windows `52856556883` both head `bb5922fd…`; Unix `52856554498` skipped (macOS not required).
+- §5 Windows run `52856556883` still `in_progress` since 23:22:10Z (~33 min, 40-75 min expected) — not waited on; ended per dispatch-and-end. Next run: poll once, tick §5 Windows/attestation/verify boxes, finish §6 Windows scan, then §7 release-cut.
+- §6 (unticked, partial): Linux tarball at asserted digest scanned — `gpn_node`: `gpn_ap_unreachable` 1, `/api/chat` 2, `GPN_AP=0` 1; `gpn_scheduler`: `access_points` 1, `ap_token` 3; `gpn-node`: 0 each (expected split). `--version` ⇒ `gpn-node 0.3.119`, `gpn_node 0.3.119 (spec 57, bb5922fd)`.
+- No blockers, no [TRIAGE]. `docs/pools.json` local change left untouched.
+
+---
+
 ## 15:30 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 builds picked up by runners (in_progress)
 
 - A0: origin/main HEAD `c5ac69d6` is docs-only ⇒ no CI runs (expected). Code HEAD `bb5922fd` runs now actually running.
