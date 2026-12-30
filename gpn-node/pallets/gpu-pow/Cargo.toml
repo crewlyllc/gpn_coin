@@ -1,6 +1,6 @@
 [package]
 name = "pallet-gpu-pow"
-version = "0.3.118"
+version = "0.3.119"
 license.workspace = true
 edition = "2021"
 

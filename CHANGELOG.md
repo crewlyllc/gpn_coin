@@ -8,6 +8,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.119] - 2026-12-30
+
+Bumped from 0.3.118 (`scripts/bump-version.py patch`). Opened at the owner's explicit instruction
+(2026-12-30 10:06 PT: "Let's start the next version. I want this to be built." — start the next
+version now with row 450). One item bundled; no critical rule applied.
+
+### Added
+- **Every node is an access point** (row 450) — the node supervisor runs a local access point
+  (`gpn_scheduler` on loopback `:8092`) with no separate `install-accesspoint.sh`, shown in
+  `[status]`, the dashboard and the Processes table; local-first routing (own idle GPU → free,
+  busy/idle mode → another node on GPN, priced); dialable nodes advertise their AP URL in the
+  network directory (`/api/network` → `access_points`), leafs stay loopback; the website worker
+  and `/access-points` page use the directory list with failover instead of a single `AP_URL`;
+  per-AP token in the directory (loopback needs none); the dashboard becomes two pages — page 1
+  Chat (posts to the node's own AP, shows route + price, with copy-buttoned "Use from code" and
+  "Connect OpenClaw" blocks), page 2 Node (all existing cards). Design:
+  `docs/design-every-node-access-point.md`.
+
+### Bundled
+- Row 450 — see `docs/releases/0.3.119.md` §3b for the done-when.
+
 ## [0.3.118] - 2026-12-28
 
 Bumped from 0.3.117 (`scripts/bump-version.py patch`). Opened at the owner's explicit instruction
