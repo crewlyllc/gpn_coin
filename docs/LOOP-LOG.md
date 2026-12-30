@@ -1,3 +1,42 @@
+## 00:05 PT (2026-12-30) AUDIT — clean (1 carry-over triage: NVML mismatch; snapshot still stale)
+
+Disk measured first: `df -h /` ⇒ **439G size, 266G used, 151G avail, 64% used / 36% free** (≥20%, no cleanup triggered). `free -h` ⇒ 31 GiB total, 24 GiB available (≥4 GiB OK). Load 1.99/1.85/1.83. `nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library version mismatch` (userspace 580.196.11 vs module 580.196.07 — the 2026-12-29 unattended-upgrade split, open in NEEDS-TRIAGE as AUDIT-2026-12-29a; GPU *service* still works: `⛏ GPU sealed block` at 00:04:55 PT, gpn-provider active).
+
+**Units** — `systemctl --user list-units 'gpn*' --all` + `list-unit-files | grep gpn`: 13 enabled services all `active running` (gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-explorer, gpn-faucet, gpn-oracle, gpn-fleet-directive). 0 enabled-but-dead. `systemctl --user --failed` ⇒ 0 loaded units. gpn-node.service remains `disabled` (by design: fleet supervisor owns the node). gpn-ap-topup transiently `activating` (timer-triggered, normal).
+
+**Ports / chain** — 9944 HTTP 405 (RPC alive), 8092 404 on `/` and `/v1/models` serves 6+ models, 8093 404 (alive), 8099 200, 11434 200 (`/api/tags` lists qwen2.5:14b etc.). `system_version` ⇒ `0.3.118`; `system_peers` ⇒ 3 peers (authorities); `chain_getHeader` advanced #556139 (0x87c6c) → #556141 (0x87c6d) across the audit, and gpn-fleet journal shows `✅ Successfully mined block on top of 0x3bdf…c3b0` / `🏆 Imported #556140` at 00:04:55.
+
+**Logs** — `journalctl --user -u gpn-fleet -n 300` grep for panic|Reason:|Incompatible pruning|taskkill|error|fail ⇒ **0 matches** in the matched set (tail shows normal sync/mining: `💤 Idle (3 peers), best: #556140`). Access-point / provider / heartbeat / diffusion, `--since '6 hours ago'`, grep -ic panic|traceback|error ⇒ **0**. `~/.gpn/update/update-attempts.json` ⇒ last entry `{"version":"0.3.118", "outcome":"confirmed", "attempts":1, "reason":""}`. `openclaw cron runs --id feff1358-…` ⇒ latest `status: ok` (87 s), previous run summary `NO_REPLY — idle run: 0 NEW, 0 IN-PROGRESS, CI clean, 0.3.118 live and served`. 0 timeouts/errors.
+
+**Box 1 (SSH)** — `Get-Process gpn-node` ⇒ `C:\gpn\data\update\current\gpn-node.exe`; its :9944 `system_version` ⇒ `0.3.118`.
+
+**Release record consistency** — INDEX.md has 0.3.118, `docs/releases/archive/0.3.118.md` exists (and 0.3.117), GPN-LIST has `COMPLETE 0.3.118` row (row 449); `gpn-agent/Cargo.toml version = 0.3.118`; `gpncoin.ai/releases.json version` = `0.3.118`; running node (local + box 1) = `0.3.118`. Four-way match, no mismatch.
+
+**Hidden space (top consumers, measured every run)** —
+| path | size | note |
+|---|---|---|
+| `~/.cache` | 54 G | 53 G of it `~/.cache/huggingface` — models, owner-protected, not deleted |
+| `~/.gpn` | 31 G | 16 G models + 9.6 G node data + 2.1 G ollama + 2.0 G update — chain data/models protected |
+| `~/.ci-cache` | 19 G | owner decision: stays |
+| `~/ollama` | 8.1 G | model weights, protected |
+| `/tmp` | 4.0 G | 3.8 G = `gpn-testnet-snapshot-20261229-121233.tar.gz` (newest export, kept) |
+| `~/.openclaw/workspace/shared` | 15 G | never delete |
+| `~/.openclaw/agents/main/sessions` | 546 M | transcripts, report only |
+| `~/.openclaw/plugin-runtime-deps` | 1.5 G | never delete |
+| `~/.openclaw/cron/runs` | 36 M | keep |
+| `projectmanager07/*/target/debug` | absent | ✅ no rebuild leftovers this run |
+
+No deletions: free was 36% ≥ 20%, so nothing on the safe-clean list was triggered. `/tmp` has exactly **one** snapshot tarball (4,079,392,851 B, 2026-12-29 04:14) — the newest, not superseded, and not re-downloadable (upload still 422), so kept.
+
+**Carry-over (no new triage entry needed):**
+- NVML userspace/module mismatch (AUDIT-2026-12-29a) — reboot + apt hold decision still waiting; GPU work currently unaffected.
+- Testnet snapshot: `snapshot-latest/snapshot.json` still reads `block 500536, built 20261220-120013` while the chain is at **556141** (~55.6k blocks stale, day 9). Same fix options as AUDIT-2026-12-28a; no new decision required.
+- PQ exposure alarm fired again 2026-12-29 15:30Z (already recorded).
+
+No release in flight, no version touched, no services restarted (none needed). Verdict: **clean** — 0 faults fixed, 0 new faults.
+
+---
+
 ## 23:47 PT (2026-12-29) RELEASE LOOP — idle run (0 NEW, 0 IN-PROGRESS, CI clean)
 - A0 CI: origin/main HEAD `a68cd8fe` is the docs-only 23:30 loop-log commit ⇒ 0 workflow runs for that sha (paths-ignore working). Latest runs on main: `CI` efd4817a ⇒ completed/success (2026-12-29T04:10:58Z), `CI website` 16e37c8b ⇒ completed/success; `Windows binaries` / `Linux binaries (self-hosted)` 1f55a579 ⇒ success. No failure to fix.
 - A/B: 0 `IN-PROGRESS` rows (state column holds only COMPLETE 413 / BLOCKED 7 / MOVED 2); `~/.gpn/release-in-flight` absent; 0.3.118 archived and published; row 449 `COMPLETE 0.3.118`. Nothing to tick.
