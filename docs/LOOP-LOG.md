@@ -1,3 +1,22 @@
+## 13:58 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: prebuild hung in clippy gpn-agent; task ended + re-dispatched
+- A0: origin/main HEAD `eb93f612` is docs-only ⇒ 0 CI runs (paths-ignore, expected).
+- 0.3.119 checklist: 23/62. First unticked = §5 "Local prebuild is GREEN before the dispatch".
+- Box-1 prebuild (13:17 PT dispatch) had passed unit tests + rustfmt + clippy gpn-node, then HUNG
+  in `clippy -D warnings gpn-agent`: cargo check pid 94012 started 13:32:03, wrote
+  `.rustc_info.json` 13:32:27, then ~25 min at 0 CPU, no rustc/clippy child process,
+  `prebuild.log` frozen at 13:32:03 (blocked, not compiling). handle64: 94012 held
+  `...\gpn-agent-target\release\.cargo-lock` + `~/.cargo/.package-cache-mutate`; no other cargo
+  running. Classified as environment (hung cargo process), not a code failure.
+- Fix: `schtasks /End /TN gpn-prebuild` + killed the stuck chain, re-dispatched
+  `schtasks /Run /TN gpn-prebuild` at 13:57 PT 2026-12-30 (fast-forwarded to `bb5922fd`,
+  Status Running). Ended without waiting per dispatch-and-end.
+- Next run: read `C:\gpn-ci\prebuild-rc.txt` + `RESULT: GREEN` in `C:\gpn-ci\prebuild.log`; tick
+  §5 and dispatch the one release build. If it hangs again at the same stage, run clippy gpn-agent
+  directly via box1 to see the real error.
+- No blockers, no [TRIAGE]. `docs/pools.json` local change left untouched.
+
+---
+
 ## 13:44 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: re-dispatched prebuild still running on box 1
 - A0: origin/main HEAD `c5fd1967` is docs-only ⇒ 0 CI runs (expected, paths-ignore).
 - 0.3.119 checklist: 23/62. First unticked = §5 "Local prebuild is GREEN before the dispatch".
