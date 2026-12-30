@@ -1,3 +1,10 @@
+## 02:10 PT (2026-12-30) RELEASE LOOP — idle: nothing NEW or IN-PROGRESS, 0.3.118 COMPLETE
+- A0 CI: 0 runs for origin/main HEAD e713a1e (docs-only commit, paths-ignore) — no failure to act on.
+- GPN-LIST: 410 COMPLETE / 7 BLOCKED / 2 MOVED; `scripts/new-item-age.py` ⇒ "no NEW rows"; no IN-PROGRESS row, no open checklist (`docs/releases/` has only INDEX.md; 0.3.118 archived).
+- releases.json serves 0.3.118 (published 2026-12-29T05:40:53Z). No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 01:46 PT (2026-12-30) RELEASE LOOP — idle (0 NEW, 0 IN-PROGRESS, CI clean)
 
 - A0: origin/main HEAD `06a33081` (docs-only loop-log commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected). Most recent runs on main: `CI website` ×3 `completed / success` (2026-12-29T05:51Z latest), `Windows binaries 1f55a579` success.
