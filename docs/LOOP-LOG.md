@@ -1,3 +1,11 @@
+## 05:46 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
+- A0 CI: origin/main HEAD `95e1e6e5` (docs-only loop-log commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected); latest runs on main all `completed success` (CI website 52459635833, Windows binaries / Linux binaries 52449974516 / 52449962632). No failure to act on.
+- GPN-LIST: 0 NEW (`new-item-age.py` ⇒ "no NEW rows"), 0 IN-PROGRESS; 7 BLOCKED unchanged (12, 13, 17, 26, 153, 256, 295).
+- Version: 0.3.118 — Cargo.toml = 0.3.118, releases.json serves 0.3.118 (published 2026-12-29T05:40:53Z), local node `system_version` ⇒ `0.3.118`; archive/0.3.118.md 62 ticked / 0 unticked; no open checklist, no release-in-flight lock.
+- Nothing to bundle, nothing to work. No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 05:26 PT (2026-12-30) RELEASE LOOP — idle (0 NEW, 0 IN-PROGRESS, CI clean)
 - A0: no CI run exists for origin/main HEAD 7e4f48e9 (docs/loop-log commit, paths-ignore); most recent CI runs (website x3, Windows/Linux binaries on 1f55a579) all `completed success`.
 - GPN-LIST.md: 0 NEW rows (`new-item-age.py` → "no NEW rows"), 0 IN-PROGRESS. No bundle trigger. Nothing to work.
