@@ -1,3 +1,12 @@
+## 12:4x PT (2026-12-30) RELEASE LOOP — 0.3.119 §3/§4 ticked; CI for code HEAD queued (not waited on); row 450 media local-first residual noted
+
+- §3 Bump and record DONE (4/4): `bump-version.py --check` ⇒ 16 manifests + 16 lockfile entries agree, gpn version 0.3.119; CHANGELOG `[0.3.119]`; `test-seed-parity.py` ⇒ PASSED 7/7.
+- §4 Push (once) DONE (4/4): docs HEAD `2a570fd7` has 0 Actions runs (only Workers Builds) → paths-ignore intact; code HEAD `07e58126` run `52831575614` pending with `jobs: 0` since 20:15Z while both runners are online+idle → GitHub queue state, noted, not waited on.
+- §3b row 450 box stays unticked: phases 1/1b/2/3/4 landed; still open are local-first for image/audio/fine-tune (needs provider-side direct endpoints — the chat `/infer` passthrough has no media equivalent; channel refuses price 0 at `hub_ap.rs:557`) and the live proof (fresh installer node runs its AP; kill AP #1 → site API via another node; job on a second node's AP settles on-chain) which needs the §5 build.
+- No blockers; no [TRIAGE].
+
+---
+
 ## 12:25 PT (2026-12-30) RELEASE LOOP — 0.3.119 row 450 phase 4: per-AP token in the directory
 - Shipped `07e58126`: node's own AP token now rides the signed heartbeat (`Heartbeat.ap_token`, unsigned field, bounded), stored on the pushed provider row, carried into `/api/network` `access_points[].token` for backbone nodes; site worker picks the token per base (`apAuthToken`), falling back to `AP_TOKEN`.
 - Evidence: `cargo test --lib provider_heartbeat` 38 passed; `--lib network_directory` 20; `--lib ap_token` 5; `cargo test --bin gpn_scheduler push` 2; `node --test worker/worker.test.mjs` 75 passed; fmt clean; CI-allow-list clippy (lib + gpn_scheduler + gpn_provider_status) clean.
