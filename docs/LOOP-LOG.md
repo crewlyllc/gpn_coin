@@ -1,3 +1,12 @@
+## 00:46 PT (2026-12-30) RELEASE LOOP — idle (0 NEW, 0 IN-PROGRESS, CI clean)
+
+- A0: origin/main HEAD `a30343d0` (docs-only loop-log commit) ⇒ 0 GitHub Actions runs for that sha (paths-ignore, expected). Latest `CI website` runs all success.
+- GPN-LIST: 0 NEW, 0 IN-PROGRESS; 7 BLOCKED rows unchanged (12, 13, 17, 26, 153, 256, 295).
+- Version: 0.3.118 — releases.json serves `0.3.118` (published 2026-12-29T05:40:53Z) and the local node `system_version` ⇒ `0.3.118`. No release-in-flight, no open checklist.
+- Nothing to bundle, nothing to work. No blockers, no [TRIAGE].
+
+---
+
 ## 00:26 PT (2026-12-30) RELEASE LOOP — idle (0 NEW, 0 IN-PROGRESS, no CI run on HEAD)
 
 - A0: origin/main HEAD `ac670f03` (docs-only loop-log commit) ⇒ 0 GitHub Actions runs for that sha (paths-ignore, expected).
