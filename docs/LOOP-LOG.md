@@ -1,3 +1,13 @@
+## 07:07 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, 0.3.118 fully shipped; CI green — ENDED
+
+A0: origin/main HEAD `d8703dcf` (docs-only loop-log commit ⇒ 0 Actions runs for that SHA, paths-ignore). Latest code runs on main all `completed / success` (CI efd4817a, Linux/Windows binaries 1f55a579, website 16e37c8b). No failure to work.
+
+A/B/C: 0 IN-PROGRESS, 0 NEW; latest archive `0.3.118.md` fully ticked (62/62); releases.json serves 0.3.118 (published 2026-12-29T05:40:53Z); local node `system_version` ⇒ `0.3.118`. Nothing to bundle or build.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 06:50 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
 - A0 CI: origin/main HEAD `8ba08414` (loop-log docs commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected); latest runs on main all `completed success` (CI website on 16e37c8b/cf02da4b/c07ff350). No failure to act on.
 - GPN-LIST: 0 NEW (`new-item-age.py` ⇒ "no NEW rows"), 0 IN-PROGRESS; 7 BLOCKED unchanged.
