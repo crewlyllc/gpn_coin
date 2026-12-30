@@ -1,3 +1,11 @@
+## 12:25 PT (2026-12-30) RELEASE LOOP — 0.3.119 row 450 phase 4: per-AP token in the directory
+- Shipped `07e58126`: node's own AP token now rides the signed heartbeat (`Heartbeat.ap_token`, unsigned field, bounded), stored on the pushed provider row, carried into `/api/network` `access_points[].token` for backbone nodes; site worker picks the token per base (`apAuthToken`), falling back to `AP_TOKEN`.
+- Evidence: `cargo test --lib provider_heartbeat` 38 passed; `--lib network_directory` 20; `--lib ap_token` 5; `cargo test --bin gpn_scheduler push` 2; `node --test worker/worker.test.mjs` 75 passed; fmt clean; CI-allow-list clippy (lib + gpn_scheduler + gpn_provider_status) clean.
+- Checklist box 3b (row 450) still unticked: open = local-first for image/audio/fine-tune + live proof (fresh installer node AP, kill AP #1 failover, job on 2nd node's AP settles).
+- No blockers, no [TRIAGE].
+
+---
+
 ## 12:07 PT (2026-12-30) AUDIT — clean
 - **Disk:** `df -h /` = 148G avail / 439G (65% used, 34% free) — above the 25% clean threshold, no deletion performed. `free -h`: 23Gi available. Load 1.88. Top consumers: `~/.cache` 54G, `~/gpn-loop/gpn-agent/target` 26G, `~/.openclaw` 18G (workspace/shared + sessions), `~/.ci-cache` 16G, `~/ollama` 8.1G, `/tmp` 4.0G (largest >3d dir 25M node-compile-cache). Sessions >30d: 287 files / 337M (reported, not deleted).
 - **Units:** 10 enabled gpn services all `active` (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider); all timers waiting. None enabled-but-dead.
