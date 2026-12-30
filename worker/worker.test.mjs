@@ -1637,3 +1637,52 @@ test("a /network read teaches the worker the directory's access_points, and a de
   assert.equal(tried[tried.length - 1], "http://203.0.113.20:8092");
   __test.resetApFailover();
 });
+
+/* ───────────────────────── AP auth (row 450, phase 4) ───────────────── */
+
+test("apAuthToken: a directory AP's own token is used for that base; AP_TOKEN covers the rest", () => {
+  __test.resetApFailover();
+  __test.noteAccessPoints({
+    access_points: [
+      { url: "http://203.0.113.10:8092", token: "tenth-token-000001" },
+      { url: "http://203.0.113.20:8092", token: "twenty-token-00002" },
+      { url: "http://203.0.113.30:8092" },
+    ],
+  });
+  const env = { AP_TOKEN: "shared-secret-0000" };
+  assert.equal(__test.apAuthToken(env, "http://203.0.113.10:8092/"), "tenth-token-000001");
+  assert.equal(__test.apAuthToken(env, "http://203.0.113.20:8092"), "twenty-token-00002");
+  // No token published for that node → the shared secret is the fallback.
+  assert.equal(__test.apAuthToken(env, "http://203.0.113.30:8092"), "shared-secret-0000");
+  // Unknown base → shared secret; no env token → empty (loopback / no auth).
+  assert.equal(__test.apAuthToken(env, "http://203.0.113.99:8092"), "shared-secret-0000");
+  assert.equal(__test.apAuthToken({}, "http://203.0.113.99:8092"), "");
+  __test.resetApFailover();
+});
+
+test("apRequest: fails over with the SECOND node's own token, not the primary's", async () => {
+  __test.resetApFailover();
+  __test.noteAccessPoints({
+    access_points: [
+      { url: "http://203.0.113.10:8092", token: "tenth-token-000001" },
+      { url: "http://203.0.113.20:8092", token: "twenty-token-00002" },
+    ],
+  });
+  const seen = [];
+  const env = {
+    AP_JOB_URL: "http://203.0.113.10:8092",
+    AP_TOKEN: "shared-secret-0000",
+    async __test_ap_transport(req) {
+      seen.push({ base: req.base, authorization: req.authorization });
+      if (req.base === "http://203.0.113.10:8092") return { error: "could not open a socket to the access point" };
+      return { status: 200, contentType: "application/json", body: "{}" };
+    },
+  };
+  const res = await __test.apRequest(env, { method: "POST", path: "/v1/chat/completions", body: "{}" });
+  assert.equal(res.status, 200);
+  assert.deepEqual(seen, [
+    { base: "http://203.0.113.10:8092", authorization: "Bearer tenth-token-000001" },
+    { base: "http://203.0.113.20:8092", authorization: "Bearer twenty-token-00002" },
+  ]);
+  __test.resetApFailover();
+});

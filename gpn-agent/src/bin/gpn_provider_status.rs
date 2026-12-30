@@ -3008,6 +3008,10 @@ fn push_once(
         // Row 351: an unreadable card is published with its reason, so the
         // directory can say why this box shows no VRAM.
         gpu_condition: gpn_agent::gpu::last_condition().map(|c| c.sentence()),
+        // Row 450 phase 4: this node's own access-point token (self-minted on
+        // the AP's first boot). Published so the directory can hand each
+        // node's token to the site proxy. Never generates one here.
+        ap_token: gpn_agent::ap_token::existing(),
         ts: now_secs(),
         sig: String::new(),
     };

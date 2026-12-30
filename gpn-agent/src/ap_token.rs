@@ -89,6 +89,23 @@ pub fn resolve() -> Resolved {
     resolve_with(env_value.as_deref(), &default_path())
 }
 
+/// The token already on this machine, **without generating one** (row 450
+/// phase 4: the provider process reports its node's AP token on the heartbeat
+/// so the directory can carry it). `None` when neither the environment nor the
+/// env file holds one — the AP will mint it on its own first boot.
+pub fn existing() -> Option<String> {
+    existing_at(std::env::var(VAR).ok().as_deref(), &default_path())
+}
+
+/// Testable core of [`existing`].
+pub fn existing_at(env_value: Option<&str>, path: &Path) -> Option<String> {
+    if let Some(t) = env_value.map(str::trim).filter(|t| !t.is_empty()) {
+        return Some(t.to_string());
+    }
+    let (contents, _) = read_env_file(path);
+    contents.as_deref().and_then(token_from_env_text)
+}
+
 /// Testable core: resolve from an explicit environment value and path.
 ///
 /// Never returns an error: a missing, unreadable, or unparseable env file
@@ -404,5 +421,33 @@ mod tests {
             token_from_env_text("GPN_AP_TOKEN=a\nGPN_AP_TOKEN=b\n").as_deref(),
             Some("b")
         );
+    }
+
+    /// Row 450 phase 4: the provider reports the token its node's AP already
+    /// has. Reading it must never mint or write one — not even when the file
+    /// is absent).
+    #[test]
+    fn existing_reads_env_then_file_and_never_generates() {
+        let dir = std::env::temp_dir().join(format!("gpn-ap-token-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("accesspoint.env");
+
+        assert_eq!(existing_at(None, &path), None, "absent file → no token");
+        assert!(!path.exists(), "reading must not create the env file");
+
+        std::fs::write(&path, "GPN_AP_TOKEN=deadbeefcafe\n").unwrap();
+        assert_eq!(existing_at(None, &path).as_deref(), Some("deadbeefcafe"));
+        assert_eq!(
+            existing_at(Some("fromenv"), &path).as_deref(),
+            Some("fromenv"),
+            "the environment wins"
+        );
+        assert_eq!(
+            existing_at(Some("  "), &path).as_deref(),
+            Some("deadbeefcafe")
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

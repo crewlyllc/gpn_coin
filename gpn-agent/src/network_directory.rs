@@ -17,6 +17,7 @@
 //! (`system_peers` / `system_localPeerId`) and the provider registry live in
 //! the caller, so every rule here is unit-tested without a node.
 
+use crate::provider_heartbeat::clean_ap_token;
 use serde_json::{json, Value};
 
 // ---- settlement depth (#240) -----------------------------------------------
@@ -97,6 +98,11 @@ pub struct DirProvider {
     pub version: Option<String>,
     /// The commit that build came from, when the box said.
     pub git_sha: Option<String>,
+    /// Row 450 phase 4: the bearer token this node's own access point requires
+    /// from non-loopback callers (self-minted by the AP at first boot, reported
+    /// on the node's signed heartbeat). `None` = the box did not say; the entry
+    /// is then published without a token.
+    pub ap_token: Option<String>,
     /// Item 253: the on-chain GPU fingerprint (`gpu_info_hash`, hex) the
     /// account attested. `None` = no attestation record or unreadable chain.
     /// A fingerprint is self-reported at registration, so this is only what
@@ -621,13 +627,20 @@ pub fn build_full(
         // node, carrying the URL its AP answers on — the list the site worker
         // and `/access-points` fail over across instead of one `AP_URL`.
         if let Some(url) = ap_url_of(d) {
-            access_points.push(json!({
+            let mut entry = json!({
                 "peer_id": pid,
                 "address": p.address,
                 "url": url,
                 "version": p.version,
                 "last_seen_secs": p.last_seen_secs,
-            }));
+            });
+            // Row 450 phase 4: the per-AP bearer token the site proxy presents to
+            // this node's AP (a loopback caller needs none). Published only for
+            // nodes that reported one; never invented.
+            if let Some(tok) = p.ap_token.as_deref().and_then(clean_ap_token) {
+                entry["token"] = json!(tok);
+            }
+            access_points.push(entry);
         }
     }
 
@@ -832,6 +845,7 @@ mod tests {
             peers: None,
             dialback: None,
             version: None,
+            ap_token: None,
             git_sha: None,
             gpu_info_hash: None,
             gpu_verified: false,
@@ -1237,6 +1251,7 @@ mod tests {
             peers: Some(2),
             dialback: None,
             version: None,
+            ap_token: None,
             git_sha: None,
             gpu_info_hash: None,
             gpu_verified: false,
@@ -1275,6 +1290,10 @@ mod tests {
         backbone.multiaddrs = vec![maws("172.117.107.91", 30333, PEER_B)];
         backbone.dialback = Some(dialback("/ip4/172.117.107.91/tcp/30333", "verified"));
         backbone.version = Some("0.3.119".into());
+        // Row 450 phase 4: the node's own AP token rides the heartbeat and is
+        // published on its access_points entry; a leaf (and a backbone with no
+        // token reported) publish none.
+        backbone.ap_token = Some("a1b2c3d4e5f60718".into());
         // A leaf: no multiaddr at all (behind NAT, loopback AP only).
         let mut leaf = provider(PEER_C, true, "pull://leaf");
         leaf.address = "5HgbpiTYE27CtBQF7gRWLz6Qt3HBxyi4tR2M75FC1oydH48z".into();
@@ -1287,6 +1306,7 @@ mod tests {
         assert_eq!(aps[0]["peer_id"], PEER_B);
         assert_eq!(aps[0]["url"], format!("http://172.117.107.91:{AP_PORT}"));
         assert_eq!(aps[0]["version"], "0.3.119");
+        assert_eq!(aps[0]["token"], "a1b2c3d4e5f60718");
         assert_eq!(doc["counts"]["access_points_now"], 1);
     }
 

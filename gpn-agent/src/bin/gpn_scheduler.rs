@@ -1098,6 +1098,11 @@ struct Provider {
     /// the 2026-11-28 box-2 case; "healthy" here means "finishes work", not
     /// "answers a heartbeat".
     standing: gpn_agent::provider_health::Detail,
+    /// Row 450 phase 4: the bearer token this node's own access point requires
+    /// from non-loopback callers, as reported on its signed heartbeat. The
+    /// directory carries it to the site proxy (`access_points[].token`).
+    /// `None` = the box did not say (an old build, or a polled-only row).
+    ap_token: Option<String>,
 }
 
 fn opt(args: &[String], flag: &str) -> Option<String> {
@@ -1340,6 +1345,7 @@ fn provider_from_caps(addr: &str, v: &Value, status_url: String, latency_ms: u64
             .get("version")
             .and_then(|x| x.as_str())
             .and_then(gpn_agent::provider_heartbeat::clean_build_string),
+        ap_token: None,
         git_sha: v
             .get("git_sha")
             .and_then(|x| x.as_str())
@@ -1607,6 +1613,9 @@ fn apply_push_heartbeats(
                 if p.git_sha.is_some() {
                     row.git_sha = p.git_sha.clone();
                 }
+                if p.ap_token.is_some() {
+                    row.ap_token = p.ap_token.clone();
+                }
             }
             None => {
                 out.push(Provider {
@@ -1654,6 +1663,7 @@ fn apply_push_heartbeats(
                     peers: None,
                     version: p.version.clone(),
                     git_sha: p.git_sha.clone(),
+                    ap_token: p.ap_token.clone(),
                     // Item 253: stamped from the chain afterwards.
                     gpu_info_hash: None,
                     gpu_verified: false,
@@ -1726,6 +1736,11 @@ fn merge_poll_snapshot(
     // refuse an image request that should have routed.
     if merged.channel_url.is_none() {
         merged.channel_url = existing.channel_url.clone();
+    }
+    // Row 450 phase 4: the AP token rides the signed heartbeat, not the poll
+    // snapshot — a poll must never erase the token a push delivered.
+    if merged.ap_token.is_none() {
+        merged.ap_token = existing.ap_token.clone();
     }
     merged
 }
@@ -1859,6 +1874,7 @@ fn unreachable_placeholder(status_url: String) -> Provider {
         peers: None,
         // Nor can an endpoint that never answered say which build it runs.
         version: None,
+        ap_token: None,
         git_sha: None,
         // Item 253: nothing answered, so nothing is known about its GPU.
         gpu_info_hash: None,
@@ -7560,6 +7576,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     .cloned(),
                                 version: p.version.clone(),
                                 git_sha: p.git_sha.clone(),
+                                ap_token: p.ap_token.clone(),
                                 // Item 253: the chain-stamped fingerprint
                                 // label, carried straight from the registry.
                                 gpu_info_hash: p.gpu_info_hash.clone(),
@@ -11568,6 +11585,7 @@ mod tests {
             reachability: "backbone".to_string(),
             gateway: false,
             version: None,
+            ap_token: None,
             git_sha: None,
             pushed_at: 1_000,
         };
@@ -11602,6 +11620,7 @@ mod tests {
             reachability: "backbone".to_string(),
             gateway: false,
             version: None,
+            ap_token: Some("0123456789abcdef".to_string()),
             git_sha: None,
             pushed_at: 1_000,
         };
@@ -11611,6 +11630,8 @@ mod tests {
         assert_eq!(out[0].source, "push");
         assert_eq!(out[0].peer_id.as_deref(), Some(pushed.peer_id.as_str()));
         assert!(out[0].status_url.is_empty(), "no inbound endpoint needed");
+        // Row 450 phase 4: the node's own AP token rides the push into the row.
+        assert_eq!(out[0].ap_token.as_deref(), Some("0123456789abcdef"));
     }
 
     /// #100: this box hosts the LLM provider and the diffusion provider under
@@ -11961,6 +11982,7 @@ mod tests {
             unfunded: None,
             peers: None,
             version: None,
+            ap_token: None,
             git_sha: None,
             gpu_info_hash: None,
             gpu_verified: false,

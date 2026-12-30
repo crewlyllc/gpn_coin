@@ -370,6 +370,14 @@ async function fetchNetwork(env) {
  */
 let apDirectoryBases = [];
 
+/**
+ * Per-AP bearer tokens from the last directory document (row 450 phase 4):
+ * `access_points[].token` is the token a node's own AP minted for
+ * non-loopback callers. Keyed by clean base URL. Empty string = none known.
+ * @type {Map<string, string>}
+ */
+let apDirectoryTokens = new Map();
+
 /** How long a base that just failed is skipped before being tried again. */
 const AP_FAILOVER_COOLDOWN_MS = 30_000;
 
@@ -410,16 +418,21 @@ function apBases(env) {
 function noteAccessPoints(doc) {
   if (!doc || typeof doc !== "object" || !Array.isArray(doc.access_points)) return;
   const urls = [];
+  const tokens = new Map();
   for (const ap of doc.access_points) {
     const b = cleanApBase(ap && ap.url);
     if (b && !urls.includes(b)) urls.push(b);
+    const tok = ap && typeof ap.token === "string" ? ap.token.trim() : "";
+    if (b && tok) tokens.set(b, tok);
   }
   apDirectoryBases = urls;
+  apDirectoryTokens = tokens;
 }
 
 /** Test hook: forget directory-learned APs and failure cooldowns. */
 function resetApFailover() {
   apDirectoryBases = [];
+  apDirectoryTokens = new Map();
   apDownUntil.clear();
 }
 
@@ -484,6 +497,7 @@ async function apRequest(env, opts) {
           body: opts.body == null ? null : opts.body,
           binary: !!(opts && opts.binary),
           base,
+          authorization: apAuthToken(env, base) ? `Bearer ${apAuthToken(env, base)}` : "",
         })
       : await apRequestOnce(env, base, opts);
     if (apShouldFailover(res, opts)) {
@@ -495,6 +509,20 @@ async function apRequest(env, opts) {
     return res;
   }
   return last || { error: "access point is not configured (AP_JOB_URL)" };
+}
+
+/**
+ * The bearer token to present to `base` (row 450 phase 4): the token the
+ * node at that base published in the directory, else the shared `AP_TOKEN`
+ * secret (the configured primary AP).
+ * @param {Record<string, unknown>} env
+ * @param {string} base
+ * @returns {string}
+ */
+function apAuthToken(env, base) {
+  const dirToken = apDirectoryTokens.get(cleanApBase(base)) || "";
+  if (dirToken) return dirToken;
+  return env && env.AP_TOKEN ? String(env.AP_TOKEN).trim() : "";
 }
 
 /**
@@ -527,7 +555,8 @@ async function apRequestOnce(env, base, opts) {
   // The AP gate requires a bearer token for non-loopback POSTs. Without the
   // secret we still proxy: loopback callers and an AP with no token configured
   // both work, so a missing secret must not take the page down.
-  const token = env && env.AP_TOKEN ? String(env.AP_TOKEN).trim() : "";
+  // Row 450 phase 4: the token is per-AP — see `apAuthToken`.
+  const token = apAuthToken(env, base);
   if (token) headers.authorization = `Bearer ${token}`;
   else console.warn("[api] AP_TOKEN secret is not set; proxying without Authorization");
   if (opts && opts.headers) Object.assign(headers, opts.headers);
@@ -2061,6 +2090,7 @@ export const __test = {
   chainSpec,
   apRequest,
   apBases,
+  apAuthToken,
   noteAccessPoints,
   resetApFailover,
   fetchNetwork,

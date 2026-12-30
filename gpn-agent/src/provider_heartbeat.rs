@@ -133,6 +133,14 @@ pub struct Heartbeat {
     /// (bounded) so an operator sees *why* `vram_mb` is null instead of a dash.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gpu_condition: Option<String>,
+    /// Row 450 phase 4: the bearer token this node's own access point requires
+    /// from non-loopback callers (the AP self-mints it at first boot). Carried
+    /// here so the directory can hand each node's token to the site proxy that
+    /// fails over across the `access_points` list — a loopback caller needs no
+    /// token. Like `gpu_condition` it is deliberately NOT in any canonical
+    /// message: an old access point must keep verifying a new node's heartbeat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ap_token: Option<String>,
     #[serde(default)]
     pub capacity: u64,
     #[serde(default)]
@@ -158,6 +166,9 @@ pub struct PushedProvider {
     /// Row 351: the named GPU condition the box reported (`None` = readable, or
     /// a build that predates the field).
     pub gpu_condition: Option<String>,
+    /// Row 450 phase 4: this node's access-point bearer token, as reported on
+    /// the heartbeat (`None` = the box did not say / an old build).
+    pub ap_token: Option<String>,
     pub capacity: u64,
     pub active_jobs: u64,
     pub started_at: u64,
@@ -305,6 +316,23 @@ pub fn clean_build_string(raw: &str) -> Option<String> {
     if !s
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+'))
+    {
+        return None;
+    }
+    Some(s.to_string())
+}
+
+/// Bound a self-reported access-point token (row 450 phase 4) before it is
+/// stored/published. The token goes into a public directory, so keep it to a
+/// plausible secret shape: 8–128 chars of `[A-Za-z0-9._~+/=-]`.
+pub fn clean_ap_token(raw: &str) -> Option<String> {
+    let s = raw.trim();
+    if s.len() < 8 || s.len() > 128 {
+        return None;
+    }
+    if !s
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '~' | '+' | '/' | '=' | '-'))
     {
         return None;
     }
@@ -615,6 +643,7 @@ impl PushRegistry {
                 models: hb.models,
                 vram_mb: hb.vram_mb,
                 gpu_condition: hb.gpu_condition.as_deref().and_then(clean_condition),
+                ap_token: hb.ap_token.as_deref().and_then(clean_ap_token),
                 capacity: hb.capacity,
                 active_jobs: hb.active_jobs,
                 started_at: hb.started_at,
@@ -1060,6 +1089,7 @@ mod tests {
             models: vec!["llama3.2:1b".into(), "qwen2.5:1b".into()],
             vram_mb: 8188,
             gpu_condition: None,
+            ap_token: None,
             capacity: 1,
             active_jobs: 0,
             started_at: 1_700_000_000,
@@ -1093,6 +1123,48 @@ mod tests {
         old.as_object_mut().unwrap().remove("gpu_condition");
         let old: Heartbeat = serde_json::from_value(old).unwrap();
         assert!(old.gpu_condition.is_none());
+    }
+
+    /// Row 450 phase 4: each node's own AP token rides the heartbeat unsigned
+    /// (like `gpu_condition`) so an old access point still verifies the node,
+    /// and the AP stores it bounded (a hostile token is dropped, not relayed).
+    #[test]
+    fn an_ap_token_rides_unsigned_and_is_bounded() {
+        let mut hb = signed(1_700_000_500);
+        let msg = signed_message(&hb);
+        let sig = hb.sig.clone();
+        hb.ap_token = Some("0123456789abcdef".to_string());
+        assert_eq!(signed_message(&hb), msg, "the token must not be signed");
+        assert!(verify_signature(&sig, &msg, &signer().public_key()));
+
+        let wire = serde_json::to_string(&hb).unwrap();
+        assert!(wire.contains("ap_token"));
+        let back: Heartbeat = serde_json::from_str(&wire).unwrap();
+        assert_eq!(back.ap_token, hb.ap_token);
+
+        let mut old = serde_json::to_value(payload(1_700_000_600)).unwrap();
+        old.as_object_mut().unwrap().remove("ap_token");
+        let old: Heartbeat = serde_json::from_value(old).unwrap();
+        assert!(old.ap_token.is_none());
+
+        let mut reg = PushRegistry::new();
+        let mut sent = signed(1_700_000_700);
+        sent.ap_token = Some("0123456789abcdef".to_string());
+        ingest(&mut reg, &sent, 1_700_000_701).unwrap();
+        let live = reg.live(1_700_000_702);
+        assert_eq!(live[0].ap_token.as_deref(), Some("0123456789abcdef"));
+    }
+
+    #[test]
+    fn an_ap_token_is_shape_bounded() {
+        assert_eq!(
+            clean_ap_token("0123456789abcdef"),
+            Some("0123456789abcdef".to_string())
+        );
+        assert_eq!(clean_ap_token("short"), None);
+        assert_eq!(clean_ap_token("has space inside"), None);
+        assert_eq!(clean_ap_token(&"a".repeat(200)), None);
+        assert_eq!(clean_ap_token(""), None);
     }
 
     #[test]
@@ -1454,6 +1526,7 @@ mod tests {
                     models: vec![],
                     vram_mb: 0,
                     gpu_condition: None,
+                    ap_token: None,
                     capacity: 1,
                     active_jobs: 0,
                     started_at: 0,
