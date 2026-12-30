@@ -1,3 +1,15 @@
+## 22:26 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; CI clean; nothing to bundle — ENDED
+
+A0: origin/main HEAD `d1750aee` (docs-only loop-log commit) ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Latest runs on main: `CI website` 52459635833 (`16e37c8b`) success; `Windows binaries` 52449974516 (`1f55a579`) success; `Linux binaries (self-hosted)` 52449962632 (`1f55a579`) success; last `CI` run 52446710801 (`efd4817a`) success. No failure to work.
+
+A/B/C: no release open (`~/.gpn/release-in-flight` absent; docs/releases holds only INDEX/archive/evidence/timing). GPN-LIST: 0 NEW, 0 IN-PROGRESS; `scripts/new-item-age.py` ⇒ "no NEW rows". No batch trigger (five / critical / 24 h / owner) ⇒ no version opened; Cargo.toml stays 0.3.118. Working tree had only `docs/pools.json` (gpn-pools-refresh automatic refresh, another job's — left untouched).
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.118`; `scripts/check-site-version.sh` ⇒ OK, every version-bearing surface serves 0.3.118; disk 152G free (64% used).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 22:06 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; CI clean; nothing to bundle — ENDED
 
 A0: origin/main HEAD `9935e759` (docs-only loop-log commit) ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Latest runs on main: `CI website` 52459635833 (`16e37c8b`) success; `Windows binaries` 52449974516 (`1f55a579`) success; `Linux binaries (self-hosted)` 52449962632 (`1f55a579`) success; last `CI` run 52446710801 (`efd4817a`) success. No failure to work.
