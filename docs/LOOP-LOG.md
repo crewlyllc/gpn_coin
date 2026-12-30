@@ -1,3 +1,25 @@
+## 18:05 PT (2026-12-29) AUDIT — clean except one known [TRIAGE] (NVML mismatch, no reboot decision) — fixed 0
+
+Measured free space FIRST: `df -h /` ⇒ 439G size, 266G used, **152G avail (35% free)** — >=25%, so no cleanup was triggered (§3b/§3c stop rule). `free -h` ⇒ 25Gi available (>= 4 GiB); load 1.88/1.67/1.70; no cargo/rustc running (`pgrep -x cargo|rustc` empty).
+
+Units: `systemctl --user list-units 'gpn*' --all` — every enabled unit active: gpn-fleet, gpn-accesspoint, gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive, ollama. Enabled-but-dead: none. Timers (incident-alarm, deploy-drift, soak-record, runner-watch, cadence-gate, canary-auto, pools-refresh): last Result `success`, ExecMainStatus 0.
+Ports: 9944 405 (POST-only RPC, ok), 8092 404 on `/` & `/v1/models` 200 (models listed), 8093 404, 8099 200, 11434 200.
+
+Chain: `system_chain` ⇒ "GPN Public Testnet"; `system_version` ⇒ 0.3.118; `system_peers` ⇒ 3; gpn-fleet log importing blocks every ~4 s (#554756 imported 18:04:58, #554757 prepared). `journalctl --user -u gpn-fleet -n 300` grep panic|Reason:|Incompatible pruning|taskkill ⇒ 0 matches.
+Updater: `~/.gpn/update/update-attempts.json` last = 0.3.118 `confirmed`, attempts 1, release_id 866e7966…; gpn-update timer ran hourly, last "Finished" 17:20:47, no errors.
+Release loop: `openclaw cron runs --id feff1358…` — 2034 runs, last 8 all `status ok`, 16–34 s, summaries "idle: 0 NEW, 0 IN-PROGRESS". No timeouts.
+Box 1 (SSH): `Get-Process gpn-node` ⇒ pid 83460, `C:\gpn\data\update\current\gpn-node.exe`; `C:\gpn\update.log` 17:12:24 ⇒ `up to date (0.3.118)`; `gpn-actions-runner` task Last Result 267009 (0x41301 = running).
+
+Release record: 0.3.118 has INDEX row (line 8), `docs/releases/archive/0.3.118.md` (59,842 B), GPN-LIST rows 449 etc. `COMPLETE 0.3.118`. `website/releases.json` version 0.3.118 == GPN-LIST/tree 0.3.118 == local node 0.3.118 == box 1 0.3.118. No mismatch.
+
+Disk tenants (measured, §3c, top consumers): ~/.cache 54G (huggingface 53G models — left, owner rule), ~/.ci-cache 19G (left, owner rule; 3 paths >7d but disk healthy), ~/.openclaw 18G (workspace/shared 15G left; plugin-runtime-deps 1.5G left; agents/main/sessions 545M, 285 jsonl >30d — reported not deleted; cron/runs 36M — kept), ~/ollama 8.1G (left), /tmp 4.0G (74M node-compile-cache 9.1M, logs; scratch dirs tiny/4K each, no big wins). No `*/target/debug` reappeared under projectmanager07. Nothing deleted this run (free 35% ≥ 20% stop rule).
+
+Fault found (already escalated): `nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library version mismatch` (NVML 580.196, userspace 580.196.11 vs module 580.196.07) — logged as `AUDIT-2026-12-29a` in docs/NEEDS-TRIAGE.md at 12:06 PT; reboot decision still open. GPU service is still working — gpn-fleet logged `⛏ GPU sealed block` 18:04:58 and provider served jobs, so the mismatch is a latent trap for the next GPU process restart. Not rebooted by this audit.
+
+TRIAGE pending elsewhere: `ALARM-2026-12-29T15:30Z` PQ exposure 99.94% > 99.5% bound (row 360) — already filed.
+
+---
+
 ## 17:46 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; CI clean; nothing to bundle — ENDED
 
 A0: origin/main HEAD `dfddf58d` (docs-only loop-log commit) ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Latest runs on main: `CI website` 52459635833 (`16e37c8b`) success; `Windows binaries` 52449974516 (`1f55a579`) success; `Linux binaries (self-hosted)` 52449962632 (`1f55a579`) success. No failure to work.
