@@ -1,3 +1,12 @@
+## 23:47 PT (2026-12-29) RELEASE LOOP — idle run (0 NEW, 0 IN-PROGRESS, CI clean)
+- A0 CI: origin/main HEAD `a68cd8fe` is the docs-only 23:30 loop-log commit ⇒ 0 workflow runs for that sha (paths-ignore working). Latest runs on main: `CI` efd4817a ⇒ completed/success (2026-12-29T04:10:58Z), `CI website` 16e37c8b ⇒ completed/success; `Windows binaries` / `Linux binaries (self-hosted)` 1f55a579 ⇒ success. No failure to fix.
+- A/B: 0 `IN-PROGRESS` rows (state column holds only COMPLETE 413 / BLOCKED 7 / MOVED 2); `~/.gpn/release-in-flight` absent; 0.3.118 archived and published; row 449 `COMPLETE 0.3.118`. Nothing to tick.
+- C: 0 `NEW` rows (`new-item-age.py` ⇒ "no NEW rows") ⇒ none of the four start triggers apply — no version opened (Cargo.toml stays 0.3.118).
+- Health: local node `system_version` RPC (:9944) ⇒ `0.3.118`; gpn-fleet / gpn-accesspoint / gpn-provider all `active`. `docs/pools.json` re-measured with verify-pool.py (all required pools PASS, checked_at 2026-12-30T07:47Z) and committed with this entry.
+- Queue: 0 NEW, 0 IN-PROGRESS. No blockers, no [TRIAGE].
+
+---
+
 ## 23:30 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; CI clean; nothing to bundle — ENDED
 
 A0: origin/main HEAD `2fb0f48c` (docs-only loop-log commit) ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Last `CI` (ci.yml) run on main 52446710801 (`efd4817a`) success; latest `CI website` 52459635833 (`16e37c8b`) success; no failure to work.
