@@ -1,3 +1,16 @@
+## 15:30 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 builds picked up by runners (in_progress)
+
+- A0: origin/main HEAD `c5ac69d6` is docs-only ⇒ no CI runs (expected). Code HEAD `bb5922fd` runs now actually running.
+- §5 `52856552146` (Linux self-hosted): job `163627198069` `in_progress` since 23:17:01Z on `openclawassist`.
+- §5 `52856556883` (Windows): job `163627203352` `in_progress` since 23:22:10Z on `DESKTOP-USBUADL`.
+  The 14:51 PT dispatch's 26-31 min queue was the GitHub "Run start delays" incident (still shown
+  `investigating` / Partially Degraded, but jobs are now executing). No re-dispatch (one per version).
+- Handles updated in checklist §5 notes. Ended per dispatch-and-end — builds take 40-75 min.
+  Next run: poll once; when green ⇒ §6 artifact scan + --version ⇒ §7 release-cut.
+- No blockers, no [TRIAGE]. `docs/pools.json` local change left untouched.
+
+---
+
 ## 15:15 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 runs still queued: GitHub Actions runner-assignment incident (upstream, not ours)
 
 - A0: CI for origin/main HEAD `7da443a9` ⇒ `total_count: 0` (docs-only SHA, expected).
