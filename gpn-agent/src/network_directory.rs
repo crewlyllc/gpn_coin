@@ -148,6 +148,34 @@ pub struct Publication {
     pub why: String,
 }
 
+/// The port every node's own access point binds (row 450, owner decision
+/// 2026-12-30): one default on every node, so the directory can build an AP
+/// URL from the address a backbone row already publishes.
+pub const AP_PORT: u16 = 8092;
+
+/// The AP URL a backbone row advertises, from the address the directory has
+/// already decided it may publish (`Publication::multiaddrs`, IPv4 first).
+///
+/// Row 450 phase 2: every node runs an access point bound to `0.0.0.0:8092`
+/// when it is dialable and loopback otherwise, so the public URL is a pure
+/// function of the publication decision — a leaf publishes no address and
+/// therefore no AP URL, and a node that could not be dialled back cannot
+/// advertise one either.
+fn ap_url_of(d: &Publication) -> Option<String> {
+    if d.role != "backbone" {
+        return None;
+    }
+    for ma in &d.multiaddrs {
+        if let Some((fam, host)) = family_of(ma) {
+            if fam == "ip6" {
+                continue;
+            }
+            return Some(format!("http://{host}:{AP_PORT}"));
+        }
+    }
+    None
+}
+
 /// `ip4` | `ip6` | `dns` plus the host, from a cleaned multiaddr.
 fn family_of(ma: &str) -> Option<(&'static str, String)> {
     let parts: Vec<&str> = ma.split('/').filter(|p| !p.is_empty()).collect();
@@ -527,6 +555,7 @@ pub fn build_full(
     let decisions = plan_publication(&chosen, canonical_port);
 
     let mut provider_rows: Vec<Value> = Vec::new();
+    let mut access_points: Vec<Value> = Vec::new();
     for (p, d) in chosen.iter().zip(decisions.iter()) {
         let pid = p.peer_id.as_deref().and_then(clean_peer_id);
         // One INFO line per decision, naming the evidence. The access point
@@ -588,6 +617,18 @@ pub fn build_full(
                 .map(|s| s.contains(&crate::abuse::canonical_account(&p.address))),
         });
         provider_rows.push(row);
+        // Row 450 phase 2: the access-point directory. One entry per backbone
+        // node, carrying the URL its AP answers on — the list the site worker
+        // and `/access-points` fail over across instead of one `AP_URL`.
+        if let Some(url) = ap_url_of(d) {
+            access_points.push(json!({
+                "peer_id": pid,
+                "address": p.address,
+                "url": url,
+                "version": p.version,
+                "last_seen_secs": p.last_seen_secs,
+            }));
+        }
     }
 
     // ---- chain-only rows: registered on chain, never seen by this AP --------
@@ -670,6 +711,8 @@ pub fn build_full(
         "peers": if stale { 0 } else { live_order.len() },
         "peer_ids": if stale { Vec::<String>::new() } else { live_order },
         "providers": provider_rows,
+        // Row 450 phase 2: every dialable node's access point, and only those.
+        "access_points": access_points,
         "seeds": seed_rows,
         "counts": {
             "peers_live": if stale { 0 } else { live_set.len() },
@@ -679,6 +722,7 @@ pub fn build_full(
             "leaf_now": leaf_now,
             "gateways": gateways,
             "v6_only_now": v6_only_now,
+            "access_points_now": access_points.len(),
             "offline": known_offline.len(),
             // W50: the two facts the page used to merge into one word.
             "ap_seen_now": chosen.len(),
@@ -1219,6 +1263,31 @@ mod tests {
         assert_eq!(v["reachability"], "leaf", "{v}");
         assert!(v["multiaddrs"].as_array().unwrap().is_empty(), "{v}");
         assert_eq!(doc["counts"]["v6_only_now"], 1);
+    }
+
+    /// Row 450 phase 2: `/api/network`'s `access_points` lists the AP URL of
+    /// every backbone node (built from the address the directory already
+    /// decided it may publish) and nothing for a leaf.
+    #[test]
+    fn access_points_lists_backbone_nodes_only() {
+        let mut backbone = provider(PEER_B, true, "pull://bb");
+        backbone.address = "5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj".into();
+        backbone.multiaddrs = vec![maws("172.117.107.91", 30333, PEER_B)];
+        backbone.dialback = Some(dialback("/ip4/172.117.107.91/tcp/30333", "verified"));
+        backbone.version = Some("0.3.119".into());
+        // A leaf: no multiaddr at all (behind NAT, loopback AP only).
+        let mut leaf = provider(PEER_C, true, "pull://leaf");
+        leaf.address = "5HgbpiTYE27CtBQF7gRWLz6Qt3HBxyi4tR2M75FC1oydH48z".into();
+        leaf.multiaddrs = vec![];
+        leaf.dialback = None;
+
+        let doc = build_full("t", None, Ok(vec![]), &[backbone, leaf], &[], None, 30333);
+        let aps = doc["access_points"].as_array().unwrap();
+        assert_eq!(aps.len(), 1, "one backbone AP, no leaf: {aps:?}");
+        assert_eq!(aps[0]["peer_id"], PEER_B);
+        assert_eq!(aps[0]["url"], format!("http://172.117.107.91:{AP_PORT}"));
+        assert_eq!(aps[0]["version"], "0.3.119");
+        assert_eq!(doc["counts"]["access_points_now"], 1);
     }
 
     /// Two machines behind one public IP: exactly one is backbone, the other
