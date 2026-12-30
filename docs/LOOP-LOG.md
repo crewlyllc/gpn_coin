@@ -1,3 +1,13 @@
+## 09:47 PT (2026-12-30) RELEASE LOOP — idle: 1 NEW (#450, 0.2h, WAIT), 0 IN-PROGRESS, 0.3.118 shipped; CI clean — ENDED
+
+A0: origin/main HEAD `9c657457` is docs-only (`GPN-LIST.md`, `docs/design-every-node-access-point.md`) ⇒ 0 Actions runs for that SHA (paths-ignore, expected). Latest runs on main all `completed / success` (CI website 16e37c8b, Windows/Linux binaries 1f55a579, CI efd4817a). No failure to work.
+
+A/B/C: 0 IN-PROGRESS; `scripts/new-item-age.py` ⇒ 1 NEW (#450 "Every node should be an access point", first added 2026-12-30 17:37 UTC, 0.2 h) ⇒ WAIT (1 < 5, non-critical, < 24 h, no owner start instruction). No release lock; local RPC `system_version` ⇒ `0.3.118`. Nothing to bundle or build.
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 09:27 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, 0.3.118 shipped; CI clean — ENDED
 
 A0: origin/main HEAD `37ac99f9` is a docs-only soak record ⇒ 0 Actions runs for that SHA (paths-ignore, expected). Latest runs on main all `completed / success` (CI website 16e37c8b, Windows/Linux binaries 1f55a579, CI efd4817a). No failure to work.
