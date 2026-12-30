@@ -1,3 +1,19 @@
+## 06:04 PT (2026-12-30) AUDIT — fixed 1 (deleted stale snapshot tarball), otherwise clean
+- **Disk:** 149G avail (65% used, 34% free) before → **153G avail (64% used, 35% free)** after. Cleaned `/tmp/gpn-testnet-snapshot-20261229-121233.tar.gz` (3.8G, mtime 2026-12-29 04:14 PT = >26 h old, `lsof` empty, re-downloadable) per the >12 h verification-copy rule. Left `/tmp/gpn-testnet-snapshot-20261230-120012.tar.gz` (3.9G, 2 h old, within 12 h window).
+- **Hidden space top consumers (measured, left alone):** `~/.cache/huggingface` 53G (models — protected), `~/.gpn` 31G (chain data), `.ci-cache` 16G (owner decision: keep), `~/.openclaw/workspace/shared` 15G (data), `~/ollama` 8.1G (weights). Worktree targets: `~/gpn-loop/gpn-agent/target` 21G, `gpn-node/target` 15G — not cleaned (free 34% > 25%, no cargo/rustc running). `~/.openclaw/agents/main/sessions` 546M / 473 jsonl (kept, report only). `~/.openclaw/cron/runs` 36M. `state/bin-snapshots` absent.
+- **Units:** 35 gpn* units listed; all 11 enabled services active/running. `systemctl --user --failed` ⇒ 0 loaded units. Enabled-but-dead: none.
+- **Ports:** 9944 gpn-node LISTEN, 8092 gpn_scheduler, 8093 gpn_provider_st, 8099 gpn_fleet (loopback), 11434 ollama — all LISTEN.
+- **Chain:** `system_chain` "GPN Public Testnet", `system_version` 0.3.118, `system_peers` 3, block advanced 557532 → 557535 (samples 10s apart), GPU sealing blocks normally.
+- **Fleet log (last 6 h, 15,762 lines):** 0 matches for panic / `Reason:` / banned / Incompatible pruning / taskkill / ERROR / CRITICAL. No restart loop.
+- **Updater ledger:** last attempt 0.3.118 `outcome: confirmed`, attempts 1, release_id `866e7966…c1b8`. No `~/.gpn/update.log` on Linux (expected).
+- **Release loop:** `openclaw cron runs --id feff1358…` — last 10+ runs all `status: ok`, latest summary idle, 0 NEW / 0 IN-PROGRESS, 0.3.118 live.
+- **Release record consistency:** site releases.json version 0.3.118 == Cargo.toml 0.3.118 == local node 0.3.118 == box1 node 0.3.118. INDEX.md has 0.3.118 row; `docs/releases/archive/0.3.118.md` present; GPN-LIST has 1 `COMPLETE 0.3.118` row. No release-in-flight lock.
+- **Box 1 (SSH):** `gpn-node` running from `C:\gpn\data\update\current\gpn-node.exe`; RPC `system_version` ⇒ 0.3.118.
+- **Resources:** `free -h` available 24Gi (>4 GiB) ✓; load 1.71; `nvidia-smi` fails `Driver/library version mismatch` (NVML 580.196) — NOTE: GPU still mines/seals blocks and providers run, so likely a pending kernel-module reload (reboot needed to clear); flagged as observation, not triaged.
+- **Nothing remains; no [TRIAGE].**
+
+---
+
 ## 05:46 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
 - A0 CI: origin/main HEAD `95e1e6e5` (docs-only loop-log commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected); latest runs on main all `completed success` (CI website 52459635833, Windows binaries / Linux binaries 52449974516 / 52449962632). No failure to act on.
 - GPN-LIST: 0 NEW (`new-item-age.py` ⇒ "no NEW rows"), 0 IN-PROGRESS; 7 BLOCKED unchanged (12, 13, 17, 26, 153, 256, 295).
