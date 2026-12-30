@@ -1,3 +1,10 @@
+## 20:26 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; CI clean
+
+A0: origin/main HEAD `251d8ff5` (loop-log docs commit) ⇒ runs API total_count 0 (docs-only, expected). No failure to act on.
+A/B/C: no IN-PROGRESS rows, no NEW rows (`scripts/new-item-age.py` ⇒ "no NEW rows"), no release-in-flight, no open checklist (latest archived). Nothing to bundle or build. Left `docs/pools.json` (cron measurement refresh) uncommitted as found. No blockers, no [TRIAGE].
+
+---
+
 ## 20:06 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; CI clean; nothing to bundle — ENDED
 
 A0: origin/main HEAD `fc11603f` (docs-only loop-log commit) ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Latest runs on main: `CI website` 52459635833 (`16e37c8b`) success; `Windows binaries` 52449974516 (`1f55a579`) success; `Linux binaries (self-hosted)` 52449962632 (`1f55a579`) success; last `CI` run 52446710801 (`efd4817a`) success. No failure to work.
