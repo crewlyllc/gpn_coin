@@ -1,3 +1,11 @@
+## 05:07 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
+- A0 CI: origin/main HEAD `042df593` (docs-only loop-log commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected); check-run `Workers Builds: gpn-coin` completed/success. Latest Actions runs: `CI website` completed/success (2026-12-29T05:51Z), `Windows binaries` / `Linux binaries` `1f55a579` success. No failure to act on.
+- GPN-LIST: 0 NEW (`new-item-age.py` ⇒ "no NEW rows"), 0 IN-PROGRESS; 410 COMPLETE / 7 BLOCKED / 2 MOVED.
+- Version: 0.3.118 — Cargo.toml = 0.3.118, releases.json serves 0.3.118 (published 2026-12-29T05:40:53Z), node RPC `system_version` ⇒ `0.3.118`; archive/0.3.118.md 62 ticked / 0 unticked; no open checklist, no release in flight.
+- Nothing to bundle, nothing to work. No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 04:46 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
 - A0 CI: origin/main HEAD `0a92698e` (docs-only loop-log commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected). Latest runs on main: `CI website` completed/success (2026-12-29T05:51Z), `Windows binaries` / `Linux binaries (self-hosted)` `1f55a579` success. No failure to act on.
 - GPN-LIST: 0 NEW (`scripts/new-item-age.py` ⇒ "no NEW rows"), 0 IN-PROGRESS; 410 COMPLETE / 7 BLOCKED / 2 MOVED.
