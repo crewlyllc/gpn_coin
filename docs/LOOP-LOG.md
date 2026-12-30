@@ -1,3 +1,10 @@
+## 05:26 PT (2026-12-30) RELEASE LOOP — idle (0 NEW, 0 IN-PROGRESS, CI clean)
+- A0: no CI run exists for origin/main HEAD 7e4f48e9 (docs/loop-log commit, paths-ignore); most recent CI runs (website x3, Windows/Linux binaries on 1f55a579) all `completed success`.
+- GPN-LIST.md: 0 NEW rows (`new-item-age.py` → "no NEW rows"), 0 IN-PROGRESS. No bundle trigger. Nothing to work.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 05:07 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
 - A0 CI: origin/main HEAD `042df593` (docs-only loop-log commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected); check-run `Workers Builds: gpn-coin` completed/success. Latest Actions runs: `CI website` completed/success (2026-12-29T05:51Z), `Windows binaries` / `Linux binaries` `1f55a579` success. No failure to act on.
 - GPN-LIST: 0 NEW (`new-item-age.py` ⇒ "no NEW rows"), 0 IN-PROGRESS; 410 COMPLETE / 7 BLOCKED / 2 MOVED.
