@@ -1497,3 +1497,143 @@ test("/api/v1/jobs: GET is a 405, an empty body is a 400, not a lost job", async
   );
   assert.equal(empty.status, 400);
 });
+
+/* ───────────────────────── AP failover (row 450, phase 3) ───────────────── */
+
+test("apBases: configured AP first, then AP_URLS, then directory access points, deduped", () => {
+  __test.resetApFailover();
+  __test.noteAccessPoints({
+    access_points: [
+      { url: "http://203.0.113.10:8092" },
+      { url: "http://203.0.113.20:8092/" },
+    ],
+  });
+  const bases = __test.apBases({
+    AP_JOB_URL: "http://203.0.113.10:8092/",
+    AP_URLS: "http://203.0.113.30:8092, http://203.0.113.20:8092",
+  });
+  assert.deepEqual(bases, [
+    "http://203.0.113.10:8092",
+    "http://203.0.113.30:8092",
+    "http://203.0.113.20:8092",
+  ]);
+  __test.resetApFailover();
+});
+
+test("apRequest: a GET fails over to the next AP when the first one refuses the connection", async () => {
+  __test.resetApFailover();
+  const tried = [];
+  const env = {
+    AP_JOB_URL: "http://203.0.113.10:8092",
+    AP_URLS: "http://203.0.113.20:8092",
+    async __test_ap_transport(req) {
+      tried.push(req.base);
+      if (req.base === "http://203.0.113.10:8092") return { error: "could not open a socket to the access point" };
+      return { status: 200, contentType: "application/json", body: JSON.stringify({ data: [] }) };
+    },
+  };
+  const res = await __test.apRequest(env, { method: "GET", path: "/v1/models" });
+  assert.equal(res.status, 200);
+  assert.deepEqual(tried, ["http://203.0.113.10:8092", "http://203.0.113.20:8092"]);
+  __test.resetApFailover();
+});
+
+test("apRequest: a failed base is skipped for the cooldown on the next call", async () => {
+  __test.resetApFailover();
+  const tried = [];
+  const env = {
+    AP_JOB_URL: "http://203.0.113.10:8092",
+    AP_URLS: "http://203.0.113.20:8092",
+    async __test_ap_transport(req) {
+      tried.push(req.base);
+      if (req.base === "http://203.0.113.10:8092") return { error: "could not open a socket to the access point" };
+      return { status: 200, contentType: "application/json", body: "{}" };
+    },
+  };
+  await __test.apRequest(env, { method: "GET", path: "/health" });
+  await __test.apRequest(env, { method: "GET", path: "/health" });
+  assert.deepEqual(tried, [
+    "http://203.0.113.10:8092",
+    "http://203.0.113.20:8092",
+    "http://203.0.113.20:8092",
+  ]);
+  __test.resetApFailover();
+});
+
+test("apRequest: a POST that timed out is NOT retried on another AP (no duplicate job)", async () => {
+  __test.resetApFailover();
+  const tried = [];
+  const env = {
+    AP_JOB_URL: "http://203.0.113.10:8092",
+    AP_URLS: "http://203.0.113.20:8092",
+    async __test_ap_transport(req) {
+      tried.push(req.base);
+      return { error: "the access point did not answer in time" };
+    },
+  };
+  const res = await __test.apRequest(env, { method: "POST", path: "/v1/chat/completions", body: "{}" });
+  assert.match(res.error, /did not answer in time/);
+  assert.deepEqual(tried, ["http://203.0.113.10:8092"]);
+  __test.resetApFailover();
+});
+
+test("apRequest: a POST that never connected DOES fail over", async () => {
+  __test.resetApFailover();
+  const tried = [];
+  const env = {
+    AP_JOB_URL: "http://203.0.113.10:8092",
+    AP_URLS: "http://203.0.113.20:8092",
+    async __test_ap_transport(req) {
+      tried.push(req.base);
+      if (req.base === "http://203.0.113.10:8092") return { error: "could not open a socket to the access point" };
+      return { status: 202, contentType: "application/json", body: JSON.stringify({ id: "ok" }) };
+    },
+  };
+  const res = await __test.apRequest(env, { method: "POST", path: "/v1/chat/completions", body: "{}" });
+  assert.equal(res.status, 202);
+  assert.deepEqual(tried, ["http://203.0.113.10:8092", "http://203.0.113.20:8092"]);
+  __test.resetApFailover();
+});
+
+test("a /network read teaches the worker the directory's access_points, and a dead primary fails over to them", async () => {
+  __test.resetApFailover();
+  const tried = [];
+  const env = {
+    AP_JOB_URL: "http://203.0.113.10:8092",
+    async __test_ap_transport(req) {
+      tried.push(req.base);
+      if (req.base === "http://203.0.113.10:8092") {
+        return {
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            peer_ids: [],
+            providers: [],
+            access_points: [{ url: "http://203.0.113.20:8092" }],
+          }),
+        };
+      }
+      return { status: 200, contentType: "application/json", body: JSON.stringify({ data: [] }) };
+    },
+  };
+  const net = await worker.fetch(
+    new Request("https://gpncoin.ai/api/network", { headers: { "cf-connecting-ip": "203.0.113.66" } }),
+    env,
+    { waitUntil() {} },
+  );
+  assert.equal(net.status, 200);
+  // Now the primary dies: the next GET must go to the directory's AP.
+  env.__test_ap_transport = async (req) => {
+    tried.push(req.base);
+    if (req.base === "http://203.0.113.10:8092") return { error: "could not open a socket to the access point" };
+    return { status: 200, contentType: "application/json", body: JSON.stringify({ data: [{ id: "m" }] }) };
+  };
+  const models = await worker.fetch(
+    new Request("https://gpncoin.ai/api/v1/models", { headers: { "cf-connecting-ip": "203.0.113.67" } }),
+    env,
+    { waitUntil() {} },
+  );
+  assert.equal(models.status, 200);
+  assert.equal(tried[tried.length - 1], "http://203.0.113.20:8092");
+  __test.resetApFailover();
+});

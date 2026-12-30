@@ -160,3 +160,16 @@ test("describe() parses the shapes the seed list actually uses", () => {
   );
   assert.equal(describe("/ip4/1.2.3.4/tcp/30333"), null, "a non-libp2p address must not be published as a node");
 });
+
+test("/access-points renders the directory's access_points from /api/network (row 450)", () => {
+  assert.match(PAGE, /id="ap-rows"/);
+  assert.match(PAGE, /id="ap-note"/);
+  assert.match(PAGE, /fetch\("\/api\/network"/);
+  assert.match(PAGE, /access_points/);
+  // The generated rows set fetched values as text, never as markup.
+  const apScript = PAGE.slice(PAGE.indexOf('id="ap-rows"'));
+  assert.ok(
+    !/innerHTML\s*=\s*(?!["']{2})/.test(apScript),
+    "the access-point renderer must not assign fetched data to innerHTML",
+  );
+});

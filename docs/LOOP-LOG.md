@@ -1,3 +1,12 @@
+## 11:55 PT (2026-12-30) RELEASE LOOP — 0.3.119 (§3b row 450): worker failover + /access-points from directory list (phase 3 site half)
+- A0: origin/main HEAD `e37c181f` is docs-only (loop log) ⇒ 0 Actions runs for that SHA (paths-ignore). Nothing to work.
+- Box worked: 0.3.119 §3b, row 450 — phase 3 site half. `worker/worker.js`: `apRequest` tries APs in order (`AP_JOB_URL`/`AP_URL`, `AP_URLS`, then `access_points` learned from the last `/network` read via `noteAccessPoints`), 30 s cooldown on a failed base, GET and connect-failed POST fail over, timed-out POST never retried (no duplicate job). `website/access-points.html`: table rendered from `/api/network` `access_points`, static row kept as fallback.
+- Evidence: `node --test worker/worker.test.mjs` ⇒ 73 passed / 0 failed (6 new); `node --test website/tests/access-points.test.js` ⇒ 11 passed / 0 failed (1 new); all 9 website test files green.
+- Row 450 still open (§3b box unticked): per-AP token (phase 4), local-first image/audio/fine-tune, live proof (kill AP #1 → site API answers via another node; job to a second node's AP completes and settles).
+- No blockers, no [TRIAGE].
+
+---
+
 ## 11:35 PT (2026-12-30) RELEASE LOOP — 0.3.119 (§3b row 450): providers poll every dialable node's AP (phase 3 slice)
 - A0: CI on origin/main `b1c3f8f8` (GUI commit) → run 52821117893 `pending` (single-slot runner). Not blocked on; continued to A.
 - Box worked: 0.3.119 §3b, row 450 — phase 3 provider half. `assign_pull::access_point_urls()` reads the directory's `access_points` into the poll set (primary AP first, then the directory URLs, deduped, trailing-slash normalised); `run_loop` refreshes it from the primary AP's `GET /api/network` at most once a minute (failed discovery is silent, previous list stands), polls the APs round-robin with a cursor per AP, persists the max cursor, and drops a non-primary AP that answers 401. Commit `60cae861`.

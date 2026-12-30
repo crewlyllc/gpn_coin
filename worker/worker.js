@@ -354,6 +354,9 @@ async function fetchNetwork(env) {
   try {
     const doc = JSON.parse(res.body);
     if (!doc || typeof doc !== "object") return null;
+    // Row 450 phase 3: the directory's `access_points` are the failover list
+    // for every later call (and for the next `/network` read).
+    noteAccessPoints(doc);
     return doc;
   } catch {
     return null;
@@ -361,17 +364,93 @@ async function fetchNetwork(env) {
 }
 
 /**
- * The access-point base URL. `AP_JOB_URL` (the documented job/chat endpoint)
- * wins; `AP_URL` stays as the directory fallback so an existing deployment
- * keeps working with one var.
- * @param {{ AP_URL?: string, AP_JOB_URL?: string }} env
+ * Access-point base URLs learned from the last directory document (row 450
+ * phase 3: failover). Per-isolate memory; refreshed on every `/network` read.
+ * @type {string[]}
  */
-function apBase(env) {
-  return String((env && (env.AP_JOB_URL || env.AP_URL)) || "").trim().replace(/\/+$/, "");
+let apDirectoryBases = [];
+
+/** How long a base that just failed is skipped before being tried again. */
+const AP_FAILOVER_COOLDOWN_MS = 30_000;
+
+/** @type {Map<string, number>} base -> epoch ms until which it is skipped */
+const apDownUntil = new Map();
+
+/** @param {unknown} v @returns {string} */
+function cleanApBase(v) {
+  return String(v == null ? "" : v).trim().replace(/\/+$/, "");
+}
+
+/**
+ * Candidate access-point base URLs, in the order to try them (row 450,
+ * phase 3): `AP_JOB_URL` (the documented job/chat endpoint), else `AP_URL`,
+ * then any extras in `AP_URLS` (comma/space separated), then the
+ * `access_points` URLs the directory last advertised. Deduped.
+ * @param {{ AP_URL?: string, AP_JOB_URL?: string, AP_URLS?: string }} env
+ * @returns {string[]}
+ */
+function apBases(env) {
+  const out = [];
+  const push = (u) => {
+    const b = cleanApBase(u);
+    if (b && !out.includes(b)) out.push(b);
+  };
+  push(env && (env.AP_JOB_URL || env.AP_URL));
+  if (env && env.AP_URLS) for (const u of String(env.AP_URLS).split(/[\s,]+/)) push(u);
+  for (const u of apDirectoryBases) push(u);
+  return out;
+}
+
+/**
+ * Remember the directory's `access_points` list for failover (row 450). A
+ * document without the list leaves the previous list standing; an empty list
+ * clears it.
+ * @param {unknown} doc
+ */
+function noteAccessPoints(doc) {
+  if (!doc || typeof doc !== "object" || !Array.isArray(doc.access_points)) return;
+  const urls = [];
+  for (const ap of doc.access_points) {
+    const b = cleanApBase(ap && ap.url);
+    if (b && !urls.includes(b)) urls.push(b);
+  }
+  apDirectoryBases = urls;
+}
+
+/** Test hook: forget directory-learned APs and failure cooldowns. */
+function resetApFailover() {
+  apDirectoryBases = [];
+  apDownUntil.clear();
+}
+
+/**
+ * Should this attempt move on to the next AP? A transport error is one; an
+ * HTTP status is an answer from a live AP, so only a 5xx on a safe (non-POST)
+ * call is retried. A POST that may already have reached the AP (timeout,
+ * malformed reply) is never retried — that would duplicate the job.
+ * @param {{ error?: string, status?: number } | null} res
+ * @param {{ method?: string }} opts
+ */
+function apShouldFailover(res, opts) {
+  const isPost = !!(opts && opts.method === "POST");
+  if (!res) return true;
+  if (res.error) {
+    if (!isPost) return true;
+    return /could not open a socket|sockets unavailable|host\/port is invalid|URL is malformed|URL must be http/.test(
+      String(res.error),
+    );
+  }
+  if (typeof res.status === "number" && res.status >= 500) return !isPost;
+  return false;
 }
 
 /**
  * Perform one request against the access point and normalise the result.
+ *
+ * Fails over between candidate APs (row 450 phase 3): the configured AP
+ * first, then `AP_URLS`, then the directory's `access_points` — a base that
+ * just failed is skipped for 30 s. A GET (or a POST that never reached the
+ * AP) moves on; a real HTTP answer does not.
  *
  * `fetch()` is used when the URL is HTTPS or on a standard port. The public AP
  * is plain HTTP on :8092, which `fetch()` refuses, so the fallback is a
@@ -381,23 +460,51 @@ function apBase(env) {
  * Never throws. On failure returns `{ error: string }`; otherwise
  * `{ status, contentType, body }` with the upstream status preserved.
  *
- * @param {{ AP_JOB_URL?: string, AP_URL?: string, AP_TOKEN?: string, AP_FORCE_SOCKET?: string }} env
+ * @param {{ AP_JOB_URL?: string, AP_URL?: string, AP_URLS?: string, AP_TOKEN?: string, AP_FORCE_SOCKET?: string }} env
  * @param {{ method: string, path: string, body?: string | null, timeoutMs?: number }} opts
  */
 async function apRequest(env, opts) {
-  const binary = !!(opts && opts.binary);
-  // Test seam (`node --test`): a harness may supply a transport instead of a
-  // real socket. Worker env is configuration, never code, so production cannot
-  // accidentally set this.
-  if (env && typeof env.__test_ap_transport === "function") {
-    return await env.__test_ap_transport({
-      method: opts.method,
-      path: opts.path,
-      body: opts.body == null ? null : opts.body,
-      binary,
-    });
+  const seam = env && typeof env.__test_ap_transport === "function" ? env.__test_ap_transport : null;
+  let bases = apBases(env);
+  // A harness that supplies only the seam has "one unnamed AP" — keep the
+  // pre-failover behaviour for those tests.
+  if (seam && bases.length === 0) bases = [""];
+  if (!bases.length) return { error: "access point is not configured (AP_JOB_URL)" };
+
+  const now = Date.now();
+  const live = bases.filter((b) => !(apDownUntil.get(b) > now));
+  const order = live.length ? live : bases; // all down: still ask the first
+
+  let last = null;
+  for (const base of order) {
+    const res = seam
+      ? await seam({
+          method: opts.method,
+          path: opts.path,
+          body: opts.body == null ? null : opts.body,
+          binary: !!(opts && opts.binary),
+          base,
+        })
+      : await apRequestOnce(env, base, opts);
+    if (apShouldFailover(res, opts)) {
+      apDownUntil.set(base, Date.now() + AP_FAILOVER_COOLDOWN_MS);
+      last = res;
+      continue;
+    }
+    apDownUntil.delete(base);
+    return res;
   }
-  const base = apBase(env);
+  return last || { error: "access point is not configured (AP_JOB_URL)" };
+}
+
+/**
+ * One attempt against one access-point base URL.
+ * @param {Record<string, unknown>} env
+ * @param {string} base
+ * @param {{ method: string, path: string, body?: string | null, timeoutMs?: number, binary?: boolean }} opts
+ */
+async function apRequestOnce(env, base, opts) {
+  const binary = !!(opts && opts.binary);
   if (!base) return { error: "access point is not configured (AP_JOB_URL)" };
 
   let url;
@@ -1619,6 +1726,13 @@ async function handleApi(request, env, path) {
   // A 401 here is OUR misconfiguration, not the caller's: the browser never
   // sends a token, the Worker does. Say so plainly instead of echoing an
   // `unauthorized` the visitor cannot act on.
+  if (upstream === "/network" && res.status === 200 && typeof res.body === "string") {
+    try {
+      noteAccessPoints(JSON.parse(res.body));
+    } catch {
+      /* not JSON: nothing to learn */
+    }
+  }
   if (res.status === 401) {
     const configured = !!(env && env.AP_TOKEN && String(env.AP_TOKEN).trim());
     return apiJson(
@@ -1946,6 +2060,9 @@ export const __test = {
   handleApi,
   chainSpec,
   apRequest,
+  apBases,
+  noteAccessPoints,
+  resetApFailover,
   fetchNetwork,
   rateLimit,
   originAllowed,

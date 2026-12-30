@@ -78,7 +78,7 @@
               <th scope="col">Notes</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody id="ap-rows">
             <tr>
               <td><b>GPN Testnet (public)</b></td>
               <td><code>http://gpn-testnet.duckdns.org:8092</code></td>
@@ -90,7 +90,7 @@
           </tbody>
         </table>
       </div>
-      <p class="small muted" style="margin-top:12px">No other public access points are published yet. As the
+      <p class="small muted" id="ap-note" style="margin-top:12px">No other public access points are published yet. As the
         network grows, additional regional access points will be listed here.</p>
 
       <h2>Network nodes (bootnodes)</h2>
@@ -361,6 +361,80 @@ exact source of truth is the same directory a node's bootstrap reads, so the
       note.textContent =
         "Live seed list unavailable (" + (err && err.message ? err.message : "network error") +
         ") — the rows above are the last-known list. Check seeds.json before relying on an address.";
+    });
+})();
+
+/* Known access points, generated from /api/network (queue item #450, phase 3).
+   Every dialable node advertises its own AP on :8092 in `access_points`; the
+   table lists what the directory actually carries, and the static row above
+   stays as the fallback when the directory cannot be reached. Values are set
+   as text — never parsed as markup. */
+(function () {
+  "use strict";
+
+  var tbody = document.getElementById("ap-rows");
+  var note = document.getElementById("ap-note");
+  if (!tbody) return;
+
+  function cell(text, code) {
+    var td = document.createElement("td");
+    var el = document.createElement(code ? "code" : "span");
+    el.textContent = text;
+    td.appendChild(el);
+    return td;
+  }
+
+  function render(doc) {
+    var aps = Array.isArray(doc && doc.access_points) ? doc.access_points : [];
+    if (!aps.length) return; // keep the static fallback row
+    tbody.textContent = "";
+    aps.forEach(function (ap) {
+      if (!ap || typeof ap.url !== "string" || !ap.url) return;
+      var tr = document.createElement("tr");
+      var peer = typeof ap.peer_id === "string" ? ap.peer_id : "";
+      var name = document.createElement("td");
+      var nameB = document.createElement("b");
+      nameB.textContent = peer ? peer.slice(0, 12) + (peer.length > 12 ? "…" : "") : "GPN node";
+      name.appendChild(nameB);
+      tr.appendChild(name);
+      tr.appendChild(cell(ap.url, true));
+      var status = document.createElement("td");
+      var chip = document.createElement("span");
+      chip.className = "chip up";
+      var dot = document.createElement("span");
+      dot.className = "d";
+      dot.setAttribute("aria-hidden", "true");
+      chip.appendChild(dot);
+      chip.appendChild(document.createTextNode(" Live"));
+      status.appendChild(chip);
+      tr.appendChild(status);
+      var seen = typeof ap.last_seen_secs === "number" ? " · last seen " + ap.last_seen_secs + "s ago" : "";
+      var ver = typeof ap.version === "string" && ap.version ? "GPN " + ap.version : "";
+      tr.appendChild(cell((ver + seen).trim() || "Advertised by the node directory", false));
+      tbody.appendChild(tr);
+    });
+    if (note) {
+      note.textContent = "";
+      note.appendChild(document.createTextNode(
+        tbody.children.length + " access point(s) advertised by dialable nodes, read from the live directory "
+      ));
+      var a = document.createElement("a");
+      a.href = "/api/network";
+      a.rel = "noopener";
+      a.textContent = "/api/network";
+      note.appendChild(a);
+      note.appendChild(document.createTextNode(" just now."));
+    }
+  }
+
+  fetch("/api/network", { cache: "no-store", headers: { accept: "application/json" } })
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(render)
+    .catch(function () {
+      /* the static row above is the fallback */
     });
 })();
 </script>
