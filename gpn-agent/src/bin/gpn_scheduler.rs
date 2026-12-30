@@ -2918,6 +2918,16 @@ impl WaitRing {
         self.entries.retain(|(a, _)| !a.eq_ignore_ascii_case(addr));
     }
 
+    /// Is `addr` waiting for work right now — i.e. its poll said `take=1` and it
+    /// has not since left? Read-only: never reorders the queue or marks it
+    /// served. Row 450 uses this as the node's own "my GPU is free" signal.
+    fn is_waiting(&mut self, addr: &str, now: Instant) -> bool {
+        self.prune(now);
+        self.entries
+            .iter()
+            .any(|(a, _)| a.eq_ignore_ascii_case(addr))
+    }
+
     /// Forget providers that stopped polling.
     fn prune(&mut self, now: Instant) {
         self.entries.retain(|(_, seen)| {
@@ -3039,6 +3049,67 @@ fn fcfs_order(candidates: Vec<RouteCandidate>) -> Vec<RouteCandidate> {
         ordered.iter().filter(|c| !recovering(c)).cloned().collect();
     tiered.extend(ordered.into_iter().filter(recovering));
     dedupe_candidates(tiered)
+}
+
+/// Is this caller one of the operator's own (this machine or its LAN)?
+///
+/// Row 450: local-first routing is for the operator's own client, not for a
+/// stranger arriving at a public access point.
+fn caller_is_local(ip: &std::net::IpAddr) -> bool {
+    host_is_local_only(&ip.to_string())
+}
+
+/// Row 450 (owner 2026-12-30 09:44): **local-first routing**.
+///
+/// A request from the machine (or its LAN) arriving at this node's own access
+/// point is served by THIS computer's GPU when it is free — at no GPN charge:
+/// no marketplace job, no escrow, a direct `/infer` call. When the local GPU is
+/// busy (a GPN job on it, idle mode on, another local workload) the request
+/// takes the normal network path and is priced in GPN.
+///
+/// "Free" is the node's own signal, not a guess: the local provider polls with
+/// `take=1` when it can serve (that puts it in the wait ring) and `take=0` when
+/// it cannot (idle mode, GPU busy — `leave` removes it). So a provider that is
+/// in the ring right now has said it can take this job.
+///
+/// Split from the process-wide ring so it is testable: `ring` is the queue to
+/// read and `now` the clock.
+fn local_first_in_ring(
+    explicit: Option<&str>,
+    caller_local: bool,
+    candidates: &[RouteCandidate],
+    ring: &mut WaitRing,
+    now: Instant,
+) -> Option<String> {
+    if !caller_local {
+        return None;
+    }
+    // An explicit PAID mode is the client asking to pay — never override it.
+    match explicit.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("settle") | Some("onchain") | Some("on-chain") | Some("channel")
+        | Some("offchain") | Some("off-chain") => return None,
+        _ => {}
+    }
+    candidates
+        .iter()
+        .find(|c| provider_is_local(&c.provider) && ring.is_waiting(&c.provider.address, now))
+        .map(|c| c.provider.address.clone())
+}
+
+/// [`local_first_in_ring`] against the process-wide wait ring.
+fn local_first_choice(
+    explicit: Option<&str>,
+    caller_local: bool,
+    candidates: &[RouteCandidate],
+) -> Option<String> {
+    let mut ring = wait_ring().lock().ok()?;
+    local_first_in_ring(
+        explicit,
+        caller_local,
+        candidates,
+        &mut ring,
+        Instant::now(),
+    )
 }
 
 /// Log (once per box+floor) that a provider was admitted to / withheld from a
@@ -8127,9 +8198,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         model: model.clone(),
                         ..Default::default()
                     };
+                    // The *client* may name a mode (`channel` / `settle` /
+                    // `onchain` / `passthrough`); otherwise the AP's value-based
+                    // policy decides once the price is known (below). Channels
+                    // exist between this AP and one provider, so batching is the
+                    // AP operator's call, not the end user's.
+                    let explicit_mode = v
+                        .get("mode")
+                        .and_then(|x| x.as_str())
+                        .map(|s| s.to_ascii_lowercase());
+                    // Row 450 (owner 2026-12-30 09:44): local-first. A caller on
+                    // this machine's own access point gets this computer's GPU
+                    // when it is free (unbilled, direct /infer); when it is busy
+                    // or idle-moded the request takes the network path and is
+                    // priced in GPN. The local provider's own `take=1` poll is
+                    // the "free" signal — see `local_first_in_ring`.
+                    let raw_candidates = route_candidates(&reg, JobKind::Text, &needs);
+                    let caller_local = req
+                        .remote_addr()
+                        .map(|a| caller_is_local(&a.ip()))
+                        .unwrap_or(false);
+                    let local_first =
+                        local_first_choice(explicit_mode.as_deref(), caller_local, &raw_candidates);
                     // Capability filter, then first-come-first-served: the
                     // provider whose pull poll arrived first is `candidates[0]`.
-                    let candidates = fcfs_order(route_candidates(&reg, JobKind::Text, &needs));
+                    // A local-first request skips the queue: it is served by
+                    // this box's own GPU and must not consume a queue turn.
+                    let candidates = match &local_first {
+                        Some(addr) => {
+                            let mut v = raw_candidates;
+                            if let Some(pos) = v
+                                .iter()
+                                .position(|c| c.provider.address.eq_ignore_ascii_case(addr))
+                            {
+                                let c = v.remove(pos);
+                                v.insert(0, c);
+                            }
+                            v
+                        }
+                        None => fcfs_order(raw_candidates),
+                    };
                     // Item 272: after an update restart the box is up and polling
                     // long before its model is in VRAM, so the first request paid a
                     // ~13 s load inside the caller's own 10 s budget and timed out
@@ -8177,15 +8285,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     };
                     // ── payment policy ─────────────────────────────────────
-                    // The *client* may name a mode (`channel` / `settle` /
-                    // `onchain` / `passthrough`); otherwise the AP's value-based
-                    // policy decides once the price is known (below). Channels
-                    // exist between this AP and one provider, so batching is the
-                    // AP operator's call, not the end user's.
-                    let explicit_mode = v
-                        .get("mode")
-                        .and_then(|x| x.as_str())
-                        .map(|s| s.to_ascii_lowercase());
                     let mut text = String::new();
                     let mut usage: Option<(u32, u32)> = None;
                     let mut channel_meta: Option<(u64, u64, u128, u128, u128)> = None;
@@ -8233,7 +8332,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     // unknown until the model finishes, so the quote is the only
                     // honest input at decision time.)
                     let price = chat_price_per_token.saturating_mul(escrow_units as u128);
-                    let (route, why) = hub.policy.decide(explicit_mode.as_deref(), price);
+                    let (route, why) = if local_first.is_some() {
+                        (
+                            gpn_agent::settle_policy::Route::Passthrough,
+                            gpn_agent::settle_policy::Reason::LocalFirst,
+                        )
+                    } else {
+                        hub.policy.decide(explicit_mode.as_deref(), price)
+                    };
+                    if let Some(addr) = &local_first {
+                        println!(
+                            "[routing] local-first: {addr} is this node's own GPU and is free — \
+                             serving without charge (no escrow, no chain job)"
+                        );
+                    }
                     if routing_debug() {
                         eprintln!(
                             "[routing] {} (value={} base units, threshold={}, mode={}, channel={}) → {}",
@@ -8611,7 +8723,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 "channel_charge": charge.to_string(),
                                 "channel_charge_ceiling": ceiling.to_string(),
                             }),
-                            None if passthrough => json!({"payment": "passthrough"}),
+                            None if passthrough => {
+                                let mut g = json!({"payment": "passthrough"});
+                                if local_first.is_some() {
+                                    g["route"] = json!("local");
+                                }
+                                g
+                            }
                             None => json!({"payment": "onchain", "job_id": id.to_string()}),
                         }
                     })
@@ -14137,6 +14255,69 @@ mod tests {
         assert_eq!(leases.get(&41).map(String::as_str), Some("5ProviderA"));
         assert_eq!(leases.get(&42).map(String::as_str), Some("5ProviderB"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Row 450 (owner 2026-12-30 09:44): local-first routing — a request from
+    /// the operator's own machine runs on this node's own GPU for free when it
+    /// is idle (waiting in the ring), and falls back to the network when the
+    /// local provider has stepped back (take=0 → leave).
+    #[test]
+    fn local_first_prefers_the_own_free_gpu_and_falls_back_when_busy() {
+        let mut local = prov("5Local", "http://127.0.0.1:8093", 1, "llama3.2:1b");
+        local.active = 0;
+        local.capacity = 1;
+        let remote = prov("5Remote", "http://203.0.113.7:8093", 50, "llama3.2:1b");
+        let reg = vec![local, remote];
+        let needs = RouteNeeds {
+            model: "llama3.2:1b".into(),
+            ..Default::default()
+        };
+        let cands = route_candidates(&reg, JobKind::Text, &needs);
+        assert_eq!(cands.len(), 2);
+
+        let t0 = Instant::now();
+        let mut ring = WaitRing::default();
+        ring.note_poll("5Local", t0);
+        ring.note_poll("5Remote", t0);
+
+        // Local caller, own GPU free → local, unbilled.
+        assert_eq!(
+            local_first_in_ring(None, true, &cands, &mut ring, t0),
+            Some("5Local".to_string())
+        );
+        // A caller from the internet never gets the free local path.
+        assert_eq!(
+            local_first_in_ring(None, false, &cands, &mut ring, t0),
+            None
+        );
+        // An explicit paid mode is honoured, not overridden.
+        assert_eq!(
+            local_first_in_ring(Some("onchain"), true, &cands, &mut ring, t0),
+            None
+        );
+        // Idle mode / busy GPU: the local provider polled take=0 → left the
+        // ring → the request falls back to the network.
+        ring.leave("5Local");
+        assert_eq!(local_first_in_ring(None, true, &cands, &mut ring, t0), None);
+
+        // Only a provider on THIS host counts as local.
+        let remote_only = vec![cands[1].clone()];
+        ring.note_poll("5Remote", t0);
+        assert_eq!(
+            local_first_in_ring(None, true, &remote_only, &mut ring, t0),
+            None
+        );
+    }
+
+    #[test]
+    fn a_caller_is_local_only_from_loopback_or_lan() {
+        use std::net::IpAddr;
+        for ip in ["127.0.0.1", "::1", "192.168.1.10", "10.0.0.5", "172.16.4.2"] {
+            assert!(caller_is_local(&ip.parse::<IpAddr>().unwrap()), "{ip}");
+        }
+        for ip in ["8.8.8.8", "203.0.113.7"] {
+            assert!(!caller_is_local(&ip.parse::<IpAddr>().unwrap()), "{ip}");
+        }
     }
 
     /// The waiting queue is a queue: waiting does not lose your place, a served

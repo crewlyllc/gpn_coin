@@ -117,6 +117,9 @@ pub enum Reason {
     BelowThreshold,
     NoChannel,
     Passthrough,
+    /// Row 450 (owner 2026-12-30): local-first — this node's own GPU is free,
+    /// so the request runs on it unbilled instead of going to the network.
+    LocalFirst,
 }
 
 impl Reason {
@@ -127,6 +130,7 @@ impl Reason {
             Reason::BelowThreshold => "value < settle threshold",
             Reason::NoChannel => "no channel available",
             Reason::Passthrough => "passthrough (unbilled)",
+            Reason::LocalFirst => "local-first (this node's own GPU, free)",
         }
     }
 }

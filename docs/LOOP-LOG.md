@@ -1,3 +1,29 @@
+## 10:40 PT (2026-12-30) RELEASE LOOP — 0.3.119: local-first routing in the AP landed; gap found (providers poll one AP)
+
+A0: origin/main HEAD `3352b586` (code, phase-1 AP child) → CI run `52810770571` status `pending` (queued behind the single-slot runner). Not blocking: continued to A per A0.
+
+A: 0.3.119 checklist at §3b box 450 (unticked). Worked it this run:
+- **Local-first routing (owner rule 09:44) landed in the AP** (`gpn_scheduler.rs` chat path, `settle_policy.rs`):
+  a loopback/LAN caller (`caller_is_local`) on this node's own AP is served by this node's own GPU when
+  its provider is waiting (`take=1` poll in the wait ring → `local_first_in_ring`) — unbilled passthrough
+  `/infer`, no escrow, no chain job, response `gpn: {payment: passthrough, route: local}`; when the local
+  provider is busy / idle-moded (`take=0` → `leave`) the request falls back to the network path unchanged.
+  Explicit paid modes (`onchain`/`channel`/`settle`) are honoured.
+- Tests: `local_first_prefers_the_own_free_gpu_and_falls_back_when_busy`,
+  `a_caller_is_local_only_from_loopback_or_lan`; `cargo test --bin gpn_scheduler` ⇒ 127 passed / 0 failed;
+  `cargo test --lib settle_policy` ⇒ 12 passed; `cargo fmt --all -- --check` OK; CI-allowlist clippy `-D warnings` clean.
+- **GAP FOUND (blocks the phase-1 done-when):** a provider polls ONE AP (`GPN_AP_URL`) and
+  `route_candidates` requires `pulled_seen` from a poll of THIS AP, payload stored locally (`~/.gpn`) —
+  so another node's provider is never a candidate on this node's AP. "Busy → routed to another node
+  (GPN priced)" needs providers to poll multiple APs (the directory `access_points` list). Recorded in
+  the 0.3.119 §3b notes; next slice.
+- §3b box stays UNTICKED (dashboard Chat page 1b, directory access_points phase 2, worker failover
+  phase 3, per-AP token phase 4 still to do).
+
+No blockers, no [TRIAGE]. One commit pushed this run.
+
+---
+
 ## 10:22 PT (2026-12-30) RELEASE LOOP — 0.3.119: row 450 phase 1 supervisor AP child landed; §0e–§2 ticked
 
 A0: origin/main HEAD `eccf1a76` is docs-only (loop log) ⇒ 0 Actions runs for that SHA (paths-ignore). No failure to work.
