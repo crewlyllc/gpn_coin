@@ -1,3 +1,22 @@
+## 15:15 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 runs still queued: GitHub Actions runner-assignment incident (upstream, not ours)
+
+- A0: CI for origin/main HEAD `7da443a9` ⇒ `total_count: 0` (docs-only SHA, expected).
+- 0.3.119 §5: the three runs dispatched at 14:51 PT (`bb5922fd`) — Linux `52856552146` queued,
+  Windows `52856556883` queued, Unix `52856554498` completed **skipped** (macOS not required).
+- Diagnosed the queue instead of waiting blind: `/actions/runners` ⇒ both runners
+  (`openclawassist`, `DESKTOP-USBUADL`) `online, busy=False`; the local runner log since
+  2026-12-30 00:49Z shows `Listening for Jobs` plus 51-min AAD token refreshes only; job
+  `163627198069` is `queued` with `runner_id: null`. GitHub status API: incident
+  **"Run start delays for Actions runners"**, `investigating`, opened 2026-12-30T20:05:27Z,
+  component `Actions = degraded_performance` — the same jam the whole repo is in
+  (CI `52809540304` 18:07Z queued, CI website `52831575682` 20:15Z queued, CI `52841253591` pending/0 jobs).
+- Classification: **upstream (GitHub Actions)**, not our code, not our runner, not contention.
+- No re-dispatch: exactly one dispatch per version; a second would only queue a duplicate build.
+  Next run polls the same run ids and ticks §5 when they conclude.
+- Nothing else tickable: §6/§7 both need the artifacts from those builds.
+
+---
+
 ## 14:51 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: box-1 prebuild GREEN (rc=0 14:34), ONE release build dispatched — ENDED
 - A0: origin/main HEAD `85453463` is docs-only ⇒ 0 CI runs (expected, paths-ignore). Code HEAD `bb5922fd` CI run `52841253591` still `pending` (queued since 21:14Z) — not waited on.
 - §5 box 1 prebuild: `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-30T14:34:20-08:00`; `prebuild.log` ⇒ `RESULT: GREEN - the runner should succeed; one dispatch is justified`; task `gpn-prebuild` LastTaskResult 0. gpn-node build PASS 28s, gpn-agent unit tests PASS 668s, rustfmt PASS, clippy both PASS. Ticked §5 prebuild box.
