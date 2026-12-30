@@ -1,12 +1,20 @@
 # Every node is an access point (owner, 2026-12-30)
 
 > Jeremy: *"For gpn, I want to add another functionality. I want each node to be an access point."*
+> and: *"And each user can connect to the network via their own computer/access point to use ai"*
 
 ## Goal
 
 Any machine that runs a GPN node **also serves the GPN access-point API**. There is then no
 single entry point: a client can call *any* node, and that node routes the job to the best idle
 provider (on-chain provider discovery), with the same on-chain settlement.
+
+**And the personal case is the first one (owner, 2026-12-30 09:37):** a user's own computer is
+their gate to the network. Their node's local access point (loopback, no token) is where their
+AI client points — `http://127.0.0.1:8092/v1/chat/completions` (OpenAI-compatible) — and the job is
+routed to the best idle GPU in the network (their own provider included, when idle). No account,
+no website needed: run the installer → `127.0.0.1:8092` answers like an OpenAI API.
+
 
 ## What exists today (measured 2026-12-30)
 
@@ -62,7 +70,7 @@ provider (on-chain provider discovery), with the same on-chain settlement.
 
 | phase | what | done when |
 |---|---|---|
-| 1 | supervisor child `ap`: start `gpn_scheduler` on loopback on every node (UI + `[status]` + dashboard process row) | a fresh installer node runs an AP without `install-accesspoint.sh`; `/v1/models` answers locally |
+| 1 | supervisor child `ap`: start `gpn_scheduler` on loopback on every node (UI + `[status]` + dashboard process row) | a fresh installer node runs an AP without `install-accesspoint.sh`; `/v1/models` answers locally — **the user's own computer is their AI entry point** (loopback, no token) |
 | 2 | directory: heartbeat/directory carries the node's AP URL; `/api/network` exposes `access_points` | `/api/network` lists every dialable node's AP with its URL; leaf nodes list none |
 | 3 | client side: worker + `/access-points` page use the directory list (failover) instead of one `AP_URL` | killing the first AP leaves `gpncoin.ai/api/v1/models` answering via another node |
 | 4 | auth: per-AP token in the directory (or public rate-limited) + tests | a job submitted to a second node's AP completes and settles on-chain |
@@ -76,3 +84,6 @@ provider (on-chain provider discovery), with the same on-chain settlement.
    never needs a token for the user, it holds the AP's own token.)
 3. **Port**: keep `:8092` (works with current AP docs/firewall rules) on every node, or one
    shared port with the p2p/rpc? (Proposal: `:8092`.)
+4. **Local UI**: beyond the OpenAI-compatible endpoint on loopback, do we also want a chat box in
+   the node dashboard ("use AI on this computer")? (Proposal: yes, phase 1b — a small chat tile on
+   the dashboard that posts to the node's own AP.)
