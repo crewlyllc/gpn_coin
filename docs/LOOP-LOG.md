@@ -1,3 +1,17 @@
+## 12:07 PT (2026-12-30) AUDIT — clean
+- **Disk:** `df -h /` = 148G avail / 439G (65% used, 34% free) — above the 25% clean threshold, no deletion performed. `free -h`: 23Gi available. Load 1.88. Top consumers: `~/.cache` 54G, `~/gpn-loop/gpn-agent/target` 26G, `~/.openclaw` 18G (workspace/shared + sessions), `~/.ci-cache` 16G, `~/ollama` 8.1G, `/tmp` 4.0G (largest >3d dir 25M node-compile-cache). Sessions >30d: 287 files / 337M (reported, not deleted).
+- **Units:** 10 enabled gpn services all `active` (accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, fleet, oracle, provider-heartbeat, provider); all timers waiting. None enabled-but-dead.
+- **Ports:** 9944 RPC up, 8092 AP `/v1/models` returns 3+ models, 8093 heartbeat answers, 8099 dashboard 200, 11434 ollama 200.
+- **Chain:** `system_chain` = GPN Public Testnet, `system_version` 0.3.118, `system_peers` 5, best #558953 advancing (~20 blocks/min), GPU sealing blocks.
+- **Logs:** 300 lines of `journalctl --user -u gpn-fleet` read — 0 panic/banned/restart-loop/Incompatible-pruning lines; self-heal divergence verdict `match`. Last update attempt: 0.3.118 `confirmed`, 1 attempt, release_id `866e7966…`.
+- **Release loop cron:** last runs `status: ok`, no timeouts.
+- **Box 1 (SSH):** `gpn-node` pid 83460 at `C:\gpn\data\update\current\gpn-node.exe`, RPC `system_version` 0.3.118, `system_chain` GPN Public Testnet.
+- **Release record:** 0.3.118 present in INDEX.md row, archive/0.3.118.md, GPN-LIST COMPLETE 0.3.118, site releases.json 0.3.118, local node 0.3.118, box 1 0.3.118 — all consistent.
+- **Observation (not a fault, no action taken):** `nvidia-smi` fails with `NVML: Driver/library version mismatch` — kernel module 580.196.07 vs userspace libnvidia-compute 580.196.11. GPU workloads unaffected: node sealed blocks and diffusion/provider are running; needs a host reboot at a convenient time (not done — would restart the fleet).
+- No `[TRIAGE]`.
+
+---
+
 ## 11:55 PT (2026-12-30) RELEASE LOOP — 0.3.119 (§3b row 450): worker failover + /access-points from directory list (phase 3 site half)
 - A0: origin/main HEAD `e37c181f` is docs-only (loop log) ⇒ 0 Actions runs for that SHA (paths-ignore). Nothing to work.
 - Box worked: 0.3.119 §3b, row 450 — phase 3 site half. `worker/worker.js`: `apRequest` tries APs in order (`AP_JOB_URL`/`AP_URL`, `AP_URLS`, then `access_points` learned from the last `/network` read via `noteAccessPoints`), 30 s cooldown on a failed base, GET and connect-failed POST fail over, timed-out POST never retried (no duplicate job). `website/access-points.html`: table rendered from `/api/network` `access_points`, static row kept as fallback.
