@@ -1,3 +1,12 @@
+## 11:00 PT (2026-12-30) RELEASE LOOP — 0.3.119 (§3b row 450): `/api/network` now publishes `access_points`
+- CI on origin/main 5faa8cc: run 52814380646 pending (not blocked on).
+- Box worked: 0.3.119 §3b, row 450 — phase 2 slice. `network_directory::build_full` builds `access_points: [{peer_id, address, url, version, last_seen_secs}]` from the *backbone* publication decision (`url = http://<published IPv4 host>:8092`, `AP_PORT` const); leaves advertise nothing; `counts.access_points_now` added. Commit `e321335e`.
+- Evidence: new test `access_points_lists_backbone_nodes_only`; `cargo test --lib network_directory` ⇒ 20 passed / 0 failed; fmt clean; CI-allow-list clippy `--lib` clean.
+- Row 450 still open: providers polling >1 AP (failover), worker + /access-points consuming the list, per-AP token, local-first for image/audio/fine-tune, dashboard Chat/Node pages.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 10:40 PT (2026-12-30) RELEASE LOOP — 0.3.119: local-first routing in the AP landed; gap found (providers poll one AP)
 
 A0: origin/main HEAD `3352b586` (code, phase-1 AP child) → CI run `52810770571` status `pending` (queued behind the single-slot runner). Not blocking: continued to A per A0.
