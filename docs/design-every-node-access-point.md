@@ -119,6 +119,32 @@ network, paid in GPN — instead of a stall; and when their card is free they pa
      access point (`127.0.0.1:8092/v1/chat/completions`) — i.e. own idle GPU = free, busy/idle
      mode = network = GPN. Shows which route answered ("your GPU" / "GPN network · node …") and
      the price (0 GPN or the GPN charge).
+   - **Page 1 also explains how to use the same endpoint from code, and how to connect it to
+     OpenClaw** (owner, 2026-12-30 09:51: *"on the chat page, it should also explain how to use it
+     via code, or connect it to openclaw"*). Two small, copy-buttoned blocks under the chat:
+     - **Use from code** — the OpenAI-compatible endpoint of *this* node:
+       ```bash
+       curl http://127.0.0.1:8092/v1/chat/completions \
+         -H 'content-type: application/json' \
+         -d '{"model":"qwen2.5:7b","messages":[{"role":"user","content":"hello"}]}'
+       ```
+       and the SDK form (`OpenAI(base_url="http://127.0.0.1:8092/v1", api_key="local")`), model
+       ids filled from the node's own `/v1/models` (not hard-coded).
+     - **Connect OpenClaw** — the JSON5 provider snippet (verified against
+       `docs/concepts/model-providers.md`, "Local proxies"):
+       ```json5
+       // models.providers in ~/.openclaw/openclaw.json
+       gpn: {
+         baseUrl: "http://127.0.0.1:8092/v1",
+         apiKey: "local",            // loopback needs no token
+         api: "openai-completions",
+         models: [{ id: "qwen2.5:7b", name: "GPN (your node)" }],
+       }
+       ```
+       then `openclaw models set gpn/qwen2.5:7b`. With the same honest caveats the FAQ carries:
+       testnet, consumer-sized models — check tool-calling / long context before relying on it.
+       (Everything on the page is `127.0.0.1` — a user's own node. The public site URL stays
+       `https://gpncoin.ai/api/v1`.)
    - **Page 2 — Node:** everything the dashboard is today (Status, Idle mode, Your referral code,
      Share your node, Second coin, Solana staking, Other earnings, Processes).
    Two tabs at the top (Chat | Node); Chat is what opens by default. The existing page's markup
@@ -128,5 +154,7 @@ network, paid in GPN — instead of a stall; and when their card is free they pa
 
 - Opening `http://127.0.0.1:8099` lands on **Chat**; a question typewritten there is answered
   through the node's own AP (own GPU if free, else the network), with the route + price shown.
+- The Chat page shows the **Use from code** and **Connect OpenClaw** blocks with copy buttons,
+  and the curl/SDK snippets work as pasted (checked against a live `/v1/chat/completions`).
 - The **Node** tab still renders all existing dashboard cards and the processes table.
 
