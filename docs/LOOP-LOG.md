@@ -1,3 +1,15 @@
+## 18:07 PT (2026-12-29) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS; CI clean; nothing to bundle — ENDED
+
+A0: origin/main HEAD `a4465ca7` (docs-only loop-log commit) ⇒ 0 Actions runs for this SHA (paths-ignore, expected). Latest runs on main: `CI website` 52459635833 (`16e37c8b`) success; `Windows binaries` 52449974516 (`1f55a579`) success; `Linux binaries (self-hosted)` 52449962632 (`1f55a579`) success; last `CI` run 52446710801 (`efd4817a`) success. No failure to work.
+
+A/C: no release open (`~/.gpn/release-in-flight` absent; latest archive `0.3.118.md`; docs/releases holds only INDEX/archive/evidence/timing). GPN-LIST: 0 NEW, 0 IN-PROGRESS; `scripts/new-item-age.py` ⇒ "no NEW rows". No batch trigger (five / critical / 24 h / owner) ⇒ no version opened; Cargo.toml stays 0.3.118. Working tree clean, local == origin/main.
+
+Live check: local RPC `system_version` (:9944) ⇒ `0.3.118`; gpncoin.ai `releases.json` ⇒ `0.3.118` (published 2026-12-29T05:40:53Z).
+
+No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 18:05 PT (2026-12-29) AUDIT — clean except one known [TRIAGE] (NVML mismatch, no reboot decision) — fixed 0
 
 Measured free space FIRST: `df -h /` ⇒ 439G size, 266G used, **152G avail (35% free)** — >=25%, so no cleanup was triggered (§3b/§3c stop rule). `free -h` ⇒ 25Gi available (>= 4 GiB); load 1.88/1.67/1.70; no cargo/rustc running (`pgrep -x cargo|rustc` empty).
