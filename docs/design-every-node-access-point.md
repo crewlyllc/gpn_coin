@@ -97,19 +97,36 @@ network, paid in GPN — instead of a stall; and when their card is free they pa
 | phase | what | done when |
 |---|---|---|
 | 1 | supervisor child `ap`: start `gpn_scheduler` on loopback on every node (UI + `[status]` + dashboard process row) + **local-first route**: own idle GPU → free, busy/idle-mode → network in GPN | a fresh installer node runs an AP without `install-accesspoint.sh`; `/v1/models` answers locally; a local chat runs on the own GPU at $0 when free, and is routed to another node (GPN priced) when idle mode is on or the card is busy |
+| 1b | dashboard: **two pages — Chat (default) and Node** (tabs at the top; existing cards move behind Node); Chat posts to the node's own AP and says which route answered + the price | opening `127.0.0.1:8099` lands on Chat; a message is answered (own GPU or network) with the route/price shown; the Node tab renders all existing cards + processes |
 | 2 | directory: heartbeat/directory carries the node's AP URL; `/api/network` exposes `access_points` | `/api/network` lists every dialable node's AP with its URL; leaf nodes list none |
 | 3 | client side: worker + `/access-points` page use the directory list (failover) instead of one `AP_URL` | killing the first AP leaves `gpncoin.ai/api/v1/models` answering via another node |
 | 4 | auth: per-AP token in the directory (or public rate-limited) + tests | a job submitted to a second node's AP completes and settles on-chain |
 
-## Open questions for the owner
+## Decisions (owner, 2026-12-30 09:49)
 
-1. **Public exposure**: should a dialable node auto-advertise its AP publicly (proposal: yes, same
-   as it advertises its p2p address), or be opt-in (`GPN_AP_PUBLIC=1`)?
-2. **Auth**: public per-IP-rate-limited API on every node (no token) vs. per-AP token published
-   in the directory for the website to use? (Proposal: per-AP token in the directory; the site
-   never needs a token for the user, it holds the AP's own token.)
-3. **Port**: keep `:8092` (works with current AP docs/firewall rules) on every node, or one
-   shared port with the p2p/rpc? (Proposal: `:8092`.)
-4. **Local UI**: beyond the OpenAI-compatible endpoint on loopback, do we also want a chat box in
-   the node dashboard ("use AI on this computer")? (Proposal: yes, phase 1b — a small chat tile on
-   the dashboard that posts to the node's own AP.)
+> *"Let's go with your design, but can we put the chat page on the dashboard page? As in have the
+> chat be page 1, and the rest be page 2?"*
+
+1. **Public exposure — auto when dialable.** A dialable (backbone) node advertises its AP URL like
+   its p2p address; a leaf behind NAT stays loopback-only and advertises nothing.
+2. **Auth — per-AP token in the directory.** The AP mints its own token (as today's
+   `GPN_AP_TOKEN`), the directory carries it for the site to use; the user never sees a token.
+   Loopback (a user's own computer) needs no token.
+3. **Port — `:8092`** on every node, one default; the AP must only bind `0.0.0.0` when the node is
+   dialable, loopback otherwise.
+4. **Local UI — the dashboard IS the chat, page 1.** The node's dashboard becomes two pages:
+   - **Page 1 — Chat (default):** a chat box on `127.0.0.1:8099` that posts to the node's own
+     access point (`127.0.0.1:8092/v1/chat/completions`) — i.e. own idle GPU = free, busy/idle
+     mode = network = GPN. Shows which route answered ("your GPU" / "GPN network · node …") and
+     the price (0 GPN or the GPN charge).
+   - **Page 2 — Node:** everything the dashboard is today (Status, Idle mode, Your referral code,
+     Share your node, Second coin, Solana staking, Other earnings, Processes).
+   Two tabs at the top (Chat | Node); Chat is what opens by default. The existing page's markup
+   and JS stay intact — it just moves behind the second tab.
+
+### Done when (row 450 adds this)
+
+- Opening `http://127.0.0.1:8099` lands on **Chat**; a question typewritten there is answered
+  through the node's own AP (own GPU if free, else the network), with the route + price shown.
+- The **Node** tab still renders all existing dashboard cards and the processes table.
+
