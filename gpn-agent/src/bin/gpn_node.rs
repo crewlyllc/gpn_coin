@@ -146,6 +146,12 @@ struct FileConfig {
     ml_poll_ms: Option<u64>,
     finetune: Option<bool>,
     finetune_poll_ms: Option<u64>,
+    /// Row 450: every node is an access point — supervise `gpn_scheduler` on
+    /// this box. ON by default; `GPN_AP=0` / `ap = false` opts out.
+    ap: Option<bool>,
+    /// Where the node's own access point listens (`GPN_AP_LISTEN`). Empty →
+    /// loopback unless the node is dialable (then all interfaces, `:8092`).
+    ap_listen: Option<String>,
     bin_dir: Option<String>,
     /// Informational only: the operator intends to install a service unit.
     autostart: Option<bool>,
@@ -210,6 +216,10 @@ struct Config {
     ml_poll_ms: u64,
     finetune: bool,
     finetune_poll_ms: u64,
+    /// Row 450: run this node's own access point (loopback by default).
+    ap: bool,
+    /// Explicit listen address for the node's own access point (empty → auto).
+    ap_listen: String,
     bin_dir: PathBuf,
     status_secs: u64,
     /// Informational: the config asks for boot-start.
@@ -1874,6 +1884,7 @@ const NODE_PORTS: &[(u16, &str)] = &[
     (8093, "heartbeat"),
     (8094, "node-gui"),
     (8099, "dashboard"),
+    (8092, "access point"),
 ];
 
 fn check_ports() -> Vec<Check> {
@@ -1904,6 +1915,7 @@ fn check_ports() -> Vec<Check> {
                 9944 => rpc_ours,
                 8093 => http_contains(8093, "GET /status HTTP/1.0\r\n\r\n", "gflops"),
                 8099 => http_contains(8099, "GET / HTTP/1.0\r\n\r\n", "gpn"),
+                8092 => http_contains(8092, "GET /health HTTP/1.0\r\n\r\n", "\"status\":\"ok\""),
                 // No HTTP identity on the p2p / node-gui port: if our node is
                 // already up, these are ours by definition.
                 _ => node_running,
@@ -2352,6 +2364,11 @@ impl Config {
             finetune_poll_ms: env_u64("GPN_FINETUNE_POLL_MS")
                 .or(file.finetune_poll_ms)
                 .unwrap_or(4000),
+            // Row 450: every node is an access point, on by default.
+            ap: env_bool("GPN_AP").or(file.ap).unwrap_or(true),
+            ap_listen: env_str("GPN_AP_LISTEN")
+                .or(file.ap_listen)
+                .unwrap_or_default(),
             bin_dir,
             status_secs: env_u64("GPN_STATUS_SECS")
                 .or(file.status_secs)
@@ -5744,7 +5761,15 @@ fn env_or_lower(k: &str) -> Option<String> {
 fn status_line(cfg: &Config, shared: &Shared) -> String {
     let m = shared.lock().unwrap();
     let mut parts: Vec<String> = Vec::new();
-    for label in ["node", "heartbeat", "provider", "diffuse", "ml", "finetune"] {
+    for label in [
+        "node",
+        "heartbeat",
+        "provider",
+        "diffuse",
+        "ml",
+        "finetune",
+        "ap",
+    ] {
         if let Some(st) = m.get(label) {
             if st.up {
                 parts.push(format!("{label}=up(pid {})", st.pid));
@@ -5925,7 +5950,15 @@ fn status_doc(cfg: &Config, shared: &Shared) -> serde_json::Value {
 
     let children: Vec<serde_json::Value> = {
         let m = shared.lock().unwrap();
-        let order = ["node", "heartbeat", "provider", "diffuse", "ml", "finetune"];
+        let order = [
+            "node",
+            "heartbeat",
+            "provider",
+            "diffuse",
+            "ml",
+            "finetune",
+            "ap",
+        ];
         order
             .iter()
             .filter_map(|label| m.get(label).map(|st| (label, st)))
@@ -6507,7 +6540,89 @@ fn build_children(cfg: &Config) -> Vec<ChildSpec> {
         }
     }
 
+    // Row 450: every node is an access point. The supervisor runs the
+    // `gpn_scheduler` child on this box — loopback by default (the operator's
+    // own gate to the network: no token, OpenAI-compatible on :8092), all
+    // interfaces only when the node is dialable so the directory can publish
+    // its URL. The binary ships in the release bundle; if it is absent we
+    // warn and the node keeps mining/serving (same rule as optional providers).
+    if cfg.ap {
+        if optional_provider_available(cfg, "gpn_scheduler") {
+            let listen = ap_listen_addr(&cfg.ap_listen, &dialability_state_path());
+            specs.push(ChildSpec {
+                label: "ap",
+                prefix: "[ap]",
+                argv: vec![
+                    cfg.resolve("gpn_scheduler"),
+                    "--listen".into(),
+                    listen,
+                    "--signer-uri".into(),
+                    cfg.signer.clone(),
+                    "--endpoint".into(),
+                    cfg.endpoint.clone(),
+                ],
+                envs: vec![
+                    (
+                        "GPN_BASE_PATH".to_string(),
+                        cfg.base_path.to_string_lossy().into_owned(),
+                    ),
+                    ("GPN_AP_URL".to_string(), ap_env.clone()),
+                ],
+                prune_base: None,
+                prune_learn: None,
+                explicit_pruning: false,
+            });
+        } else {
+            log_event(
+                "ap",
+                "gpn_scheduler not found — this node will not serve an access point \n                     (node + providers stay healthy). Install the bundle or set GPN_AP=0 to silence this.",
+            );
+        }
+    }
+
     specs
+}
+
+/// Port every node's own access point binds (`:8092` everywhere, row 450).
+const AP_PORT: u16 = 8092;
+/// Loopback bind for a leaf node (the operator's personal gate to the network).
+const AP_LOOPBACK_LISTEN: &str = "127.0.0.1:8092";
+/// All-interfaces bind for a dialable node (the directory publishes its URL).
+const AP_PUBLIC_LISTEN: &str = "0.0.0.0:8092";
+
+/// Where the dialability record lives — `$GPN_DIALABILITY_STATE`, else
+/// `$HOME/.gpn/dialability.json` (the same path `gpn-node` writes).
+fn dialability_state_path() -> PathBuf {
+    if let Ok(p) = std::env::var("GPN_DIALABILITY_STATE") {
+        if !p.trim().is_empty() {
+            return PathBuf::from(p);
+        }
+    }
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    PathBuf::from(home).join(".gpn").join("dialability.json")
+}
+
+/// `true` when the dialability record says `"dialable": true`.
+fn dialable_record(path: &Path) -> bool {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|v| v.get("dialable").and_then(|d| d.as_bool()))
+        .unwrap_or(false)
+}
+
+/// Listen address for the node's own access point: an explicit setting wins;
+/// otherwise loopback, and all interfaces only when the node is dialable.
+fn ap_listen_addr(explicit: &str, dialability_path: &Path) -> String {
+    let e = explicit.trim();
+    if !e.is_empty() {
+        return e.to_string();
+    }
+    if dialable_record(dialability_path) {
+        AP_PUBLIC_LISTEN.to_string()
+    } else {
+        AP_LOOPBACK_LISTEN.to_string()
+    }
 }
 
 /// Is an *optional* provider binary present (in `bin_dir`, or on `$PATH`)?
@@ -8214,6 +8329,8 @@ mod tests {
             ml_poll_ms: 2000,
             finetune: false,
             finetune_poll_ms: 4000,
+            ap: false,
+            ap_listen: String::new(),
             bin_dir: PathBuf::from("/tmp/gpn-test-bin"),
             status_secs: 15,
             autostart: false,
@@ -8942,6 +9059,57 @@ mod tests {
             Some(v) => std::env::set_var("GPN_AP_URL", v),
             None => std::env::remove_var("GPN_AP_URL"),
         }
+    }
+
+    #[test]
+    fn every_node_supervises_a_loopback_access_point() {
+        let dir = td("ap-child");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("gpn_scheduler"), b"stub").unwrap();
+
+        let mut cfg = test_config();
+        cfg.bin_dir = dir;
+        cfg.ap = true;
+        cfg.ap_listen = String::new();
+
+        let specs = build_children(&cfg);
+        let ap = specs.iter().find(|s| s.label == "ap").expect("ap child");
+        assert_eq!(ap.prefix, "[ap]");
+        let listen = ap
+            .argv
+            .windows(2)
+            .find(|w| w[0] == "--listen")
+            .map(|w| w[1].clone())
+            .expect("ap child must carry --listen");
+        // A leaf binds loopback only; a dialable node binds all interfaces.
+        // Which one applies depends on this host's dialability record, so
+        // assert the invariant rather than the host-specific value.
+        assert!(
+            listen == AP_LOOPBACK_LISTEN || listen == AP_PUBLIC_LISTEN,
+            "ap listens on :{AP_PORT} — got {listen}"
+        );
+        assert!(ap.argv.iter().any(|a| a == "--signer-uri"));
+        assert!(ap.argv.iter().any(|a| a == "--endpoint"));
+
+        // The listen choice: loopback unless the record says dialable.
+        let dial = td("ap-dial");
+        std::fs::create_dir_all(&dial).unwrap();
+        let path = dial.join("dialability.json");
+        std::fs::write(&path, r#"{"dialable": true}"#).unwrap();
+        assert_eq!(ap_listen_addr("", &path), "0.0.0.0:8092");
+        std::fs::write(&path, r#"{"dialable": false}"#).unwrap();
+        assert_eq!(ap_listen_addr("", &path), "127.0.0.1:8092");
+        // A missing or garbage record is a leaf, never public.
+        assert_eq!(
+            ap_listen_addr("", &dial.join("nope.json")),
+            "127.0.0.1:8092"
+        );
+        // An explicit setting always wins.
+        assert_eq!(ap_listen_addr("127.0.0.1:9999", &path), "127.0.0.1:9999");
+
+        // Opt-out: no ap child at all.
+        cfg.ap = false;
+        assert!(build_children(&cfg).iter().all(|s| s.label != "ap"));
     }
 
     #[test]

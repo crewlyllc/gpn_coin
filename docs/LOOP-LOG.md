@@ -1,3 +1,18 @@
+## 10:22 PT (2026-12-30) RELEASE LOOP — 0.3.119: row 450 phase 1 supervisor AP child landed; §0e–§2 ticked
+
+A0: origin/main HEAD `eccf1a76` is docs-only (loop log) ⇒ 0 Actions runs for that SHA (paths-ignore). No failure to work.
+
+A: 0.3.119 checklist worked in order:
+- §0e 3/3 — no clean Windows guest (`box4.sh 'echo alive'` ⇒ unreachable, ssh rc=255); `test-lifecycle-fail-actions.py` ⇒ PASS 17.
+- §1 3/3 — behaviour named; test `every_node_supervises_a_loopback_access_point` added with the change (pre-fix `build_children` emitted no `ap` spec); passes.
+- §2 6/6 — `cargo test --bin gpn_node` ⇒ 60 passed / 0 failed / 1 ignored; `cargo fmt --all -- --check` exit 0; clippy `--bin gpn_node` with ci.yml allows `-D warnings` clean; call site = supervisor loop over `build_children(&cfg)`; ap defaults ON.
+- §3b row 450 — phase 1 supervisor half DONE this run: `gpn_node` supervises an `ap` child (`gpn_scheduler --listen 127.0.0.1:8092`, or `0.0.0.0:8092` when `<dialability>.json` says `dialable: true`; `GPN_AP=0`/`ap=false` opts out), added to `[status]` line, `status_doc` children order, and `NODE_PORTS` (:8092 health). Box left UNTICKED: local-first routing, dashboard Chat page (1b), directory `access_points` (2), worker failover (3), per-AP auth (4) remain.
+- §3–§5 not started this run (one commit per run; implementation still in progress).
+
+No blockers, no [TRIAGE]. Next run: local-first routing in the AP (own idle GPU free / busy → network GPN) and/or dashboard page 1 Chat.
+
+---
+
 ## 10:08 PT (2026-12-30) RELEASE LOOP — opened 0.3.119 (owner trigger) bundling row 450 (every node is an access point)
 - C: no IN-PROGRESS items; row 450 was the only NEW row. Owner said 10:06 PT "Let's start the next version. I want this to be built." → trigger 4 (owner instruction). Marked row 450 IN-PROGRESS, bumped 0.3.118 → 0.3.119 (`bump-version.py patch`), CHANGELOG section written, checklist generated at `docs/releases/0.3.119.md` (trigger recorded, §3b box for row 450).
 - Opening commit `860279f9` pushed once; release lock `~/.gpn/release-in-flight` = 0.3.119.
