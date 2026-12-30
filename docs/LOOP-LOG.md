@@ -1,3 +1,11 @@
+## 06:07 PT (2026-12-30) RELEASE LOOP — idle: 0 NEW, 0 IN-PROGRESS, CI clean
+- A0 CI: origin/main HEAD `9e345e2b` (docs-only audit commit) ⇒ 0 Actions runs for that sha (paths-ignore, expected); latest runs on main all `completed success` (CI website x3 on 16e37c8b/cf02da4b/c07ff350; Windows binaries / Linux binaries on 1f55a579). No failure to act on.
+- GPN-LIST: 0 NEW (`new-item-age.py` ⇒ "no NEW rows"), 0 IN-PROGRESS; 7 BLOCKED unchanged.
+- Version: 0.3.118 — Cargo.toml = 0.3.118, releases.json serves 0.3.118 (published 2026-12-29T05:40:53Z), local node `system_version` ⇒ `0.3.118`; archive/0.3.118.md archived, no open checklist, no release in flight.
+- Nothing to bundle, nothing to work. No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 06:04 PT (2026-12-30) AUDIT — fixed 1 (deleted stale snapshot tarball), otherwise clean
 - **Disk:** 149G avail (65% used, 34% free) before → **153G avail (64% used, 35% free)** after. Cleaned `/tmp/gpn-testnet-snapshot-20261229-121233.tar.gz` (3.8G, mtime 2026-12-29 04:14 PT = >26 h old, `lsof` empty, re-downloadable) per the >12 h verification-copy rule. Left `/tmp/gpn-testnet-snapshot-20261230-120012.tar.gz` (3.9G, 2 h old, within 12 h window).
 - **Hidden space top consumers (measured, left alone):** `~/.cache/huggingface` 53G (models — protected), `~/.gpn` 31G (chain data), `.ci-cache` 16G (owner decision: keep), `~/.openclaw/workspace/shared` 15G (data), `~/ollama` 8.1G (weights). Worktree targets: `~/gpn-loop/gpn-agent/target` 21G, `gpn-node/target` 15G — not cleaned (free 34% > 25%, no cargo/rustc running). `~/.openclaw/agents/main/sessions` 546M / 473 jsonl (kept, report only). `~/.openclaw/cron/runs` 36M. `state/bin-snapshots` absent.
