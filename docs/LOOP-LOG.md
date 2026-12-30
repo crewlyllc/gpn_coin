@@ -1,3 +1,13 @@
+## 14:51 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5: box-1 prebuild GREEN (rc=0 14:34), ONE release build dispatched — ENDED
+- A0: origin/main HEAD `85453463` is docs-only ⇒ 0 CI runs (expected, paths-ignore). Code HEAD `bb5922fd` CI run `52841253591` still `pending` (queued since 21:14Z) — not waited on.
+- §5 box 1 prebuild: `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-30T14:34:20-08:00`; `prebuild.log` ⇒ `RESULT: GREEN - the runner should succeed; one dispatch is justified`; task `gpn-prebuild` LastTaskResult 0. gpn-node build PASS 28s, gpn-agent unit tests PASS 668s, rustfmt PASS, clippy both PASS. Ticked §5 prebuild box.
+- DISPATCHED (once) `scripts/dispatch-release.sh bb5922fd926335c7c396b54583778c808d2e127d`: Linux self-hosted run `52856552146` (queued), Unix run `52856554498` (in_progress), Windows run `52856556883` (queued). Handles written in checklist §5. Ticked "Exactly one dispatch per version".
+- Ended per dispatch-and-end. Next run: poll those three run ids; when all green, §6 artifact scan (strings from row 450: e.g. `local_first_in_ring`, `gpn_ap_unreachable`) + --version, then §7 release-cut.
+- Row 450 §3b box stays unticked (media local-first + live proof still open — live proof rides §10 after deploy).
+- No blockers, no [TRIAGE]. `docs/pools.json` local change left untouched.
+
+---
+
 ## 14:30 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 prebuild still Running (in release test suite, progressing)
 - 0.3.119 in flight (lock holder pid 169564). First unticked box = §5 local prebuild GREEN.
 - Box 1 `gpn-prebuild` task Running since 14:15:15 PT (Last Result 267009); `prebuild.log` tail shows release test suite passing (11/6/8 passed), no `prebuild-rc.txt` yet → past the GCM fetch hang, not finished. Not waited on; next run reads rc + RESULT: GREEN.
