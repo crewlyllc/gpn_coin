@@ -197,6 +197,26 @@
   td.mono{font-family:var(--mono);font-size:13px}
   footer{margin-top:30px;color:var(--muted);font-size:12.5px}
 
+  /* Row 450 (phase 1b): page 1 Chat, page 2 Node. */
+  .tabs{display:flex;gap:8px;margin:0 0 20px}
+  .tab{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+  .tab.on{color:var(--text);border-color:var(--accent);background:rgba(124,108,255,.15)}
+  .chatbox{background:linear-gradient(180deg,rgba(124,108,255,.10),rgba(18,26,40,1) 70%);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .chatbox h2{color:var(--text);text-transform:none;letter-spacing:0;font-size:17px;margin:0}
+  .chatlog{display:flex;flex-direction:column;gap:10px;min-height:60px;max-height:420px;overflow-y:auto;margin:14px 0}
+  .bubble{padding:10px 13px;border-radius:12px;max-width:85%;white-space:pre-wrap;word-break:break-word;font-size:15px}
+  .bubble.user{align-self:flex-end;background:rgba(124,108,255,.22);border:1px solid rgba(124,108,255,.4)}
+  .bubble.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line-soft)}
+  .bubble.err{border-color:rgba(240,97,109,.5);color:var(--red)}
+  .bubble .meta{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+  .chatrow{display:flex;gap:10px;align-items:flex-end}
+  .chatrow textarea{flex:1;min-height:52px;max-height:160px;resize:vertical;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;font:inherit}
+  .chatrow button{background:var(--grad);color:#fff;border:0;border-radius:var(--radius-sm);padding:12px 22px;font-weight:650;font-size:15px;cursor:pointer;font-family:inherit}
+  .chatrow button:disabled{opacity:.55;cursor:default}
+  .snippet{position:relative;background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:12px 14px;margin-top:8px;overflow-x:auto}
+  .snippet pre{margin:0;font-family:var(--mono);font-size:12.5px;color:var(--text);white-space:pre}
+  .snippet .copy{position:absolute;top:8px;right:8px;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:6px;font-size:11.5px;padding:3px 8px;cursor:pointer;font-family:inherit}
+
   @media (max-width:520px){
     body{padding:14px 12px 40px;font-size:15px}
     h1{font-size:18px}
@@ -223,6 +243,50 @@
       <span class="dot" aria-hidden="true"></span><span id="stateText">connecting…</span>
     </div>
   </header>
+
+  <nav class="tabs" role="tablist" aria-label="Dashboard pages">
+    <button id="tabChat" class="tab on" role="tab" aria-selected="true" aria-controls="pageChat">Chat</button>
+    <button id="tabNode" class="tab" role="tab" aria-selected="false" aria-controls="pageNode">Node</button>
+  </nav>
+
+  <div id="pageChat" role="tabpanel" aria-labelledby="tabChat">
+    <section class="chatbox" aria-labelledby="chatH">
+      <h2 id="chatH">Chat with this node</h2>
+      <p class="explain">Messages go to this node's own access point (127.0.0.1:8092). Your GPU answers for free when it is free; when it is busy or in idle mode the request goes to the GPN network and is paid in GPN.</p>
+      <div class="chatlog" id="chatLog" aria-live="polite"></div>
+      <div class="chatrow">
+        <textarea id="chatInput" rows="2" placeholder="Ask something… (Enter to send)" aria-label="Message"></textarea>
+        <button id="chatSend" type="button">Send</button>
+      </div>
+      <p class="hint" id="chatStatus">&nbsp;</p>
+    </section>
+
+    <section aria-labelledby="codeH">
+      <h2 id="codeH">Use this node from code</h2>
+      <p class="explain">The same endpoint is OpenAI-compatible and answers on this machine only.</p>
+      <div class="snippet"><button class="copy" data-copy="curlSnip" type="button">Copy</button><pre id="curlSnip">curl http://127.0.0.1:8092/v1/chat/completions \
+  -H 'content-type: application/json' \
+  -d '{"model":"qwen2.5:7b","messages":[{"role":"user","content":"hello"}]}'</pre></div>
+      <div class="snippet"><button class="copy" data-copy="sdkSnip" type="button">Copy</button><pre id="sdkSnip">from openai import OpenAI
+client = OpenAI(base_url="http://127.0.0.1:8092/v1", api_key="local")
+print(client.chat.completions.create(
+    model="qwen2.5:7b",
+    messages=[{"role": "user", "content": "hello"}],
+).choices[0].message.content)</pre></div>
+    </section>
+
+    <section aria-labelledby="clawH">
+      <h2 id="clawH">Connect OpenClaw</h2>
+      <p class="explain">Add this provider to <code>models.providers</code> in <code>~/.openclaw/openclaw.json</code>.</p>
+      <div class="snippet"><button class="copy" data-copy="clawSnip" type="button">Copy</button><pre id="clawSnip">gpn: {
+  baseUrl: "http://127.0.0.1:8092/v1",
+  apiKey: "local",            // loopback needs no token
+  api: "openai-completions",
+}</pre></div>
+    </section>
+  </div>
+
+  <div id="pageNode" role="tabpanel" aria-labelledby="tabNode" hidden>
 
   <section aria-labelledby="statusH">
     <h2 id="statusH">Status</h2>
@@ -386,6 +450,8 @@
       <tbody id="children"><tr><td colspan="3">—</td></tr></tbody>
     </table>
   </section>
+
+  </div><!-- /pageNode -->
 
   <footer>
     Local dashboard, loopback only (127.0.0.1). Nothing here leaves this machine.
@@ -1073,6 +1139,98 @@
       })
       .catch(function (e) { msg("Request failed: " + e.message, "err"); $("secSave").disabled = false; });
   });
+
+  /* ---- pages: Chat is page 1, Node is page 2 (row 450, phase 1b) ---- */
+  function showPage(which) {
+    var chat = which === "chat";
+    $("pageChat").hidden = !chat;
+    $("pageNode").hidden = chat;
+    $("tabChat").classList.toggle("on", chat);
+    $("tabNode").classList.toggle("on", !chat);
+    $("tabChat").setAttribute("aria-selected", chat ? "true" : "false");
+    $("tabNode").setAttribute("aria-selected", chat ? "false" : "true");
+  }
+  $("tabChat").addEventListener("click", function () { showPage("chat"); });
+  $("tabNode").addEventListener("click", function () { showPage("node"); });
+
+  /* ---- chat page: the node's own access point, via /api/chat ---- */
+  var chatModel = "";
+  function loadModels() {
+    fetch("/api/models", { cache: "no-store" })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        var ids = ((res.j && res.j.data) || []).map(function (m) { return m.id; }).filter(Boolean);
+        if (ids.length) {
+          chatModel = ids[0];
+          text($("chatStatus"), "model " + chatModel + (ids.length > 1 ? " (+" + (ids.length - 1) + " more)" : ""));
+        } else if (!res.ok) {
+          text($("chatStatus"), (res.j && res.j.error && res.j.error.message) || "the access point is not answering yet");
+        }
+      })
+      .catch(function () {});
+  }
+
+  function addBubble(who, body) {
+    var b = document.createElement("div");
+    b.className = "bubble " + who;
+    b.textContent = body;
+    $("chatLog").appendChild(b);
+    $("chatLog").scrollTop = $("chatLog").scrollHeight;
+    return b;
+  }
+
+  function sendChat() {
+    var input = $("chatInput");
+    var q = input.value.trim();
+    if (!q) return;
+    input.value = "";
+    addBubble("user", q);
+    var bot = addBubble("bot", "…");
+    $("chatSend").disabled = true;
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: chatModel, messages: [{ role: "user", content: q }] })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, code: r.status, j: j }; }); })
+      .then(function (res) {
+        var j = res.j || {};
+        if (!res.ok) {
+          bot.textContent = (j.error && j.error.message) || ("request failed (HTTP " + res.code + ")");
+          bot.className = "bubble bot err";
+        } else {
+          var choice = (j.choices && j.choices[0]) || {};
+          bot.textContent = (choice.message && choice.message.content) || "(empty reply)";
+          var g = j.gpn || {};
+          var meta = document.createElement("span");
+          meta.className = "meta";
+          var how = g.route === "local"
+            ? "your GPU · 0 GPN"
+            : (g.payment ? ("GPN network · " + g.payment) : "");
+          if (how) meta.textContent = how;
+          bot.appendChild(meta);
+        }
+        $("chatSend").disabled = false;
+      })
+      .catch(function (e) {
+        bot.textContent = "Request failed: " + e.message;
+        bot.className = "bubble bot err";
+        $("chatSend").disabled = false;
+      });
+  }
+  $("chatSend").addEventListener("click", sendChat);
+  $("chatInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".snippet .copy"), function (btn) {
+    btn.addEventListener("click", function () {
+      var pre = $(btn.getAttribute("data-copy"));
+      if (!pre) return;
+      if (navigator.clipboard) navigator.clipboard.writeText(pre.textContent);
+      btn.textContent = "Copied";
+      setTimeout(function () { btn.textContent = "Copy"; }, 1200);
+    });
+  });
+  loadModels();
 
   // Local countdown between polls (the server is still the source of truth).
   setInterval(function () {

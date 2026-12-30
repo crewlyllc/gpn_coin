@@ -1,3 +1,12 @@
+## 11:25 PT (2026-12-30) RELEASE LOOP — 0.3.119 (§3b row 450): dashboard two pages — Chat (page 1) + Node (page 2)
+- A0: origin/main HEAD `7853d8c4` is docs-only (loop log) ⇒ 0 Actions runs for that SHA (paths-ignore). Nothing to work.
+- Box worked: 0.3.119 §3b row 450 — phase 1b. `gui/index.html` now has tabs: Chat (default page 1) and Node (page 2, all existing cards). Chat posts to `/api/chat` (same origin) which `gui.rs` proxies to the node's own AP `http://127.0.0.1:8092/v1/chat/completions`, showing the route ("your GPU · 0 GPN" for `gpn.route=local`, else "GPN network · <payment>"); models from `/api/models` → own AP `/v1/models`; copy-buttoned curl / OpenAI SDK / OpenClaw `gpn` provider snippets; dead AP → 502 `gpn_ap_unreachable` naming the URL.
+- Evidence: `cargo test --lib gui::` ⇒ 32 passed / 0 failed (4 new tests); `cargo build --bin gpn_node` OK; fmt + CI-allow-list clippy (`--lib --bin gpn_node`, -D warnings) clean.
+- Row 450 still open: providers polling >1 AP (failover), phase 3 worker + `/access-points` consuming the directory list, per-AP token (phase 4), local-first image/audio/fine-tune.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 11:00 PT (2026-12-30) RELEASE LOOP — 0.3.119 (§3b row 450): `/api/network` now publishes `access_points`
 - CI on origin/main 5faa8cc: run 52814380646 pending (not blocked on).
 - Box worked: 0.3.119 §3b, row 450 — phase 2 slice. `network_directory::build_full` builds `access_points: [{peer_id, address, url, version, last_seen_secs}]` from the *backbone* publication decision (`url = http://<published IPv4 host>:8092`, `AP_PORT` const); leaves advertise nothing; `counts.access_points_now` added. Commit `e321335e`.

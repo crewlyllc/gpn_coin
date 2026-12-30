@@ -362,6 +362,11 @@ pub struct GuiOptions {
     /// Curated validator list (written by the supervisor's poll). `None` →
     /// [`solana_stake::validators_path`].
     pub staking_validators_path: Option<PathBuf>,
+    /// Row 450 (phase 1b): the URL of THIS node's own access point — what the
+    /// Chat page proxies to. `None` → `http://127.0.0.1:8092` (every node's AP
+    /// binds :8092; the AP child listens on loopback unless the node is
+    /// dialable). Tests point this at a fake AP.
+    pub ap_url: Option<String>,
 }
 
 impl Default for GuiOptions {
@@ -375,7 +380,68 @@ impl Default for GuiOptions {
             staking_path: None,
             staking_status_path: None,
             staking_validators_path: None,
+            ap_url: None,
         }
+    }
+}
+
+/// Row 450 (phase 1b): the node's own access point URL. This is always the
+/// LOCAL AP (`127.0.0.1:8092`) — not `GPN_AP_URL`, which a fleet provider may
+/// point at a remote AP; the Chat page is this computer's own front door.
+pub const OWN_AP_URL: &str = "http://127.0.0.1:8092";
+
+fn own_ap_url(opts: &GuiOptions) -> String {
+    opts.ap_url
+        .clone()
+        .unwrap_or_else(|| OWN_AP_URL.to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
+/// Forward one request to this node's own AP and hand the reply back as JSON.
+/// Same-origin for the browser (the dashboard proxies), so the Chat page needs
+/// no CORS change on the AP and the loopback rule on the dashboard still
+/// holds: nothing here is reachable from another machine.
+fn proxy_ap(opts: &GuiOptions, method: &str, path: &str, body: &str, timeout: Duration) -> Reply {
+    let base = own_ap_url(opts);
+    let url = format!("{base}{path}");
+    let client = match reqwest::blocking::Client::builder()
+        .timeout(timeout)
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            return Reply::json(
+                502,
+                json!({"error": {"message": format!("cannot build HTTP client: {e}"), "type": "gpn_ap_unreachable"}}),
+            )
+        }
+    };
+    let sent = if method == "POST" {
+        client
+            .post(&url)
+            .header("content-type", "application/json")
+            .body(body.to_string())
+            .send()
+    } else {
+        client.get(&url).send()
+    };
+    match sent {
+        Ok(resp) => {
+            let code = resp.status().as_u16();
+            let text = resp.text().unwrap_or_default();
+            match serde_json::from_str::<Value>(&text) {
+                Ok(v) => Reply::json(code, v),
+                Err(_) => Reply::json(
+                    502,
+                    json!({"error": {"message": format!("the access point at {base} answered non-JSON (HTTP {code})"), "type": "gpn_ap_bad_reply"}}),
+                ),
+            }
+        }
+        Err(e) => Reply::json(
+            502,
+            json!({"error": {"message": format!("the node's access point is not answering at {base}: {e}"), "type": "gpn_ap_unreachable"}}),
+        ),
     }
 }
 
@@ -743,6 +809,18 @@ pub fn handle(
         // GET /api/share (row 437) — the "Share your node" post: the node's
         // own referral link plus the stats its status actually reported.
         ("GET", "/api/share") => Reply::json(200, share_json(&source.status())),
+
+        // Row 450 (phase 1b): the Chat page. The browser stays on :8099 and
+        // these two proxy to the node's own access point (127.0.0.1:8092) so
+        // nothing needs CORS and no token is exposed to the page.
+        ("GET", "/api/models") => proxy_ap(opts, "GET", "/v1/models", "", Duration::from_secs(3)),
+        ("POST", "/api/chat") => proxy_ap(
+            opts,
+            "POST",
+            "/v1/chat/completions",
+            body,
+            Duration::from_secs(95),
+        ),
 
         // POST /api/idle/auto {"enabled": true|false} — the dashboard toggle.
         ("POST", "/api/idle/auto") => {
@@ -1117,6 +1195,7 @@ mod tests {
             staking_path: Some(dir.join("staking.json")),
             staking_status_path: Some(dir.join("staking-status.json")),
             staking_validators_path: Some(dir.join("staking-validators.json")),
+            ap_url: None,
         }
     }
 
@@ -1130,8 +1209,166 @@ mod tests {
         assert_eq!(r.code, 200);
         assert!(r.content_type.starts_with("text/html"));
         assert!(r.body.contains("<html"), "the page must be embedded");
-        // No CDN: the page must not reference any external URL.
-        assert!(!r.body.contains("http://") && !r.body.contains("https://"));
+        // No CDN: the page must not reference any external URL. (Row 450: the
+        // Chat page's snippets legitimately name this machine's own loopback
+        // endpoints, so only loopback http:// URLs are allowed.)
+        for (i, _) in r.body.match_indices("http://") {
+            let rest = &r.body[i + 7..];
+            assert!(
+                rest.starts_with("127.0.0.1"),
+                "external URL in the dashboard: http://{}",
+                &rest[..rest.len().min(40)]
+            );
+        }
+        assert!(!r.body.contains("https://"));
+    }
+
+    #[test]
+    fn the_dashboard_has_a_chat_page_one_and_a_node_page_two() {
+        // Row 450 (phase 1b): owner 2026-12-30 09:49 — chat is page 1, the
+        // existing cards are page 2; the chat page also explains code + OpenClaw.
+        let r = handle("GET", "/", "", &source(Some(1)), &opts("chatpage"), 1_000);
+        let b = &r.body;
+        assert!(b.contains("id=\"tabChat\""), "missing the Chat tab");
+        assert!(b.contains("id=\"tabNode\""), "missing the Node tab");
+        assert!(b.contains("id=\"pageChat\""), "missing the Chat page");
+        assert!(b.contains("id=\"pageNode\""), "missing the Node page");
+        assert!(b.contains("id=\"chatInput\""), "missing the chat input");
+        assert!(b.contains("/api/chat"), "chat must post to /api/chat");
+        assert!(
+            b.contains("/api/models"),
+            "models must come from /api/models"
+        );
+        assert!(
+            b.contains("http://127.0.0.1:8092"),
+            "the endpoint snippet must name the own AP"
+        );
+        assert!(b.contains("Connect OpenClaw"), "missing the OpenClaw block");
+        assert!(
+            b.contains("openai-completions"),
+            "missing the OpenClaw provider snippet"
+        );
+        // Chat is the default page: the Node panel is hidden on load.
+        assert!(b.contains("id=\"pageNode\" role=\"tabpanel\" aria-labelledby=\"tabNode\" hidden"));
+    }
+
+    /// A fake access point on a loopback port: records the path it saw, answers
+    /// with one JSON body. Returns (base url, seen-path handle, stop handle).
+    fn fake_ap(
+        reply_path: &'static str,
+        reply: Value,
+    ) -> (
+        String,
+        Arc<std::sync::Mutex<Vec<String>>>,
+        Arc<AtomicBool>,
+        JoinHandle<()>,
+    ) {
+        let server = Server::http("127.0.0.1:0").expect("bind fake AP");
+        let addr = server.server_addr().to_ip().unwrap();
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen_t = seen.clone();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_t = stop.clone();
+        let h = std::thread::spawn(move || {
+            while !stop_t.load(Ordering::SeqCst) {
+                if let Ok(Some(mut req)) = server.recv_timeout(Duration::from_millis(50)) {
+                    let mut body = String::new();
+                    let _ = req.as_reader().read_to_string(&mut body);
+                    seen_t
+                        .lock()
+                        .unwrap()
+                        .push(format!("{} {} {}", req.method(), req.url(), body));
+                    let resp = Response::from_string(reply.to_string()).with_header(
+                        Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap(),
+                    );
+                    let _ = req.respond(resp);
+                }
+            }
+        });
+        (format!("http://{}", addr), seen, stop, h)
+    }
+
+    #[test]
+    fn the_chat_page_proxies_to_this_nodes_own_access_point() {
+        // Row 450 (phase 1b): the dashboard posts to its own origin and the GUI
+        // forwards the body to the node's AP — the browser never leaves :8099.
+        let (base, seen, stop, h) = fake_ap(
+            "/v1/chat/completions",
+            json!({
+                "choices": [{"message": {"role": "assistant", "content": "hi from the fake ap"}}],
+                "gpn": {"payment": "passthrough", "route": "local"}
+            }),
+        );
+        let mut o = opts("chatproxy");
+        o.ap_url = Some(base);
+        let body = r#"{"model":"m","messages":[{"role":"user","content":"hello"}]}"#;
+        let r = handle("POST", "/api/chat", body, &source(Some(1)), &o, 1_000);
+        assert_eq!(r.code, 200, "{}", r.body);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["gpn"]["route"], "local");
+        assert_eq!(v["choices"][0]["message"]["content"], "hi from the fake ap");
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen.len(), 1, "one upstream request: {seen:?}");
+        assert!(
+            seen[0].starts_with("POST /v1/chat/completions "),
+            "{seen:?}"
+        );
+        assert!(
+            seen[0].contains("hello"),
+            "the body must be forwarded: {seen:?}"
+        );
+        stop.store(true, Ordering::SeqCst);
+        let _ = h.join();
+    }
+
+    #[test]
+    fn the_models_endpoint_proxies_to_the_own_access_point() {
+        let (base, seen, stop, h) = fake_ap(
+            "/v1/models",
+            json!({"object": "list", "data": [{"id": "qwen2.5:7b"}]}),
+        );
+        let mut o = opts("modelsproxy");
+        o.ap_url = Some(base);
+        let r = handle("GET", "/api/models", "", &source(Some(1)), &o, 1_000);
+        assert_eq!(r.code, 200, "{}", r.body);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["data"][0]["id"], "qwen2.5:7b");
+        assert!(seen.lock().unwrap()[0].starts_with("GET /v1/models "));
+        stop.store(true, Ordering::SeqCst);
+        let _ = h.join();
+    }
+
+    #[test]
+    fn a_dead_access_point_is_reported_not_invented() {
+        // Row 450: a node whose AP is not up (or not yet started) says so —
+        // the dashboard must never show a blank reply as an answer.
+        let dead = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = dead.local_addr().unwrap().port();
+        drop(dead); // nothing listens there now
+        let mut o = opts("apdead");
+        o.ap_url = Some(format!("http://127.0.0.1:{port}"));
+        let r = handle(
+            "POST",
+            "/api/chat",
+            r#"{"messages":[]}"#,
+            &source(Some(1)),
+            &o,
+            1_000,
+        );
+        assert_eq!(r.code, 502);
+        let v: Value = serde_json::from_str(&r.body).unwrap();
+        assert_eq!(v["error"]["type"], "gpn_ap_unreachable");
+        assert!(
+            v["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("not answering"),
+            "{v}"
+        );
+        assert!(v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains(&port.to_string()));
     }
 
     #[test]

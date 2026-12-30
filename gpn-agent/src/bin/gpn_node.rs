@@ -7877,6 +7877,9 @@ async fn main() {
             staking_path: None,
             staking_status_path: None,
             staking_validators_path: None,
+            // Row 450 (phase 1b): the Chat page proxies to this node's own
+            // access point on loopback (every node's AP binds :8092).
+            ap_url: None,
         };
         let src_cfg = cfg.clone();
         let src_shared = shared.clone();
