@@ -45,6 +45,7 @@ fn opts(path: PathBuf, force: bool) -> GuiOptions {
         staking_path: None,
         staking_status_path: None,
         staking_validators_path: None,
+        ap_url: None,
     }
 }
 
@@ -343,6 +344,7 @@ fn dashboard_refuses_non_loopback_binds() {
             staking_path: None,
             staking_status_path: None,
             staking_validators_path: None,
+            ap_url: None,
         };
         assert!(
             gui::spawn(o, src(Some(1))).is_err(),
