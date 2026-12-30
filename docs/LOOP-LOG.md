@@ -1,3 +1,12 @@
+## 00:25 PT (2026-12-30) RELEASE LOOP — idle (0 NEW, 0 IN-PROGRESS, CI clean)
+
+- GPN-LIST: 0 NEW, 0 IN-PROGRESS (7 BLOCKED rows unchanged: 12, 13, 17, 26, 153, 256, 295). `scripts/new-item-age.py` ⇒ "no NEW rows".
+- CI: no ci.yml run on main HEAD `a3ea3772` (docs/loop-log commit — paths-ignore ⇒ no build expected). Only an unrelated website "Workers Builds" run in progress (separate lane).
+- Version: 0.3.118 — releases.json serves it and the running node reports 0.3.118 (per 00:05 audit). Nothing to bundle, no version touched.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 00:05 PT (2026-12-30) AUDIT — clean (1 carry-over triage: NVML mismatch; snapshot still stale)
 
 Disk measured first: `df -h /` ⇒ **439G size, 266G used, 151G avail, 64% used / 36% free** (≥20%, no cleanup triggered). `free -h` ⇒ 31 GiB total, 24 GiB available (≥4 GiB OK). Load 1.99/1.85/1.83. `nvidia-smi` ⇒ `Failed to initialize NVML: Driver/library version mismatch` (userspace 580.196.11 vs module 580.196.07 — the 2026-12-29 unattended-upgrade split, open in NEEDS-TRIAGE as AUDIT-2026-12-29a; GPU *service* still works: `⛏ GPU sealed block` at 00:04:55 PT, gpn-provider active).
