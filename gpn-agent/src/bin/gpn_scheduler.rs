@@ -6247,6 +6247,17 @@ fn respond_deadline(req: tiny_http::Request, hdr: &Header, what: &str) {
     );
 }
 
+/// Row 451: the 403 body for a heartbeat from an account that is not a
+/// registered provider. It names the reason AND the action, so the node can
+/// log it, act on it, and show it on its dashboard.
+fn unregistered_heartbeat_body() -> Value {
+    json!({
+        "error": "unregistered",
+        "reason": "not a registered provider",
+        "action": "run `gpn_register --entry` to register this account (free, proof-of-work) — a node also retries onboarding in the background until it is registered",
+    })
+}
+
 /// Answer a retryable `503` for an identity lookup that has been queued but not
 /// finished yet. Never a bare 401: the caller must be able to tell "unknown yet"
 /// from "not allowed".
@@ -7508,7 +7519,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 )
                             }
                         }
-                        respond_err!(403, "bad signature or unregistered account");
+                        // Row 451: the body names the reason AND the action.
+                        // A bare "bad signature or unregistered account" told a
+                        // stranger's node nothing it could act on — it kept
+                        // knocking every 12 s for hours.
+                        let _ = req.respond(
+                            Response::from_string(unregistered_heartbeat_body().to_string())
+                                .with_header(hdr.clone())
+                                .with_status_code(403),
+                        );
+                        return;
                     }
                     let authorised =
                         account_auth.resolve_authorised_wait(&claimed, now, IDENTITY_WAIT);
@@ -15405,5 +15425,16 @@ mod tests {
         assert!(started.elapsed() < Duration::from_secs(1));
         drop(held);
         assert!(lock_bounded(&m, Duration::from_millis(50)).is_some());
+    }
+
+    /// Row 451: a heartbeat 403 names the reason AND the action, so a node that
+    /// is not registered knows what to do instead of looping silently.
+    #[test]
+    fn the_unregistered_heartbeat_403_body_names_reason_and_action() {
+        let b = unregistered_heartbeat_body();
+        assert_eq!(b["error"], json!("unregistered"));
+        assert_eq!(b["reason"], json!("not a registered provider"));
+        let action = b["action"].as_str().expect("the body must carry an action");
+        assert!(action.contains("gpn_register --entry"), "{action}");
     }
 }

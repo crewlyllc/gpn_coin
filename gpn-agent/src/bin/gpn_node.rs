@@ -72,7 +72,7 @@
 use gpn_agent::exit_report::{self, ExitKind};
 use gpn_agent::ollama;
 use gpn_agent::onboard::{
-    EntryOutcome, EntryParams, LiveEntryChain, ProviderRequirements, SharedSealer,
+    EntryOutcome, EntryParams, FailureReason, LiveEntryChain, ProviderRequirements, SharedSealer,
 };
 use gpn_agent::update;
 use serde::Deserialize;
@@ -7043,6 +7043,38 @@ fn spawn_auto_rekey(cfg: Config) {
         .ok();
 }
 
+/// Row 451: backoff between background onboarding attempts when the last one
+/// did not register the node. Caps at 30 min; the node keeps serving and
+/// mining while it waits, so a stranger's box joins on its own instead of
+/// knocking at the AP's door every 12 s unregistered forever.
+const ONBOARD_RETRY_BACKOFF_SECS: [u64; 3] = [120, 600, 1800];
+
+/// How long to wait before the next background onboarding attempt. `None`
+/// means stop: registration succeeded, or the chain gave a reason no retry
+/// can change (the GPU already used its free entry, the account already spent
+/// its entry, a machine with no usable GPU).
+fn onboard_retry_delay(result: &Result<EntryOutcome, String>, failures: usize) -> Option<u64> {
+    match result {
+        Ok(o) if o.succeeded() => None,
+        Ok(EntryOutcome::Failed(reason, _)) => match reason {
+            FailureReason::GpuAlreadyOwned
+            | FailureReason::FreeEntryAccountUsed
+            | FailureReason::FreeEntryGpuUsed
+            | FailureReason::NoProviderAccount
+            | FailureReason::GpuIdentityMissing
+            | FailureReason::BelowEligibilityFloor => None,
+            // Transient: chain read failed, the pool rate-limited us, the
+            // per-block cap was full, a submit was rejected, mining cancelled.
+            _ => {
+                Some(ONBOARD_RETRY_BACKOFF_SECS[failures.min(ONBOARD_RETRY_BACKOFF_SECS.len() - 1)])
+            }
+        },
+        // Any Err is transient (RPC not up yet, chain read failed), and so is
+        // anything that did not succeed and is not one of the terminal reasons.
+        _ => Some(ONBOARD_RETRY_BACKOFF_SECS[failures.min(ONBOARD_RETRY_BACKOFF_SECS.len() - 1)]),
+    }
+}
+
 fn spawn_onboard(cfg: Config, explicit: bool) {
     std::thread::Builder::new()
         .name("gpn-onboard".into())
@@ -7057,40 +7089,57 @@ fn spawn_onboard(cfg: Config, explicit: bool) {
                     return;
                 }
             };
-            let result = rt.block_on(onboard_flow(&cfg, explicit));
-            match result {
-                Ok(outcome) => {
-                    asciiprintln!("[onboard] {}", outcome.summary());
-                    if matches!(outcome, EntryOutcome::Registered) {
-                        asciiprintln!(
-                            "[onboard] this node is registered — it paid 0 coins and bought its \
-                             entry with computation"
+            let mut failures = 0usize;
+            loop {
+                let result = rt.block_on(onboard_flow(&cfg, explicit));
+                match &result {
+                    Ok(outcome) => {
+                        asciiprintln!("[onboard] {}", outcome.summary());
+                        if matches!(outcome, EntryOutcome::Registered) {
+                            asciiprintln!(
+                                "[onboard] this node is registered — it paid 0 coins and bought its \
+                                 entry with computation"
+                            );
+                        }
+                    }
+                    Err(e) => {
+                        // A failed onboarding must never take the node down: the
+                        // node still syncs, mines and serves. It is just not a
+                        // registered provider, and the reason is recorded loudly.
+                        asciieprintln!("[onboard] ! onboarding did not complete: {e}");
+                        // The line above names the mechanism; this line names the action (row 258).
+                        if e.contains("GFLOPS benchmark") || e.contains("GPU") {
+                            asciieprintln!(
+                                "[onboard]   what to do: {}",
+                                gpn_agent::gpu::gpu_error_advice(e)
+                            );
+                        }
+                        let report = exit_report::new_report(
+                            ExitKind::ONBOARD,
+                            e,
+                            "gpn_register --entry  (retry manually; `gpn_node --diagnose` shows the \
+                             GPU/identity/chain state). Registering costs nothing on any path: if this \
+                             account or GPU already used its free entry, re-register through the \
+                             unsigned `register_provider_entry_unsigned` path or the fee-free \
+                             `register_provider` call — no fee, no deposit.",
                         );
+                        let _ = exit_report::record_at(&exit_report::default_path(), &report);
                     }
                 }
-                Err(e) => {
-                    // A failed onboarding must never take the node down: the
-                    // node still syncs, mines and serves. It is just not a
-                    // registered provider, and the reason is recorded loudly.
-                    asciieprintln!("[onboard] ! onboarding did not complete: {e}");
-                    // The line above names the mechanism; this line names the action (row 258).
-                    if e.contains("GFLOPS benchmark") || e.contains("GPU") {
-                        asciieprintln!(
-                            "[onboard]   what to do: {}",
-                            gpn_agent::gpu::gpu_error_advice(&e)
-                        );
-                    }
-                    let report = exit_report::new_report(
-                        ExitKind::ONBOARD,
-                        &e,
-                        "gpn_register --entry  (retry manually; `gpn_node --diagnose` shows the \
-                         GPU/identity/chain state). Registering costs nothing on any path: if this \
-                         account or GPU already used its free entry, re-register through the \
-                         unsigned `register_provider_entry_unsigned` path or the fee-free \
-                         `register_provider` call — no fee, no deposit.",
-                    );
-                    let _ = exit_report::record_at(&exit_report::default_path(), &report);
-                }
+                // Row 451: one attempt per start left a node unregistered for
+                // days while it kept knocking at the AP. Retry in the background
+                // until registered, or until the chain says no retry can help.
+                let Some(delay) = onboard_retry_delay(&result, failures) else {
+                    return;
+                };
+                failures += 1;
+                let mins = delay / 60;
+                asciieprintln!(
+                    "[onboard] not registered yet — retrying in {mins}m \
+                     (background attempt {}; the node keeps syncing and serving)",
+                    failures + 1
+                );
+                rt.block_on(tokio::time::sleep(std::time::Duration::from_secs(delay)));
             }
         })
         .ok();
@@ -8053,6 +8102,53 @@ mod tests {
     }
     fn args(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
+    }
+
+    // ── row 451: background onboarding retries with 2m→10m→30m backoff ──
+
+    #[test]
+    fn onboarding_retries_a_failed_attempt_with_backoff_and_stops_when_done() {
+        // Done outcomes stop the loop.
+        assert_eq!(onboard_retry_delay(&Ok(EntryOutcome::Registered), 0), None);
+        assert_eq!(
+            onboard_retry_delay(&Ok(EntryOutcome::AlreadyRegistered), 0),
+            None
+        );
+        assert_eq!(
+            onboard_retry_delay(&Ok(EntryOutcome::RegisteredDirect), 0),
+            None
+        );
+        // A terminal chain refusal stops too — retrying cannot change it.
+        for r in [
+            FailureReason::GpuAlreadyOwned,
+            FailureReason::FreeEntryAccountUsed,
+            FailureReason::FreeEntryGpuUsed,
+            FailureReason::NoProviderAccount,
+            FailureReason::GpuIdentityMissing,
+            FailureReason::BelowEligibilityFloor,
+        ] {
+            assert_eq!(
+                onboard_retry_delay(&Ok(EntryOutcome::Failed(r, "no".into())), 0),
+                None,
+                "{r:?} must be terminal"
+            );
+        }
+        // Transient failures: 2m, 10m, then 30m forever.
+        let err: Result<EntryOutcome, String> = Err("RPC did not answer".into());
+        assert_eq!(onboard_retry_delay(&err, 0), Some(120));
+        assert_eq!(onboard_retry_delay(&err, 1), Some(600));
+        assert_eq!(onboard_retry_delay(&err, 2), Some(1800));
+        assert_eq!(onboard_retry_delay(&err, 9), Some(1800));
+        let busy = Ok(EntryOutcome::Failed(
+            FailureReason::FreeEntryGpuRateLimited,
+            "busy".into(),
+        ));
+        assert_eq!(onboard_retry_delay(&busy, 0), Some(120));
+        let chain = Ok(EntryOutcome::Failed(
+            FailureReason::ChainReadFailed,
+            "rpc".into(),
+        ));
+        assert_eq!(onboard_retry_delay(&chain, 1), Some(600));
     }
 
     // ── row 337: the dashboard names the miner's backend ──────────────────

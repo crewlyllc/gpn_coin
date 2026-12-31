@@ -1411,6 +1411,8 @@ struct PushBlocked {
     detail: String,
     /// When the loop will try again (unix secs). `0` = no retry (disabled).
     retry_at: u64,
+    /// The action the AP's own refusal body named, when it named one (row 451).
+    action: Option<String>,
 }
 
 /// Map a push error string onto a reason slug.
@@ -1483,6 +1485,31 @@ fn emit_heartbeat_refused_report(
     gpn_agent::connect_report::emit(client, &url, &path, &report)
 }
 
+/// Row 451: pull the AP's refusal body apart — `(reason, action)` as the AP
+/// itself named them. The body rides the push error string after
+/// `AP returned <code>: `, because that is what both the journal line and
+/// `/status`'s `blocked_detail` carry.
+fn ap_refusal_fields(err: &str) -> (Option<String>, Option<String>) {
+    let Some(json_str) = err
+        .split_once("AP returned ")
+        .and_then(|(_, t)| t.split_once(": "))
+        .map(|(_, j)| j)
+    else {
+        return (None, None);
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(json_str.trim()) else {
+        return (None, None);
+    };
+    let s = |k: &str| {
+        v.get(k)
+            .and_then(|x| x.as_str())
+            .map(str::trim)
+            .filter(|x| !x.is_empty())
+            .map(str::to_string)
+    };
+    (s("reason").or_else(|| s("error")), s("action"))
+}
+
 fn classify_push_failure(err: &str) -> &'static str {
     if let Some(code) = err.rsplit("AP returned ").next().and_then(|t| {
         t.split(|c: char| !c.is_ascii_digit())
@@ -1511,12 +1538,20 @@ fn classify_push_failure(err: &str) -> &'static str {
 
 /// Render the operator-facing string: `ap-rejected-unregistered (retry in 4m)`.
 fn blocked_reason_text(b: &PushBlocked, now: u64) -> String {
+    // Row 451: an AP that refuses the heartbeat because the account is not a
+    // registered provider must read as exactly that on the dashboard — not as
+    // a bare slug the operator cannot act on.
+    let base = if b.reason == "ap-rejected-unregistered" {
+        format!("not registered — {}", b.reason)
+    } else {
+        b.reason.clone()
+    };
     if b.retry_at == 0 {
-        return b.reason.clone();
+        return base;
     }
     let secs = b.retry_at.saturating_sub(now);
     let mins = secs.div_ceil(60).max(1);
-    format!("{} (retry in {}m)", b.reason, mins)
+    format!("{base} (retry in {mins}m)")
 }
 
 /// Attach `blocked_reason` (+ the raw detail) to a `/status` body.
@@ -1528,6 +1563,9 @@ fn attach_blocked_reason(body: &mut Value, blocked: Option<&PushBlocked>, now: u
         body["blocked_reason"] = json!(blocked_reason_text(b, now));
         body["blocked_detail"] = json!(b.detail);
         body["blocked_retry_at"] = json!(b.retry_at);
+        if let Some(a) = &b.action {
+            body["blocked_action"] = json!(a);
+        }
     }
 }
 
@@ -3026,7 +3064,16 @@ fn push_once(
     if code == 200 || code == 204 {
         Ok(())
     } else {
-        Err(format!("POST {url}: AP returned {code}"))
+        // Row 451: keep the AP's refusal body. It names the reason and the
+        // action (e.g. `{"error":"unregistered","action":"run gpn_register
+        // --entry"}`), so the journal line and `/status` can carry both.
+        let body = res.text().unwrap_or_default();
+        let body = body.trim();
+        if body.is_empty() {
+            Err(format!("POST {url}: AP returned {code}"))
+        } else {
+            Err(format!("POST {url}: AP returned {code}: {body}"))
+        }
     }
 }
 
@@ -3281,6 +3328,7 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                 reason: reason.to_string(),
                 detail,
                 retry_at: 0,
+                action: None,
             });
         }
     };
@@ -3361,6 +3409,7 @@ fn run_main() -> Result<(), Box<dyn std::error::Error>> {
                                 reason: classify_push_failure(e).to_string(),
                                 detail: e.clone(),
                                 retry_at: now_secs().saturating_add(interval),
+                                action: ap_refusal_fields(e).1,
                             }),
                         };
                     }
@@ -4262,28 +4311,65 @@ mod tests {
                 .to_string(),
             detail: "AP returned 403".to_string(),
             retry_at: 1_000 + 240,
+            action: None,
         };
         assert_eq!(b.reason, "ap-rejected-unregistered");
         assert_eq!(
             blocked_reason_text(&b, 1_000),
-            "ap-rejected-unregistered (retry in 4m)"
+            "not registered — ap-rejected-unregistered (retry in 4m)"
         );
         // Time passes → the window shrinks, never below 1m.
         assert_eq!(
             blocked_reason_text(&b, 1_200),
-            "ap-rejected-unregistered (retry in 1m)"
+            "not registered — ap-rejected-unregistered (retry in 1m)"
         );
         assert_eq!(
             blocked_reason_text(&b, 5_000),
-            "ap-rejected-unregistered (retry in 1m)"
+            "not registered — ap-rejected-unregistered (retry in 1m)"
         );
         let mut body = json!({"address": "5Abc"});
         attach_blocked_reason(&mut body, Some(&b), 1_000);
         assert_eq!(
             body["blocked_reason"],
-            json!("ap-rejected-unregistered (retry in 4m)")
+            json!("not registered — ap-rejected-unregistered (retry in 4m)")
         );
         assert_eq!(body["blocked_detail"], json!("AP returned 403"));
+        assert_eq!(body.get("blocked_action"), None);
+    }
+
+    /// Row 451: the AP's 403 body names the reason and the action; the node
+    /// keeps both (journal line + `/status`) instead of a bare status code.
+    #[test]
+    fn an_ap_refusal_body_names_the_reason_and_action() {
+        let err = "POST http://ap/provider/heartbeat: AP returned 403: \
+                   {\"error\":\"unregistered\",\"reason\":\"not a registered provider\",\
+                   \"action\":\"run gpn_register --entry (or restart the node)\"}";
+        assert_eq!(classify_push_failure(err), "ap-rejected-unregistered");
+        let (reason, action) = ap_refusal_fields(err);
+        assert_eq!(reason.as_deref(), Some("not a registered provider"));
+        assert_eq!(
+            action.as_deref(),
+            Some("run gpn_register --entry (or restart the node)")
+        );
+        // A body with only `error` still yields a reason, and no action.
+        let (r2, a2) = ap_refusal_fields("POST http://ap/x: AP returned 400: {\"error\":\"bad\"}");
+        assert_eq!(r2.as_deref(), Some("bad"));
+        assert_eq!(a2, None);
+        // No body at all: nothing invented.
+        assert_eq!(ap_refusal_fields("AP returned 403"), (None, None));
+        assert_eq!(ap_refusal_fields("AP returned 403: not json"), (None, None));
+        let b = PushBlocked {
+            reason: "ap-rejected-unregistered".to_string(),
+            detail: err.to_string(),
+            retry_at: 1_240,
+            action,
+        };
+        let mut body = json!({"address": "5Abc"});
+        attach_blocked_reason(&mut body, Some(&b), 1_000);
+        assert_eq!(
+            body["blocked_action"],
+            json!("run gpn_register --entry (or restart the node)")
+        );
     }
 
     /// A healthy push lane must leave `/status` byte-identical.
@@ -4397,6 +4483,7 @@ mod tests {
             reason: "push-disabled-no-signer".to_string(),
             detail: "no signer available".to_string(),
             retry_at: 0,
+            action: None,
         };
         assert_eq!(blocked_reason_text(&off, 1_000), "push-disabled-no-signer");
     }
