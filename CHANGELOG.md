@@ -8,6 +8,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.120] - 2026-12-31
+
+Bumped from 0.3.119 (`scripts/bump-version.py patch`). Describe the release before publishing it.
+
+### Added
+- _TODO_
+
+### Changed
+- _TODO_
+
+### Fixed
+- _TODO_
+
+## [0.3.120] - 2026-12-31
+
+Bumped from 0.3.119 (`scripts/bump-version.py patch`). Opened by the 24-hour rule (owner
+2026-12-28): `scripts/new-item-age.py` ⇒ START, row 451 `NEW` for 24.0 h (first added
+2026-12-30 20:55 UTC). Both `NEW` rows bundled; no critical rule applied.
+
+### Fixed
+- **An unregistered node is retried in the background and the AP's 403 says why** (row 451) —
+  onboarding ran once per start, so a failed attempt left a node knocking `POST /provider/heartbeat`
+  every 12 s against a bare 403 forever. The node retries onboarding with backoff until registered
+  (or a terminal reason such as `entry-gpu-already-owned`), and the heartbeat 403 body names both
+  the reason and the action.
+
+### Changed
+- **Second-node AP reachability and local-first scope (row 450 residual)** (row 452) — the node maps
+  :8092 alongside :30333 and `/api/network` lists an AP only after a dial-back confirms `:8092`
+  answers; local-first on a node's own AP extends from chat to image, audio and fine-tune; the
+  failover live proof runs on a node behind a normal NAT.
+
+### Bundled
+- Rows 451, 452 — see `docs/releases/0.3.120.md` §3b for each item's done-when.
+
 ## [0.3.119] - 2026-12-30
 
 Bumped from 0.3.118 (`scripts/bump-version.py patch`). Opened at the owner's explicit instruction
