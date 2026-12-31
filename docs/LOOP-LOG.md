@@ -1,3 +1,13 @@
+## 03:58 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 15.0h, 452 9.7h), CI clean
+
+- A0 CI: origin/main HEAD `d2e3a28b` is a docs loop-log commit; check-runs for that sha ⇒ `Workers Builds: gpn-coin` completed success. No failure to work.
+- A: 0 rows IN-PROGRESS; no `~/.gpn/release-in-flight`; no open release checklist (0.3.119 archived, row 450 COMPLETE 0.3.119; Cargo.toml 0.3.119).
+- C: `scripts/new-item-age.py` ⇒ #451 NEW 15.0h, #452 NEW 9.7h → `WAIT: oldest NEW #451 is 15.0h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened.
+- Live: `releases.json` ⇒ 0.3.119 (published 2026-12-31T00:57:22Z); local node `system_version` (:9944) ⇒ `0.3.119`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 03:36 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 14.7h, 452 9.4h), CI clean
 
 - A0 CI: origin/main HEAD `787d687f` is a docs loop-log commit (runs API: 0 runs for this sha — paths-ignore, expected); latest runs are `CI website` all `completed success` (52878946677). No failure to work.
