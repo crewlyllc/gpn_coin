@@ -4581,6 +4581,34 @@ fn local_job_url(channel_endpoint: Option<&str>) -> Option<String> {
     Some(format!("{base}/local/job"))
 }
 
+/// Row 452 (c): local-first fine-tune ids live far above any on-chain job id,
+/// so `GET /v1/finetunes/<id>` can tell a local (unbilled, no chain job from
+/// this AP) tune from a network one without a chain RPC.
+const LOCAL_FINETUNE_ID_BASE: u64 = 1_000_000_000_000;
+
+/// Where the local fine-tune provider's loopback endpoint is (row 452 c).
+/// Precedence: `GPN_FINETUNE_LOCAL_URL` verbatim, else the candidate's own
+/// host with `GPN_FINETUNE_LOCAL_PORT` (default 8096).
+fn finetune_local_job_url(status_url: &str) -> String {
+    if let Ok(u) = std::env::var("GPN_FINETUNE_LOCAL_URL") {
+        if !u.trim().is_empty() {
+            return u.trim().to_string();
+        }
+    }
+    let port: u16 = std::env::var("GPN_FINETUNE_LOCAL_PORT")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(8096);
+    let u = status_url.trim_end_matches('/');
+    let u = u.strip_suffix("/status").unwrap_or(u);
+    let host = u
+        .split_once("://")
+        .and_then(|(_, r)| r.split('/').next())
+        .and_then(|hp| hp.rsplit_once(':').map(|(h, _)| h.to_string()))
+        .unwrap_or_else(|| "127.0.0.1".to_string());
+    format!("http://{host}:{port}/local/job")
+}
+
 /// POST one unbilled local render and return the parsed answer. A non-2xx or
 /// `ok:false` is an `Err` carrying the provider's own reason.
 fn local_job_post(url: &str, body: &serde_json::Value, timeout_s: u64) -> Result<Value, String> {
@@ -10001,7 +10029,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         model: model.clone(),
                         ..Default::default()
                     };
-                    let candidates = fcfs_order(route_candidates(&reg, JobKind::Finetune, &needs));
+                    let raw_candidates = route_candidates(&reg, JobKind::Finetune, &needs);
+                    // Row 452 (c): local-first — a caller on this node's own AP
+                    // gets this computer's GPU, unbilled, when the fine-tune
+                    // provider is free (waiting in the ring).
+                    let explicit_mode = v
+                        .get("mode")
+                        .and_then(|x| x.as_str())
+                        .map(|s| s.to_ascii_lowercase());
+                    let caller_local = req
+                        .remote_addr()
+                        .map(|a| caller_is_local(&a.ip()))
+                        .unwrap_or(false);
+                    let local_first =
+                        local_first_choice(explicit_mode.as_deref(), caller_local, &raw_candidates);
+                    let candidates = match &local_first {
+                        Some(addr) => {
+                            let mut v = raw_candidates;
+                            if let Some(pos) = v
+                                .iter()
+                                .position(|c| c.provider.address.eq_ignore_ascii_case(addr))
+                            {
+                                let c = v.remove(pos);
+                                v.insert(0, c);
+                            }
+                            v
+                        }
+                        None => fcfs_order(raw_candidates),
+                    };
                     let provider = match candidates.first() {
                         Some(c) => c.provider.clone(),
                         None => {
@@ -10026,6 +10081,107 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             return;
                         }
                     };
+                    if let Some(addr) = &local_first {
+                        // Local-first: this box's own GPU trains the adapter and
+                        // the caller pays nothing — no escrow, no chain job.
+                        let id = LOCAL_FINETUNE_ID_BASE
+                            + std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .map(|d| d.as_millis() as u64)
+                                .unwrap_or(0);
+                        let job = gpn_agent::llm::LlmJob::new_finetune(
+                            &model,
+                            &dataset_json,
+                            lora_r,
+                            epochs,
+                        );
+                        let store = gpn_agent::llm::LlmStore::new();
+                        if !persist_job_payload(&store, id, &job) {
+                            let _ = req.respond(
+                                Response::from_string(
+                                    json!({"error": {"message": "could not persist the local fine-tune payload", "type": "gpn_error"}})
+                                        .to_string(),
+                                )
+                                .with_header(hdr.clone())
+                                .with_status_code(500),
+                            );
+                            return;
+                        }
+                        let url = finetune_local_job_url(&provider.status_url);
+                        let body = json!({
+                            "id": id,
+                            "model": model,
+                            "dataset": dataset_json,
+                            "lora_r": lora_r,
+                            "epochs": epochs,
+                        });
+                        let post = reqwest::blocking::Client::builder()
+                            .timeout(std::time::Duration::from_secs(30))
+                            .build()
+                            .map_err(|e| e.to_string())
+                            .and_then(|c| {
+                                c.post(&url)
+                                    .json(&body)
+                                    .send()
+                                    .map_err(|e| format!("local provider unreachable: {e}"))
+                            });
+                        match post {
+                            Ok(r) if r.status().is_success() => {
+                                println!(
+                                    "[finetune] local-first: {addr} is this node's own GPU and is free — training without charge (no escrow, no chain job)"
+                                );
+                                let _ = req.respond(
+                                    Response::from_string(
+                                        json!({
+                                            "id": id.to_string(),
+                                            "object": "finetune",
+                                            "status": "queued",
+                                            "created": now_secs(),
+                                            "model": model,
+                                            "tuned_model": format!("tuned-{id}"),
+                                            "lora_r": lora_r,
+                                            "epochs": epochs,
+                                            "examples": serde_json::from_str::<Value>(&dataset_json)
+                                                .ok()
+                                                .and_then(|x| x.as_array().map(|a| a.len()))
+                                                .unwrap_or(0),
+                                            "routed_to": addr,
+                                            "price_gpn": 0.0,
+                                            "payment": "local",
+                                            "poll_url": format!("/v1/finetunes/{id}")
+                                        })
+                                        .to_string(),
+                                    )
+                                    .with_header(hdr.clone())
+                                    .with_status_code(202),
+                                );
+                                return;
+                            }
+                            Ok(r) => {
+                                let why = r.text().unwrap_or_default();
+                                let _ = req.respond(
+                                    Response::from_string(
+                                        json!({"error": {"message": format!("local fine-tune provider refused the request: {why}"), "type": "gpn_unavailable"}})
+                                            .to_string(),
+                                    )
+                                    .with_header(hdr.clone())
+                                    .with_status_code(503),
+                                );
+                                return;
+                            }
+                            Err(e) => {
+                                let _ = req.respond(
+                                    Response::from_string(
+                                        json!({"error": {"message": format!("local-first fine-tune failed: {e}"), "type": "gpn_unavailable"}})
+                                            .to_string(),
+                                    )
+                                    .with_header(hdr.clone())
+                                    .with_status_code(503),
+                                );
+                                return;
+                            }
+                        }
+                    }
                     // Flat job price (a tune is GPU-minutes, not tokens). The
                     // on-chain single-rate fields stay 0: the executor reports 0
                     // tokens, so the escrow is returned after completion.
@@ -10221,6 +10377,45 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     };
                     let off = gpn_agent::llm::get_job(idn).filter(|j| j.kind == "finetune");
+                    // Row 452 (c): a local-first fine-tune has no chain job — the
+                    // answer is the shared off-chain record the local provider
+                    // updates. Never touch chain RPC for these ids.
+                    if idn >= LOCAL_FINETUNE_ID_BASE {
+                        let Some(j) = off else {
+                            let _ = req.respond(
+                                Response::from_string(
+                                    json!({"error": {"message": "unknown fine-tune id", "type": "gpn_not_found"}})
+                                        .to_string(),
+                                )
+                                .with_header(hdr.clone())
+                                .with_status_code(404),
+                            );
+                            return;
+                        };
+                        let status = finetune_public_status(Some(j.status.as_str()), None);
+                        let mut out = json!({
+                            "id": idn.to_string(),
+                            "object": "finetune",
+                            "status": status,
+                            "model": j.model,
+                            "lora_r": j.lora_r,
+                            "epochs": j.epochs,
+                            "result_hash": j.result_hash,
+                            "artifact_path": j.artifact_path,
+                            "artifact_media_type": j.artifact_media_type,
+                            "error": j.error,
+                            "chain_state": null,
+                            "provider": null,
+                            "payment": "local"
+                        });
+                        if status == "succeeded" {
+                            out["tuned_model"] = json!(format!("tuned-{idn}"));
+                        }
+                        let _ = req.respond(
+                            Response::from_string(out.to_string()).with_header(hdr.clone()),
+                        );
+                        return;
+                    }
                     let chain = chain_or_504!(
                         deadline,
                         &rt,
@@ -14857,6 +15052,57 @@ mod tests {
         );
         assert_eq!(local_job_url(None), None);
         assert_eq!(local_job_url(Some("http://127.0.0.1:8095/other")), None);
+    }
+
+    /// Row 452 (c): local-first covers fine-tune too, and the unbilled endpoint
+    /// is derived from the provider's own status host on the local port.
+    #[test]
+    fn local_first_covers_finetune_and_derives_the_local_endpoint() {
+        let local_ft = prov_caps(
+            "5Local",
+            "http://127.0.0.1:8093",
+            1,
+            "llama3.2:1b",
+            &["FineTuning"],
+        );
+        let remote_ft = prov_caps(
+            "5Remote",
+            "http://203.0.113.7:8093",
+            50,
+            "llama3.2:1b",
+            &["FineTuning"],
+        );
+        let reg = vec![local_ft, remote_ft];
+        let t0 = Instant::now();
+        let mut ring = WaitRing::default();
+        ring.note_poll("5Local", t0);
+        ring.note_poll("5Remote", t0);
+        let needs = RouteNeeds {
+            model: "llama3.2:1b".into(),
+            ..Default::default()
+        };
+        let cands = route_candidates(&reg, JobKind::Finetune, &needs);
+        assert_eq!(cands.len(), 2);
+        assert_eq!(
+            local_first_in_ring(None, true, &cands, &mut ring, t0),
+            Some("5Local".to_string())
+        );
+        assert_eq!(
+            local_first_in_ring(None, false, &cands, &mut ring, t0),
+            None
+        );
+        assert_eq!(
+            local_first_in_ring(Some("channel"), true, &cands, &mut ring, t0),
+            None
+        );
+        assert_eq!(
+            finetune_local_job_url("http://127.0.0.1:8093/status"),
+            "http://127.0.0.1:8096/local/job"
+        );
+        assert_eq!(
+            finetune_local_job_url("http://127.0.0.1:8093"),
+            "http://127.0.0.1:8096/local/job"
+        );
     }
 
     /// The waiting queue is a queue: waiting does not lose your place, a served

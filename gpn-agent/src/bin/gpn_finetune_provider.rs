@@ -172,6 +172,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ft_script().display()
     );
 
+    // Row 452 (c): local-first fine-tune. The node's own access point on this
+    // box calls a loopback-only unbilled endpoint; no escrow, no chain, no
+    // lease. Started before the poll loop so the endpoint is up with the
+    // provider.
+    spawn_local_server();
+
     // #46 Phase 1 — pull assignments from the AP (works behind NAT; see
     // gpn_agent::assign_pull). Push remains active unless GPN_ASSIGN_SOURCE=pull.
     if let Some(cfg) = gpn_agent::assign_pull::PullConfig::from_env(&me) {
@@ -510,6 +516,261 @@ fn spawn_servemodel(job_id: u64, base_model: &str, adapter_dir: &str) {
         }
         let _ = std::fs::remove_file(&req_file2);
     });
+}
+
+/// Row 452 (c): loopback-only HTTP endpoint for local-first fine-tunes.
+///
+/// `POST /local/job` `{id, model, dataset, lora_r, epochs}` spawns the same
+/// `gpn_finetune.py` helper the channel path uses and records progress in the
+/// shared off-chain store (`~/.gpn`) under the caller-chosen id; the AP polls
+/// `GET /v1/finetunes/<id>` from that store. Nothing here touches the chain.
+/// `GET /local/status` answers `{ok:true, kind:"finetune"}` so the AP can
+/// probe the endpoint before accepting a request.
+fn local_port() -> u16 {
+    std::env::var("GPN_FINETUNE_LOCAL_PORT")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(8096)
+}
+
+fn spawn_local_server() {
+    let port = local_port();
+    let listen = format!("127.0.0.1:{port}");
+    let server = match tiny_http::Server::http(&listen) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("[finetune] local endpoint {listen} not available: {e}");
+            return;
+        }
+    };
+    println!("[finetune] local endpoint http://{listen}/local/job (loopback only, unbilled)");
+    std::thread::spawn(move || {
+        for req in server.incoming_requests() {
+            std::thread::spawn(move || handle_local_request(req));
+        }
+    });
+}
+
+fn handle_local_request(mut req: tiny_http::Request) {
+    let json_hdr =
+        tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap();
+    let loopback = req
+        .remote_addr()
+        .map(|a| a.ip().is_loopback())
+        .unwrap_or(false);
+    if !loopback {
+        let _ = req.respond(
+            tiny_http::Response::from_string(
+                json!({"ok": false, "error": "loopback only"}).to_string(),
+            )
+            .with_header(json_hdr)
+            .with_status_code(403),
+        );
+        return;
+    }
+    let path = req.url().split('?').next().unwrap_or("/").to_string();
+    if req.method() == &tiny_http::Method::Get && path == "/local/status" {
+        let _ = req.respond(
+            tiny_http::Response::from_string(
+                json!({"ok": true, "kind": "finetune", "local_port": local_port()}).to_string(),
+            )
+            .with_header(json_hdr),
+        );
+        return;
+    }
+    if req.method() == &tiny_http::Method::Post && path == "/local/job" {
+        let mut body = String::new();
+        if let Err(e) = std::io::Read::read_to_string(req.as_reader(), &mut body) {
+            let _ = req.respond(
+                tiny_http::Response::from_string(
+                    json!({"ok": false, "error": format!("cannot read body: {e}")}).to_string(),
+                )
+                .with_header(json_hdr)
+                .with_status_code(400),
+            );
+            return;
+        }
+        if !gpn_agent::idle::claims_allowed() {
+            let _ = req.respond(
+                tiny_http::Response::from_string(
+                    json!({"ok": false, "error": "local GPU is busy (idle mode)"}).to_string(),
+                )
+                .with_header(json_hdr)
+                .with_status_code(503),
+            );
+            return;
+        }
+        let v: serde_json::Value = match serde_json::from_str(&body) {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = req.respond(
+                    tiny_http::Response::from_string(
+                        json!({"ok": false, "error": format!("bad request: {e}")}).to_string(),
+                    )
+                    .with_header(json_hdr)
+                    .with_status_code(400),
+                );
+                return;
+            }
+        };
+        let id = v.get("id").and_then(|x| x.as_u64()).unwrap_or(0);
+        let model = v
+            .get("model")
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string();
+        let dataset = v
+            .get("dataset")
+            .map(|d| {
+                d.as_str()
+                    .map(|s| s.to_string())
+                    .unwrap_or_else(|| d.to_string())
+            })
+            .unwrap_or_else(|| "[]".to_string());
+        let lora_r = v.get("lora_r").and_then(|x| x.as_u64()).unwrap_or(16) as u32;
+        let epochs = v.get("epochs").and_then(|x| x.as_u64()).unwrap_or(2) as u32;
+        if id == 0 || model.is_empty() {
+            let _ = req.respond(
+                tiny_http::Response::from_string(
+                    json!({"ok": false, "error": "missing id or model"}).to_string(),
+                )
+                .with_header(json_hdr)
+                .with_status_code(400),
+            );
+            return;
+        }
+        let job = gpn_agent::llm::LlmJob::new_finetune(&model, &dataset, lora_r, epochs);
+        if let Err(e) = LlmStore::new().put(id, job.clone()) {
+            let _ = req.respond(
+                tiny_http::Response::from_string(
+                    json!({"ok": false, "error": format!("cannot record job: {e}")}).to_string(),
+                )
+                .with_header(json_hdr)
+                .with_status_code(500),
+            );
+            return;
+        }
+        println!("[job {id}] local-first fine-tune accepted — model={model} lora_r={lora_r} epochs={epochs} (unbilled)");
+        std::thread::spawn(move || local_train(id, job));
+        let _ = req.respond(
+            tiny_http::Response::from_string(json!({"ok": true, "id": id}).to_string())
+                .with_header(json_hdr)
+                .with_status_code(202),
+        );
+        return;
+    }
+    if req.method() == &tiny_http::Method::Get {
+        if let Some(rest) = path.strip_prefix("/local/job/") {
+            if let Ok(id) = rest.parse::<u64>() {
+                match LlmStore::new().get(id) {
+                    Some(j) if j.kind == "finetune" => {
+                        let body = json!({
+                            "ok": true,
+                            "id": id,
+                            "status": j.status,
+                            "result_hash": j.result_hash,
+                            "artifact_path": j.artifact_path,
+                            "artifact_media_type": j.artifact_media_type,
+                            "error": j.error,
+                        });
+                        let _ = req.respond(
+                            tiny_http::Response::from_string(body.to_string())
+                                .with_header(json_hdr),
+                        );
+                    }
+                    _ => {
+                        let _ = req.respond(
+                            tiny_http::Response::from_string(
+                                json!({"ok": false, "error": "unknown local fine-tune id"})
+                                    .to_string(),
+                            )
+                            .with_header(json_hdr)
+                            .with_status_code(404),
+                        );
+                    }
+                }
+                return;
+            }
+        }
+    }
+    let _ = req.respond(
+        tiny_http::Response::from_string(json!({"ok": false, "error": "not found"}).to_string())
+            .with_header(json_hdr)
+            .with_status_code(404),
+    );
+}
+
+/// Run the fine-tune helper for one local-first job and record the outcome in
+/// the shared off-chain store — the channel path's training half without any
+/// chain settlement.
+fn local_train(id: u64, job: gpn_agent::llm::LlmJob) {
+    let store = LlmStore::new();
+    let _ = store.set_status(id, "running");
+    let dataset = job.dataset.clone().unwrap_or_default();
+    let out_dir = gpn_agent::utils::temp_dir()
+        .join(format!("gpn_artifacts/job_{id}_ft"))
+        .to_string_lossy()
+        .to_string();
+    let _ = std::fs::remove_dir_all(&out_dir);
+    if let Err(e) = std::fs::create_dir_all(&out_dir) {
+        let _ = store.set_error(id, &format!("cannot create output dir: {e}"));
+        return;
+    }
+    let req_json = json!({
+        "model": job.model,
+        "dataset": serde_json::from_str::<serde_json::Value>(&dataset).unwrap_or(json!([])),
+        "output": out_dir,
+        "lora_r": job.lora_r.unwrap_or(16),
+        "epochs": job.epochs.unwrap_or(2),
+    });
+    let req_file = gpn_agent::utils::temp_path(&format!("gpn_ft_local_req_{id}.json"));
+    if let Err(e) = std::fs::write(
+        &req_file,
+        serde_json::to_string(&req_json).unwrap_or_default(),
+    ) {
+        let _ = store.set_error(id, &format!("cannot write helper request: {e}"));
+        return;
+    }
+    let script = ft_script();
+    let outcome = std::process::Command::new("python3")
+        .arg(&script)
+        .arg(&req_file)
+        .output();
+    let _ = std::fs::remove_file(&req_file);
+    match outcome {
+        Ok(child) => {
+            let stdout = String::from_utf8_lossy(&child.stdout);
+            let stderr = String::from_utf8_lossy(&child.stderr);
+            match helper_verdict(&stdout, child.status.success(), &stderr) {
+                Ok(v) if v.get("ok").and_then(|b| b.as_bool()).unwrap_or(false) => {
+                    let artifact = v["artifact"].as_str().unwrap_or("").to_string();
+                    let media = v["media_type"]
+                        .as_str()
+                        .unwrap_or("application/zip")
+                        .to_string();
+                    let hash = v["sha256"].as_str().unwrap_or("").to_string();
+                    let loss = v["loss"].as_f64().unwrap_or(0.0);
+                    let _ = store.complete_artifact(id, &artifact, &media, &hash);
+                    println!("[job {id}] local fine-tune done — adapter {artifact} loss={loss:.3} hash {hash:.16}…");
+                    spawn_servemodel(id, &job.model, &out_dir);
+                }
+                Ok(v) => {
+                    let err = v["error"].as_str().unwrap_or("unknown finetune error");
+                    eprintln!("[job {id}] local fine-tune reported an error: {err}");
+                    let _ = store.set_error(id, err);
+                }
+                Err(msg) => {
+                    eprintln!("[job {id}] local fine-tune could not run: {msg}");
+                    let _ = store.set_error(id, &msg);
+                }
+            }
+        }
+        Err(e) => {
+            let msg = format!("spawn python3: {e}");
+            eprintln!("[job {id}] local fine-tune could not run: {msg}");
+            let _ = store.set_error(id, &msg);
+        }
+    }
 }
 
 #[cfg(test)]
