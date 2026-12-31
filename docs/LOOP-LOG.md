@@ -1,3 +1,22 @@
+## 17:55 PT (2026-12-30) RELEASE LOOP — 0.3.119 §10 peers-hold + §10b timing ticked; §10 failover still blocked on second-node AP reachability
+
+- A0: origin/main HEAD `8bb2c896` has no CI run (docs-only, expected).
+- §10 box 2 TICKED (peers hold): box 1 `C:\gpn\node.log` `Idle (4 peers)` continuously 17:28:01 →
+  17:51:50, best #560265 → #560318 advancing, `ap=up(pid 30832)`; box 1 denylist 0 bans
+  (node.log:3800), 0 lines matching `Reason:|isolated|forked`. This host `GET :8092/network`
+  01:52:01Z: peers_live 5, healthy 5, offline 0, access_points_now 2; `gpn_scheduler` 17:12:27
+  `denylist=... (0 bans)`; no gpn-isolated/gpn-forked files.
+- §10b (2/2) TICKED: `release-timing.py 0.3.119 --json docs/releases/timing/0.3.119.json` rc 0
+  (54/63 boxes ticked then) → timing json+md committed; slowest step 2h17m (`bump-version.py
+  patch`), whole release 7h21m, 5→9 landed in a 6m batch at 17:29. Noted partial — re-run when
+  §10 lands.
+- Still unticked: §3b 450, §10 boxes 1 & 3, §0b filing (2). Re-tried the router path on box 1:
+  gateway 192.168.1.1, NAT-PMP UDP/5351 no reply (as with SSDP/UPnP) — no software-side way to
+  open 8092; AUDIT-2026-12-30a (router forward or wait for the code fix) remains triaged via
+  docs/NEEDS-TRIAGE.md.
+
+---
+
 ## 17:48 PT (2026-12-30) RELEASE LOOP — [TRIAGE] 0.3.119 §10 attempted: second-node AP (box 1 :8092) not reachable; row 450 + §10 stay unticked
 
 - A0: origin/main HEAD `7cdd04b1` has no CI run (docs-only, expected). `docs/pools.json` was already
