@@ -1,3 +1,15 @@
+## 12:55 PT (2026-12-31) RELEASE LOOP — opened 0.3.120 under the 24h rule: bundled rows 451, 452
+
+- A0: CI on origin/main@906d33ec clean (Workers Builds success; no workflow runs for the docs-only sha).
+- C: 0 IN-PROGRESS, 2 NEW. `new-item-age.py` ⇒ START (#451 NEW for 24.0 h, first added 2026-12-30 20:55 UTC). Bundled BOTH NEW rows:
+  - #451 unregistered joiner retried in background + AP heartbeat 403 names reason and action → IN-PROGRESS
+  - #452 row 450 residual: second-node AP reachability (:8092) + local-first for image/audio/fine-tune → IN-PROGRESS
+- Version bumped 0.3.119 → 0.3.120 (`scripts/bump-version.py patch`, lockstep 16/16 agree), CHANGELOG section written, checklist generated `docs/releases/0.3.120.md` (2 items in §3b). Commit 2729f286 pushed (one commit). Release lock held for 0.3.120.
+- Next run: work checklist box 1 (§3b row 451).
+- Local docs/pools.json modification left untouched (separate lane).
+
+---
+
 ## 12:33 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 ~23.6h, 452 ~18.4h), no version opened
 
 - A0 CI: latest runs API ⇒ newest is `CI website` success (`9b83d4be`); no failing/concluded-failure run to work. Origin/main HEAD `1e1123ce` is a docs loop-log commit (paths-ignore ⇒ no workflow run, expected).
