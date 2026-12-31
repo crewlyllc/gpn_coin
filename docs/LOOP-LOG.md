@@ -1,3 +1,12 @@
+## 02:16 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 13.4h, 452 8.1h), CI clean
+- A0 CI: origin/main HEAD `00a75ec5` is a docs loop-log commit (runs API: `total_count: 0` — paths-ignore, expected); latest main runs are `CI website` `completed success` (52878946677). No failure to work.
+- A: 0 rows IN-PROGRESS; no `~/.gpn/release-in-flight`; no open release checklist (0.3.119 archived, row 450 COMPLETE 0.3.119).
+- C: `scripts/new-item-age.py` ⇒ #451 NEW 13.4h, #452 NEW 8.1h → `WAIT: oldest NEW #451 is 13.4h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened; Cargo.toml stays 0.3.119.
+- Live: `releases.json` ⇒ 0.3.119 (published 2026-12-31T00:57:22Z); local node `system_version` (:9944) ⇒ `0.3.119`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 01:56 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 13.0h, 452 7.7h), CI clean
 - A0 CI: origin/main HEAD `d8f8b690` is a docs loop-log commit (runs API: 0 runs for this sha — paths-ignore, expected); no failure to work.
 - A: 0 rows IN-PROGRESS; no open release checklist (0.3.119 archived, row 450 COMPLETE 0.3.119).
