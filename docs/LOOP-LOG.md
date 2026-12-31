@@ -1,3 +1,12 @@
+## 23:05 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 10.2h, 452 4.9h); 0.3.119 live; CI clean
+
+- A0 CI: origin/main HEAD `177c72ea` ⇒ `actions/runs?head_sha=…` `total_count: 0` (docs-only loop-log commit, paths-ignore expected); latest code run `bb5922fd` ⇒ `completed / success` (21:14Z 2026-12-30); website runs all success. No failure to act on.
+- A/C: 0 IN-PROGRESS rows; no open checklist (`~/.gpn/release-in-flight` absent; 0.3.119 archived). `new-item-age.py` ⇒ `WAIT: oldest NEW #451 is 10.2h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened; Cargo.toml stays 0.3.119.
+- Live: `releases.json` ⇒ `0.3.119` (published 2026-12-31T00:57:22Z); `canary.json` ⇒ 0.3.119 ok true; local node `system_version` (:9944) ⇒ `0.3.119`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 22:46 PT (2026-12-30) RELEASE LOOP — idle run (0 IN-PROGRESS, 2 NEW wait 9.8h/4.5h, CI clean)
 - A0 CI: latest runs on origin/main are website-lane only, all `success` (01:29Z). No GPN code CI in flight.
 - A: 0 IN-PROGRESS rows; no open checklist (0.3.119 archived; `~/.gpn/release-in-flight` absent). Nothing to work.
