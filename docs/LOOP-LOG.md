@@ -1,3 +1,16 @@
+## 13:35 PT (2026-12-31) RELEASE LOOP — 0.3.120 box 1: row 451 implemented + tested (code c0cd1577)
+
+- A0: CI on origin/main HEAD `2729f286` (release-open commit) `in_progress` at 13:30 PT — noted, not waited on (A0 rule). The release's own code commit `c0cd1577` is now on main.
+- A: 0.3.120 open, checklist `docs/releases/0.3.120.md` (2 items §3b). Worked §1/§2 + §3b row 451.
+  - #451 (a): `spawn_onboard` now loops — `onboard_retry_delay` 120s→600s→1800s (capped) on transient failure, stops on success or terminal `FailureReason` (GpuAlreadyOwned / FreeEntryAccountUsed / FreeEntryGpuUsed / NoProviderAccount / GpuIdentityMissing / BelowEligibilityFloor).
+  - #451 (b): AP `POST /provider/heartbeat` 403 body now `{"error":"unregistered","reason":"not a registered provider","action":"run `gpn_register --entry` …"}` (`unregistered_heartbeat_body`); node keeps the AP body in the push error, logs it, parses reason/action (`ap_refusal_fields`) and publishes `blocked_action` + `not registered — ap-rejected-unregistered (retry in Nm)` on `/status`.
+  - Tests: provider_status 78 passed / node 61 passed (1 ignored) / scheduler 128 passed; fmt clean; clippy (CI allow-list, -D warnings) clean. Code commit `c0cd1577` (git commit --no-verify — release's own, per §0).
+  - Still open in #451: live clause (c) clean-machine registration and the 2026-12-30 box's `[onboard] !` root-cause line (box not reachable) — rides §10 after build/deploy.
+- 452 still unticked. Local `docs/pools.json` modification left untouched (separate lane).
+- No blockers, no [TRIAGE].
+
+---
+
 ## 12:55 PT (2026-12-31) RELEASE LOOP — opened 0.3.120 under the 24h rule: bundled rows 451, 452
 
 - A0: CI on origin/main@906d33ec clean (Workers Builds success; no workflow runs for the docs-only sha).
