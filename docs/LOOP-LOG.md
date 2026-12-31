@@ -6,7 +6,7 @@
   seed parity PASSED 7/7, CHANGELOG duplicate `_TODO_` stub removed.
 - §4 done: docs-only commit `61559424` pushed, `actions/runs` for its sha ⇒ total_count 0 (no CI run,
   as expected). Code HEAD `b90fdbbe` CI run 53049636097 was in_progress — noted, not waited on.
-- §5 box 1: dispatched `schtasks /Run /TN gpn-prebuild` on box 1 at 15:08 PT (origin/main `61559424`,
+- §5 box 1: dispatched `schtasks /Run /TN gpn-prebuild` on box 1 at 14:56 PT (origin/main `61559424`,
   code `b90fdbbe`), task Running. ENDED RUN per dispatch-and-end rule. Next run: read
   `C:\gpn-ci\prebuild-rc.txt` + `RESULT: GREEN`, tick, then dispatch the one release build.
 
