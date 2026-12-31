@@ -1,3 +1,26 @@
+## 17:48 PT (2026-12-30) RELEASE LOOP — [TRIAGE] 0.3.119 §10 attempted: second-node AP (box 1 :8092) not reachable; row 450 + §10 stay unticked
+
+- A0: origin/main HEAD `7cdd04b1` has no CI run (docs-only, expected). `docs/pools.json` was already
+  modified locally (verify-pool cron) — left untouched.
+- §10 (prove the behaviour) NOT ticked — the second node's AP cannot be reached: box 1 runs
+  `gpn_scheduler.exe` pid 30832 on 0.0.0.0:8092 (`C:\gpn\node.log` 17:28:01 `[ap] ... listening on
+  http://0.0.0.0:8092`), `/network` advertises `http://172.117.107.91:8092`, but from
+  openclawassist `172.117.107.91:30333` and `:8093` answer while `:8092` times out (also after
+  adding rule `GPN node (TCP 8092)` on box 1). Box 1 logs `portmap: skipped (public address
+  configured)`; its router gives no SSDP reply (no UPnP). So the kill-AP#1 failover and
+  job-to-second-AP proof cannot run today.
+- Gap in row 450 found: `/api/network` advertises an AP URL purely from the p2p dial-back (30333) —
+  8092 is never mapped/opened by the node or installer, and the AP's dial-back never verifies the
+  AP port. Next slice (following version): map/open 8092 + advertise AP only when a dial-back
+  confirms it answers. Notes written on the §3b 450 box.
+- Peers steady in the meantime: box 1 `Idle (4 peers)` 17:28→17:38 (best #560265), canary /network
+  peers_live 5 / backbone 2 / access_points_now 2 at 01:38:18Z, canary AP denylist 0 bans.
+- [TRIAGE] NEEDS-TRIAGE AUDIT-2026-12-30a: whether to also ask Jeremy for a manual TCP 8092 →
+  192.168.1.46 forward on box 1's router (unblocks today's §10) or wait for the code fix.
+- Still unticked for 0.3.119: §3b 450, §10 (3 boxes), §10b (2), §0b filing (2).
+
+---
+
 ## 17:32 PT (2026-12-30) RELEASE LOOP — 0.3.119 §7c/§8/§9 DONE: canary proof live (6913d1e0), canary host + box 1 both on 0.3.119
 
 - A0: origin/main HEAD `fdc0b923` had no CI run (docs-only).
