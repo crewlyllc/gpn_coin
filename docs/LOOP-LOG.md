@@ -1,3 +1,31 @@
+## 17:06 PT (2026-12-30) RELEASE LOOP — 0.3.119 PUBLISHED: §7 + §7b ticked, canary pending on its node
+
+Boxes ticked this run (0.3.119):
+- §7 (4/4 DONE): push CI `52841253591` for `bb5922fd` concluded success (00:37:42Z);
+  `scripts/release-cut.sh --version 0.3.119 --timeout 300` ran 6/6 => assets mirrored to
+  `crewlyllc/gpn_coin`, manifest signed (sha256 34c4d7b9...62a07b), publish commit `d946eb1b`.
+  `network.json latest_version` = 0.3.119; `https://gpncoin.ai/releases.json` served 0.3.119 at
+  00:58:21Z and 00:58:31Z (0.3.118 until 00:58:10Z -- CDN propagation).
+- §7b (5/5 DONE): stamped `website/download.html` + `website/docs/downloads.html` +
+  `website/docs/run-a-node.html` (spec 57, block 560,115, 2026-12-31 00:59Z) = `1f8576ae`;
+  sitemap lastmod regenerated after the stamp commit = `e4873e15`, --check => all 29 entries
+  current; `scripts/check-site-version.sh` => `OK - every version-bearing surface serves 0.3.119`.
+  Both GitHub repos carry identical asset digests (linux 358324245 f99096dc..., windows 266923670
+  fd531d31...) and bodies naming 0.3.119. Capability (row 450) discoverability: `website/deploy.html`
+  "Run an access point" updated (`0ae781fb`) -- "Since 0.3.119 you don't have to install one
+  separately. Every node starts and supervises its own access point ... `GPN_AP=0` opts out", the two
+  dashboard pages, and providers polling every dialable node's AP from `/api/network`.
+
+Blockers / next:
+- §7c canary: `https://gpncoin.ai/canary.json` still names 0.3.118 (`gpn-canary-auto.timer` runs
+  every 10 min; the last 16:55 run said `already bridged ... 0.3.118` -- the publish landed 00:58Z).
+  It self-publishes once the canary node reports 0.3.119; next run verifies and ticks §7c, then
+  continues §8/§9/§10.
+- `docs/pools.json` was already modified in the working tree (verify-pool cron) and is NOT part of
+  this run's commits.
+
+---
+
 ## 16:31 PT (2026-12-30) RELEASE LOOP — 0.3.119 §7: push CI 52841253591 still executing (step 17/24), release-cut still cannot sign; ended, do not wait
 - A0: origin/main HEAD `33f130d9` docs-only ⇒ 0 CI runs (expected). Code HEAD `bb5922fd` push CI run `52841253591` is `in_progress`: fmt+clippy success, secret-scan success, `Build + unit tests (linux)` started 00:02:37Z and is actively progressing — steps 1–16 all `success` (gpn-agent tests 00:11–00:22Z, gpn_update CLI, wallet, fast-sync, autostart, pool verifier…), step 17/24 (`Image provenance mark`) started 00:30:10Z, 7 steps pending. Not stale (30 min real execution after the GitHub queue incident cleared), not cancelled; no re-dispatch.
 - §7 first unticked box `scripts/release-cut.sh --timeout 300` still cannot run: it aborts on `CI for bb5922f is 'in_progress'`. Boxes §7b+ all depend on the publish. Nothing else tickable this run.
