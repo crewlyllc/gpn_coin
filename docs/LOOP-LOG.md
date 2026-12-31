@@ -1,3 +1,11 @@
+## 16:31 PT (2026-12-30) RELEASE LOOP — 0.3.119 §7: push CI 52841253591 still executing (step 17/24), release-cut still cannot sign; ended, do not wait
+- A0: origin/main HEAD `33f130d9` docs-only ⇒ 0 CI runs (expected). Code HEAD `bb5922fd` push CI run `52841253591` is `in_progress`: fmt+clippy success, secret-scan success, `Build + unit tests (linux)` started 00:02:37Z and is actively progressing — steps 1–16 all `success` (gpn-agent tests 00:11–00:22Z, gpn_update CLI, wallet, fast-sync, autostart, pool verifier…), step 17/24 (`Image provenance mark`) started 00:30:10Z, 7 steps pending. Not stale (30 min real execution after the GitHub queue incident cleared), not cancelled; no re-dispatch.
+- §7 first unticked box `scripts/release-cut.sh --timeout 300` still cannot run: it aborts on `CI for bb5922f is 'in_progress'`. Boxes §7b+ all depend on the publish. Nothing else tickable this run.
+- Ended per no-wait rule. Next run: query run `52841253591` once; if `success` ⇒ run `scripts/release-cut.sh --timeout 300`, tick §7 and continue into §7b/§7c. If `failure` ⇒ read the failing job log, quote the error, fix.
+- No blockers, no [TRIAGE]. `docs/pools.json` local change left untouched.
+
+---
+
 ## 16:22 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5/§6 DONE; §7 cut blocked on the push CI run (now executing after the GitHub queue incident)
 - §5 Windows build: run `52856556883` conclusion `success` 23:55:37Z on `DESKTOP-USBUADL` (step 22 sign → 23 provenance gate → 24 publish). `windows-latest`: `gpn-windows.zip` 266923670 B sha256 `fd531d31…59f7d`, `.bundle` 9049 B sha256 `3875f0d2…9281a`. §5 11/11 ticked.
 - §5 attestation: `cosign verify-blob --bundle gpn-windows.zip.bundle … gpn-windows.zip` ⇒ `Verified OK` on the downloaded asset at the API digest.
