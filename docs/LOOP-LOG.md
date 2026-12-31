@@ -1,3 +1,14 @@
+## 12:08 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 ~23.2h, 452 ~17.9h), no version opened
+
+- A0 CI: origin/main HEAD `9f557420` is `docs: daily audit 12:04 PT — clean`; runs API for that sha ⇒ 0 workflow runs (docs paths-ignore, expected). Latest branch runs: `CI website` ×5 success; latest code run `bb5922fd` `CI` completed **success** (2026-12-30T21:14:04Z). Nothing red to work.
+- A: 0 rows IN-PROGRESS; no open release checklist (`docs/releases/0.3.*.md` absent, 0.3.119 archived), Cargo.toml 0.3.119.
+- B: not applicable (nothing IN-PROGRESS).
+- C: `/usr/bin/python3 scripts/new-item-age.py` ⇒ #451 NEW 23.2h (first added 2026-12-30 20:55 UTC), #452 NEW 17.9h (first added 2026-12-31 02:12 UTC) → `WAIT: oldest NEW #451 is 23.2h old (< 24h); 2 NEW`. 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened. #451's 24 h lands ~12:55 PT (~47 min out) — the next run after that opens 0.3.120 with 451+452.
+- Live: `releases.json` ⇒ 0.3.119 (published 2026-12-31T00:57:22Z); local node `system_version` (:9944) ⇒ `0.3.119`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 12:04 PT (2026-12-31) AUDIT — clean
 
 - Disk FIRST: `df -h /` ⇒ 439G, 282G used, **135G avail (31% free, 68% used)** — above the 25% threshold, no cleanup performed. `free -h` ⇒ 26Gi available / 31Gi; load 1.68; GPU VRAM 1423 MiB / 8188 MiB.
