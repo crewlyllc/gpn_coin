@@ -7308,3 +7308,53 @@ No boxes ticked, no blockers, no [TRIAGE].
 A0: origin/main HEAD `99b6a340` (docs-only: checklist ticks + prebuild dispatch) ⇒ runs API total 0 (paths-ignore, expected). Code SHA `3242f768` run `52393741011` ⇒ `completed / success`.
 
 A: 0.3.117 checklist at §5. Box 1 prebuild (dispatched 14:25 PT, task `gpn-prebuild` State `Running`): `C:\gpn-ci\prebuild-rc.txt` empty, no `RESULT:` line yet — log shows gpn-agent release test binaries passing (`provider_failure_signs_a_refund... ok`, `cli_info` 6 passed, `diagnose_cli` running). Not ticked (no GREEN yet). ENDED without waiting per dispatch-and-end; next run reads `prebuild-rc.txt` + `RESULT: GREEN`, ticks §5 box 1, dispatches the one release build. No blockers, no [TRIAGE].
+
+## 00:10 PT (2026-12-31) AUDIT — clean (needs-attention: 0; 1 owner decision still open from 12-30)
+
+**Health (all measured this run):**
+- Units: `systemctl --user list-units 'gpn*' --all` — gpn-fleet, gpn-accesspoint, gpn-diffusion,
+  gpn-finetune, gpn-provider, gpn-provider-heartbeat, gpn-explorer, gpn-faucet, gpn-oracle,
+  gpn-fleet-directive, ollama all ACTIVE running; every enabled unit active (gpn-node disabled by
+  design); `systemctl --user --failed` = 0 loaded units listed.
+- Ports: 9944 → 405 (RPC up), 8092 → 404 (AP up), 8093 → 404 (heartbeat up), 8099 → 200 (dashboard),
+  11434 → 200 (ollama).
+- Chain `:9944`: `system_version` 0.3.119, `system_chain` "GPN Public Testnet", 3 peers (all
+  AUTHORITY), best block 561800 advancing (sealing ~5-10 s). `self-heal: divergence verdict: match`
+  at #500536.
+- Memory: 31 GiB total, 26 GiB available; load 2.32 / 1.96 / 1.87; GPU RTX 4060 1423 MiB / 8188
+  used, 100% util.
+- Logs: `journalctl --user -u gpn-fleet -n 300` → 0 lines matching panic|Reason:|banned|Incompatible
+  pruning|taskkill|ERROR|failed; 300 lines all normal block import/seal. `gpn-provider` last 100 →
+  5 matches, all benign (1 model-not-servable job 6644 refunded, 1 transient 8092 pull at 17:12
+  before the provider restart, startup reconcile lines; no panic). `gpn-update` timer ran 23:47:53,
+  clean start/finish. `update-attempts.json`: last entry 0.3.119 `outcome: confirmed`, release_id
+  f99096dc…, attempts 1.
+- Release loop cron `feff1358…`: 50/50 most recent runs `status: ok`.
+- Box 1 (SSH): `gpn-node.exe` pid 89652 `C:\gpn\data\update\current\gpn-node.exe`, started
+  2026-12-30 17:27:59; RPC `system_version` ⇒ **0.3.119** (re-read this run; previous audit left it
+  unverified). Listener on :9944 present (pid 89652).
+- Release record consistency (§4): 0.3.119 appears in all three places — `docs/releases/INDEX.md`
+  row (line 8, 2026-12-30), `docs/releases/archive/0.3.119.md` exists, `GPN-LIST.md` row 450
+  `COMPLETE 0.3.119 (2026-12-30)`. Checklist `archive/0.3.119.md` = 62/62 DONE. Site
+  `releases.json` version 0.3.119 == Cargo.toml 0.3.119 == local node 0.3.119 == box 1 0.3.119 —
+  no mismatch. (The 18:10 2026-12-30 open-checklist finding is resolved.)
+
+**Disk (measured first; no cleanup needed — 138 G free = 31.5 % > 25 % trigger):**
+- `df -h /`: 439 G total, 279 G used, 138 G avail, 67 %.
+- Top five consumers: `~/.cache/huggingface` 53 G (models, owner-protected), `~/.ci-cache` 42 G
+  (prune unit last ran 04:20 12-30: reclaimed 2364 MiB, kept stale build-script outputs; not forced
+  — cache hot with builds and free space healthy), `~/.gpn` 31 G (chain data, never delete),
+  `~/.openclaw/workspace` 16 G (15 G `shared/`, never delete), `~/ollama` 8.1 G (models).
+- Hidden paths: `~/.openclaw/plugin-runtime-deps` 1.5 G (needed); `~/.openclaw/agents/main/sessions`
+  552 M — 287 .jsonl older than 30 d = 337 MB (counted, NOT deleted — owner decision per brief);
+  `~/.openclaw/cron/runs` 36 M — 28 files >30 d (not deleted); `~/.cache/gpn-release-cut` 597 M
+  (re-downloadable, left — free space fine); `/tmp` 383 M, 0 dirs older than 3 d;
+  `state/bin-snapshots` absent; `~/gpn-loop/gpn-agent/target/debug` absent (cleaned 18:10 12-30);
+  `pgrep -x cargo|rustc` empty.
+- Deliberately left: all models, `shared/`, `.ci-cache`, chain data, `plugin-runtime-deps` per owner
+  rules.
+
+**Open owner decision (unchanged, not new):** `docs/NEEDS-TRIAGE.md` line 670 — AUDIT-2026-12-30a
+(row 450 §10 live-proof blocked on box 1's :8092 reachability; code fix is next slice).
+
+**Fixed:** nothing to fix — all units up, version chain consistent, disk 31.5 % free.
