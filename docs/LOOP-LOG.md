@@ -1,3 +1,13 @@
+## 20:24 PT (2026-12-30) RELEASE LOOP — idle: CI green, nothing in flight, NEW items wait
+
+- A0 CI: `check-runs` on origin/main HEAD `0d915150` ⇒ `Workers Builds: gpn-coin` completed success; 0 Actions workflow runs for that sha (docs-only commit, paths-ignore as designed).
+- A: no `IN-PROGRESS` rows in GPN-LIST.md. Nothing to work.
+- B: 0.3.119 already published + archived (`archive/0.3.119.md`, INDEX row present); `releases.json` ⇒ `0.3.119` published 2026-12-31T00:57:22Z, local node `system_version` ⇒ `0.3.119`; row 450 is `COMPLETE 0.3.119`.
+- C: NOT opened. `/usr/bin/python3 scripts/new-item-age.py` ⇒ `#451 NEW 7.5h, #452 NEW 2.2h` — 2 NEW items, both < 24 h, no critical, no owner instruction ⇒ WAIT.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 20:04 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 7.2h, 452 1.9h); 0.3.119 live; CI clean
 - A0 CI: origin/main HEAD `cab01b0b` (loop-log docs commit) ⇒ `actions/runs?head_sha=…` `total_count: 0` (paths-ignore, expected); latest CI run on main (`bb5922fd`) `success`. No failure to act on.
 - GPN-LIST: 0 IN-PROGRESS, 2 NEW — `new-item-age.py` ⇒ `WAIT: oldest NEW #451 is 7.2h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened.
