@@ -1,3 +1,12 @@
+## 16:22 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5/§6 DONE; §7 cut blocked on the push CI run (now executing after the GitHub queue incident)
+- §5 Windows build: run `52856556883` conclusion `success` 23:55:37Z on `DESKTOP-USBUADL` (step 22 sign → 23 provenance gate → 24 publish). `windows-latest`: `gpn-windows.zip` 266923670 B sha256 `fd531d31…59f7d`, `.bundle` 9049 B sha256 `3875f0d2…9281a`. §5 11/11 ticked.
+- §5 attestation: `cosign verify-blob --bundle gpn-windows.zip.bundle … gpn-windows.zip` ⇒ `Verified OK` on the downloaded asset at the API digest.
+- §6 Windows: zip scanned at asserted digest — `gpn_node.exe` has `gpn_ap_unreachable`/`/api/chat`/`GPN_AP=0`/`this node will not serve an access point`; `gpn_scheduler.exe` has `access_points`/`ap_token`; both `gpn_update.exe`/`gpn_scheduler.exe` carry `gpn-build-v1 version=0.3.119 sha=bb5922fd… spec=57`. §6 2/2 ticked.
+- §7: `scripts/release-cut.sh --timeout 300` aborted at 3/6 — `CI for bb5922f is 'in_progress:None'`. Cause: push CI run `52841253591` (created 21:14Z) sat queued ~2.7 h behind the GitHub Actions runner-assignment incident and started running jobs at 00:00Z (fmt+clippy success, secret-scan success, Build+unit tests (linux) in_progress 00:02:37Z). Not stale/stuck — actively executing; not cancelled. Next run: verify its conclusion, then re-run `scripts/release-cut.sh --timeout 300`.
+- A0: CI on HEAD `97fcc34c` (docs) → 0 runs (expected).
+
+---
+
 ## 15:55 PT (2026-12-30) RELEASE LOOP — 0.3.119 §5 Linux build GREEN (run 52856552146) + Linux §6 scan done; Windows build still running
 - A0: origin/main HEAD `ebbe509a` is docs-only ⇒ 0 CI runs (expected).
 - §5 Linux box TICKED: run `52856552146` `success` 23:32:07Z (head `bb5922fd`, job `linux` on `openclawassist`): keyless sign → provenance gate → publish all success; `linux-latest` now carries `gpn-linux.tar.gz` 358324245 B sha256 `f99096dc…679c381` + `.bundle`.
