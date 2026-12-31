@@ -1,3 +1,12 @@
+## 14:18 PT (2026-12-31) RELEASE LOOP — A0: CI red on 4d88534d (rustfmt), fixed and pushed
+
+- A0: CI run 53044872874 on origin/main@4d88534d concluded **failure** — job `fmt + clippy` step `rustfmt (check, agent)`: Diff in gpn-agent/src/network_directory.rs:177 and :1344 (row-452 part (a) commit `029ee7e2` left the new if/assert unformatted). Classified: our code (formatting).
+- Fix: committed `0ac9d801` (style(452): rustfmt network_directory.rs) — fmt-only; `cargo fmt -- --check` in gpn-agent exits 0. Pushed once. A0 says stop after the CI fix; no checklist box worked this run.
+- Local docs/pools.json modification left untouched (separate lane).
+- No blockers, no [TRIAGE].
+
+---
+
 ## 14:05 PT (2026-12-31) RELEASE LOOP — 0.3.120 §3b row 452 part (c): local-first image+audio code pushed
 
 - box worked: `docs/releases/0.3.120.md` §3b row 452 (still the first unticked box; stays UNTICKED).
