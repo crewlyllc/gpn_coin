@@ -1,3 +1,12 @@
+## 02:57 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 2 NEW under 24 h
+
+- CI: no run for origin/main HEAD `7c6febc` (docs-only loop-log commit, paths-ignore); recent runs all `completed success` (website CI).
+- Release state: no checklist open (`docs/releases/` has only INDEX.md; `~/.gpn/release-in-flight` absent); crate version 0.3.119.
+- Queue: `new-item-age.py` ⇒ #451 NEW 14.0 h, #452 NEW 8.7 h — WAIT (oldest < 24 h, fewer than five, no critical item, no owner start).
+- No boxes ticked; no blockers; no [TRIAGE].
+
+---
+
 ## 02:36 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 13.7h, 452 8.4h), CI clean
 - A0 CI: origin/main HEAD `022faf14` is a docs loop-log commit (runs API: `total_count: 0` — paths-ignore, expected); latest main runs are `CI website` `completed success` (52878946677). No failure to work.
 - A: 0 rows IN-PROGRESS; no `~/.gpn/release-in-flight`; no open release checklist (0.3.119 archived, row 450 COMPLETE 0.3.119).
