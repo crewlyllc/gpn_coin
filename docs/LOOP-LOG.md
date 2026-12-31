@@ -1,3 +1,12 @@
+## 18:44 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 5.8h, 452 0.5h); 0.3.119 closed; CI clean
+- A0 CI: origin/main HEAD `dc7e22c9` (release-close docs commit) ⇒ `actions/runs?head_sha=…` `total_count: 0` (paths-ignore, expected); no failure to act on.
+- GPN-LIST: 0 IN-PROGRESS, 2 NEW — `new-item-age.py` ⇒ `WAIT: oldest NEW #451 is 5.8h old (< 24h); 2 NEW`. Batch triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened.
+- Live: `releases.json` version 0.3.119; local node `system_version` ⇒ `0.3.119`; row 450 `COMPLETE 0.3.119`; checklist archived 62/62 (last run).
+- `docs/pools.json` refreshed by timer (checked_at 2026-12-31T02:24:27Z; only timestamps/extranonce changed, all verdicts identical) — committed with this entry.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 18:12 PT (2026-12-30) RELEASE LOOP — 0.3.119 checklist closed and filed (62/62): §3b 450 + §10 ticked (box 1 blocked), residual -> row 452
 
 - A0: `actions/runs?head_sha=a5a7a278…` (docs-only HEAD, LOOP-LOG) ⇒ `total_count: 0` — expected.
