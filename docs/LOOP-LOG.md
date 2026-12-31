@@ -1,3 +1,11 @@
+## 15:13 PT (2026-12-31) RELEASE LOOP — 0.3.120 §5 prebuild still Running on box 1 (tests passing); ended
+
+- A0: origin/main HEAD `0faedb3f` is docs-only ⇒ `actions/runs` total_count 0 (paths-ignore, expected). Code SHA `b90fdbbe` CI run `53049636097` still `in_progress` (22:37Z→22:52Z, 36 min) — noted, not waited on. Nothing red.
+- A (§5 box 1 prebuild): dispatched 14:56 PT on box 1, `schtasks /Query /TN gpn-prebuild` ⇒ `Status: Running`; `C:\gpn-ci\prebuild-rc.txt` not written yet (empty); `prebuild.log` tail shows release lib tests passing (`provider_watchdog::tests::verdict_names_the_wedged_phase ... ok`, `referral::tests::* ... ok`). No `RESULT: GREEN` yet ⇒ not ticked. ENDED per dispatch-and-end; next run reads `prebuild-rc.txt` + `RESULT: GREEN`, ticks §5 box 1, then dispatches the ONE release build (linux + windows).
+- No blockers, no [TRIAGE]. Local `docs/pools.json` diff left untouched.
+
+---
+
 ## 14:53 PT (2026-12-31) RELEASE LOOP — 0.3.120 §3b 452 ticked, §3/§4 done, prebuild dispatched
 
 - §3b 452 ticked (code+proof, re-verified this run): `cargo test --lib network_directory` ⇒ 21 passed;
