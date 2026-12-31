@@ -1,3 +1,14 @@
+## 13:58 PT (2026-12-31) RELEASE LOOP — 0.3.120 §3b row 452 part (a) code pushed
+
+- box worked: `docs/releases/0.3.120.md` §3b row 452 (first unticked). Box stays UNTICKED.
+- part (a) implemented and pushed in `029ee7e2`: node maps AP :8092 alongside :30333 (second portmap session + maintenance); `/api/network` lists an `access_points` entry only after a verified `ap_dialback` HTTP probe of `:8092/health`; Windows firewall helper opens TCP 8092.
+- evidence: `cargo test --lib network_directory` ⇒ 21 passed (incl. new `no_access_point_without_a_verified_8092_probe`); `test-firewall-rules.ps1` ⇒ all checks passed; `cargo check` gpn_scheduler + gpn-node clean.
+- still open on row 452: live NAT failover proof (b), local-first for image/audio/fine-tune (c).
+- CI on previous HEAD (4030060a) was still pending at run start; new SHA 029ee7e2 code push queued.
+- no [TRIAGE] items.
+
+---
+
 ## 13:35 PT (2026-12-31) RELEASE LOOP — 0.3.120 box 1: row 451 implemented + tested (code c0cd1577)
 
 - A0: CI on origin/main HEAD `2729f286` (release-open commit) `in_progress` at 13:30 PT — noted, not waited on (A0 rule). The release's own code commit `c0cd1577` is now on main.
