@@ -1,3 +1,12 @@
+## 21:04 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 8.2h, 452 2.9h); 0.3.119 live; CI clean
+
+- A0 CI: origin/main HEAD `72bb08d3` ⇒ `actions/runs?head_sha=…` `total_count: 0` (docs-only loop-log commit, paths-ignore expected); no failure to act on.
+- GPN-LIST: 0 IN-PROGRESS, 2 NEW — `new-item-age.py` ⇒ `WAIT: oldest NEW #451 is 8.2h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened; Cargo.toml stays 0.3.119.
+- Live: `releases.json` ⇒ `0.3.119` (published 2026-12-31T00:57:22Z); local node `system_version` (:9944) ⇒ `0.3.119`; `archive/0.3.119.md` fully ticked 62/62, row 450 `COMPLETE 0.3.119`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 20:44 PT (2026-12-30) RELEASE LOOP — idle, no IN-PROGRESS, 2 NEW wait (<24h)
 
 - CI: no run for origin/main HEAD `e1592389` (docs-only loop-log commit → paths-ignore, expected). Recent runs (latest `52878946677` on `9b83d4be`) all `success`.
