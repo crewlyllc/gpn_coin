@@ -1,3 +1,12 @@
+## 20:44 PT (2026-12-30) RELEASE LOOP — idle, no IN-PROGRESS, 2 NEW wait (<24h)
+
+- CI: no run for origin/main HEAD `e1592389` (docs-only loop-log commit → paths-ignore, expected). Recent runs (latest `52878946677` on `9b83d4be`) all `success`.
+- Release state: no `~/.gpn/release-in-flight`; latest checklist `docs/releases/archive/0.3.119.md` archived; 0 rows `IN-PROGRESS`.
+- NEW rows: #451 (7.8h), #452 (2.5h). `new-item-age.py` ⇒ WAIT (oldest < 24h, 2 < 5) — no trigger to open a version.
+- Boxes ticked: none (nothing open). Blockers: none. [TRIAGE]: none.
+
+---
+
 ## 20:24 PT (2026-12-30) RELEASE LOOP — idle: CI green, nothing in flight, NEW items wait
 
 - A0 CI: `check-runs` on origin/main HEAD `0d915150` ⇒ `Workers Builds: gpn-coin` completed success; 0 Actions workflow runs for that sha (docs-only commit, paths-ignore as designed).
