@@ -1,3 +1,14 @@
+## 14:05 PT (2026-12-31) RELEASE LOOP — 0.3.120 §3b row 452 part (c): local-first image+audio code pushed
+
+- box worked: `docs/releases/0.3.120.md` §3b row 452 (still the first unticked box; stays UNTICKED).
+- part (c) slice in `4d88534d`: AP image/audio handlers now apply `local_first_choice` like chat — local caller + own provider free in the ring → served on the own GPU unbilled (no channel, no chain, `payment: "local"`).
+  `gpn_diffusion_provider` gained loopback-only `POST /local/job` (no assignment/signature/channel state; same serve_decision, idle gate, model_block_reason and provenance check) returning the artifact base64 inline; AP verifies sha256, stores via put_artifact.
+- evidence: `cargo test --bin gpn_scheduler` ⇒ 129 passed / 0 failed (incl. new `local_first_covers_image_and_audio_and_derives_the_local_endpoint`); `cargo check` gpn_scheduler + gpn_diffusion_provider clean; `cargo fmt --check` clean. Clippy on this host's rustc reports 8 pre-existing lib lints (chain/, profitability/, utils/, compute/, disk.rs, gpu/ — files untouched by this commit).
+- still open on row 452: local-first for finetune (c), live NAT failover proof (b).
+- no [TRIAGE] items.
+
+---
+
 ## 13:58 PT (2026-12-31) RELEASE LOOP — 0.3.120 §3b row 452 part (a) code pushed
 
 - box worked: `docs/releases/0.3.120.md` §3b row 452 (first unticked). Box stays UNTICKED.
