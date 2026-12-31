@@ -10,19 +10,6 @@ the GPN-specific meaning of each level documented in `docs/updates.md`.
 
 ## [0.3.120] - 2026-12-31
 
-Bumped from 0.3.119 (`scripts/bump-version.py patch`). Describe the release before publishing it.
-
-### Added
-- _TODO_
-
-### Changed
-- _TODO_
-
-### Fixed
-- _TODO_
-
-## [0.3.120] - 2026-12-31
-
 Bumped from 0.3.119 (`scripts/bump-version.py patch`). Opened by the 24-hour rule (owner
 2026-12-28): `scripts/new-item-age.py` ⇒ START, row 451 `NEW` for 24.0 h (first added
 2026-12-30 20:55 UTC). Both `NEW` rows bundled; no critical rule applied.
