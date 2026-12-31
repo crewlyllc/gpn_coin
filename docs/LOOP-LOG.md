@@ -1,3 +1,12 @@
+## 22:24 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 9.5h, 452 4.2h); 0.3.119 live; CI clean
+
+- A0 CI: origin/main HEAD `2baec86b` ⇒ `actions/runs?head_sha=…` no workflow run (docs-only loop-log commit, paths-ignore expected); latest runs all `success` (website CI `52878946677`, build runs `52856556*`). No failure to act on.
+- GPN-LIST: 0 IN-PROGRESS, 2 NEW — `new-item-age.py` ⇒ `WAIT: oldest NEW #451 is 9.5h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened; Cargo.toml stays 0.3.119.
+- Live: `releases.json` ⇒ `0.3.119` (published 2026-12-31T00:57:22Z); `canary.json` ⇒ `0.3.119 ok true job_served true`; local node `system_version` (:9944) ⇒ `0.3.119`; no `~/.gpn/release-in-flight`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 22:04 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 9.2h, 452 3.9h); 0.3.119 live; CI clean
 
 - A0 CI: origin/main HEAD `440636d4` ⇒ no workflow run for that sha (docs-only loop-log commit, paths-ignore expected); latest runs (website CI, `52878946677` etc.) all `success`. No failure to act on.
