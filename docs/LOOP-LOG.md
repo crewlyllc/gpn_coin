@@ -1,3 +1,11 @@
+## 23:24 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (<24h), CI clean
+- A0: origin/main HEAD `c25b931c` is a docs commit (no CI run — paths-ignore). Latest main workflow runs: CI website 52878946677 / 52876796293 / 52875260282 all `completed success`.
+- A: 0 rows in IN-PROGRESS state; `docs/releases/0.3.119.md` fully ticked/archived (row 450 COMPLETE 0.3.119); no `~/.gpn/release-in-flight`.
+- C: no bundle trigger. `scripts/new-item-age.py` ⇒ #451 NEW 10.5h, #452 NEW 5.2h; oldest < 24h, 2 NEW (< five), no critical, no owner start ⇒ WAIT.
+- No boxes to tick, no blockers, no [TRIAGE].
+
+---
+
 ## 23:05 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 10.2h, 452 4.9h); 0.3.119 live; CI clean
 
 - A0 CI: origin/main HEAD `177c72ea` ⇒ `actions/runs?head_sha=…` `total_count: 0` (docs-only loop-log commit, paths-ignore expected); latest code run `bb5922fd` ⇒ `completed / success` (21:14Z 2026-12-30); website runs all success. No failure to act on.
