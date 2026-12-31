@@ -1,3 +1,21 @@
+## 12:04 PT (2026-12-31) AUDIT — clean
+
+- Disk FIRST: `df -h /` ⇒ 439G, 282G used, **135G avail (31% free, 68% used)** — above the 25% threshold, no cleanup performed. `free -h` ⇒ 26Gi available / 31Gi; load 1.68; GPU VRAM 1423 MiB / 8188 MiB.
+- Units: `systemctl --user list-units 'gpn*' --all` ⇒ all 9 enabled units active (`gpn-fleet`, `gpn-accesspoint`, `gpn-provider`, `gpn-provider-heartbeat`, `gpn-diffusion`, `gpn-finetune`, `gpn-explorer`, `gpn-faucet`, `gpn-oracle`, `gpn-fleet-directive`); `gpn-node.service` disabled (expected — fleet supervisor runs the node); 16 timers waiting. No enabled-but-dead unit.
+- Ports: 9944 ⇒ RPC answers (`system_chain` = "GPN Public Testnet", `system_version` = 0.3.119, `system_peers` = 4); 8092 `/v1/models` 200; 8093 `/health` 200; 8099 `/` 200; 11434 `/api/tags` 200 (qwen2.5:14b present).
+- Chain: `chain_getHeader` twice 3 s apart both `#0x89d7d` = 564605; fleet log shows `✅ Successfully mined block ... #564605`, `💤 Idle (4 peers)` at 12:04:45.
+- Logs: `journalctl --user -u gpn-fleet -n 300 | grep -Ei 'panic|Reason:|restart|Incompatible pruning|update fail|taskkill|error|banned'` ⇒ 0 matches. `gpn-provider`/`gpn-accesspoint`/`gpn-provider-heartbeat` last 6 h ⇒ 0 error/fail lines. `~/.gpn/update/update-attempts.json` ⇒ last = `0.3.119`, `outcome: confirmed`, attempts 1, reason "". `gpn-update.service` last runs 08:34/09:49/11:04 all Finished.
+- Release loop: `openclaw cron runs --id feff1358-...` ⇒ latest `status: ok` at 11:47 PT (idle, 2 NEW waiting on 24 h clock); no timeouts/errors.
+- Box 1 (SSH): `Get-Process gpn-node` ⇒ `C:\gpn\data\update\current\gpn-node.exe`; RPC :9944 ⇒ `version=0.3.119`, `peers=4`.
+- Release consistency: `website/releases.json` ⇒ `0.3.119` (published 2026-12-31T00:57:22Z, sha256 f99096dc…); `docs/releases/INDEX.md` top row 0.3.119 + `archive/0.3.119.md` present; `GPN-LIST.md` has 1 `COMPLETE 0.3.119` row (450); local node and box 1 both report 0.3.119. No open checklist, no `~/.gpn/release-in-flight`.
+- Hidden space (measured every run; top consumers on /): `~/.cache` 54G (53G `huggingface` models — left, owner decision), `~/.ci-cache` 41G (34G gpn-agent-target + 7G gpn-node-target — left, hot: 23,511 files written in last 3 d), `~/gpn-loop` 31G (gpn-agent/target 15G, gpn-node/target 15G — release artefacts, left), `~/.gpn` 31G (chain data — never delete), `~/.openclaw` 18G (workspace/shared 15G — data, left; workspace/state absent; plugin-runtime-deps 1.5G; agents/main/sessions 552M), `~/ollama` 8.1G (weights, left), `/tmp` 4.3G.
+- /tmp detail: largest is `/tmp/gpn-testnet-snapshot-20261231-120016.tar.gz` 3.9G (mtime 04:02 PT today, <12 h ⇒ left; re-downloadable duplicates >12 h rule), `/tmp/w119` 362M (2026-12-30 16:11 — left, free space above threshold). No `/tmp` dir older than 3 d.
+- Agents sessions: 471 jsonl files, 288 older than 30 d (335.6 MiB) — REPORTED, not deleted (owner decision required).
+- Stale locks: `~/.gpn/build.lock` (Dec 30 15:17, 0 bytes, no process holding), `~/.gpn/pools-refresh.lock` (Dec 31 06:27), `~/.gpn/gpu.lock` (Dec 30 20:01) — left alone: no cargo/rustc running, nothing blocked, and a build lock may be semantically held by the release flow; nothing to repair.
+- Nothing fixed (nothing broken). No [TRIAGE]. No queue entries added.
+
+---
+
 ## 11:46 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 ~22.9h, 452 ~17.6h), no version opened
 
 - A0 CI: origin/main HEAD `2274f858` is a docs loop-log commit; check-runs ⇒ only `Workers Builds: gpn-coin` completed success, runs API ⇒ 0 workflow runs for that sha (paths-ignore, expected). Nothing red to work.
