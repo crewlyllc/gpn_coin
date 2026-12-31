@@ -1,3 +1,13 @@
+## 07:26 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 18.5h, 452 13.2h), CI clean
+
+- A0 CI: origin/main HEAD `6eb360ba` is a docs commit (runs API for head_sha: 0 runs — paths-ignore, expected). No failure to work.
+- A: 0 rows IN-PROGRESS; no `~/.gpn/release-in-flight`; no open release checklist (0.3.119 archived, Cargo.toml 0.3.119).
+- C: `scripts/new-item-age.py` ⇒ #451 NEW 18.5h, #452 NEW 13.2h → `WAIT: oldest NEW #451 is 18.5h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened; Cargo.toml stays 0.3.119.
+- Refreshed `docs/pools.json` carried from the pool checker; committed with this entry.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 06:16 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 17.4h, 452 12.1h), CI clean
 
 - A0 CI: origin/main HEAD `164e467e` is a docs audit commit (runs API for head_sha: 0 runs — paths-ignore, expected). Latest `CI website` runs all `completed success` (last 9b83d4be 01:29Z). No failure to work.
