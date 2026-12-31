@@ -1,3 +1,11 @@
+## 23:44 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait, CI clean
+- A0 CI: origin/main HEAD runs all success (9b83d4be CI website completed success).
+- No item IN-PROGRESS; 0.3.119 published earlier and no checklist open.
+- NEW: #451 (10.8h), #452 (5.5h) — new-item-age verdict WAIT (<24h, 2 NEW); no trigger to open a version.
+- No boxes ticked, no blockers.
+
+---
+
 ## 23:24 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (<24h), CI clean
 - A0: origin/main HEAD `c25b931c` is a docs commit (no CI run — paths-ignore). Latest main workflow runs: CI website 52878946677 / 52876796293 / 52875260282 all `completed success`.
 - A: 0 rows in IN-PROGRESS state; `docs/releases/0.3.119.md` fully ticked/archived (row 450 COMPLETE 0.3.119); no `~/.gpn/release-in-flight`.
