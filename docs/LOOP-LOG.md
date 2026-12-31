@@ -1,3 +1,12 @@
+## 01:16 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 12.4h, 452 7.1h), CI clean
+- A0 CI: origin/main HEAD `aae9f8cf` is a docs loop-log commit (runs API `total_count: 0` — paths-ignore, expected); latest main runs are `CI website` all `completed success` (52878946677 at 01:29Z) and last code run `52841253591` (bb5922fd) success. No failure to work.
+- A: 0 rows IN-PROGRESS; no `~/.gpn/release-in-flight`; no open release checklist (docs/releases has only archive/evidence/INDEX/timing; 0.3.119 archived, row 450 COMPLETE 0.3.119).
+- C: `python3 scripts/new-item-age.py` ⇒ #451 NEW 12.4h, #452 NEW 7.1h → `WAIT: oldest NEW #451 is 12.4h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened; Cargo.toml stays 0.3.119.
+- Live: `releases.json` ⇒ 0.3.119 (published 2026-12-31T00:57:22Z); local node `system_version` (:9944) ⇒ `0.3.119`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 00:56 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 12.0h, 452 6.7h), CI clean
 - A0 CI: origin/main HEAD `818fb0f8` is a docs loop-log commit (no workflow run — paths-ignore); latest runs are `CI website` only, all `completed success` (52878946677 at 01:29Z). No failure to work.
 - A: 0 rows IN-PROGRESS; no `~/.gpn/release-in-flight`; 0.3.119 published 2026-12-30 and its checklist archived (row 450 COMPLETE 0.3.119). Nothing in flight.
