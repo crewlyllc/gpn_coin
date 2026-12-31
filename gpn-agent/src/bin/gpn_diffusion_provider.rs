@@ -734,7 +734,7 @@ fn serve_audio_job(ctx: &ChannelCtx, a: Assignment) -> (u16, serde_json::Value) 
     let _ = std::fs::create_dir_all(&out_dir);
     let out_path = format!("{out_dir}/chan_{}_.mp3", a.job_id);
 
-    let outcome = render_audio(&a, &au, &clip_path, &out_path);
+    let outcome = render_audio(a.job_id, &a.model, &a.prompt, &au, &clip_path, &out_path);
     // Never leave a voice sample on disk, whichever way the render went.
     let _ = std::fs::remove_file(&clip_path);
 
@@ -797,26 +797,28 @@ fn serve_audio_job(ctx: &ChannelCtx, a: Assignment) -> (u16, serde_json::Value) 
     }
 }
 
-/// Run `gpn_audio.py` for one assignment and return
+/// Run `gpn_audio.py` for one job and return
 /// `(path, media_type, sha256, seconds, bytes)`.
 fn render_audio(
-    a: &Assignment,
+    job_id: u64,
+    model: &str,
+    text: &str,
     au: &AudioParams,
     clip_path: &std::path::Path,
     out_path: &str,
 ) -> Result<(String, String, String, f64, u64), String> {
     let req_json = json!({
         "kind": "audio",
-        "model": if a.model.is_empty() { "xtts-v2" } else { &a.model },
-        "text": a.prompt,
-        "job_id": a.job_id,
+        "model": if model.is_empty() { "xtts-v2" } else { model },
+        "text": text,
+        "job_id": job_id,
         "speaker_wav": clip_path.to_string_lossy(),
         "language": if au.language.is_empty() { "en" } else { &au.language },
         "consent": true,
         "output": out_path,
         "delete_reference": false, // we delete it ourselves, on every path
     });
-    let req_file = gpn_agent::utils::temp_path(&format!("gpn_audio_chan_{}.json", a.job_id));
+    let req_file = gpn_agent::utils::temp_path(&format!("gpn_audio_chan_{job_id}.json"));
     std::fs::write(
         &req_file,
         serde_json::to_vec(&req_json).map_err(|e| e.to_string())?,
@@ -832,7 +834,7 @@ fn render_audio(
                 std::env::var("GPN_AUDIO_PYTHON").unwrap_or_else(|_| "python3".to_string());
             let mut cmd = std::process::Command::new(python);
             cmd.arg(&script).arg(&req_file2);
-            run_with_watchdog(cmd, timeout, &format!("audio job {}", a.job_id)).and_then(
+            run_with_watchdog(cmd, timeout, &format!("audio job {job_id}")).and_then(
                 |(stdout, _)| {
                     serde_json::from_str(&stdout)
                         .map_err(|e| format!("bad helper output: {e} ({stdout})"))
@@ -852,7 +854,7 @@ fn render_audio(
     // Row 301: no clip is published without a readable provenance tag. The
     // helper embeds before encoding and re-reads the MP3, so this is the second
     // pair of eyes: the tag it reports must name THIS job.
-    check_provenance(&v, a.job_id)?;
+    check_provenance(&v, job_id)?;
     let path = v["artifact"].as_str().unwrap_or(out_path).to_string();
     let media_type = v["media_type"].as_str().unwrap_or("audio/mpeg").to_string();
     let bytes = std::fs::read(&path).map_err(|e| format!("cannot read artifact: {e}"))?;
@@ -865,6 +867,218 @@ fn render_audio(
         return Err("engine reported no output seconds (cannot bill)".to_string());
     }
     Ok((path, media_type, sha256, seconds, bytes.len() as u64))
+}
+
+/// Row 452 (c): local-first media. The node's own access point on this box
+/// calls this loopback-only endpoint (the loopback gate is enforced in
+/// `handle_channel_request`) to render on this GPU **unbilled** — no
+/// assignment, no channel state, no chain, nothing signed. The artifact is
+/// returned inline as base64 so the AP needs no artifact token.
+fn serve_local_job(ctx: &ChannelCtx, body: &str) -> (u16, serde_json::Value) {
+    if !gpn_agent::idle::claims_allowed() {
+        return (
+            503,
+            json!({"ok": false, "error": "local GPU is busy (idle mode)"}),
+        );
+    }
+    let v: serde_json::Value = match serde_json::from_str(body) {
+        Ok(v) => v,
+        Err(e) => {
+            return (
+                400,
+                json!({"ok": false, "error": format!("bad request: {e}")}),
+            )
+        }
+    };
+    let kind = v.get("kind").and_then(|x| x.as_str()).unwrap_or("image");
+    if kind == "audio" {
+        return serve_local_audio(ctx, &v);
+    }
+    let model = v.get("model").and_then(|x| x.as_str()).unwrap_or("");
+    let prompt = v.get("prompt").and_then(|x| x.as_str()).unwrap_or("");
+    let g = v.get("gen").cloned().unwrap_or_else(|| json!({}));
+    let gen = GenParams {
+        kind: kind.to_string(),
+        width: g.get("width").and_then(|x| x.as_u64()).unwrap_or(512) as u32,
+        height: g.get("height").and_then(|x| x.as_u64()).unwrap_or(512) as u32,
+        steps: g.get("steps").and_then(|x| x.as_u64()).unwrap_or(8) as u32,
+        seed: g.get("seed").and_then(|x| x.as_i64()).unwrap_or(0),
+        frames: g.get("frames").and_then(|x| x.as_u64()).unwrap_or(1) as u32,
+        fps: g.get("fps").and_then(|x| x.as_u64()).unwrap_or(1) as u32,
+        n: 1,
+    };
+    let decision =
+        gpn_agent::image_channel::serve_decision(false, model, ctx.vram_mb, gen.width, gen.height);
+    if let gpn_agent::image_channel::ServeDecision::Refund(reason) = decision {
+        return (503, json!({"ok": false, "error": reason}));
+    }
+    if let Some(reason) = model_block_reason(resolve_model_alias(model)) {
+        return (409, json!({"ok": false, "error": reason}));
+    }
+    let job_id = gpn_agent::hub_channel::now_ms();
+    let out_dir = std::env::var("GPN_ARTIFACTS").unwrap_or_else(|_| {
+        gpn_agent::utils::temp_dir()
+            .join("gpn_artifacts")
+            .to_string_lossy()
+            .to_string()
+    });
+    let _ = std::fs::create_dir_all(&out_dir);
+    let out_path = format!("{out_dir}/local_{job_id}_.png");
+    let started = Instant::now();
+    match render_image(job_id, model, prompt, &gen, &out_path) {
+        Ok(v) if v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) => {
+            let path = v["artifact"].as_str().unwrap_or(&out_path).to_string();
+            if let Err(why) = check_provenance(&v, job_id) {
+                let _ = std::fs::remove_file(&path);
+                return (500, json!({"ok": false, "error": why}));
+            }
+            let media_type = v["media_type"].as_str().unwrap_or("image/png").to_string();
+            let bytes = match std::fs::read(&path) {
+                Ok(b) => b,
+                Err(e) => {
+                    return (
+                        500,
+                        json!({"ok": false, "error": format!("cannot read artifact: {e}")}),
+                    )
+                }
+            };
+            let _ = std::fs::remove_file(&path);
+            if bytes.is_empty() {
+                return (
+                    500,
+                    json!({"ok": false, "error": "render produced no bytes"}),
+                );
+            }
+            let sha256 = sha256_hex(&bytes);
+            (
+                200,
+                json!({
+                    "ok": true,
+                    "artifacts": [{
+                        "index": 0,
+                        "sha256": sha256,
+                        "media_type": media_type,
+                        "width": gen.width,
+                        "height": gen.height,
+                        "bytes": bytes.len() as u64,
+                        "data_base64": gpn_agent::image_jobs::base64_encode(&bytes),
+                    }],
+                    "render_seconds": started.elapsed().as_secs_f64().round(),
+                }),
+            )
+        }
+        Ok(v) => (
+            500,
+            json!({
+                "ok": false,
+                "error": v["error"].as_str().unwrap_or("generation failed")
+            }),
+        ),
+        Err(e) => {
+            if e.contains("WEDGE") {
+                mark_wedged(job_id);
+            }
+            (500, json!({"ok": false, "error": e}))
+        }
+    }
+}
+
+/// Local-first speech: same contract as the channel audio path, unbilled and
+/// unsigned. The reference clip is staged to a temp file and removed on every
+/// path (owner decision: no retention of a voice sample).
+fn serve_local_audio(_ctx: &ChannelCtx, v: &serde_json::Value) -> (u16, serde_json::Value) {
+    if !audio_enabled() {
+        return (
+            409,
+            json!({"ok": false, "error": "speech is disabled on this provider (GPN_AUDIO=0)"}),
+        );
+    }
+    let model = v.get("model").and_then(|x| x.as_str()).unwrap_or("xtts-v2");
+    let text = v.get("prompt").and_then(|x| x.as_str()).unwrap_or("");
+    let Some(clip_b64) = v.get("voice_ref_b64").and_then(|x| x.as_str()) else {
+        return (
+            400,
+            json!({"ok": false, "error": "Refused: audio job without a reference clip"}),
+        );
+    };
+    let clip = match gpn_agent::audio_jobs::base64_decode(clip_b64) {
+        Ok(b) => b,
+        Err(e) => {
+            return (
+                400,
+                json!({"ok": false, "error": format!("Refused: reference clip is not base64: {e}")}),
+            )
+        }
+    };
+    let au = AudioParams {
+        consent: true,
+        voice_sha256: gpn_agent::audio_jobs::sha256_hex(&clip),
+        language: v
+            .get("language")
+            .and_then(|x| x.as_str())
+            .unwrap_or("en")
+            .to_string(),
+        max_seconds: v
+            .get("max_seconds")
+            .and_then(|x| x.as_u64())
+            .map(|n| n.clamp(1, 600) as u32)
+            .unwrap_or(60),
+    };
+    let job_id = gpn_agent::hub_channel::now_ms();
+    let clip_path = gpn_agent::utils::temp_path(&format!("gpn_voice_local_{job_id}.wav"));
+    if let Err(e) = std::fs::write(&clip_path, &clip) {
+        return (
+            500,
+            json!({"ok": false, "error": format!("cannot stage the reference clip: {e}")}),
+        );
+    }
+    let out_dir = std::env::var("GPN_ARTIFACTS").unwrap_or_else(|_| {
+        gpn_agent::utils::temp_dir()
+            .join("gpn_artifacts")
+            .to_string_lossy()
+            .to_string()
+    });
+    let _ = std::fs::create_dir_all(&out_dir);
+    let out_path = format!("{out_dir}/local_{job_id}_.mp3");
+    let outcome = render_audio(job_id, model, text, &au, &clip_path, &out_path);
+    let _ = std::fs::remove_file(&clip_path);
+    match outcome {
+        Ok((path, media_type, sha256, seconds, bytes)) => {
+            if bytes == 0 {
+                return (
+                    500,
+                    json!({"ok": false, "error": "render produced no bytes"}),
+                );
+            }
+            let data = match std::fs::read(&path) {
+                Ok(b) => b,
+                Err(e) => {
+                    return (
+                        500,
+                        json!({"ok": false, "error": format!("cannot read artifact: {e}")}),
+                    )
+                }
+            };
+            let _ = std::fs::remove_file(&path);
+            (
+                200,
+                json!({
+                    "ok": true,
+                    "artifacts": [{
+                        "index": 0,
+                        "sha256": sha256,
+                        "media_type": media_type,
+                        "bytes": data.len() as u64,
+                        "seconds": (seconds * 1000.0).round() / 1000.0,
+                        "data_base64": gpn_agent::image_jobs::base64_encode(&data),
+                    }],
+                    "seconds": (seconds * 1000.0).round() / 1000.0,
+                    "engine": "xtts-v2",
+                }),
+            )
+        }
+        Err(reason) => (500, json!({"ok": false, "error": reason})),
+    }
 }
 
 fn serve_channel_job(ctx: &ChannelCtx, body: &str) -> (u16, serde_json::Value) {
@@ -1174,6 +1388,17 @@ fn handle_channel_request(mut req: tiny_http::Request, ctx: &ChannelCtx) {
     }
     let url = req.url().to_string();
     let path = url.split('?').next().unwrap_or("").to_string();
+    if req.method() == &tiny_http::Method::Post && path == "/local/job" {
+        let mut body = String::new();
+        let _ = req.as_reader().read_to_string(&mut body);
+        let (code, resp) = serve_local_job(ctx, &body);
+        let _ = req.respond(
+            tiny_http::Response::from_string(resp.to_string())
+                .with_header(json_hdr)
+                .with_status_code(code),
+        );
+        return;
+    }
     if req.method() == &tiny_http::Method::Get && path == "/channel/status" {
         let store = load_channels(&ctx.state_path);
         let ids: Vec<u64> = store.channels.keys().copied().collect();

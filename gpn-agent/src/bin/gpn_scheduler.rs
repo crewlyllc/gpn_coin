@@ -4313,6 +4313,9 @@ struct ImageCtx {
     routes: Vec<ImageRoute>,
     /// The caller's IP, recorded with the job id (row 423, owner 2026-12-14).
     requestor_ip: Option<String>,
+    /// Row 452 (c): the provider address chosen by local-first — this node's
+    /// own free GPU, served unbilled through its loopback `/local/job`.
+    local_first: Option<String>,
 }
 
 /// Resolve the diffusion channel endpoint for a provider.
@@ -4571,6 +4574,306 @@ enum ImageFailure {
 /// single GPU, so a channel failure caused by staleness or capacity was
 /// guaranteed to fail there too, after up to 420 s of blocking wait. The
 /// honest answer is a 503 that says the image service is unavailable.
+/// Row 452 (c): the provider's loopback-only unbilled endpoint lives beside
+/// its channel endpoint (`…/channel/job` → `…/local/job`).
+fn local_job_url(channel_endpoint: Option<&str>) -> Option<String> {
+    let base = channel_endpoint?.strip_suffix("/channel/job")?;
+    Some(format!("{base}/local/job"))
+}
+
+/// POST one unbilled local render and return the parsed answer. A non-2xx or
+/// `ok:false` is an `Err` carrying the provider's own reason.
+fn local_job_post(url: &str, body: &serde_json::Value, timeout_s: u64) -> Result<Value, String> {
+    let resp = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(timeout_s))
+        .build()
+        .map_err(|e| format!("http client: {e}"))?
+        .post(url)
+        .json(body)
+        .send()
+        .map_err(|e| format!("local provider unreachable: {e}"))?;
+    let status = resp.status();
+    let j: Value = resp
+        .json()
+        .map_err(|e| format!("local provider answer: {e}"))?;
+    if !status.is_success() || !j.get("ok").and_then(|x| x.as_bool()).unwrap_or(false) {
+        return Err(j
+            .get("error")
+            .and_then(|x| x.as_str())
+            .unwrap_or("local render failed")
+            .to_string());
+    }
+    Ok(j)
+}
+
+/// Row 452 (c): render an image on this node's own GPU, unbilled.
+fn run_image_local(route: &ImageRoute, rec: &ImageJob, index: u32) -> ImageFailure {
+    let Some(url) = local_job_url(route.channel_endpoint.as_deref()) else {
+        image_jobs::update(&rec.id, |j| {
+            j.status = "failed".into();
+            j.payment = "not_charged".into();
+            j.error = Some(
+                "local-first: this node's provider has no loopback endpoint to render on".into(),
+            );
+        });
+        return ImageFailure::Unavailable;
+    };
+    let gen = json!({
+        "kind": "image",
+        "width": rec.width,
+        "height": rec.height,
+        "steps": rec.steps,
+        "seed": rec.seed,
+        "frames": 1,
+        "fps": 1,
+        "n": 1,
+    });
+    let body = json!({
+        "kind": "image",
+        "model": rec.model,
+        "prompt": rec.prompt,
+        "gen": gen,
+    });
+    let started = Instant::now();
+    match local_job_post(&url, &body, 600) {
+        Ok(j) => {
+            let empty = vec![];
+            let metas = j
+                .get("artifacts")
+                .and_then(|a| a.as_array())
+                .unwrap_or(&empty);
+            let mut data = Vec::new();
+            for (i, meta) in metas.iter().enumerate() {
+                let slot = index + i as u32;
+                let b64 = meta
+                    .get("data_base64")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("");
+                let bytes = match gpn_agent::audio_jobs::base64_decode(b64) {
+                    Ok(b) => b,
+                    Err(e) => {
+                        eprintln!("[images] {}: local artifact not base64: {e}", rec.id);
+                        image_jobs::update(&rec.id, |j| {
+                            j.status = "failed".into();
+                            j.payment = "not_charged".into();
+                            j.error =
+                                Some(format!("local render returned an unusable artifact: {e}"));
+                        });
+                        return ImageFailure::Failed;
+                    }
+                };
+                let got = gpn_agent::audio_jobs::sha256_hex(&bytes);
+                let want = meta.get("sha256").and_then(|x| x.as_str()).unwrap_or("");
+                if !got.eq_ignore_ascii_case(want) {
+                    eprintln!(
+                        "[images] {}: local artifact sha mismatch: signed {want}, got {got}",
+                        rec.id
+                    );
+                    image_jobs::update(&rec.id, |j| {
+                        j.status = "failed".into();
+                        j.payment = "not_charged".into();
+                        j.error = Some("local render artifact sha256 mismatch".into());
+                    });
+                    return ImageFailure::Failed;
+                }
+                if let Err(e) = gpn_agent::image_jobs::put_artifact(&rec.id, slot, &bytes) {
+                    eprintln!("[images] {}: cannot store local artifact: {e}", rec.id);
+                    image_jobs::update(&rec.id, |j| {
+                        j.status = "failed".into();
+                        j.payment = "not_charged".into();
+                        j.error = Some(format!("cannot store the local render: {e}"));
+                    });
+                    return ImageFailure::Failed;
+                }
+                data.push(gpn_agent::image_jobs::ImageArtifact {
+                    index: slot,
+                    media_type: meta
+                        .get("media_type")
+                        .and_then(|x| x.as_str())
+                        .unwrap_or("image/png")
+                        .to_string(),
+                    sha256: got,
+                    bytes: bytes.len() as u64,
+                    width: rec.width,
+                    height: rec.height,
+                });
+            }
+            if data.is_empty() {
+                image_jobs::update(&rec.id, |j| {
+                    j.status = "failed".into();
+                    j.payment = "not_charged".into();
+                    j.error = Some("local provider returned no artifacts".into());
+                });
+                return ImageFailure::Failed;
+            }
+            println!(
+                "[images] {} rendered locally on {} in {} ms — no charge (local-first)",
+                rec.id,
+                route.provider_addr,
+                started.elapsed().as_millis()
+            );
+            image_jobs::update(&rec.id, |j| {
+                j.payment = "local".into();
+                j.channel_id = None;
+                j.job_id = None;
+                for a in data {
+                    j.data.retain(|x| x.index != a.index);
+                    j.data.push(a);
+                }
+                j.data.sort_by_key(|a| a.index);
+                if j.data.len() as u32 >= j.n {
+                    j.status = "completed".into();
+                    j.error = None;
+                }
+            });
+            ImageFailure::Served
+        }
+        Err(e) => {
+            eprintln!(
+                "[images] {}: local-first render on {} failed: {e}",
+                rec.id, route.provider_addr
+            );
+            image_jobs::update(&rec.id, |j| {
+                j.status = "failed".into();
+                j.payment = "not_charged".into();
+                j.error = Some(format!(
+                    "local-first render on this node's own GPU failed: {e}"
+                ));
+            });
+            ImageFailure::Failed
+        }
+    }
+}
+
+/// Row 452 (c): synthesise speech on this node's own GPU, unbilled.
+fn run_audio_local(
+    route: &ImageRoute,
+    rec: &gpn_agent::audio_jobs::AudioJob,
+    voice_b64: &str,
+) -> ImageFailure {
+    let Some(url) = local_job_url(route.channel_endpoint.as_deref()) else {
+        gpn_agent::audio_jobs::update(&rec.id, |j| {
+            j.status = "failed".into();
+            j.payment = "not_charged".into();
+            j.error = Some(
+                "local-first: this node's provider has no loopback endpoint to render on".into(),
+            );
+        });
+        return ImageFailure::Unavailable;
+    };
+    let body = json!({
+        "kind": "audio",
+        "model": rec.model,
+        "prompt": rec.input,
+        "language": rec.language,
+        "max_seconds": rec.max_seconds,
+        "voice_ref_b64": voice_b64,
+    });
+    let started = Instant::now();
+    match local_job_post(&url, &body, 900) {
+        Ok(j) => {
+            let Some(meta) = j
+                .get("artifacts")
+                .and_then(|a| a.as_array())
+                .and_then(|a| a.first())
+            else {
+                gpn_agent::audio_jobs::update(&rec.id, |j| {
+                    j.status = "failed".into();
+                    j.payment = "not_charged".into();
+                    j.error = Some("local provider returned no artifacts".into());
+                });
+                return ImageFailure::Failed;
+            };
+            let b64 = meta
+                .get("data_base64")
+                .and_then(|x| x.as_str())
+                .unwrap_or("");
+            let bytes = match gpn_agent::audio_jobs::base64_decode(b64) {
+                Ok(b) => b,
+                Err(e) => {
+                    eprintln!("[audio] {}: local artifact not base64: {e}", rec.id);
+                    gpn_agent::audio_jobs::update(&rec.id, |j| {
+                        j.status = "failed".into();
+                        j.payment = "not_charged".into();
+                        j.error = Some(format!("local render returned an unusable artifact: {e}"));
+                    });
+                    return ImageFailure::Failed;
+                }
+            };
+            let got = gpn_agent::audio_jobs::sha256_hex(&bytes);
+            let want = meta.get("sha256").and_then(|x| x.as_str()).unwrap_or("");
+            if !got.eq_ignore_ascii_case(want) {
+                eprintln!(
+                    "[audio] {}: local artifact sha mismatch: signed {want}, got {got}",
+                    rec.id
+                );
+                gpn_agent::audio_jobs::update(&rec.id, |j| {
+                    j.status = "failed".into();
+                    j.payment = "not_charged".into();
+                    j.error = Some("local render artifact sha256 mismatch".into());
+                });
+                return ImageFailure::Failed;
+            }
+            if !gpn_agent::audio_jobs::is_mp3(&bytes) {
+                gpn_agent::audio_jobs::update(&rec.id, |j| {
+                    j.status = "failed".into();
+                    j.payment = "not_charged".into();
+                    j.error = Some("local render is not an MP3 stream".into());
+                });
+                return ImageFailure::Failed;
+            }
+            if let Err(e) = gpn_agent::audio_jobs::put_artifact(&rec.id, 0, &bytes) {
+                gpn_agent::audio_jobs::update(&rec.id, |j| {
+                    j.status = "failed".into();
+                    j.payment = "not_charged".into();
+                    j.error = Some(format!("cannot store the local render: {e}"));
+                });
+                return ImageFailure::Failed;
+            }
+            let art = gpn_agent::audio_jobs::AudioArtifact {
+                index: 0,
+                media_type: meta
+                    .get("media_type")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("audio/mpeg")
+                    .to_string(),
+                sha256: got,
+                bytes: bytes.len() as u64,
+                seconds: meta.get("seconds").and_then(|x| x.as_f64()).unwrap_or(0.0),
+            };
+            println!(
+                "[audio] {} synthesised locally on {} in {} ms — no charge (local-first)",
+                rec.id,
+                route.provider_addr,
+                started.elapsed().as_millis()
+            );
+            gpn_agent::audio_jobs::update(&rec.id, |j| {
+                j.status = "completed".into();
+                j.payment = "local".into();
+                j.channel_id = None;
+                j.job_id = None;
+                j.data = vec![art];
+                j.error = None;
+            });
+            ImageFailure::Served
+        }
+        Err(e) => {
+            eprintln!(
+                "[audio] {}: local-first synthesis on {} failed: {e}",
+                rec.id, route.provider_addr
+            );
+            gpn_agent::audio_jobs::update(&rec.id, |j| {
+                j.status = "failed".into();
+                j.payment = "not_charged".into();
+                j.error = Some(format!(
+                    "local-first synthesis on this node's own GPU failed: {e}"
+                ));
+            });
+            ImageFailure::Failed
+        }
+    }
+}
+
 fn run_image_record(ctx: &ImageCtx, rec: &ImageJob, index: u32, units: u128) -> ImageFailure {
     let gen = GenParams {
         kind: "image".to_string(),
@@ -4591,6 +4894,9 @@ fn run_image_record(ctx: &ImageCtx, rec: &ImageJob, index: u32, units: u128) -> 
     let mut refusals: Vec<String> = Vec::new();
     let limit = ctx.routes.len().min(MAX_ROUTE_ATTEMPTS);
     for (attempt, route) in ctx.routes.iter().take(MAX_ROUTE_ATTEMPTS).enumerate() {
+        if ctx.local_first.as_deref() == Some(route.provider_addr.as_str()) {
+            return run_image_local(route, rec, index);
+        }
         match gpn_agent::hub_ap::try_channel_gen_job(
             &ctx.hub,
             &ctx.rt,
@@ -4891,6 +5197,9 @@ fn run_audio_record(
     };
     let mut refusals: Vec<String> = Vec::new();
     for route in ctx.routes.iter().take(MAX_ROUTE_ATTEMPTS) {
+        if ctx.local_first.as_deref() == Some(route.provider_addr.as_str()) {
+            return run_audio_local(route, rec, voice_b64);
+        }
         match gpn_agent::hub_ap::try_channel_audio_job(
             &ctx.hub,
             &ctx.rt,
@@ -6709,12 +7018,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let ok = probe_ap_health(&host);
                         let ap_record = gpn_agent::network_directory::Dialback {
                             socket: format!("http://{host}:8092/health"),
-                            outcome: if ok { "verified".into() } else { "unreachable".into() },
+                            outcome: if ok {
+                                "verified".into()
+                            } else {
+                                "unreachable".into()
+                            },
                             verifier: "ap".into(),
                         };
                         let prev = ap_dialbacks.lock().unwrap().get(&pid).cloned();
                         let ap_changed = prev.as_ref() != Some(&ap_record);
-                        ap_dialbacks.lock().unwrap().insert(pid.clone(), ap_record.clone());
+                        ap_dialbacks
+                            .lock()
+                            .unwrap()
+                            .insert(pid.clone(), ap_record.clone());
                         if ap_changed {
                             println!(
                                 "[network] ap dial-back {}: {} ({})",
@@ -8947,7 +9263,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         model: model.clone(),
                         ..Default::default()
                     };
-                    let candidates = fcfs_order(route_candidates(&reg, JobKind::Image, &needs));
+                    let raw_candidates = route_candidates(&reg, JobKind::Image, &needs);
+                    // Row 452 (c): local-first — a caller on this node's own AP
+                    // gets this computer's GPU, unbilled, when it is free.
+                    let explicit_mode = v
+                        .get("mode")
+                        .and_then(|x| x.as_str())
+                        .map(|s| s.to_ascii_lowercase());
+                    let caller_local = req
+                        .remote_addr()
+                        .map(|a| caller_is_local(&a.ip()))
+                        .unwrap_or(false);
+                    let local_first =
+                        local_first_choice(explicit_mode.as_deref(), caller_local, &raw_candidates);
+                    let candidates = match &local_first {
+                        Some(addr) => {
+                            let mut v = raw_candidates;
+                            if let Some(pos) = v
+                                .iter()
+                                .position(|c| c.provider.address.eq_ignore_ascii_case(addr))
+                            {
+                                let c = v.remove(pos);
+                                v.insert(0, c);
+                            }
+                            v
+                        }
+                        None => fcfs_order(raw_candidates),
+                    };
                     if candidates.is_empty() {
                         let empty = reg.iter().all(|p| p.last_seen.is_none());
                         let mut r = Response::from_string(json!({
@@ -9054,7 +9396,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         client: client.clone(),
                         routes,
                         requestor_ip: req.remote_addr().map(|a| a.ip().to_string()),
+                        local_first: local_first.clone(),
                     };
+                    if let Some(addr) = &local_first {
+                        println!(
+                            "[images] local-first: {addr} is this node's own GPU and is free — \
+                             rendering without charge (no channel, no chain)"
+                        );
+                    }
                     // Per-image price: `n` renders are `n` sequential channel
                     // jobs (one GPU, one job at a time), each priced exactly
                     // like a single image.
@@ -9109,7 +9458,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     });
                     let mut pending = rec.pending_shape();
-                    pending["payment_hint"] = json!("channel");
+                    pending["payment_hint"] = if local_first.is_some() {
+                        json!("local")
+                    } else {
+                        json!("channel")
+                    };
                     pending["n"] = json!(n);
                     pending["gpn"]["price_total_gpn"] = json!(price_gpn);
                     let _ = req.respond(
@@ -9360,7 +9713,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         model: model.clone(),
                         ..Default::default()
                     };
-                    let candidates = fcfs_order(route_candidates(&reg, JobKind::Audio, &needs));
+                    let raw_candidates = route_candidates(&reg, JobKind::Audio, &needs);
+                    // Row 452 (c): local-first for speech — same rule as chat
+                    // and images.
+                    let explicit_mode = v
+                        .get("mode")
+                        .and_then(|x| x.as_str())
+                        .map(|s| s.to_ascii_lowercase());
+                    let caller_local = req
+                        .remote_addr()
+                        .map(|a| caller_is_local(&a.ip()))
+                        .unwrap_or(false);
+                    let local_first =
+                        local_first_choice(explicit_mode.as_deref(), caller_local, &raw_candidates);
+                    let candidates = match &local_first {
+                        Some(addr) => {
+                            let mut v = raw_candidates;
+                            if let Some(pos) = v
+                                .iter()
+                                .position(|c| c.provider.address.eq_ignore_ascii_case(addr))
+                            {
+                                let c = v.remove(pos);
+                                v.insert(0, c);
+                            }
+                            v
+                        }
+                        None => fcfs_order(raw_candidates),
+                    };
                     if candidates.is_empty() {
                         let empty = reg.iter().all(|p| p.last_seen.is_none());
                         let mut r = Response::from_string(json!({
@@ -9447,7 +9826,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         client: client.clone(),
                         routes,
                         requestor_ip: req.remote_addr().map(|a| a.ip().to_string()),
+                        local_first: local_first.clone(),
                     };
+                    if let Some(addr) = &local_first {
+                        println!(
+                            "[audio] local-first: {addr} is this node's own GPU and is free — \
+                             synthesising without charge (no channel, no chain)"
+                        );
+                    }
                     let units = (price_gpn * pricing::BASE_UNITS_PER_GPN) as u128;
                     if sync {
                         let started = Instant::now();
@@ -9481,7 +9867,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let _ = run_audio_record(&ctx, &rec_worker, &clip_worker, units.max(1));
                     });
                     let mut pending = rec.pending_shape();
-                    pending["payment_hint"] = json!("channel");
+                    pending["payment_hint"] = if local_first.is_some() {
+                        json!("local")
+                    } else {
+                        json!("channel")
+                    };
                     pending["gpn"]["price_total_gpn"] = json!(price_gpn);
                     let _ = req.respond(
                         Response::from_string(pending.to_string())
@@ -14417,6 +14807,56 @@ mod tests {
         for ip in ["8.8.8.8", "203.0.113.7"] {
             assert!(!caller_is_local(&ip.parse::<IpAddr>().unwrap()), "{ip}");
         }
+    }
+
+    /// Row 452 (c): local-first applies to image and audio too, and the
+    /// unbilled endpoint is the channel endpoint's sibling (`/channel/job` →
+    /// `/local/job`).
+    #[test]
+    fn local_first_covers_image_and_audio_and_derives_the_local_endpoint() {
+        let local_img = prov_caps(
+            "5Local",
+            "http://127.0.0.1:8093",
+            1,
+            "sd-turbo",
+            &["ImageGeneration", "AudioGeneration"],
+        );
+        let remote_img = prov_caps(
+            "5Remote",
+            "http://203.0.113.7:8093",
+            50,
+            "sd-turbo",
+            &["ImageGeneration", "AudioGeneration"],
+        );
+        let reg = vec![local_img, remote_img];
+        let t0 = Instant::now();
+        let mut ring = WaitRing::default();
+        ring.note_poll("5Local", t0);
+        ring.note_poll("5Remote", t0);
+        for kind in [JobKind::Image, JobKind::Audio] {
+            let needs = RouteNeeds {
+                model: "sd-turbo".into(),
+                ..Default::default()
+            };
+            let cands = route_candidates(&reg, kind, &needs);
+            assert_eq!(cands.len(), 2, "{kind:?}");
+            assert_eq!(
+                local_first_in_ring(None, true, &cands, &mut ring, t0),
+                Some("5Local".to_string()),
+                "{kind:?}: a local caller gets the free own GPU"
+            );
+            assert_eq!(
+                local_first_in_ring(None, false, &cands, &mut ring, t0),
+                None,
+                "{kind:?}: a remote caller never gets the free path"
+            );
+        }
+        assert_eq!(
+            local_job_url(Some("http://127.0.0.1:8095/channel/job")).as_deref(),
+            Some("http://127.0.0.1:8095/local/job")
+        );
+        assert_eq!(local_job_url(None), None);
+        assert_eq!(local_job_url(Some("http://127.0.0.1:8095/other")), None);
     }
 
     /// The waiting queue is a queue: waiting does not lose your place, a served
