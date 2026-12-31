@@ -1190,6 +1190,10 @@ pub async fn new_full<
     }
 
     let mut portmap_session: Option<crate::portmap::MappingSession> = None;
+    // Row 452: the access point's own port (8092) is mapped alongside the seed
+    // port — a backbone whose :30333 is forwarded but whose :8092 is not is not
+    // a usable public access point.
+    let mut ap_portmap_session: Option<crate::portmap::MappingSession> = None;
     // SPEC 47: the mapping outcome is carried into the degradation notice so
     // "the port is not open" always says WHY.
     let mut portmap_hint = crate::dialability::PortMapHint::Unknown;
@@ -1236,6 +1240,15 @@ pub async fn new_full<
                         }
                     }
                     portmap_session = Some(session);
+                    if pm_cfg.port != crate::portmap::AP_PORT {
+                        let ap_cfg = crate::portmap::PortMapConfig {
+                            port: crate::portmap::AP_PORT,
+                            ..pm_cfg.clone()
+                        };
+                        let ap_session = crate::portmap::start(&ap_cfg, lan).await;
+                        crate::portmap::log_outcome(&ap_session.outcome, ap_cfg.port);
+                        ap_portmap_session = Some(ap_session);
+                    }
                 }
                 None => {
                     log::warn!(
@@ -1621,6 +1634,15 @@ pub async fn new_full<
             task_manager
                 .spawn_handle()
                 .spawn("gpn-portmap-maintain", None, async move {
+                    crate::portmap::run_maintenance(session).await;
+                });
+        }
+    }
+    if let Some(session) = ap_portmap_session {
+        if session.config.enabled {
+            task_manager
+                .spawn_handle()
+                .spawn("gpn-portmap-maintain-ap", None, async move {
                     crate::portmap::run_maintenance(session).await;
                 });
         }

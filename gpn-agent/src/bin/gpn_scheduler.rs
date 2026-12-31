@@ -3067,6 +3067,30 @@ fn fcfs_order(candidates: Vec<RouteCandidate>) -> Vec<RouteCandidate> {
     dedupe_candidates(tiered)
 }
 
+/// Row 452: does the access point on this host answer on `:8092`?
+///
+/// A successful p2p dial-back proves `:30333` only — the box that logged
+/// `portmap: skipped (public address configured)` advertised a `:8092` that
+/// timed out. `GET /health` is the cheap unauthenticated liveness path; the
+/// directory lists an AP URL only after this returned `{"status":"ok"}`.
+fn probe_ap_health(host: &str) -> bool {
+    let url = format!("http://{host}:8092/health");
+    let client = match reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(3))
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return false,
+    };
+    match client.get(&url).send() {
+        Ok(r) if r.status().is_success() => r
+            .json::<serde_json::Value>()
+            .map(|j| j.get("status").and_then(|s| s.as_str()) == Some("ok"))
+            .unwrap_or(false),
+        _ => false,
+    }
+}
+
 /// Is this caller one of the operator's own (this machine or its LAN)?
 ///
 /// Row 450: local-first routing is for the operator's own client, not for a
@@ -6610,9 +6634,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dialbacks: Arc<
         Mutex<std::collections::HashMap<String, gpn_agent::network_directory::Dialback>>,
     > = Arc::new(Mutex::new(std::collections::HashMap::new()));
+    // Row 452: the p2p dial-back proves :30333, not the access point on :8092.
+    // A second map holds the AP's own HTTP probe (`GET :8092/health`); the
+    // directory lists an `access_points` entry only when this one verified.
+    let ap_dialbacks: Arc<
+        Mutex<std::collections::HashMap<String, gpn_agent::network_directory::Dialback>>,
+    > = Arc::new(Mutex::new(std::collections::HashMap::new()));
     {
         let registry = registry.clone();
         let dialbacks = dialbacks.clone();
+        let ap_dialbacks = ap_dialbacks.clone();
         std::thread::spawn(move || {
             let egress = ap_public_ipv4();
             println!(
@@ -6672,6 +6703,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             record.outcome,
                             out.summary()
                         );
+                    }
+                    // Row 452: probe the node's access point on the same host.
+                    if let Some(host) = gpn_agent::network_directory::host_of(&ma) {
+                        let ok = probe_ap_health(&host);
+                        let ap_record = gpn_agent::network_directory::Dialback {
+                            socket: format!("http://{host}:8092/health"),
+                            outcome: if ok { "verified".into() } else { "unreachable".into() },
+                            verifier: "ap".into(),
+                        };
+                        let prev = ap_dialbacks.lock().unwrap().get(&pid).cloned();
+                        let ap_changed = prev.as_ref() != Some(&ap_record);
+                        ap_dialbacks.lock().unwrap().insert(pid.clone(), ap_record.clone());
+                        if ap_changed {
+                            println!(
+                                "[network] ap dial-back {}: {} ({})",
+                                gpn_agent::provider_heartbeat::abbreviated(&pid),
+                                ap_record.outcome,
+                                ap_record.socket
+                            );
+                        }
                     }
                 }
                 std::thread::sleep(std::time::Duration::from_secs(60));
@@ -6873,6 +6924,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let client = client.clone();
         let registry = registry.clone();
         let dialbacks = dialbacks.clone();
+        let ap_dialbacks = ap_dialbacks.clone();
         let poll_caps = poll_caps.clone();
         let push_registry = push_registry.clone();
         let account_auth = account_auth.clone(); // AccountResolver (cache-only reads)
@@ -7590,6 +7642,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 gateway: p.gateway,
                                 peers: p.peers,
                                 dialback: dialbacks
+                                    .lock()
+                                    .unwrap()
+                                    .get(p.peer_id.as_deref().unwrap_or(""))
+                                    .cloned(),
+                                ap_dialback: ap_dialbacks
                                     .lock()
                                     .unwrap()
                                     .get(p.peer_id.as_deref().unwrap_or(""))

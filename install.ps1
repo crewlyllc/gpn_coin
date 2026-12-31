@@ -3102,6 +3102,8 @@ function Set-Referral {
 #             bundle on disk and rebuilt after every swap.
 #   * rule for TCP 30333 -- peering, so a launcher change cannot re-trigger the
 #             prompt through a different program path
+#   * rule for TCP 8092 -- the node's own access point (row 452), so a backbone
+#             node is a usable public AP and not only a peer
 #
 # NOT opened: JSON-RPC 9944 and the dashboard 8099. Those are loopback by
 # design; publishing them would turn a local convenience into a remote attack
@@ -3122,6 +3124,7 @@ $BinDir      = Join-Path $InstallDir 'bin'
 $CurrentDir  = Join-Path $InstallDir 'data\update\current'
 $VersionsDir = Join-Path $InstallDir 'data\update\versions'
 $RulePort    = 'GPN node (TCP 30333)'
+$RulePortAp  = 'GPN node (TCP 8092)'
 $RuleLike    = 'GPN node (*'
 
 # Row 352: Windows matches an application rule against ONE image path. The old
@@ -3276,6 +3279,16 @@ if ($havePort -and -not $netshOnly) {
     $portOk = ($havePort.Enabled -eq 'True') -and ([string]$pf.LocalPort -eq '30333')
   } catch { }
 }
+# Row 452: the access point's TCP 8092 is forwarded/mapped alongside peering;
+# a node reachable on 30333 alone is a peer but not a usable public AP.
+$havePortAp = Get-FwRule $RulePortAp
+$portApOk = $false
+if ($havePortAp -and -not $netshOnly) {
+  try {
+    $pfAp = Get-NetFirewallPortFilter -AssociatedNetFirewallRule $havePortAp -ErrorAction Stop | Select-Object -First 1
+    $portApOk = ($havePortAp.Enabled -eq 'True') -and ([string]$pfAp.LocalPort -eq '8092')
+  } catch { }
+}
 
 # What is there now, and does each rule still point at the right program?
 $missing = New-Object System.Collections.ArrayList
@@ -3295,8 +3308,8 @@ foreach ($t in $Targets) {
 }
 
 $summary = $Targets.Count.ToString() + ' program rule(s) for version ' + $VersionName
-if ($missing.Count -eq 0 -and $portOk) {
-  FwLine ('already present (inbound, all profiles): ' + $summary + ' + TCP 30333')
+if ($missing.Count -eq 0 -and $portOk -and $portApOk) {
+  FwLine ('already present (inbound, all profiles): ' + $summary + ' + TCP 30333 + TCP 8092')
   if ($leftAlone.Count -gt 0) {
     FwLine ('left alone: ' + ($leftAlone -join '; ') + ' (belong to another install; this install is ' + $InstallDir + ')')
   }
@@ -3353,6 +3366,15 @@ if (-not $portOk) {
       -Description 'GPN node peering TCP 30333 (#208); all profiles so a Public-classified network (WiFi) never prompts' | Out-Null
     [void]$made.Add('TCP 30333')
   } catch { FwLine ('could not create the TCP 30333 rule: ' + $_.Exception.Message) }
+}
+if (-not $portApOk) {
+  try {
+    if ($havePortAp) { Remove-NetFirewallRule -DisplayName $RulePortAp -ErrorAction SilentlyContinue }
+    New-NetFirewallRule -DisplayName $RulePortAp -Direction Inbound -Action Allow `
+      -Profile Any -Protocol TCP -LocalPort 8092 -Enabled True `
+      -Description 'GPN node access point TCP 8092 (row 452); all profiles so a Public-classified network (WiFi) never prompts' | Out-Null
+    [void]$made.Add('TCP 8092')
+  } catch { FwLine ('could not create the TCP 8092 rule: ' + $_.Exception.Message) }
 }
 
 # Row 352: prune the rules a previous version tree left behind. A rule naming a

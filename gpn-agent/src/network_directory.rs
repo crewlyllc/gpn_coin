@@ -93,6 +93,10 @@ pub struct DirProvider {
     /// verifier). This — never `reachability` — decides who may claim
     /// backbone: a self-reported tier is not evidence (2026-11-16).
     pub dialback: Option<Dialback>,
+    /// Row 452: the access point's own HTTP probe of this row's `:8092`
+    /// (`GET /health`). `None` = never probed; only `Some(verified)` may list
+    /// an `access_points` entry — a :30333 dial-back says nothing about :8092.
+    pub ap_dialback: Option<Dialback>,
     /// #201: the release version the provider reported about itself. `None` =
     /// it did not say (pre-#201 build / unreachable / chain-only row).
     pub version: Option<String>,
@@ -167,8 +171,13 @@ pub const AP_PORT: u16 = 8092;
 /// function of the publication decision — a leaf publishes no address and
 /// therefore no AP URL, and a node that could not be dialled back cannot
 /// advertise one either.
-fn ap_url_of(d: &Publication) -> Option<String> {
+fn ap_url_of(d: &Publication, p: &DirProvider) -> Option<String> {
     if d.role != "backbone" {
+        return None;
+    }
+    // Row 452: the p2p dial-back proves :30333, not :8092. List an AP URL
+    // only when the AP's own probe of this node's :8092 answered.
+    if !p.ap_dialback.as_ref().map(|a| a.verified()).unwrap_or(false) {
         return None;
     }
     for ma in &d.multiaddrs {
@@ -200,6 +209,12 @@ pub fn primary_ipv4(mas: &[String]) -> Option<String> {
     dialable_list(mas)
         .into_iter()
         .find(|ma| !matches!(family_of(ma).map(|(f, _)| f), None | Some("ip6")))
+}
+
+/// The host part of a multiaddr (`ip4`/`ip6`/`dns*`), for probes that are not
+/// a libp2p dial (row 452: the access point's `:8092/health` dial-back).
+pub fn host_of(ma: &str) -> Option<String> {
+    family_of(ma).map(|(_, h)| h)
 }
 
 /// The `/tcp/<port>` of a multiaddr, if it names one.
@@ -626,7 +641,7 @@ pub fn build_full(
         // Row 450 phase 2: the access-point directory. One entry per backbone
         // node, carrying the URL its AP answers on — the list the site worker
         // and `/access-points` fail over across instead of one `AP_URL`.
-        if let Some(url) = ap_url_of(d) {
+        if let Some(url) = ap_url_of(d, p) {
             let mut entry = json!({
                 "peer_id": pid,
                 "address": p.address,
@@ -844,6 +859,7 @@ mod tests {
             gateway: false,
             peers: None,
             dialback: None,
+            ap_dialback: None,
             version: None,
             ap_token: None,
             git_sha: None,
@@ -1250,6 +1266,7 @@ mod tests {
             gateway: false,
             peers: Some(2),
             dialback: None,
+            ap_dialback: None,
             version: None,
             ap_token: None,
             git_sha: None,
@@ -1289,6 +1306,8 @@ mod tests {
         backbone.address = "5ENqSp5Q65bxfgryZExQDRnV1rEW1qb2UBztvswLamkoUrqj".into();
         backbone.multiaddrs = vec![maws("172.117.107.91", 30333, PEER_B)];
         backbone.dialback = Some(dialback("/ip4/172.117.107.91/tcp/30333", "verified"));
+        // Row 452: :30333 verified is not enough — :8092 must answer too.
+        backbone.ap_dialback = Some(dialback("http://172.117.107.91:8092/health", "verified"));
         backbone.version = Some("0.3.119".into());
         // Row 450 phase 4: the node's own AP token rides the heartbeat and is
         // published on its access_points entry; a leaf (and a backbone with no
@@ -1308,6 +1327,26 @@ mod tests {
         assert_eq!(aps[0]["version"], "0.3.119");
         assert_eq!(aps[0]["token"], "a1b2c3d4e5f60718");
         assert_eq!(doc["counts"]["access_points_now"], 1);
+    }
+
+    /// Row 452: a backbone whose :30333 answers but whose :8092 does NOT is
+    /// listed as a provider and NOT as an access point — the old code built
+    /// the AP URL from the p2p dial-back and advertised a port that timed out.
+    #[test]
+    fn no_access_point_without_a_verified_8092_probe() {
+        let mut down = provider(PEER_B, true, "pull://ap-down");
+        down.multiaddrs = vec![maws("172.117.107.91", 30333, PEER_B)];
+        down.dialback = Some(dialback("/ip4/172.117.107.91/tcp/30333", "verified"));
+        down.ap_dialback = Some(dialback("http://172.117.107.91:8092/health", "unreachable"));
+        let mut unprobed = provider(PEER_C, true, "pull://ap-unprobed");
+        unprobed.multiaddrs = vec![maws("203.0.113.9", 30333, PEER_C)];
+        unprobed.dialback = Some(dialback("/ip4/203.0.113.9/tcp/30333", "verified"));
+        unprobed.ap_dialback = None;
+        let doc = build_full("t", None, Ok(vec![]), &[down, unprobed], &[], None, 30333);
+        let aps = doc["access_points"].as_array().unwrap();
+        assert!(aps.is_empty(), "no verified :8092, no access point: {aps:?}");
+        assert_eq!(doc["counts"]["access_points_now"], 0);
+        assert_eq!(doc["counts"]["backbone_now"], 2);
     }
 
     /// Two machines behind one public IP: exactly one is backbone, the other

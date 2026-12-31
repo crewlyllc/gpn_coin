@@ -178,6 +178,9 @@ Check ($r.Code -eq 0) "fresh: exit 0 (got $($r.Code))"
 $prog = @($r.Rules | Where-Object { $_.Program -and $_.Program -ne 'Any' })
 $port = @($r.Rules | Where-Object { $_.LocalPort -eq 30333 })
 Check ($port.Count -eq 1) "fresh: one TCP 30333 rule (got $($port.Count))"
+# Row 452: the access point's port is opened alongside peering.
+$portAp = @($r.Rules | Where-Object { $_.LocalPort -eq 8092 })
+Check ($portAp.Count -eq 1) "fresh: one TCP 8092 rule (got $($portAp.Count))"
 # each binary in bin + current + versions/0.3.92
 Check ($prog.Count -eq ($bins.Count * 3)) "fresh: $($bins.Count * 3) program rules (got $($prog.Count))"
 foreach ($b in $bins) {

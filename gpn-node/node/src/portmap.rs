@@ -52,6 +52,11 @@ use std::time::Duration;
 /// Default mapping lease: one hour, renewed at half-life.
 pub const DEFAULT_LEASE_SECS: u32 = 3600;
 
+/// Row 452: the port every node's own access point binds (gpn_scheduler).
+/// The peering port alone is not enough to be a usable public access point,
+/// so the mapping ladder opens this one alongside the seed port.
+pub const AP_PORT: u16 = 8092;
+
 /// How often a node with **no usable mapping** re-detects a router (design
 /// §5.3/§5.5: "re-check every 10 minutes").
 ///
