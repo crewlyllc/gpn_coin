@@ -177,7 +177,12 @@ fn ap_url_of(d: &Publication, p: &DirProvider) -> Option<String> {
     }
     // Row 452: the p2p dial-back proves :30333, not :8092. List an AP URL
     // only when the AP's own probe of this node's :8092 answered.
-    if !p.ap_dialback.as_ref().map(|a| a.verified()).unwrap_or(false) {
+    if !p
+        .ap_dialback
+        .as_ref()
+        .map(|a| a.verified())
+        .unwrap_or(false)
+    {
         return None;
     }
     for ma in &d.multiaddrs {
@@ -1344,7 +1349,10 @@ mod tests {
         unprobed.ap_dialback = None;
         let doc = build_full("t", None, Ok(vec![]), &[down, unprobed], &[], None, 30333);
         let aps = doc["access_points"].as_array().unwrap();
-        assert!(aps.is_empty(), "no verified :8092, no access point: {aps:?}");
+        assert!(
+            aps.is_empty(),
+            "no verified :8092, no access point: {aps:?}"
+        );
         assert_eq!(doc["counts"]["access_points_now"], 0);
         assert_eq!(doc["counts"]["backbone_now"], 2);
     }
