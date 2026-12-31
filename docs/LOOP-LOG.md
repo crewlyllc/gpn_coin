@@ -1,3 +1,14 @@
+## 11:26 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 ~22.5h, 452 ~17.2h), no version opened
+
+- A0 CI: origin/main HEAD `fef22a16` is a docs loop-log commit; check-runs ⇒ only `Workers Builds: gpn-coin` completed success, runs API ⇒ 0 workflow runs for that sha (paths-ignore, expected). Nothing red to work.
+- A: 0 rows IN-PROGRESS; no `docs/releases/0.3.119.md` open, 0.3.119 archived, Cargo.toml 0.3.119, row 450 already COMPLETE 0.3.119.
+- B: not applicable (nothing IN-PROGRESS).
+- C: `/usr/bin/python3 scripts/new-item-age.py` ⇒ #451 NEW 22.5h (first added 2026-12-30 20:55 UTC), #452 NEW 17.2h (first added 2026-12-31 02:12 UTC) → `WAIT: oldest NEW #451 is 22.5h old (< 24h); 2 NEW`. 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened. 24 h for #451 lands ~12:55 PT (~1.5 h out).
+- Live: `releases.json` ⇒ 0.3.119 (published 2026-12-31T00:57:22Z); local node `system_version` (:9944) ⇒ `0.3.119`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 11:06 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 ~22.2h, 452 ~16.9h), no version opened
 
 - A0 CI: origin/main HEAD `a625f185` is a docs loop-log commit; runs API ⇒ 0 runs for that sha (paths-ignore, expected). Latest 5 runs are `CI website`, all `completed success`. Nothing red to work.
