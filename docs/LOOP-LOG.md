@@ -1,3 +1,17 @@
+## 14:53 PT (2026-12-31) RELEASE LOOP — 0.3.120 §3b 452 ticked, §3/§4 done, prebuild dispatched
+
+- §3b 452 ticked (code+proof, re-verified this run): `cargo test --lib network_directory` ⇒ 21 passed;
+  `cargo test --bin gpn_scheduler local_first` ⇒ 3 passed. Part (b) live NAT failover proof rides §10.
+- §3 done: bump 0.3.120 (`2729f286`), `bump-version.py --check` ⇒ lockstep 16 manifests agree,
+  seed parity PASSED 7/7, CHANGELOG duplicate `_TODO_` stub removed.
+- §4 done: docs-only commit `61559424` pushed, `actions/runs` for its sha ⇒ total_count 0 (no CI run,
+  as expected). Code HEAD `b90fdbbe` CI run 53049636097 was in_progress — noted, not waited on.
+- §5 box 1: dispatched `schtasks /Run /TN gpn-prebuild` on box 1 at 15:08 PT (origin/main `61559424`,
+  code `b90fdbbe`), task Running. ENDED RUN per dispatch-and-end rule. Next run: read
+  `C:\gpn-ci\prebuild-rc.txt` + `RESULT: GREEN`, tick, then dispatch the one release build.
+
+---
+
 ## 14:40 PT (2026-12-31) RELEASE LOOP — 0.3.120 row 452 part (c): local-first for fine-tune in tree
 - A0 CI: origin/main HEAD 3c4089a7 is docs-only (no run, expected); CI on 0ac9d801 in_progress (rustfmt fix for the 4d88534d fmt failure) — noted, not waited on.
 - Box worked: 0.3.120 checklist §3b row 452 (STILL OPEN: finetune local-first, live NAT failover proof).
