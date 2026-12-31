@@ -1,3 +1,11 @@
+## 00:04 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait, CI clean
+- A0 CI: origin/main HEAD `cc55b231` is a docs loop-log commit (no workflow run — paths-ignore); no failure to work.
+- A: 0 rows IN-PROGRESS; 0.3.119 published and its checklist archived; nothing in flight.
+- C: `scripts/new-item-age.py` ⇒ #451 NEW 11.2h, #452 NEW 5.9h → WAIT (<24h, 2 NEW, no critical, no owner start); no version opened.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 23:44 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait, CI clean
 - A0 CI: origin/main HEAD runs all success (9b83d4be CI website completed success).
 - No item IN-PROGRESS; 0.3.119 published earlier and no checklist open.
