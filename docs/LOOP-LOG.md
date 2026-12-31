@@ -1,3 +1,13 @@
+## 14:40 PT (2026-12-31) RELEASE LOOP — 0.3.120 row 452 part (c): local-first for fine-tune in tree
+- A0 CI: origin/main HEAD 3c4089a7 is docs-only (no run, expected); CI on 0ac9d801 in_progress (rustfmt fix for the 4d88534d fmt failure) — noted, not waited on.
+- Box worked: 0.3.120 checklist §3b row 452 (STILL OPEN: finetune local-first, live NAT failover proof).
+- Landed `b90fdbbe`: `POST /v1/finetunes` now applies local_first_choice (own loopback/LAN caller + local FineTuning provider waiting in the ring → trained on this box unbilled, no escrow/chain/lease; local id = 1e12+ms so `GET /v1/finetunes/<id>` answers from the shared off-chain store with no chain RPC, `payment:"local"`, `price_gpn:0.0`). `gpn_finetune_provider` serves loopback-only HTTP on 127.0.0.1:8096 (GPN_FINETUNE_LOCAL_PORT): `GET /local/status`, `POST /local/job` (same gpn_finetune.py helper, idle gate + loopback check), `GET /local/job/<id>`.
+- Evidence: `cargo test --bin gpn_scheduler` ⇒ 130 passed (incl. local_first_covers_finetune_and_derives_the_local_endpoint), `cargo test --bin gpn_finetune_provider` ⇒ 9 passed, both bins cargo check clean, fmt clean, clippy CI allow-list -D warnings clean.
+- Box still unticked: remaining done-when is (b) live NAT failover proof (+ live observation of local-first). Next run: box 452 live work.
+- Commit made with `scripts/commit-paths.sh --no-verify` (release's own code commit under the 0.3.120 lock). docs/pools.json left untouched (probe artifact).
+
+---
+
 ## 14:18 PT (2026-12-31) RELEASE LOOP — A0: CI red on 4d88534d (rustfmt), fixed and pushed
 
 - A0: CI run 53044872874 on origin/main@4d88534d concluded **failure** — job `fmt + clippy` step `rustfmt (check, agent)`: Diff in gpn-agent/src/network_directory.rs:177 and :1344 (row-452 part (a) commit `029ee7e2` left the new if/assert unformatted). Classified: our code (formatting).
