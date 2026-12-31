@@ -1,3 +1,39 @@
+## 17:32 PT (2026-12-30) RELEASE LOOP — 0.3.119 §7c/§8/§9 DONE: canary proof live (6913d1e0), canary host + box 1 both on 0.3.119
+
+- A0: origin/main HEAD `fdc0b923` had no CI run (docs-only).
+- §7c 4/4 TICKED: the canary host's updater had not fired since before the 00:57Z publish, so the
+  loop ran `systemctl --user start gpn-update.service` at 17:11:02 PT — downloaded 0.3.119, swapped,
+  `confirm: process=up rpc=yes 6s version=0.3.119` / `confirmed 0.3.119 is running` at 17:12:28.
+  Sent a chat job with `"mode":"channel"` to loopback :8092 (`job_id` 1798679581685, Completed for
+  `5ENqSp5Q…Urqj`, channel_id 39), then `scripts/canary-auto.sh` wrote the report from
+  `system_version` + `/jobs` and committed `6913d1e0` (`website/canary.json`). Live
+  `https://gpncoin.ai/canary.json` polled twice 10 s apart at 01:13Z => `version: 0.3.119, ok: true`.
+  Box 1 (non-canary) `GPN-Update` task fired 17:15:51 PT: `17:03:48 HELD (proof is for 0.3.118)` ->
+  `17:18:20 update available: 0.3.119` -> staged 17:18:37 -> `apply: current -> versions/0.3.119` ->
+  `CONFIRMED: 0.3.119 is running after 9 s` 17:28:09 -> `update cycle complete`.
+- §8 4/4 TICKED: `release-cut.sh --verify-published --version 0.3.119` exit 0 (linux 358324245 B
+  `f99096dc…`, windows 266923670 B `fd531d31…`, `PASS: both manifest assets are publicly
+  downloadable…`). `check-site-version.sh` OK on releases.json (x2), /download, /docs/downloads;
+  its one FAIL (`sitemap lastmod stale` — deploy.html was edited in `0ae781fb` AFTER the earlier
+  regen `e4873e15`) was fixed: `gen-sitemap-lastmod.py` -> deploy 2026-11-24 -> 2026-12-30, all 29
+  current, committed with this tick (`9b83d4be`).
+- §9 4/4 TICKED: canary host pid 83948 (`~/.local/bin/gpn-node`) RPC `system_version` => 0.3.119;
+  box 1 `C:\gpn\data\update\current\gpn-node.exe` RPC => 0.3.119. `current.previous` = 0.3.118 and
+  versions/ has both on each box. NO hand-copied file.
+- Row 450 live state observed on 0.3.119: box 1's node now runs its own AP child
+  (`gpn_scheduler.exe` pid 30832 listening 0.0.0.0:8092), and the canary AP's `GET /network` lists
+  two `access_points` (`142.129.54.88:8092` and `172.117.107.91:8092`, both version 0.3.119,
+  per-AP tokens present, `counts.access_points_now: 2`). That covers the "fresh installer node runs
+  an AP" and "`/api/network` lists every dialable node's AP" clauses of §3b/§10.
+
+Next run (remaining for 0.3.119): §10 — kill AP #1 and observe the site API answer via the second
+node; send a job to box 1's AP and see it complete+settle; peers hold >5 min; tick §3b box 450 and
+§10, then §10b timing, then §0b filing (archive + INDEX row) and mark row 450 COMPLETE.
+
+Note: `docs/pools.json` was already modified in the working tree (verify-pool cron) — left untouched.
+
+---
+
 ## 17:06 PT (2026-12-30) RELEASE LOOP — 0.3.119 PUBLISHED: §7 + §7b ticked, canary pending on its node
 
 Boxes ticked this run (0.3.119):
