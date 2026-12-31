@@ -1,3 +1,11 @@
+## 19:24 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 6.5h, 452 1.2h); 0.3.119 live; CI clean
+- A0 CI: origin/main HEAD `3acba5c0` (loop-log docs commit) ⇒ `ci.yml/runs?head_sha=…` `total_count: 0` (paths-ignore, expected); latest CI run on main (`bb5922fd`) `success`. No failure to act on.
+- GPN-LIST: 0 IN-PROGRESS, 2 NEW — `new-item-age.py` ⇒ `WAIT: oldest NEW #451 is 6.5h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened.
+- Live: `releases.json` 0.3.119 (2026-12-31T00:57:22Z); local node `system_version` ⇒ `0.3.119`; row 450 COMPLETE 0.3.119; checklist archived 62/62.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 19:04 PT (2026-12-30) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW (451 6.2h, 452 0.9h); 0.3.119 live; CI clean
 - A0 CI: origin/main HEAD `fe7702ff` ⇒ `actions/runs?head_sha=…` `total_count: 0` (docs commit, paths-ignore expected); no failure to act on.
 - GPN-LIST: 0 IN-PROGRESS, 2 NEW — `new-item-age.py` ⇒ `WAIT: oldest NEW #451 is 6.2h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened.
