@@ -1,3 +1,28 @@
+## 16:02 PT (2026-12-31) RELEASE LOOP — 0.3.120 §5: linux build GREEN; 3 boxes ticked, windows run still in flight
+
+- A0: origin/main HEAD `20603d9d` is docs-only ⇒ no CI run (paths-ignore, expected). Nothing red.
+- §3b header fixed to DONE (2/2).
+- §5 TICKED x3 (read-only SSH + GitHub API):
+  - per-item Windows evidence over SSH: box 1 `Get-NetFirewallRule GPN*` ⇒ `GPN node (TCP 8092) True Any`
+    + per-binary 0.3.119 rules; port filters `30333 TCP` x3, `8092 TCP` x1; process path
+    `C:\gpn\data\update\current\gpn-node.exe` ⇒ `gpn-node.exe 0.3.119`; no runner dispatch for any
+    per-item proof.
+  - second-miner box: n/a (no second-coin change; `Test-Path C:\gpn\data\secondary-status.json` ⇒ False).
+  - linux build: run `53056219729` `success` (head `b90fdbbe`), steps 9 sign / 10 provenance gate /
+    12 publish all success; asset `gpn-linux.tar.gz` 358,646,568 B sha256 `b182ba39…ec0e7` (+ `.bundle`);
+    downloaded, sha256 matched, `./gpn-node --version` ⇒ `gpn-node 0.3.120`,
+    `./gpn_node --version` ⇒ `gpn_node 0.3.120 (spec 57, b90fdbbe…)`.
+- §6 notes added (NOT ticked): Linux strings scan — `gpn_scheduler` has `not a registered provider` 4,
+  `run \`gpn_register --entry\`` 1, `GPN_FINETUNE_LOCAL_PORT` 1, `local_first` 1, `8092/health` 1;
+  `gpn_provider_status` `ap-rejected-unregistered` 1; `gpn-node` `gpn-portmap-maintain-ap` 3;
+  `gpn_finetune_provider` `/local/job` 1; `gpn_diffusion_provider` `local GPU is busy (idle mode)` 1.
+  Windows zip pending.
+- Windows run `53056224126` still `in_progress` (23:34Z→now, ~25 min) — noted, NOT waited on.
+- No blockers, no [TRIAGE]. Local `docs/pools.json` diff left untouched. Next run: poll the Windows run;
+  when success tick §5 same-SHA/attestation/publish boxes, then §6 Windows scan + §7.
+
+---
+
 ## 15:35 PT (2026-12-31) RELEASE LOOP — 0.3.120 §5: prebuild GREEN, release build dispatched once
 
 - A0: origin/main HEAD `15f8ac80` is docs-only (no CI run, expected — paths-ignore). Code SHA
