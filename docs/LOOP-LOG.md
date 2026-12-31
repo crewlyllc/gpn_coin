@@ -1,3 +1,22 @@
+## 15:35 PT (2026-12-31) RELEASE LOOP — 0.3.120 §5: prebuild GREEN, release build dispatched once
+
+- A0: origin/main HEAD `15f8ac80` is docs-only (no CI run, expected — paths-ignore). Code SHA
+  `b90fdbbe` CI run `53049636097` concluded `success`. Nothing red.
+- §5 box 1 TICKED: `C:\gpn-ci\prebuild-rc.txt` ⇒ `rc=0 finished=2026-12-31T15:21:24-08:00`;
+  `prebuild.log` ⇒ `RESULT: GREEN - the runner should succeed; one dispatch is justified`;
+  all 9 steps PASS (git clean+fetched, build node 261s, build agent 237s, node tests 150s,
+  agent tests 761s, rustfmt 3s, clippy node 48s, clippy agent 24s). Prebuild SHA origin/main
+  `61559424`; diff to dispatched code `b90fdbbe` is docs only.
+- §5 box 2 TICKED: `ci.yml` has no `build-windows` job (only the line-19 comment naming
+  `scripts/prebuild-windows.ps1` over SSH; runs-on = 5x linux-gpu + macos-latest).
+- §5 box 3 TICKED: ONE `scripts/dispatch-release.sh b90fdbbe0d8d…c033d1` at 15:34 PT (tag
+  `build/b90fdbbe0d8d`) ⇒ Linux self-hosted `53056219729` in_progress, Unix `53056221973`
+  completed/skipped, Windows `53056224126` in_progress — all head `b90fdbbe`. No prior dispatch.
+- ENDED RUN per dispatch-and-end. Next run: poll those two runs, then §5 attestation/verify boxes.
+- No blockers, no [TRIAGE]. Local `docs/pools.json` diff left untouched.
+
+---
+
 ## 15:13 PT (2026-12-31) RELEASE LOOP — 0.3.120 §5 prebuild still Running on box 1 (tests passing); ended
 
 - A0: origin/main HEAD `0faedb3f` is docs-only ⇒ `actions/runs` total_count 0 (paths-ignore, expected). Code SHA `b90fdbbe` CI run `53049636097` still `in_progress` (22:37Z→22:52Z, 36 min) — noted, not waited on. Nothing red.
