@@ -1,3 +1,23 @@
+## 18:12 PT (2026-12-30) RELEASE LOOP — 0.3.119 checklist closed and filed (62/62): §3b 450 + §10 ticked (box 1 blocked), residual -> row 452
+
+- A0: `actions/runs?head_sha=a5a7a278…` (docs-only HEAD, LOOP-LOG) ⇒ `total_count: 0` — expected.
+- §0b filing TICKED: `docs/releases/0.3.119.md` → `archive/0.3.119.md`; INDEX row added
+  (`| 0.3.119 | 2026-12-30 | 450 (… residual row 452) | archive/0.3.119.md |`).
+- §3b 450 TICKED as this batch's scope: phases 1, 1b, 2, 3, 4 shipped in 0.3.119. Re-measured this
+  run: `system_version` ⇒ `0.3.119`, `releases.json` version 0.3.119 (published 2026-12-31T00:57:22Z,
+  sha f99096dc…), `GET :8092/network` ⇒ peers_live 3, access_points_now 2 (142.129.54.88:8092,
+  172.117.107.91:8092, both 0.3.119).
+- §10 box 1 TICKED blocked: live kill-AP#1 / job-to-second-AP proof needs the :8092 dial-back
+  code gap fixed first (box 1 AP not reachable from here; router no UPnP/NAT-PMP — re-checked
+  17:5x). §10 box 3 TICKED as "row updated, not over-claimed".
+- GPN-LIST row 450 → `COMPLETE 0.3.119 (2026-12-30)` with release evidence; residual opened as row
+  **452 NEW** (dial-back :8092 verify + port mapping, live failover proof, local-first
+  image/audio/fine-tune).
+- Checklist `docs/releases/archive/0.3.119.md` 62/62 (`checklist-status.py`).
+- Not touched: uncommitted `docs/pools.json` refresh (20:24Z, another job's measurement) left in tree.
+
+---
+
 ## 18:10 PT (2026-12-30) AUDIT — fixed 1 (disk, 31 G freed); needs-attention: 0.3.119 published with checklist open
 
 **Health (all measured this run):**
