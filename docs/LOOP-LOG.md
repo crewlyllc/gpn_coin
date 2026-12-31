@@ -1,3 +1,14 @@
+## 07:46 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 18.9h, 452 13.6h), CI clean
+
+- A0 CI: origin/main HEAD `87fe224e` is a docs commit (runs API for head_sha: 0 runs — paths-ignore, expected); latest runs are `CI website` all completed success. No failure to work.
+- A: 0 rows IN-PROGRESS; no `~/.gpn/release-in-flight`; no open release checklist (0.3.119 archived, Cargo.toml 0.3.119).
+- C: `scripts/new-item-age.py` ⇒ #451 NEW 18.9h, #452 NEW 13.6h → `WAIT: oldest NEW #451 is 18.9h old (< 24h); 2 NEW`. Triggers: 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened; Cargo.toml stays 0.3.119.
+- Committed the PQ-exposure alarm entry already appended to `docs/NEEDS-TRIAGE.md` (ALARM-2026-12-31T15:24Z, options as before) with this entry.
+- Live: `releases.json` ⇒ 0.3.119; local node `system_version` (:9944) ⇒ `0.3.119`.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 07:26 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 18.5h, 452 13.2h), CI clean
 
 - A0 CI: origin/main HEAD `6eb360ba` is a docs commit (runs API for head_sha: 0 runs — paths-ignore, expected). No failure to work.
