@@ -1,3 +1,15 @@
+## 12:33 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 ~23.6h, 452 ~18.4h), no version opened
+
+- A0 CI: latest runs API ⇒ newest is `CI website` success (`9b83d4be`); no failing/concluded-failure run to work. Origin/main HEAD `1e1123ce` is a docs loop-log commit (paths-ignore ⇒ no workflow run, expected).
+- A: 0 rows IN-PROGRESS; no open release checklist (0.3.119 archived), Cargo.toml 0.3.119.
+- B: not applicable (nothing IN-PROGRESS).
+- C: `/usr/bin/python3 scripts/new-item-age.py` ⇒ #451 NEW 23.6h (first added 2026-12-30 20:55 UTC), #452 NEW 18.4h (first added 2026-12-31 02:12 UTC) → `WAIT: oldest NEW #451 is 23.6h old (< 24h); 2 NEW`. 2 < 5, none critical, < 24 h, no owner start ⇒ no version opened. #451's 24 h lands ~12:55 PT (~22 min out) — the next run after that opens 0.3.120 with 451+452.
+- Live: `releases.json` ⇒ 0.3.119 (published 2026-12-31T00:57:22Z); local node `system_version` (:9944) ⇒ `0.3.119`.
+- Working tree: `docs/pools.json` modified (website/docs lane measurement refresh, left uncommitted as found).
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 12:08 PT (2026-12-31) RELEASE LOOP — idle: 0 IN-PROGRESS, 2 NEW wait (451 ~23.2h, 452 ~17.9h), no version opened
 
 - A0 CI: origin/main HEAD `9f557420` is `docs: daily audit 12:04 PT — clean`; runs API for that sha ⇒ 0 workflow runs (docs paths-ignore, expected). Latest branch runs: `CI website` ×5 success; latest code run `bb5922fd` `CI` completed **success** (2026-12-30T21:14:04Z). Nothing red to work.
