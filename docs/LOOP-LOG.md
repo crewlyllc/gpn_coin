@@ -1,3 +1,47 @@
+## 18:10 PT (2026-12-30) AUDIT — fixed 1 (disk, 31 G freed); needs-attention: 0.3.119 published with checklist open
+
+**Health (all measured this run):**
+- Units: `systemctl --user list-units 'gpn*' --all` — gpn-fleet, gpn-accesspoint, gpn-diffusion,
+  gpn-finetune, gpn-provider, gpn-provider-heartbeat, gpn-explorer, gpn-faucet, gpn-oracle,
+  gpn-fleet-directive all ACTIVE running; every enabled unit is active (gpn-node disabled by
+  design). gpn-incident-alarm ran 18:04:56 → `peers=4 height=560379 jobs_seen=2391 ok: no incident
+  conditions`.
+- Chain `:9944`: `system_version` 0.3.119, `system_chain` "GPN Public Testnet", 4 peers (all
+  AUTHORITY), block 560379 (`0x92a6…2034`) advancing. `:8092/v1/models` 200 (5 models); `:8093/status`
+  `can_pull:true, capabilities 6, disk_free_pct 31`; `:8099` 200; `:11434` 200.
+- Memory: 31 GiB total, 27 GiB available; load 2.09; GPU 2984 MiB / 8188 MiB used (`nvidia-smi`
+  answers again — the 2026-12-29 NVML mismatch no longer shows).
+- Logs: `journalctl --user -u gpn-fleet -n 300` → 0 lines matching panic|Reason:|Incompatible
+  pruning|taskkill|error; blocks sealing every ~5-10 s, `self-heal: divergence verdict: match`,
+  4 peers. `gpn-update`: 17:12:28 `confirmed 0.3.119 is running`. `update-attempts.json` last entry
+  0.3.119 `outcome: confirmed`, release_id f99096dc…, attempts 1.
+- Release loop cron `feff1358…`: last run 17:55 `status: ok` (total 2107 runs).
+- Box 1 (SSH): `gpn-node.exe` pid 89652 `C:\gpn\data\update\current\gpn-node.exe`; RPC probe
+  quoting failed in `box1.sh` (RPC err: positional parameter) — live version not re-read this run;
+  box 1's runner task Last Result field not parsed out of the CLIXML wrapper. Recorded as unverified,
+  not claimed.
+- Top five disk consumers (after cleanup): `~/.cache/huggingface` 53 G (models, owner-protected),
+  `~/.ci-cache` 42 G (34 G gpn-agent-target, 7.2 G gpn-node-target; 0 files >3 d → hot, no prune),
+  `~/gpn-loop` 31 G (15 G gpn-agent/target/release + 15 G gpn-node/target/release — release
+  artefacts, kept), `~/.openclaw/workspace` 16 G (15 G `shared/`, never delete), `~/ollama` 8.1 G
+  (models). Also: `~/.openclaw/agents/main/sessions` 553 M — 287 .jsonl older than 30 d = 335 MB
+  (NOT deleted, owner decision per brief); `~/.openclaw/cron/runs` 36 M — 28 files >30 d (not
+  deleted); `/tmp` 382 M, 0 dirs older than 3 d.
+
+**Fixed:** free was 108 G / 439 G (24.6 % < 25 % trigger) → `rm -rf ~/gpn-loop/gpn-agent/target/debug`
+(31 G, incl. 5.9 G debug/incremental) after confirming `pgrep -x cargo|rustc` empty and both
+runners `busy:false`. After: 139 G free (31.7 %). Stopped there per the >=20 % rule; release target
+dirs and `.ci-cache` untouched.
+
+**Needs attention — release record consistency (§4):** 0.3.119 is published (`website/releases.json`
+version 0.3.119, `published_at` 2026-12-31T00:57:22Z, sha f99096dc…) and running on this host, but
+its checklist is NOT complete: `docs/releases/0.3.119.md` has 57 ticked / 5 unticked (archive move,
+INDEX row, row 450, 2 final), `docs/releases/archive/0.3.119.md` does not exist, `INDEX.md` has no
+0.3.119 row (last row 0.3.118), and `GPN-LIST.md` has 0 rows marked `COMPLETE 0.3.119` (row 450 is
+`IN-PROGRESS`). Release policy says a task is done only when every box is ticked — naming it, not
+fixing it: the release loop is still working this checklist (blocked on the box-1 :8092 AP, see
+NEEDS-TRIAGE AUDIT-2026-12-30a).
+
 ## 17:55 PT (2026-12-30) RELEASE LOOP — 0.3.119 §10 peers-hold + §10b timing ticked; §10 failover still blocked on second-node AP reachability
 
 - A0: origin/main HEAD `8bb2c896` has no CI run (docs-only, expected).
