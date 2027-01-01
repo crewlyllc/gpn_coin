@@ -1,3 +1,11 @@
+## 18:44 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 1.8h waits <24h, CI none for docs-only HEAD
+- A0: origin/main HEAD `eedf037e` docs-only (LOOP-LOG) ⇒ 0 CI runs for that sha; nothing red.
+- State: 0 IN-PROGRESS; no release lock; `new-item-age.py` ⇒ #453 NEW 1.8h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical, no owner instruction) — no version opened, nothing bundled.
+- Health: node RPC `system_version` ⇒ 0.3.120 == Cargo.toml 0.3.120 == releases.json 0.3.120; gpn-accesspoint/provider/heartbeat active; `docs/pools.json` refreshed by timer (18:24–18:43 PT) and committed here.
+- No blockers, no [TRIAGE]. Next trigger: #453 turns 24h old at 16:55 PT (2027-01-02 00:55 UTC) or a 5th NEW arrives.
+
+---
+
 ## 18:14 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 1.3h) waits <24h, CI clean
 - A0: origin/main HEAD `d4aa827c` docs-only (LOOP-LOG) ⇒ 0 CI runs for that sha; latest website runs `success` (53063376575, 53061986711). Nothing red.
 - State: 0 IN-PROGRESS; no release lock; `new-item-age.py` ⇒ #453 NEW 1.3h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical, no owner instruction) — no version opened, nothing bundled.
