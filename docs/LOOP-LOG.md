@@ -1,3 +1,11 @@
+## 10:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 17.7h WAIT, CI clean
+- A0 CI: origin/main HEAD `faa3fd11` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest code runs on main: CI `b90fdbbe` success (2026-12-31T22:37Z), earlier `4d88534d` failure superseded; CI website latest `c10f34fa` success (one cancelled superseded run). Nothing red.
+- A: 0 IN-PROGRESS rows in GPN-LIST.md; 0.3.120 checklist archived at archive/0.3.120.md, INDEX row present (0.3.120, 2026-12-31), rows 451/452 COMPLETE 0.3.120; releases.json serves 0.3.120; local node `system_version` ⇒ 0.3.120 (GPN Node).
+- C: `scripts/new-item-age.py` ⇒ #453 NEW 17.7h (first added 2027-01-01 00:55 UTC), WAIT (< 24h); 1 NEW < five, not critical, no owner start → no version opened. Next trigger: #453 turns 24h old at 16:55 PT 2027-01-01.
+- No boxes ticked; no blockers; no [TRIAGE].
+
+---
+
 ## 10:14 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 17.3h WAIT, CI clean
 - A0 CI: origin/main HEAD `898c3c32` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest CI on main `b90fdbbe` success (older `4d88534d` fmt failure superseded and fixed 2026-12-31 14:18 PT); CI website runs success. Nothing red.
 - A: 0 IN-PROGRESS rows in GPN-LIST.md; 0.3.120 checklist archived, INDEX row present; rows 451/452 COMPLETE 0.3.120; releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node `system_version` ⇒ 0.3.120, 4 peers, isSyncing false.
