@@ -1,3 +1,11 @@
+## 20:43 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 3.8h waits <24h, CI clean
+- A0: origin/main HEAD `9d73de30` docs-only (LOOP-LOG) ⇒ no CI `CI` run for that sha; check-runs on HEAD: `Workers Builds: gpn-coin` completed success. Nothing red.
+- State: 0 IN-PROGRESS; no release lock (`~/.gpn/release-in-flight` absent); `new-item-age.py` ⇒ #453 NEW 3.8h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical, no owner instruction) — no version opened, nothing bundled.
+- Health: node RPC `system_version` ⇒ 0.3.120 == Cargo.toml 0.3.120; gpn-fleet/accesspoint/provider/provider-heartbeat active; AP `/health` providers=5, ok.
+- No blockers, no [TRIAGE]. Next trigger: #453 turns 24h old at 16:55 PT 2027-01-02 or a 5th NEW arrives.
+
+---
+
 ## 20:23 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 3.5h waits <24h, CI clean
 - A0: origin/main HEAD `8c119a43` docs-only (LOOP-LOG) ⇒ 0 CI runs for that sha; latest runs `CI website` success / `CI` success (b90fdbbe). Nothing red.
 - State: 0 IN-PROGRESS; no release lock (`~/.gpn/release-in-flight` absent); `new-item-age.py` ⇒ #453 NEW 3.5h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical, no owner instruction) — no version opened, nothing bundled.
