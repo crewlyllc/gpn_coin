@@ -1,3 +1,13 @@
+## 03:14 PT (2027-01-01) RELEASE LOOP — idle: CI green, no release in flight, 1 NEW row waiting on the 24 h clock
+
+- A0 CI: origin/main HEAD `45b3f8a3` — `Workers Builds: gpn-coin` completed **success**; no failed check-runs.
+- Release state: no `~/.gpn/release-in-flight`, no open checklist (`docs/releases/` has only `INDEX.md` + `archive/`); crate version 0.3.120, all rows ≤452 COMPLETE 0.3.120.
+- Queue: row **453** is the only `NEW` row — `new-item-age.py`: `#453 NEW for 10.3h (first added 2027-01-01 00:55 UTC) / WAIT: 1 NEW, < 24h`.
+- No trigger to open a version (1 NEW < 5, not critical, < 24 h, no owner instruction) → nothing bundled, no code commit.
+- No blockers; no [TRIAGE].
+
+---
+
 ## 02:54 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 10.0h waits, CI clean
 
 - A0: origin/main HEAD `1b459623` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest CI on main `b90fdbbe` success; recent `CI website` runs success (one superseded cancelled at 00:25Z), nothing failing.
