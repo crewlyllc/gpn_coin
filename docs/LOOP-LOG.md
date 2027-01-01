@@ -1,3 +1,11 @@
+## 05:14 PT (2027-01-01) RELEASE LOOP — idle (no IN-PROGRESS; #453 NEW 12.3h WAIT)
+- A0: no CI run for origin/main HEAD e77f1def (docs-only commit, paths-ignored); latest CI website runs on main: success (c10f34fa, 00:37Z).
+- A: no IN-PROGRESS rows; 0.3.120 complete and archived.
+- C: 1 NEW — #453, 12.3h old (<24h) ⇒ WAIT. No version started.
+- No boxes ticked; no blockers; no [TRIAGE].
+
+---
+
 ## 04:54 PT (2027-01-01) RELEASE LOOP — idle: CI clean, no release in flight, #453 NEW 12.0h waits on the 24 h clock
 
 - A0 CI: origin/main HEAD `ed5505fe` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected); check-run `Workers Builds: gpn-coin` on the sha is **success**. Nothing failing.
