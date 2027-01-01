@@ -1,3 +1,13 @@
+## 06:14 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 13.3h (<24h), CI green
+
+- **A0 CI:** origin/main HEAD `dfbfa28d` is a docs(loop-log) commit ⇒ 0 CI runs (paths-ignore, expected). Latest workflow runs (website `c10f34fa`, `44c387ba`, `e4c4afdf`; CI `b90fdbbe`) all `completed/success`. Nothing red.
+- **A (IN-PROGRESS):** none — `GPN-LIST.md` state column has 0 IN-PROGRESS rows.
+- **0.3.120 close state (spot-checked):** releases.json serves `0.3.120`; local node `system_version` ⇒ `0.3.120`; `archive/0.3.120.md` fully ticked (64 `[x]`, the single `[ ]` is template prose in §0, not a box); rows 451/452 `COMPLETE 0.3.120 (2026-12-31)`.
+- **C (bundle):** not triggered — 1 NEW row (#453, live-only proofs for 0.3.120: clean-machine onboarding + NAT failover) is 13.3 h old per `scripts/new-item-age.py` (WAIT, <24 h); <5 NEW, no critical, no owner start.
+- **Decision:** idle — next run re-checks #453 age (START at ~08:55 UTC 2027-01-02).
+
+---
+
 ## 06:07 PT (2027-01-01) AUDIT — clean
 - **Disk first:** `/` 439G total, 279G used, **138G avail (31%)** → ≥20%, no cleanup performed. `free -h` 26Gi available; load 1.90; GPU 1423/8188 MiB.
 - **Top disk consumers (size, oldest):** `~/.cache` 54G (incl. `huggingface/hub` 53G, models — kept); `~/.ci-cache` 22G (oldest 2026-12-28 — kept per owner rule); `~/.openclaw` 18G; `~/.openclaw/workspace/shared` 15G (never delete); `/tmp` 9.5G (oldest 2026-12-30, **0 scratch dirs >3d**); `~/ollama` 8.1G (kept). No `projectmanager07/*/target/debug` present; `state/bin-snapshots` absent; no stale `/tmp` scratch.
