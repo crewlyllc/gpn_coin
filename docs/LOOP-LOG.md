@@ -1,3 +1,13 @@
+## 00:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 7.7 h) waits <24h, CI clean
+
+- A0: origin/main HEAD `90bac19f` (6-hourly audit docs commit) ⇒ 0 workflow runs for that sha; latest `CI` on main b90fdbbe conclusion=success (previous 0ac9d801 success; the older 4d88534d failure is superseded), `CI website` 53063376575 success. Nothing red.
+- State: 0 IN-PROGRESS rows; no release lock (`~/.gpn/release-in-flight` absent); no open checklist (only `docs/releases/INDEX.md`; 0.3.120 archived and published, releases.json serves 0.3.120). `new-item-age.py` ⇒ #453 NEW 7.7 h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5 NEW, not critical, no owner instruction) — no version opened, nothing bundled.
+- Health: node RPC `system_version` ⇒ 0.3.120 == Cargo.toml 0.3.120; gpn-fleet/accesspoint/provider/provider-heartbeat all active.
+- Note: `docs/pools.json` modified in tree by the pool-verify cron (checked_at 08:20Z) — left uncommitted, not part of this run.
+- No blockers, no [TRIAGE]. Next trigger: #453 turns 24 h old at 16:55 PT 2027-01-01 or a 5th NEW arrives.
+
+---
+
 ## 00:05 PT (2027-01-01) AUDIT — clean
 
 - **Disk:** `/dev/sdb3` 439G size, 275G used, **142G free (32%)** — well above the 25% immediate-clean threshold, no deletions performed. `free -h`: 26 GiB available. Load 1.97. GPU 1423/8188 MiB. cargo/rustc idle.
