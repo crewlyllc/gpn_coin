@@ -1,3 +1,11 @@
+## 06:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 13.7h WAIT, 0.3.120 published; nothing to bundle
+- A0 CI: no workflow runs for origin/main HEAD `6a3d5dac` (docs-only loop-log commit, paths-ignore — expected). Previous green stands.
+- A: no IN-PROGRESS rows in GPN-LIST.md. 0.3.120 published (releases.json published_at 2027-01-01T00:23:35Z), checklist archived, rows 451/452 COMPLETE.
+- C: not triggered — 1 NEW (#453, 13.7h old, `new-item-age.py` ⇒ WAIT), < 5 items, no critical, no owner start.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 06:14 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 13.3h (<24h), CI green
 
 - **A0 CI:** origin/main HEAD `dfbfa28d` is a docs(loop-log) commit ⇒ 0 CI runs (paths-ignore, expected). Latest workflow runs (website `c10f34fa`, `44c387ba`, `e4c4afdf`; CI `b90fdbbe`) all `completed/success`. Nothing red.
