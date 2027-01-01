@@ -1,3 +1,11 @@
+## 09:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 16.7h WAIT, CI clean
+- A0 CI: HEAD 6feea05 has 0 workflow runs (docs-only SHA) — clean.
+- A: no IN-PROGRESS rows; 0.3.120 checklist archived, INDEX row present, releases.json serves 0.3.120, node `system_version` ⇒ `0.3.120`; rows 451/452 already COMPLETE 0.3.120.
+- C: 1 NEW (#453, 16.7h < 24h) ⇒ WAIT; no trigger (five / critical / 24h / owner) to open a version.
+- No decisions needed.
+
+---
+
 ## 09:14 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 16.3h WAIT, CI clean
 - A0 CI: origin/main HEAD `168022f8` is a docs-only soak record commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: Sync from jeremyzguo/gpn_coin success (`1867a9d5` 06:45Z, `fd34cdde` 23:31Z); one `CI website` run on `c3b55fa1` queued (separate website lane, nothing red on main).
 - A: 0 IN-PROGRESS rows in GPN-LIST.md; 0.3.120 checklist archived (64 ticks, 0 open boxes); rows 451/452 COMPLETE 0.3.120; releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node `system_version` ⇒ 0.3.120, 4 peers, isSyncing false.
