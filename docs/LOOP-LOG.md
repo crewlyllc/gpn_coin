@@ -1,3 +1,16 @@
+## 12:07 PT (2027-01-01) AUDIT — fixed 1
+- **Disk first:** `/` 439G total, 279G used, **139G avail (33%)** → ≥20%, but did the safe cleanup anyway: deleted `/tmp/gpn-testnet-snapshot-20261231-120016.tar.gz` (+manifest) — 4.0G, created 2026-12-31 04:02 (>12 h, re-downloadable, `lsof` empty). Free 139G → **142G (34%)**. Kept `/tmp/gpn-testnet-snapshot-20270101-120016.tar.gz` (4.0G, written today — live verification copy).
+- **Top disk consumers (hidden included):** `~/.cache/huggingface/hub` 53G (models — kept per owner rule); `~/.ci-cache` 22G (1235 files >7d — kept per owner rule, not hot); `~/.openclaw/workspace/shared` 15G (never delete); `/tmp` 9.5G → 5.5G; `~/ollama` 8.1G (kept); `gpn-loop/gpn-agent/target/debug` 6.6G (cargo/rustc idle, not deleted — free above 20%); `~/.cache/gpn-release-cut` 597M; `agents/main/sessions` 553M; `cron/runs` 36M; `plugin-runtime-deps` 1.5G. No `projectmanager07/*/target/debug`; no `state/bin-snapshots`; 0 `/tmp` dirs >3 days.
+- **Units:** all enabled units active (`gpn-fleet`, `gpn-provider`, `gpn-diffusion`, `gpn-finetune`, `gpn-accesspoint`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-provider-heartbeat`); no enabled-but-dead unit. `gpn-fleet` NRestarts=0, up since 2026-12-31 16:36.
+- **Ports:** 9944, 8092, 8093, 8099, 11434 all listening. `:8092/v1/models` ⇒ 5 models; heartbeat `/health` ⇒ `{"status":"ok"}`.
+- **Chain:** `system_chain`="GPN Public Testnet"; `system_version` 0.3.120; `system_peers` 4 (AUTHORITY, best 565786–570006); own best #570221 advancing (blocks 570216→570221 in ~1 min, GPU sealed).
+- **Logs:** `journalctl --user -u gpn-fleet --since 24h` (64,681 lines) → 0 matches for panic/Reason:/restart/Incompatible pruning/taskkill/fatal. Brief 04:00–04:02 node-RPC-unreachable lines in heartbeat/provider/accesspoint (one ws error at 07:16) — self-recovered, all units healthy since; counted 1–11 err-shaped lines per unit, none ongoing. Last update attempt: 0.3.120 `confirmed` (release_id b182ba39…) 2026-12-31 16:36.
+- **Cron** `feff1358` release loop: recent runs status `ok` (2071 total, idle).
+- **Release consistency:** site `releases.json` = 0.3.120; tree `gpn-agent/Cargo.toml` = 0.3.120; local node = 0.3.120; box 1 node `C:\gpn\data\update\current\gpn-node.exe`, :9944 answered `0.3.120` (pid 95628, started 12/31 16:50). 0.3.120 has INDEX row, `archive/0.3.120.md`, 3 COMPLETE rows.
+- **Verdict:** fixed 1 (deleted 4.0G stale snapshot tarball); nothing escalated; no [TRIAGE].
+
+---
+
 ## 11:54 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 19.0h WAIT, CI clean
 - A0 CI: origin/main HEAD `94d87855` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: `CI website` c10f34fa success (00:37Z), `CI` b90fdbbe success (2026-12-31T22:37Z). Nothing red.
 - A: 0 IN-PROGRESS rows in GPN-LIST.md; 0.3.120 checklist archived (no unticked boxes); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node `system_version` ⇒ `0.3.120`.
