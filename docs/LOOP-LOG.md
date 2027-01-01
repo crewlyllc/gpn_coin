@@ -1,3 +1,11 @@
+## 06:54 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 14.0h → WAIT); pools.json refreshed
+- A0 CI: no workflow run for origin/main HEAD 4972add6 (docs commit, paths-ignore — expected).
+- A/B/C: no IN-PROGRESS rows; oldest NEW is #453 at 14.0h (<24h). Triggers: 1 NEW (<5), no critical, <24h, no owner instruction → no version opened.
+- docs: committed refresh of docs/pools.json (checked_at 2027-01-01T14:25:12Z, 9 results, verified by verify-pool.py).
+- No blockers, no [TRIAGE].
+
+---
+
 ## 06:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 13.7h WAIT, 0.3.120 published; nothing to bundle
 - A0 CI: no workflow runs for origin/main HEAD `6a3d5dac` (docs-only loop-log commit, paths-ignore — expected). Previous green stands.
 - A: no IN-PROGRESS rows in GPN-LIST.md. 0.3.120 published (releases.json published_at 2027-01-01T00:23:35Z), checklist archived, rows 451/452 COMPLETE.
