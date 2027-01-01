@@ -1,3 +1,15 @@
+## 16:44 PT (2026-12-31) RELEASE LOOP — 0.3.120 canary proof live (c10f34fa), §7c/§8/§9/§10 partly ticked; box 1 update mid-apply
+
+- §0e 3/3: box 4 unreachable over tailnet (`ssh rc=255`); `test-lifecycle-fail-actions.py` PASS 17 — no clean Windows guest, stated.
+- §7c 3/4: canary host self-updated via `gpn-update.service` (16:34:56→16:36:14, `confirmed 0.3.120 is running`); chat job `1798763849319` Completed channel_id 40 for `5ENqSp5Q…`; `canary-auto.sh` ⇒ `committed c10f34fa`, live canary.json 0.3.120 ×2 (+10 s).
+- §7c box 4 / §9 box 3 left unticked: box 1 `GPN-Update` task fired 16:38:47 → `update available 0.3.120` → staged → `16:41:53 GPN-Node stopped (forced)`; apply/confirm still pending (gpn_update pid 41016 alive, box clock 16:43:50). TICK NEXT RUN from `C:\gpn\update.log`.
+- §8 4/4: `release-cut.sh --verify-published --version 0.3.120` exit 0 (linux 358,646,568 B b182ba39…, windows 267,296,446 B 5058304e…); `check-site-version.sh 0.3.120` all OK.
+- §9 3/4, §10 2/3, §10b 2/2: canary host pid 686066 reports 0.3.120; `current.previous` = 0.3.119; /network access_points 1 (dial-back verified); peers_live 3 healthy 3 offline 0; timing json+md committed (total 3h32m, slowest 3b row 452 1h35m).
+- Next run: tick §7c4 + §9 box3 + §10 box3 (rows 451/452 COMPLETE in GPN-LIST), then §0b archive + INDEX.
+- Local `docs/pools.json` diff (pools-refresh timer) left untouched. No blockers, no [TRIAGE].
+
+---
+
 ## 16:36 PT (2026-12-31) RELEASE LOOP — 0.3.120 §5 Windows build success + cosign OK; §6/§7/§7b ticked; 0.3.120 PUBLISHED
 - A0: HEAD `9e1913c1` docs-only (no CI run, paths-ignore).
 - §5 ticked: Windows run `53056224126` success on `DESKTOP-USBUADL` (head `b90fdbbe`, 23:34:49Z→23:58:53Z); step 22 cosign sign → 23 provenance gate → 24 publish, in order; repo `visibility=private` so cosign path. Assets on `windows-latest`: `gpn-windows.zip` 267,296,446 B `sha256:5058304e…54ca` + `.bundle` 9,049 B `4e9069cf…`. Re-downloaded both, digest matched, `cosign verify-blob … gpn-windows.zip` ⇒ `Verified OK`.
