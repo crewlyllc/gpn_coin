@@ -1,3 +1,13 @@
+## 17:15 PT (2026-12-31) RELEASE LOOP — idle: 0.3.120 complete, no IN-PROGRESS, 1 NEW awaits; CI green
+
+- A0: origin/main HEAD `23b2b01a` docs-only (0.3.120 finalize) ⇒ no CI run (paths-ignore). Latest code runs on main: `b90fdbbe` and `0ac9d801` both success. (Note: intermediate `4d88534d` failed on `rustfmt (check, agent)`; superseded, main fmt clean.)
+- State: no IN-PROGRESS rows. 1 NEW row: #453 (0.3h old, <24h, <5) ⇒ WAIT per §0f — no version opened, nothing bundled.
+- 0.3.120 released and complete: site releases.json 0.3.120 == Cargo.toml 0.3.120 == local node RPC `system_version` 0.3.120; rows 451/452 COMPLETE, checklist archived.
+- Health: `gpn-incident-alarm` last run 17:14:20 PT `peers=2 height=565832 — ok: no incident conditions`; all gpn-* user units active; no release lock.
+- No blockers, no [TRIAGE]. Nothing for the next run until row 453 is ≥24h old (2027-01-01 00:55 UTC = 16:55 PT) or another NEW arrives.
+
+---
+
 ## 16:57 PT (2026-12-31) RELEASE LOOP — 0.3.120 COMPLETE: box 1 updated unattended, §7c/§9/§10 ticked, checklist archived + indexed, rows 451/452 COMPLETE
 
 - A0: origin/main HEAD `eb4b1553` docs-only ⇒ no CI run (paths-ignore). Nothing red.
