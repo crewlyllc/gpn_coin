@@ -1,3 +1,19 @@
+## 00:05 PT (2027-01-01) AUDIT — clean
+
+- **Disk:** `/dev/sdb3` 439G size, 275G used, **142G free (32%)** — well above the 25% immediate-clean threshold, no deletions performed. `free -h`: 26 GiB available. Load 1.97. GPU 1423/8188 MiB. cargo/rustc idle.
+- **Units:** all enabled user units active — gpn-fleet, gpn-accesspoint (gpn_scheduler), gpn-provider, gpn-provider-heartbeat, gpn-diffusion, gpn-finetune, gpn-explorer, gpn-faucet, gpn-oracle, gpn-fleet-directive. No enabled-but-dead units (`list-unit-files | grep gpn` vs `list-units`).
+- **Ports:** 9944 ✔ (gpn-node), 8092 ✔ (`/v1/models` → 5 models), 8093 ✔ (:8093/answers, root 404 expected), 8099 ✔ (HTTP 200), 11434 ✔ (ollama /api/tags).
+- **Chain:** `system_version` ⇒ **0.3.120**, `system_chain` ⇒ GPN Public Testnet, `system_peers` ⇒ 4 peers (all AUTHORITY, heights 565786–567313), own best #567426 advancing; blocks mined during audit (#567423→#567426), self-heal divergence verdict `match` at #500536.
+- **Logs:** `journalctl --user -u gpn-fleet -n 300` ⇒ 0 matches for panic/reason:/ban/incompatible pruning/update fail/taskkill/restart. Miner healthy (one slow-solve line at 59.5s, GPU not throttled, 63C — normal variance).
+- **Updater:** last `update-attempts.json` entry v0.3.120 outcome `confirmed`, attempts 1, reason ""; `current -> versions/0.3.120`.
+- **Release loop:** `openclaw cron runs --id feff1358… --limit 15` ⇒ 15/15 status `ok`, durations 25–34 s, latest run recent. No timeouts.
+- **Box 1 over SSH:** `gpn-node` running from `C:\gpn\data\update\current\gpn-node.exe`, `system_version` ⇒ **0.3.120**.
+- **Release record:** 0.3.120 present in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.120.md` (69 KB), 3 rows in GPN-LIST.md. Tree Cargo.toml 0.3.120 == website/releases.json 0.3.120 == host node 0.3.120 == box 1 node 0.3.120.
+- **Hidden space (top consumers):** `~/.cache/huggingface/hub` 53G (models, left per owner decision), `~/.ci-cache` 22G (left per owner decision), `~/gpn-loop/gpn-agent/target` 22G (build tree, cargo idle — left, disk healthy), `~/.openclaw/workspace/shared` 15G (data, never delete), `~/.openclaw/plugin-runtime-deps` 1.5G (needed). Other measured: `~/.openclaw/agents/main/sessions` 555M, `~/.openclaw/cron/runs` 36M, `state` 28M, `~/ollama/models` 2.6G, `~/.cache/gpn-release-cut` 597M, `/tmp` 5.6G (no scratch dirs >3d, nothing deleted). No `projectmanager07/*/target` present.
+- **Verdict:** clean, no fixes needed, no [TRIAGE].
+
+---
+
 ## 00:03 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 7.1 h) waits <24h, CI clean
 
 - A0: origin/main HEAD `d1d86025` (previous loop-log docs commit) ⇒ 0 workflow runs for that sha; recent main runs: `CI website` 53063376575 success, `CI` b90fdbbe success. Nothing red.
