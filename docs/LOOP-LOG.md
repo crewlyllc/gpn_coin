@@ -1,3 +1,11 @@
+## 04:14 PT (2027-01-01) RELEASE LOOP — 0.3.120 shipped & complete; nothing IN-PROGRESS, 1 NEW waits (<24h)
+- A0 CI: origin/main HEAD `31017241` — check-run `Workers Builds: gpn-coin` completed **success**.
+- A/B: no IN-PROGRESS rows. `docs/releases/archive/0.3.120.md` fully ticked (every unticked box cleared, §5→§10 evidence inline); rows 451/452 already `COMPLETE 0.3.120 (2026-12-31)`; releases.json serves 0.3.120 and a node reports 0.3.120 (canary + box 1, §9). No further B action.
+- C: `new-item-age.py` ⇒ #453 NEW for 11.3 h → **WAIT** (<24 h); only 1 NEW (<5), not critical, no owner start instruction → next version waits. Nothing bundled.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 03:54 PT (2027-01-01) RELEASE LOOP — idle: CI green, no release in flight, #453 NEW 11.0h waiting on the 24 h clock
 
 - A0 CI: origin/main HEAD `4e0833ef` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest `ci.yml` run on main (`b90fdbbe`) completed **success**; `CI website` runs success (one superseded cancelled at 00:25Z), nothing failing.
