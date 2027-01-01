@@ -1,3 +1,12 @@
+## 23:03 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 6.1 h) waits <24h, CI clean
+
+- A0: origin/main HEAD `c3b55fa1` is the previous loop-log docs commit ⇒ no workflow run for that sha; latest `CI` run on main `b90fdbbe` conclusion=success; latest `CI website` runs success. Nothing red.
+- State: 0 IN-PROGRESS rows; no open checklist (0.3.120 archived, published 2027-01-01T00:23:35Z, releases.json serves 0.3.120). `new-item-age.py` ⇒ #453 NEW 6.1 h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5 NEW, not critical, no owner instruction) — no version opened, nothing bundled.
+- Health: node RPC `system_version` ⇒ 0.3.120 == Cargo.toml 0.3.120; rows 451/452 COMPLETE 0.3.120.
+- No blockers, no [TRIAGE]. Next trigger: #453 turns 24h old at 16:55 PT 2027-01-01 or a 5th NEW arrives.
+
+---
+
 ## 22:43 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 5.8 h) waits <24h, CI clean
 
 - A0: origin/main HEAD `6a6db707` (previous loop-log docs commit) ⇒ 0 workflow runs for that sha; Workers Builds `gpn-coin` conclusion=success. Nothing red.
