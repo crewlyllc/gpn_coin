@@ -1,3 +1,12 @@
+## 15:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 22.7h WAIT, CI clean
+- A0 CI: origin/main HEAD `41df338c` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: `CI website` 53063376575 success (00:37Z, c10f34fa); `Windows binaries` 53056224126 success (2026-12-31T23:34Z, b90fdbbe). One cancelled `CI website` 53061952086 at 00:25Z (superseded by successor push, 44c387ba success). Nothing red.
+- A: 0 IN-PROGRESS rows in GPN-LIST.md; no open checklist (docs/releases/ holds only archive/, evidence/, timing/, INDEX.md); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z, linux sha256 b182ba39…); local node RPC `system_version` ⇒ `0.3.120`; rows 451/452 COMPLETE 0.3.120.
+- C: `scripts/new-item-age.py` ⇒ #453 NEW 22.7h (first added 2027-01-01 00:55 UTC / 2026-12-31 16:55 PT, commit 23b2b01a), WAIT (<24h); 1 NEW < five, not critical, no owner start ⇒ no version opened. Next trigger: #453 turns 24h old at 16:55 PT today (the run after that should open 0.3.121 and bundle #453).
+- Re-measured 453(b) precondition (read-only): `GET https://gpncoin.ai/api/network` ⇒ `access_points` = **1** entry (`http://142.129.54.88:8092`, v0.3.120, last_seen 1s), `counts.access_points_now: 1`, `ap_seen_now: 5`, `backbone_now: 2`, `leaf_now: 3`, `peers_live: 5`, `serving_ai: 5`, `offline: 0` ⇒ still no second AP to fail over to.
+- No boxes ticked; no blockers; no [TRIAGE].
+
+---
+
 ## 15:15 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 22.3h WAIT, CI clean
 - A0 CI: origin/main HEAD `28ba1567` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: `CI website` 53063376575 success (00:37Z); `Windows binaries build/b90fdbbe0d8d` 53056224126 success (2026-12-31T23:34Z). Nothing red.
 - A: 0 IN-PROGRESS rows in GPN-LIST.md; no open checklist (docs/releases/ holds only archive/, evidence/, timing/, INDEX.md); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z, linux sha256 b182ba39…); local node RPC `system_version` ⇒ `0.3.120`; rows 451/452 COMPLETE 0.3.120.
