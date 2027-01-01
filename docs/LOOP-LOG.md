@@ -1,3 +1,11 @@
+## 05:54 PT (2027-01-01) RELEASE LOOP — idle (no IN-PROGRESS; #453 NEW 13.0h WAIT; CI clean)
+- A0: origin/main HEAD `450df50a` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: CI website success (00:37Z), CI success (2026-12-31 22:37Z), Windows binaries success on build/b90fdbbe (23:34Z). Nothing failing.
+- A/B: 0 IN-PROGRESS rows; no `~/.gpn/release-in-flight`; no open checklist (`docs/releases/` holds only INDEX.md + archive/); 0.3.120 archived, releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z), node `:9944` `system_version` ⇒ `0.3.120`; rows 451/452 COMPLETE 0.3.120.
+- C: 1 NEW row — #453 (0.3.120 live-only proofs), `new-item-age.py`: NEW for 13.0h (first added 2027-01-01 00:55 UTC) → WAIT (<24h, <5 NEW, not critical, no owner instruction). No version started.
+- No boxes ticked; no blockers; no [TRIAGE]. Next trigger: #453 turns 24h old at 16:55 PT 2027-01-01.
+
+---
+
 ## 05:34 PT (2027-01-01) RELEASE LOOP — idle (no IN-PROGRESS; #453 NEW 12.7h WAIT)
 - A0: origin/main HEAD b6bfa740 is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected); latest main runs: CI website success (c10f34fa, 00:37Z), Windows binaries success (b90fdbbe, 2026-12-31 23:34Z). Nothing failing.
 - A: no IN-PROGRESS rows; no ~/.gpn/release-in-flight; no open checklist (docs/releases/ holds only INDEX.md + archive/); 0.3.120 complete and archived.
