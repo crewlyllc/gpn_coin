@@ -1,3 +1,10 @@
+## 18:14 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 1.3h) waits <24h, CI clean
+- A0: origin/main HEAD `d4aa827c` docs-only (LOOP-LOG) ⇒ 0 CI runs for that sha; latest website runs `success` (53063376575, 53061986711). Nothing red.
+- State: 0 IN-PROGRESS; no release lock; `new-item-age.py` ⇒ #453 NEW 1.3h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical, no owner instruction) — no version opened, nothing bundled.
+- Health: Cargo.toml 0.3.120, no open release checklist; no [TRIAGE].
+
+---
+
 ## 18:07 PT (2026-12-31) AUDIT — clean
 
 - **System units** (`systemctl --user list-units 'gpn*' --all`): 35 loaded; every enabled unit active/running — gpn-fleet, gpn-accesspoint (gpn_scheduler :8092), gpn-provider, gpn-provider-heartbeat (:8093), gpn-diffusion, gpn-finetune, gpn-oracle, gpn-explorer, gpn-faucet, gpn-fleet-directive. All timer-driven static units waiting; no enabled-but-dead unit. `list-unit-files` shows only `gpn-node.service` and `gpn-update.service` disabled (expected).
