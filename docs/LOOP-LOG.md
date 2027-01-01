@@ -1,3 +1,12 @@
+## 00:03 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 7.1 h) waits <24h, CI clean
+
+- A0: origin/main HEAD `d1d86025` (previous loop-log docs commit) ⇒ 0 workflow runs for that sha; recent main runs: `CI website` 53063376575 success, `CI` b90fdbbe success. Nothing red.
+- State: 0 IN-PROGRESS rows; no release lock (`~/.gpn/release-in-flight` absent); no open checklist (0.3.120 archived/published, only `docs/releases/INDEX.md`). `new-item-age.py` ⇒ #453 NEW 7.1 h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5 NEW, not critical, no owner instruction) — no version opened, nothing bundled.
+- Health: node RPC `system_version` ⇒ 0.3.120 == Cargo.toml 0.3.120; gpn-fleet/accesspoint/provider/provider-heartbeat all active.
+- No blockers, no [TRIAGE]. Next trigger: #453 turns 24 h old at 16:55 PT 2027-01-01 or a 5th NEW arrives.
+
+---
+
 ## 23:43 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 6.8 h) waits <24h, CI clean
 
 - A0: origin/main HEAD `9fd7c2a0` is the previous loop-log docs commit ⇒ 0 workflow runs for that sha; latest on main: `CI` b90fdbbe success, `Linux binaries` + `Windows binaries` build/b90fdbbe success, `CI website` 53063376575 success. Nothing red.
