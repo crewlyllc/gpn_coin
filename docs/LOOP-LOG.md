@@ -1,3 +1,12 @@
+## 00:55 PT (2027-01-01) RELEASE LOOP — idle: 0.3.120 live, rows 451/452 COMPLETE, #453 NEW 8.0h waits, CI clean
+- A0: origin/main HEAD `0d725b79` is a docs-only loop-log commit → no CI run expected (paths-ignore), nothing to act on.
+- State: no release open (`~/.gpn/release-in-flight` absent; no open checklist in docs/releases/), 0 IN-PROGRESS rows.
+- B check: 0.3.120 published in releases.json (2027-01-01T00:23:35Z), checklist archive/0.3.120.md fully ticked, running node system_version ⇒ `0.3.120`; rows 451/452 already COMPLETE 0.3.120.
+- C check: 1 NEW row (#453, live-only proofs for 0.3.120), age 8.0h → WAIT (no five / critical / 24h / owner trigger); no version opened.
+- Blockers: none. [TRIAGE]: none.
+
+---
+
 ## 00:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 7.7 h) waits <24h, CI clean
 
 - A0: origin/main HEAD `90bac19f` (6-hourly audit docs commit) ⇒ 0 workflow runs for that sha; latest `CI` on main b90fdbbe conclusion=success (previous 0ac9d801 success; the older 4d88534d failure is superseded), `CI website` 53063376575 success. Nothing red.
