@@ -1,3 +1,12 @@
+## 01:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 8.7h waits, CI clean
+
+- A0: origin/main HEAD 9652091b is a docs commit (no run, expected); latest CI website runs success, Windows binaries success. No failing conclusion.
+- A: no IN-PROGRESS rows; 0.3.120 published 2026-12-31 and indexed (archive/0.3.120.md). Nothing to work.
+- C: 1 NEW item — #453, age 8.7h (< 24h) → WAIT (new-item-age.py). No version opened.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 01:18 PT (2027-01-01) RELEASE LOOP — idle: 0.3.120 live, no IN-PROGRESS, #453 NEW 8.3h waits, CI clean
 - A0: origin/main HEAD `8d1e9400` is docs-only (pools.json refresh) → 0 workflow runs for that sha (paths-ignore), nothing to act on.
 - State: 0 IN-PROGRESS rows; no open checklist in docs/releases/; 0.3.120 published (releases.json 2027-01-01T00:23:35Z) and archived.
