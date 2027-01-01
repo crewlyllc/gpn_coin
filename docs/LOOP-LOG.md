@@ -1,3 +1,15 @@
+## 16:57 PT (2026-12-31) RELEASE LOOP — 0.3.120 COMPLETE: box 1 updated unattended, §7c/§9/§10 ticked, checklist archived + indexed, rows 451/452 COMPLETE
+
+- A0: origin/main HEAD `eb4b1553` docs-only ⇒ no CI run (paths-ignore). Nothing red.
+- §7c box 4 + §9 box 3 TICKED: box 1 (non-canary) `C:\gpn\update.log` 16:38:47→16:51:01 PT: `update available: 0.3.120` → `staged 0.3.120` → `GPN-Node stopped (forced)` 16:41:53 → `installed 0.3.120 … current -> versions/0.3.120 previous: 0.3.119` 16:50:47 → `start (after apply) node pid 96420` → `confirm: process=up rpc=yes 8s version=0.3.120` → `CONFIRMED: 0.3.120 is running`; `current\gpn-node.exe --version` ⇒ `gpn-node.exe 0.3.120`.
+- §10 box 3: rows 451 + 452 marked `COMPLETE 0.3.120 (2026-12-31)` in GPN-LIST.md (published manifest, checklist fully ticked, canary host pid 686066 and box 1 pid 96420 report 0.3.120).
+- Residual: row 453 NEW — the two live-only clauses 0.3.120 could not stage (451(c) fresh clean-machine onboarding; 452(b) NAT failover kill test) — named `NOT YET OBSERVED` in §3b.
+- Filing TICKED: `docs/releases/0.3.120.md` → `archive/0.3.120.md`; INDEX.md row added (451, 452).
+- Next run: no IN-PROGRESS rows; NEW rows = 453 only (age <24 h, <5) ⇒ wait per §0f triggers; work A0 only.
+- No blockers, no [TRIAGE]. Local `docs/pools.json` diff (pools-refresh timer) reverted before the commit (measurement file, timer re-runs).
+
+---
+
 ## 16:44 PT (2026-12-31) RELEASE LOOP — 0.3.120 canary proof live (c10f34fa), §7c/§8/§9/§10 partly ticked; box 1 update mid-apply
 
 - §0e 3/3: box 4 unreachable over tailnet (`ssh rc=255`); `test-lifecycle-fail-actions.py` PASS 17 — no clean Windows guest, stated.
