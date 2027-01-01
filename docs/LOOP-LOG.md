@@ -1,3 +1,16 @@
+## 06:07 PT (2027-01-01) AUDIT — clean
+- **Disk first:** `/` 439G total, 279G used, **138G avail (31%)** → ≥20%, no cleanup performed. `free -h` 26Gi available; load 1.90; GPU 1423/8188 MiB.
+- **Top disk consumers (size, oldest):** `~/.cache` 54G (incl. `huggingface/hub` 53G, models — kept); `~/.ci-cache` 22G (oldest 2026-12-28 — kept per owner rule); `~/.openclaw` 18G; `~/.openclaw/workspace/shared` 15G (never delete); `/tmp` 9.5G (oldest 2026-12-30, **0 scratch dirs >3d**); `~/ollama` 8.1G (kept). No `projectmanager07/*/target/debug` present; `state/bin-snapshots` absent; no stale `/tmp` scratch.
+- **Units:** all enabled units active (`gpn-fleet`, `gpn-provider`, `gpn-diffusion`, `gpn-finetune`, `gpn-accesspoint`, `gpn-oracle`, `gpn-explorer`, `gpn-faucet`, `gpn-provider-heartbeat`). No enabled-but-dead unit.
+- **Ports:** 9944, 8092, 8093, 8099, 11434 all OPEN. `:8092/v1/models` lists 5 models; dashboard 200; ollama responds.
+- **Chain:** `system_chain`="GPN Public Testnet"; `system_version` 0.3.120; `system_peers` 4 (not syncing); block advanced 568830→568831 (Δ1 in 12s).
+- **Logs:** `journalctl --user -u gpn-fleet -n 300` → 300 lines, 0 matches for panic/Reason:/restart loop/Incompatible pruning/update fail/taskkill/forced stop. Miner sealed blocks normally. Last update attempt: 0.3.120 `confirmed` (release_id b182ba39…) 2026-12-31 16:36.
+- **Release loop cron** `feff1358`: recent runs `status: ok` (last finished ok, idle, no IN-PROGRESS).
+- **Release consistency:** site releases.json = 0.3.120; tree Cargo.toml = 0.3.120; running node = 0.3.120; box 1 node = 0.3.120 (path `C:\gpn\data\update\current\gpn-node.exe`, :9944 RPC answered). 0.3.120 has INDEX row, `archive/0.3.120.md`, 3 COMPLETE rows.
+- **Verdict:** clean; nothing fixed, nothing escalated, no [TRIAGE].
+
+---
+
 ## 05:54 PT (2027-01-01) RELEASE LOOP — idle (no IN-PROGRESS; #453 NEW 13.0h WAIT; CI clean)
 - A0: origin/main HEAD `450df50a` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: CI website success (00:37Z), CI success (2026-12-31 22:37Z), Windows binaries success on build/b90fdbbe (23:34Z). Nothing failing.
 - A/B: 0 IN-PROGRESS rows; no `~/.gpn/release-in-flight`; no open checklist (`docs/releases/` holds only INDEX.md + archive/); 0.3.120 archived, releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z), node `:9944` `system_version` ⇒ `0.3.120`; rows 451/452 COMPLETE 0.3.120.
