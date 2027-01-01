@@ -1,3 +1,11 @@
+## 12:14 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 19.3h WAIT, CI clean
+- A0 CI: origin/main HEAD `3f267360` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: `CI website` 53063376575 success (00:37Z), `Windows binaries` 53056224126 success (b90fdbbe, 23:34Z), `CI` 53049636097 success (22:37Z). Nothing red.
+- A: 0 IN-PROGRESS rows in GPN-LIST.md; 0.3.120 checklist archived (archive/0.3.120.md); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node `system_version` ⇒ 0.3.120.
+- C: `scripts/new-item-age.py` ⇒ #453 NEW 19.3h (first added 2027-01-01 00:55 UTC), WAIT (< 24h); 1 NEW < five, not critical, no owner start → no version opened. Next trigger: #453 turns 24h old at 16:55 PT 2027-01-01.
+- No boxes ticked; no blockers; no [TRIAGE].
+
+---
+
 ## 12:07 PT (2027-01-01) AUDIT — fixed 1
 - **Disk first:** `/` 439G total, 279G used, **139G avail (33%)** → ≥20%, but did the safe cleanup anyway: deleted `/tmp/gpn-testnet-snapshot-20261231-120016.tar.gz` (+manifest) — 4.0G, created 2026-12-31 04:02 (>12 h, re-downloadable, `lsof` empty). Free 139G → **142G (34%)**. Kept `/tmp/gpn-testnet-snapshot-20270101-120016.tar.gz` (4.0G, written today — live verification copy).
 - **Top disk consumers (hidden included):** `~/.cache/huggingface/hub` 53G (models — kept per owner rule); `~/.ci-cache` 22G (1235 files >7d — kept per owner rule, not hot); `~/.openclaw/workspace/shared` 15G (never delete); `/tmp` 9.5G → 5.5G; `~/ollama` 8.1G (kept); `gpn-loop/gpn-agent/target/debug` 6.6G (cargo/rustc idle, not deleted — free above 20%); `~/.cache/gpn-release-cut` 597M; `agents/main/sessions` 553M; `cron/runs` 36M; `plugin-runtime-deps` 1.5G. No `projectmanager07/*/target/debug`; no `state/bin-snapshots`; 0 `/tmp` dirs >3 days.
