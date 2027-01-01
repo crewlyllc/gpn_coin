@@ -1,3 +1,12 @@
+## 01:54 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 9.0h waits, CI clean
+
+- A0: origin/main HEAD `1a0578a3` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest CI on main (`b90fdbbe`) success; CI website runs success/cancelled, nothing failing.
+- A: 0 IN-PROGRESS rows; no open checklist in docs/releases/ (0.3.120 archived and published; releases.json serves 0.3.120).
+- C: 1 NEW row — #453 (0.3.120 live-only proofs), age 9.0 h (<24 h) → WAIT per new-item-age.py; no five/critical/24h/owner trigger, no version opened.
+- Blockers: none. [TRIAGE]: none.
+
+---
+
 ## 01:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 8.7h waits, CI clean
 
 - A0: origin/main HEAD 9652091b is a docs commit (no run, expected); latest CI website runs success, Windows binaries success. No failing conclusion.
