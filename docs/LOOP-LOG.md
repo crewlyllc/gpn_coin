@@ -1,3 +1,10 @@
+## 21:23 PT (2026-12-31) RELEASE LOOP — idle: #453 NEW waits (<24h), CI clean, no IN-PROGRESS
+- A0: latest CI run for main (b90fdbbe, 22:37Z) conclusion=success; HEAD b65e1215 is docs-only (loop-log) so no run expected.
+- State: zero IN-PROGRESS rows; 1 NEW (#453, 4.5h old — waits; 16:55 PT 2027-01-01 is the 24h start). No version opened.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 21:04 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 4.1h waits <24h, CI clean
 - A0: origin/main HEAD `5946369071` docs-only (LOOP-LOG) ⇒ 0 CI runs for that sha. Nothing red.
 - State: 0 IN-PROGRESS; no release lock (`~/.gpn/release-in-flight` absent); `new-item-age.py` ⇒ #453 NEW 4.1h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical, no owner instruction) — no version opened, nothing bundled.
