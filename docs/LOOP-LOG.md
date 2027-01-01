@@ -1,3 +1,12 @@
+## 12:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 19.7h WAIT, CI clean; 453(b) precondition measured unmet
+- A0 CI: origin/main HEAD `b9bde60b` has **0 workflow runs** (`actions/runs?head_sha=` total_count 0) — docs-only loop-log commit, paths-ignore expected. No red run to work.
+- A: 0 IN-PROGRESS rows in GPN-LIST.md; no open checklist (docs/releases/ holds only archive/, evidence/, timing/, INDEX.md); 0.3.120 published 2027-01-01T00:23:35Z, releases.json serves 0.3.120.
+- C: `scripts/new-item-age.py` ⇒ #453 NEW 19.7h (first added 2027-01-01 00:55 UTC), WAIT (<24h); 1 NEW < five, not critical, no owner start ⇒ no version opened. Next trigger 16:55 PT today.
+- **Evidence collected for queued row 453(b)** (read-only, no code touched): `GET https://gpncoin.ai/api/network` at 20:35Z returns `access_points` = **exactly 1** entry (`http://142.129.54.88:8092`, version 0.3.120) and `counts.access_points_now: 1`, `ap_seen_now: 5`, `backbone_now: 2`, `leaf_now: 3`. That single AP is **this host** (ifconfig.me = 142.129.54.88). Box 1 (`scripts/box1.sh`) has `gpn_node` pid 96420 + `gpn_scheduler` pid 94608 alive and :8092 listening — but it is not in the directory's access_points (leaf/NAT ⇒ loopback-only by design, 2026-12-30 decision #1). ⇒ **453(b) failover cannot be observed yet: there is no second AP to fail over to.** The second backbone node (`backbone_now: 2`) is not advertising an AP. Unblocking action belongs to the 453 checklist (§3b): bring the other backbone node's AP up + dialable-advertised, then kill AP #1 and watch /api/network + a job on the surviving AP.
+- No boxes ticked; no blockers; no [TRIAGE].
+
+---
+
 ## 12:14 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 19.3h WAIT, CI clean
 - A0 CI: origin/main HEAD `3f267360` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: `CI website` 53063376575 success (00:37Z), `Windows binaries` 53056224126 success (b90fdbbe, 23:34Z), `CI` 53049636097 success (22:37Z). Nothing red.
 - A: 0 IN-PROGRESS rows in GPN-LIST.md; 0.3.120 checklist archived (archive/0.3.120.md); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node `system_version` ⇒ 0.3.120.
