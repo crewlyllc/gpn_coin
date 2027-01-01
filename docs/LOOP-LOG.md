@@ -1,3 +1,14 @@
+## 16:36 PT (2026-12-31) RELEASE LOOP — 0.3.120 §5 Windows build success + cosign OK; §6/§7/§7b ticked; 0.3.120 PUBLISHED
+- A0: HEAD `9e1913c1` docs-only (no CI run, paths-ignore).
+- §5 ticked: Windows run `53056224126` success on `DESKTOP-USBUADL` (head `b90fdbbe`, 23:34:49Z→23:58:53Z); step 22 cosign sign → 23 provenance gate → 24 publish, in order; repo `visibility=private` so cosign path. Assets on `windows-latest`: `gpn-windows.zip` 267,296,446 B `sha256:5058304e…54ca` + `.bundle` 9,049 B `4e9069cf…`. Re-downloaded both, digest matched, `cosign verify-blob … gpn-windows.zip` ⇒ `Verified OK`.
+- §6 ticked: Windows zip strings (`not a registered provider` 4, `gpn_register --entry` 1, `GPN_FINETUNE_LOCAL_PORT` 1, `8092/health` 2, `ap-rejected-unregistered` 1, `gpn-portmap-maintain-ap` 3, `/local/job` 1, `local GPU is busy (idle mode)` 1); `gpn-build-v1 version=0.3.120 sha=b90fdbbe… spec=57`, `gpn_node/0.3.120`.
+- §7 ticked: `scripts/release-cut.sh --timeout 300` exit 0 — mirrored crewlyllc, signed manifest `04828ef2…` (commit `e4c4afdf`), `release-lock: released`; `releases.json` 0.3.120 twice (`00:24:36Z`, `00:24:47Z`); `network.json latest_version` 0.3.120.
+- §7b ticked: surface pages stamped (`867b8010`), sitemap regenerated (`44c387ba`), `check-site-version.sh 0.3.120` ⇒ `OK — every version-bearing surface serves 0.3.120`.
+- Bundle capability box ticked n/a (no new capability in 0.3.120).
+- No blockers, no [TRIAGE]. Local `docs/pools.json` diff left untouched. Next run: §7c canary proof boxes.
+
+---
+
 ## 16:02 PT (2026-12-31) RELEASE LOOP — 0.3.120 §5: linux build GREEN; 3 boxes ticked, windows run still in flight
 
 - A0: origin/main HEAD `20603d9d` is docs-only ⇒ no CI run (paths-ignore, expected). Nothing red.
