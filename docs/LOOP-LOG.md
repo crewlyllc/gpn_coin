@@ -1,3 +1,11 @@
+## 17:33 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 0.7h) waits <24h, CI none for docs-only HEAD
+- A0: origin/main HEAD `233db08c` docs-only (LOOP-LOG) ⇒ no CI run (paths-ignore), nothing red.
+- State: 0 IN-PROGRESS; `new-item-age.py` ⇒ #453 NEW 0.7h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical) — no version opened, nothing bundled.
+- Health: site releases.json 0.3.120 == Cargo.toml 0.3.120; local node RPC `system_version` ⇒ 0.3.120; all gpn-* user units active; `gpn-incident-alarm` 17:34:03 PT `ok: no incident conditions`; no release lock.
+- No blockers, no [TRIAGE]. Next actionable trigger: #453 turns 24h old at 2027-01-01 16:55 PT (00:55 UTC Jan 2) or another NEW arrives.
+
+---
+
 ## 17:15 PT (2026-12-31) RELEASE LOOP — idle: 0.3.120 complete, no IN-PROGRESS, 1 NEW awaits; CI green
 
 - A0: origin/main HEAD `23b2b01a` docs-only (0.3.120 finalize) ⇒ no CI run (paths-ignore). Latest code runs on main: `b90fdbbe` and `0ac9d801` both success. (Note: intermediate `4d88534d` failed on `rustfmt (check, agent)`; superseded, main fmt clean.)
