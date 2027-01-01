@@ -1,3 +1,12 @@
+## 07:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 14.7h WAIT; PQ alarm filed
+- A0 CI: origin/main HEAD `c60f96fc` has 0 workflow runs (docs-only commit → paths-ignore, expected). Nothing red.
+- A: 0 IN-PROGRESS rows in GPN-LIST.md. 0.3.120 archived/complete (releases.json version 0.3.120, local node `system_version` ⇒ 0.3.120).
+- C: `scripts/new-item-age.py` ⇒ #453 NEW 14.7h (first added 2027-01-01 00:55 UTC), WAIT (< 24h); 1 NEW < five, not critical, no owner start → no version started.
+- docs: committed the 15:24Z PQ-exposure alarm (scheduled alarm written to docs/NEEDS-TRIAGE.md; same condition as prior days, already in triage).
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 07:14 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 14.3h WAIT
 - A0 CI: no workflow run exists for origin/main HEAD `ad568061` (docs-only commit: docs/LOOP-LOG.md + docs/pools.json) — expected, docs paths-ignore. Latest CI website runs: completed success (`c10f34fa`, `44c387ba`).
 - A: no IN-PROGRESS rows → no release checklist to work (0.3.120 archived and COMPLETE).
