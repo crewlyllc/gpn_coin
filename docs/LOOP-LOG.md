@@ -1,3 +1,12 @@
+## 13:16 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 20.3h WAIT, CI clean
+- A0 CI: origin/main HEAD `60ac1824` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). No red run to work.
+- A: 0 IN-PROGRESS rows in GPN-LIST.md; no open checklist (docs/releases/ holds only archive/, evidence/, timing/, INDEX.md); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node `system_version` ⇒ `0.3.120`.
+- C: `scripts/new-item-age.py` ⇒ #453 NEW 20.3h (first added 2027-01-01 00:55 UTC), WAIT (<24h); 1 NEW < five, not critical, no owner start ⇒ no version opened. Next trigger: #453 turns 24h old at 16:55 PT today.
+- Re-measured 453(b) precondition (read-only): `GET https://gpncoin.ai/api/network` at ~21:16Z ⇒ `access_points` = **1** entry (`http://142.129.54.88:8092`, this host, 0.3.120), `counts.access_points_now: 1`, `ap_seen_now: 5`, `backbone_now: 2` ⇒ still no second AP to fail over to.
+- No boxes ticked; no blockers; no [TRIAGE].
+
+---
+
 ## 12:54 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 20.0h WAIT, CI clean
 - A0 CI: origin/main HEAD `02ab9d53` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs on main: `CI website` c10f34fa success (00:37Z), `CI website` 44c387ba success (00:25Z); no red run.
 - A: 0 IN-PROGRESS rows; 0.3.120 checklist archived (no open checklist in docs/releases/); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node `system_version` ⇒ `0.3.120`.
