@@ -1,3 +1,11 @@
+## 11:14 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 18.3h WAIT, CI clean
+- A0 CI: origin/main HEAD `60c3b9ed` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: CI website `c10f34fa` success; Windows binaries `b90fdbbe` success (2026-12-31T23:34Z). Nothing red.
+- A: 0 IN-PROGRESS rows in GPN-LIST.md; 0.3.120 checklist archived (docs/releases/archive/0.3.120.md); releases.json serves 0.3.120; local node `system_version` ⇒ 0.3.120.
+- C: `scripts/new-item-age.py` ⇒ #453 NEW 18.3h (first added 2027-01-01 00:55 UTC), WAIT (< 24h); 1 NEW < five, not critical, no owner start → no version opened. Next trigger: #453 turns 24h old at 16:55 PT 2027-01-01.
+- No boxes ticked; no blockers; no [TRIAGE].
+
+---
+
 ## 10:54 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 18.0h WAIT, CI clean
 - A0 CI: origin/main HEAD `14481bfb` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest CI on main `b90fdbbe` success (2026-12-31T22:37Z), earlier `4d88534d` failure superseded; CI website latest `c10f34fa` success. Nothing red.
 - A: 0 IN-PROGRESS rows in GPN-LIST.md; 0.3.120 checklist archived at archive/0.3.120.md (0 unticked boxes); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node `system_version` ⇒ 0.3.120.
