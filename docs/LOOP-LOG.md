@@ -1,3 +1,11 @@
+## 17:55 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 1.0h) waits <24h, CI none for docs-only HEAD
+- A0: origin/main HEAD `cb3248fd` docs-only (LOOP-LOG) ⇒ 0 CI runs (paths-ignore), nothing red.
+- State: 0 IN-PROGRESS; `new-item-age.py` ⇒ #453 NEW 1.0h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical) — no version opened, nothing bundled.
+- Health: site releases.json 0.3.120 == Cargo.toml 0.3.120; local node RPC `system_version` ⇒ 0.3.120; all gpn-* user units active; no release lock.
+- No blockers, no [TRIAGE]. Next actionable trigger: #453 turns 24h old at 16:55 PT (2027-01-02 00:55 UTC) or another NEW arrives.
+
+---
+
 ## 17:33 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS, 1 NEW (#453, 0.7h) waits <24h, CI none for docs-only HEAD
 - A0: origin/main HEAD `233db08c` docs-only (LOOP-LOG) ⇒ no CI run (paths-ignore), nothing red.
 - State: 0 IN-PROGRESS; `new-item-age.py` ⇒ #453 NEW 0.7h (first added 2027-01-01 00:55 UTC) ⇒ WAIT (<24h, <5, not critical) — no version opened, nothing bundled.
