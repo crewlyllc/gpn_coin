@@ -1,3 +1,12 @@
+## 21:43 PT (2026-12-31) RELEASE LOOP — idle: no IN-PROGRESS rows, 1 NEW (#453, 4.8 h) waits
+
+- A0: no CI run exists for origin/main HEAD 94224af (docs SHA, paths-ignore) — nothing to act on.
+- Release state: 0.3.120 shipped/archived; no release-in-flight, no open checklist, 0 IN-PROGRESS rows.
+- C not triggered: `new-item-age.py` ⇒ #453 NEW 4.8 h — WAIT (< 24 h; 1 NEW, below five, not critical, no owner start).
+- No blockers, no [TRIAGE].
+
+---
+
 ## 21:23 PT (2026-12-31) RELEASE LOOP — idle: #453 NEW waits (<24h), CI clean, no IN-PROGRESS
 - A0: latest CI run for main (b90fdbbe, 22:37Z) conclusion=success; HEAD b65e1215 is docs-only (loop-log) so no run expected.
 - State: zero IN-PROGRESS rows; 1 NEW (#453, 4.5h old — waits; 16:55 PT 2027-01-01 is the 24h start). No version opened.
