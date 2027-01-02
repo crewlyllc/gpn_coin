@@ -1,3 +1,16 @@
+## 17:45 PT (2027-01-01) RELEASE LOOP — 0.3.121 checklist worked: §0e/§1/§2/§3b(blocked)/§3/§4 ticked; prebuild dispatched
+- A0 CI: origin/main HEAD `4023decb` (release 0.3.121 opened — a code commit, version bump) has CI run `53225981588` `in_progress` (created 00:55:21Z) — noted, not waited on.
+- A: 0.3.121 checklist `docs/releases/0.3.121.md` generated last run; worked IN ORDER:
+  - §0e 3/3 DONE — no clean Windows guest: `scripts/box4.sh 'echo alive'` ⇒ `box4: unreachable over the tailnet (ssh rc=255) after 2 attempt(s)`; box 1/box 3 live fleet nodes; box 2 owner-run only; GPN-209 GPU-less (`Get-VM` ⇒ Running). `test-lifecycle-fail-actions.py` ⇒ PASS 17.
+  - §1 3/3 and §2 6/6 ticked n/a — this batch carries no code change (row 453 is a live-proof row for 0.3.120's code; tree identical to 0.3.120).
+  - §3b box 453 ticked `blocked` — both live-only clauses need a venue the loop cannot supply: (a) clean Windows guest (venue question = NEEDS-TRIAGE row 256, AWAITING-OWNER), (b) second advertised AP: `GET https://gpncoin.ai/api/network` at 01:15Z ⇒ `access_points` = 1 (`http://142.129.54.88:8092`, 0.3.120), `access_points_now: 1`, `backbone_now: 2`, `leaf_now: 2`, `v6_only_now: 1`; box 1 leaf/NAT (router forward needed), box 3 `v6_only: true` (no IPv4 multiaddr). Open as AUDIT-2026-12-30a. Row 453 stays IN-PROGRESS in GPN-LIST.md (residual); release not held hostage.
+  - §3 4/4 DONE — `bump-version.py --check` ⇒ `lockstep: 16 manifest(s) and 16 lockfile entr(ies) agree`, `gpn version: 0.3.121`; CHANGELOG 0.3.121 section present, no `_TODO_`; `test-seed-parity.py` ⇒ `seed parity: PASSED (7/7 files match)`.
+  - §4 4/4 DONE — this commit is docs-only (no CI run expected); one docs commit; CI run on `4023decb` in_progress noted above.
+  - §5 box 1 DISPATCHED: `schtasks /Run /TN gpn-prebuild` on box 1 at 17:4x PT (task Status: Running, origin/main `4023decb`; previous result rc=0 from 2026-12-31). Handle written in the box. ENDED RUN per dispatch-and-end; next run: read `C:\gpn-ci\prebuild-rc.txt` + `prebuild.log` `RESULT: GREEN`, tick §5 box 1, then `scripts/dispatch-release.sh <sha>`.
+- No new [TRIAGE]; venue/network questions already filed (NEEDS-TRIAGE row 256, AUDIT-2026-12-30a).
+
+---
+
 ## 16:58 PT (2027-01-01) RELEASE LOOP — opened 0.3.121 (24h rule, row 453)
 A0: origin/main HEAD 9618274 is a docs-only loop-log commit (no CI run — paths-ignore).
 C: no IN-PROGRESS rows, 0.3.120 published and node reporting it. `new-item-age.py` ⇒ START:
