@@ -1,3 +1,12 @@
+## 16:58 PT (2027-01-01) RELEASE LOOP — opened 0.3.121 (24h rule, row 453)
+A0: origin/main HEAD 9618274 is a docs-only loop-log commit (no CI run — paths-ignore).
+C: no IN-PROGRESS rows, 0.3.120 published and node reporting it. `new-item-age.py` ⇒ START:
+row 453 NEW for 24.0 h. Bundled row 453 → IN-PROGRESS, `bump-version.py patch` → 0.3.121,
+CHANGELOG section written, `docs/releases/0.3.121.md` generated (1 in-progress box).
+One commit, one push. Next run starts §3b box 1.
+
+---
+
 ## 16:34 PT (2027-01-01) RELEASE LOOP — idle: no IN-PROGRESS, #453 NEW 23.7h WAIT, CI clean
 - A0 CI: origin/main HEAD `e7039159` is a docs-only loop-log commit → 0 workflow runs for that sha (paths-ignore, expected). Latest runs: `CI website` 53063376575 success (00:37Z, c10f34fa); `Windows binaries` 53056224126 success (2026-12-31T23:34Z, b90fdbbe). Nothing red.
 - A: 0 IN-PROGRESS rows in GPN-LIST.md; no open checklist (docs/releases/ holds only archive/, evidence/, timing/, INDEX.md); releases.json serves 0.3.120 (published 2027-01-01T00:23:35Z); local node RPC `system_version` ⇒ `0.3.120`.

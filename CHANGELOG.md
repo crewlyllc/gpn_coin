@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with
 the GPN-specific meaning of each level documented in `docs/updates.md`.
 
+## [0.3.121] - 2027-01-01
+
+Bumped from 0.3.120 (`scripts/bump-version.py patch`). Opened by the 24-hour rule (owner
+2026-12-28): `scripts/new-item-age.py` ⇒ START, row 453 `NEW` for 24.0 h (first added
+2027-01-01 00:55 UTC). The only `NEW` row is bundled; no critical rule applied.
+
+### Changed
+- **0.3.120 live-only proofs staged** (row 453) — the two clauses rows 451 and 452 shipped with
+  `NOT YET OBSERVED`: a fresh node on a clean machine reaching a registered provider with no
+  manual command (onboarding retry loop succeeding), and live NAT failover — killing AP #1
+  leaves the site API answering through another node and a job sent to a second node's AP
+  completes and settles on-chain.
+
+### Bundled
+- Row 453 — see `docs/releases/0.3.121.md` §3b for the item's done-when.
+
 ## [0.3.120] - 2026-12-31
 
 Bumped from 0.3.119 (`scripts/bump-version.py patch`). Opened by the 24-hour rule (owner
