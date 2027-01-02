@@ -1,3 +1,10 @@
+## 01:35 PT (2027-01-02) RELEASE LOOP — idle: no version open, row 454 WAIT (6.2h)
+- A0: latest CI run on main (44e776b5) conclusion success; no runs for current docs-only HEAD 72bbb06d (expected, docs paths-ignore).
+- No IN-PROGRESS items. 1 NEW item (#454, fixed in tree, unreleased) age 6.2h → WAIT (needs 5 NEW, critical, owner, or 24h).
+- No changes bundled; nothing to bump.
+
+---
+
 ## 01:14 PT (2027-01-02) RELEASE LOOP — idle: CI green, no version open, row 454 WAIT 6.0 h
 
 - **CI (A0):** origin/main HEAD `8d6063f5` is a loop-log docs commit — GitHub runs API for that SHA: `count 0` (paths-ignore working). Last code SHA `44e776b5` (row 454 fix): run `53242169474` `CI completed success`. Nothing to fix.
