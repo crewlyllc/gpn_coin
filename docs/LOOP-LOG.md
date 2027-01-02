@@ -1,3 +1,12 @@
+## 17:45 PT (2027-01-01) RELEASE LOOP — 0.3.121 §5: prebuild GREEN, release build dispatched
+- Read box-1 prebuild result for `4023decb`: `rc=0 finished=2027-01-01T17:40:10-08:00`, `RESULT: GREEN` (gpn-node+gpn-agent builds, both test suites, fmt, clippy all PASS).
+- CI on code SHA `4023decb` = success (run 53225981588); docs SHA 08a75c8d has no run (paths-ignore, expected).
+- Ticked §5 boxes: local prebuild GREEN, prebuild-is-SSH gate, exactly-one-dispatch.
+- Dispatched ONE release build on `4023decb` (tag `build/4023decb48b2`): linux `53230872767`, windows `53230877068` (both in_progress), unix `53230874784` (skipped).
+- Ended run per dispatch-and-end. Next run: poll the two runs, tick them, then release-cut.
+
+---
+
 ## 17:45 PT (2027-01-01) RELEASE LOOP — 0.3.121 checklist worked: §0e/§1/§2/§3b(blocked)/§3/§4 ticked; prebuild dispatched
 - A0 CI: origin/main HEAD `4023decb` (release 0.3.121 opened — a code commit, version bump) has CI run `53225981588` `in_progress` (created 00:55:21Z) — noted, not waited on.
 - A: 0.3.121 checklist `docs/releases/0.3.121.md` generated last run; worked IN ORDER:
