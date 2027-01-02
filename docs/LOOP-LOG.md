@@ -1,3 +1,13 @@
+## 03:53 PT (2027-01-02) RELEASE LOOP — idle: CI green, no release open, row 454 WAIT 8.6h
+
+- A0 CI: origin/main HEAD 24eb5853 is a docs-only loop-log commit (no run expected); latest CI run 53242169474 on 44e776b5 = success.
+- A: no IN-PROGRESS rows, no release checklist open (crate version 0.3.121, 0.3.121 archived + INDEX filed).
+- C: 1 NEW row (#454, Windows self-update firewall-helper hang, fix in tree unreleased), age 8.6h — `scripts/new-item-age.py` ⇒ WAIT (< 24h, < 5 items, not critical, no owner start). Nothing bundled.
+- Row 453 BLOCKED (venue; NEEDS-TRIAGE 256) unchanged.
+- No boxes ticked, no blockers, no [TRIAGE].
+
+---
+
 ## 03:35 PT (2027-01-02) RELEASE LOOP — idle: CI green, no release open, row 454 WAIT 8.3h
 
 - A0 CI: origin/main HEAD cd7d56b2 (docs-only loop-log commit; check-runs = Workers Builds success only, no code run expected). Latest GitHub Actions runs on main: 52878946677 / 52876796293 / 52875260282 (CI website) = success.
