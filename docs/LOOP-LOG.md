@@ -1,3 +1,12 @@
+## 23:10 PT (2027-01-01) RELEASE LOOP — idle: no version open, row 454 WAIT 3.8 h
+
+- **CI (A0):** origin/main HEAD `1b3d84c1` is a docs-only loop-log commit — no workflow run exists for it (paths-ignore working, checked runs API: 0 runs for that sha). Last code commit `44e776b5` (fix 454) CI: green.
+- **A/B:** no IN-PROGRESS rows in GPN-LIST.md; releases.json serves 0.3.121 (published); nothing in flight.
+- **C:** not triggered — 1 NEW item (#454), age 3.8 h (`new-item-age.py`: WAIT), not critical (node restart hang, not peering/AI), no owner start instruction. Next version waits; row 454's fix is already in tree at `44e776b5`.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 22:49 PT (2027-01-01) RELEASE LOOP — idle: no CI run for docs HEAD, no version open (1 NEW, 3.5 h)
 
 - A0 CI: origin/main HEAD `5b8dcd45` (loop-log docs commit) has 0 workflow runs (docs-only, paths-ignore — expected). Last code SHA `44e776b5` run `53242169474` concluded success. Nothing to fix.
