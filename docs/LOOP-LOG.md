@@ -1,3 +1,12 @@
+## 23:29 PT (2027-01-01) RELEASE LOOP — idle: CI green on 44e776b5, no version open, row 454 WAIT 4.2 h
+
+- **CI (A0):** origin/main HEAD `c9c9cfe7` is a loop-log docs commit (no workflow run expected; paths-ignore). Last code SHA `44e776b5` (fix 454) — CI run concluded **success** (API-checked via jeremyzguo PAT; plain unauthenticated API returns 404 — repo is private, token required).
+- **A/B:** no IN-PROGRESS rows; `~/.gpn/release-in-flight` absent; 0.3.121 archived with no unticked boxes, listed in INDEX.md, releases.json serves 0.3.121 (published 2027-01-02T02:25:45Z), local node `system_version` ⇒ `0.3.121`.
+- **C:** not triggered — 1 NEW item (#454, Windows self-update hang in firewall helper; fix in tree at 44e776b5), age 4.2 h (`new-item-age.py`: WAIT), not critical, no owner start instruction. Next version waits.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 23:10 PT (2027-01-01) RELEASE LOOP — idle: no version open, row 454 WAIT 3.8 h
 
 - **CI (A0):** origin/main HEAD `1b3d84c1` is a docs-only loop-log commit — no workflow run exists for it (paths-ignore working, checked runs API: 0 runs for that sha). Last code commit `44e776b5` (fix 454) CI: green.
