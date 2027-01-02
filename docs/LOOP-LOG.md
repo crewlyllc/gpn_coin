@@ -1,3 +1,11 @@
+## 18:47 PT (2027-01-01) RELEASE LOOP — 0.3.121 at §7c canary: waiting on canary node update timer (19:03:11 PST), nothing ticked
+- A0: no CI runs for HEAD f690362d (docs-only commit, paths-ignore — expected).
+- 0.3.121 §7c box 1 already carries the 18:35 handle; live `canary.json` still 0.3.120, local canary node `system_version` ⇒ 0.3.120. `gpn-canary-auto` (every 10 min) reports "waiting: canary runs 0.3.120, the site publishes 0.3.121 — nothing to prove yet". `gpn-update.timer` next run 19:03:11 PST (the 17:51 run predates the 0.3.121 publish at 02:25:45Z = 18:25:45 PT).
+- Next run: check canary node update + canary-auto after 19:03, then §7c boxes, then §8 `--verify-published`.
+- [TRIAGE] none.
+
+---
+
 ## 18:35 PT (2027-01-01) RELEASE LOOP — 0.3.121 published (cut + site surfaces green); canary proof pending
 
 - A0 CI: main HEAD `b2b62432` is docs-only (no run expected); code sha `4023decb` CI run 53225981588 = success.
