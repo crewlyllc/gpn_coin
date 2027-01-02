@@ -1,3 +1,12 @@
+## 20:09 PT (2027-01-01) RELEASE LOOP — idle: CI green on 44e776b5, no version open (1 NEW, 0.8 h)
+
+- A0 CI: origin/main HEAD `44e776b5` CI run `53242169474` completed **success**. Nothing to fix; not waited on.
+- No release in flight (`~/.gpn/release-in-flight` absent; no unticked checklist — 0.3.121 archived/filed). No IN-PROGRESS rows.
+- Queue: 1 NEW = row 454 (Windows update hangs in firewall helper — fixed in tree, unreleased), age 0.8 h ⇒ 24h-rule WAIT (not critical; fixed code waits for the next bundle). No version opened; no code change this run.
+- No [TRIAGE] item; no decision needed.
+
+---
+
 ## 19:43 PT (2027-01-01) RELEASE LOOP — idle: CI in progress on fix(454) HEAD, no version open (1 NEW, 0.4 h)
 - A0 CI: origin/main HEAD 44e776b5 (`fix(454): bound the post-swap PowerShell helpers`) — `Build + unit tests (linux)` in_progress, fmt+clippy/secret-scan/Workers success; per A0 noted, not waited on.
 - No release in flight (`~/.gpn/release-in-flight` absent, no unticked checklist; 0.3.121 closed/filed last run). No IN-PROGRESS rows.
