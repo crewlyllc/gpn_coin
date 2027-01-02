@@ -1,3 +1,10 @@
+## 17:57 PT (2027-01-01) RELEASE LOOP — 0.3.121 windows build failed on GitHub 500 (asset DELETE), re-run dispatched
+- A0 CI on origin/main HEAD `9562e96b` (docs-only) — no CI run expected; code SHA `4023decb` CI run `53225981588` is `success`.
+- §5 dispatch poll: Linux self-hosted `53230872767` in_progress; Windows `53230877068` **failure** at step 24 (publish GitHub Release): build/deploy/package/cosign-sign/provenance gate all PASSED (digest `d3d80200…85fb7`), then the old-asset DELETE returned `500 (Internal Server Error)` — upstream GitHub API, release 411990874 now has 0 assets.
+- Fix: `POST runs/53230877068/rerun-failed-jobs` ⇒ 201, run_attempt=2 in_progress (same run id/sha, not a re-dispatch). Handle written into §5 of docs/releases/0.3.121.md. ENDED RUN per dispatch-and-end.
+
+---
+
 ## 17:45 PT (2027-01-01) RELEASE LOOP — 0.3.121 §5: prebuild GREEN, release build dispatched
 - Read box-1 prebuild result for `4023decb`: `rc=0 finished=2027-01-01T17:40:10-08:00`, `RESULT: GREEN` (gpn-node+gpn-agent builds, both test suites, fmt, clippy all PASS).
 - CI on code SHA `4023decb` = success (run 53225981588); docs SHA 08a75c8d has no run (paths-ignore, expected).
