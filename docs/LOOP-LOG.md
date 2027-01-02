@@ -1,3 +1,11 @@
+## 19:43 PT (2027-01-01) RELEASE LOOP — idle: CI in progress on fix(454) HEAD, no version open (1 NEW, 0.4 h)
+- A0 CI: origin/main HEAD 44e776b5 (`fix(454): bound the post-swap PowerShell helpers`) — `Build + unit tests (linux)` in_progress, fmt+clippy/secret-scan/Workers success; per A0 noted, not waited on.
+- No release in flight (`~/.gpn/release-in-flight` absent, no unticked checklist; 0.3.121 closed/filed last run). No IN-PROGRESS rows.
+- Queue: 1 NEW = row 454, age 0.4 h ⇒ 24h-rule WAIT (not critical per the critical definition; fixed in tree, waits for the next bundle). No version opened.
+- No [TRIAGE] item; no decision needed.
+
+---
+
 ## 19:25 PT (2027-01-01) RELEASE LOOP — row 454 fixed in tree (bounded helper timeout); row 453 closed out of 0.3.121 → BLOCKED (venue)
 - A0 CI: no workflow run for origin/main HEAD 1cd36ca6 (docs-only SHA, paths-ignore — expected). Nothing to act on.
 - 0.3.121 state checked: `archive/0.3.121.md` 62/62 ticked, releases.json 0.3.121 (2027-01-02T02:25:45Z), node `system_version` 0.3.121, INDEX row present — B is satisfied; the only bundled row (453) kept IN-PROGRESS last run and that word is now wrong (IN-PROGRESS = "in a version being built"). Corrected to BLOCKED with the owner question named (NEEDS-TRIAGE 256 + AUDIT-2026-12-30a).
