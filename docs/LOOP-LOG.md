@@ -1,3 +1,15 @@
+## 18:35 PT (2027-01-01) RELEASE LOOP — 0.3.121 published (cut + site surfaces green); canary proof pending
+
+- A0 CI: main HEAD `b2b62432` is docs-only (no run expected); code sha `4023decb` CI run 53225981588 = success.
+- §5 TICKED 11/11: linux run `53230872767` success, windows run `53230877068` attempt 2 success (attempt 1 hit upstream GitHub 500 on asset DELETE; re-run via rerun-failed-jobs per `bd91685c`); same sha `4023decb`; cosign verify-blob Verified OK on both re-downloaded assets; digests linux `f755012b…` 358,647,573 B, windows `d3d80200…` 267,303,389 B.
+- §6 TICKED 2/2: no code change in batch (manifests only); `gpn-node --version` ⇒ 0.3.121, `gpn_node --version` ⇒ 0.3.121 (spec 57, 4023decb), windows exe strings 0.3.121.
+- §7 TICKED 4/4: `release-cut.sh --version 0.3.121` rc 0 ⇒ `released 0.3.121`, commit `64af4829`, live releases.json 0.3.121 (published 2027-01-02T02:25:45Z) polled twice; network.json latest_version 0.3.121.
+- §7b TICKED 5/5: site stamp commits `378b26b0` + `7ba3c0e0` (docs/downloads.md source had been stale at 0.3.116 — fixed at the source then regenerated), sitemap commit `200272aa`; `check-site-version.sh 0.3.121` ⇒ OK every surface; gen-sitemap-lastmod --check all 29 current.
+- §7c/§8 PENDING (handle): local canary node still 0.3.120; `gpn-update.timer` next 19:03:11 PST, then `gpn-canary-auto.timer` (10 min) publishes canary.json; `--verify-published` currently ABORTs "the fleet is HELD — canary.json proves 0.3.120". Next run polls canary.json, then §8/§9/§10.
+- Untouched: another session's `docs/pools.json` refresh left uncommitted (not staged).
+
+---
+
 ## 18:08 PT (2027-01-01) AUDIT — clean (0 faults, 0 fixes)
 
 - **Units:** 35 gpn units listed; all 10 enabled services active/running (gpn-fleet, accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, oracle, provider-heartbeat, provider). No enabled-but-dead unit.
