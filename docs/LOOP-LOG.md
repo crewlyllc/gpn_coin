@@ -1,3 +1,12 @@
+## 01:14 PT (2027-01-02) RELEASE LOOP — idle: CI green, no version open, row 454 WAIT 6.0 h
+
+- **CI (A0):** origin/main HEAD `8d6063f5` is a loop-log docs commit — GitHub runs API for that SHA: `count 0` (paths-ignore working). Last code SHA `44e776b5` (row 454 fix): run `53242169474` `CI completed success`. Nothing to fix.
+- **A/B:** no IN-PROGRESS rows (`grep -E '^\| [0-9]+ \| *`?IN-PROGRESS'` = 0); `~/.gpn/release-in-flight` absent; `docs/releases/` holds only `INDEX.md` (0.3.121 archived, INDEX row present, releases.json serves it, live node reports 0.3.121). Nothing in flight.
+- **C:** not triggered — 1 NEW row (#454, Windows self-update hang in firewall helper; fix already in tree at `44e776b5`, unreleased: `HELPER_TIMEOUT_SECS = 60` + `output_bounded()` at `gpn-agent/src/update.rs:3506`, tests `row352_tests` incl. `a_wedged_helper_is_killed_at_the_deadline_not_waited_on_forever:9335`). `new-item-age.py` ⇒ `#454 NEW for 5.9h` = WAIT (< 24 h); not critical; no owner start instruction. Next version waits.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 00:55 PT (2027-01-02) RELEASE LOOP — idle: CI green, no version open, row 454 WAIT 5.6 h
 
 - **CI (A0):** origin/main HEAD `9908296d` is a loop-log docs commit — 0 workflow runs for that SHA (paths-ignore working, token API-checked). Last code SHA `44e776b5` (fix 454) concluded **success** (run `53242169474`). Nothing to fix.
