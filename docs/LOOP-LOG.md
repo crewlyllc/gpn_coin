@@ -1,3 +1,12 @@
+## 02:13 PT (2027-01-02) RELEASE LOOP — idle: CI clean, no version open, row 454 WAIT 6.9h
+- A0 CI: 0 workflow runs for origin/main HEAD 23869bd3 (docs-only loop-log commit — paths-ignore expected). Last code SHA 44e776b5 run 53242169474 = success (per prior runs).
+- B: no IN-PROGRESS rows (`awk -F'|' '$2 ~ /IN-PROGRESS/'` = 0, only the state table line); `~/.gpn/release-in-flight` absent; 0.3.121 archived (docs/releases/archive/0.3.121.md) + INDEX row present; live releases.json ⇒ 0.3.121 (published 2027-01-02T02:25:45Z); local node `system_version` ⇒ 0.3.121. Nothing in flight.
+- C: not triggered — 1 NEW row (#454, Windows self-update firewall-helper hang; fix in tree at 44e776b5, unreleased). `new-item-age.py` ⇒ `#454 NEW for 6.9h — WAIT` (< 24 h); < 5 NEW, not critical, no owner start instruction. Next version waits.
+- Row 453 BLOCKED (venue; NEEDS-TRIAGE 256 / AUDIT-2026-12-30a) unchanged, nothing new to work this run.
+- No [TRIAGE] item. Nothing needs Jeremy.
+
+---
+
 ## 01:55 PT (2027-01-02) RELEASE LOOP — idle: CI green, no version open, row 454 WAIT 6.6h
 - A0 CI: no runs for HEAD 83045db9 (docs-only). Latest code run 44e776b5 (CI) success; website canary 09eb0ee2 success.
 - No `IN-PROGRESS` rows; 0.3.121 archived + INDEX row present; no `~/.gpn/release-in-flight` lock.
