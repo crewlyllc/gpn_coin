@@ -1,3 +1,12 @@
+## 00:55 PT (2027-01-02) RELEASE LOOP — idle: CI green, no version open, row 454 WAIT 5.6 h
+
+- **CI (A0):** origin/main HEAD `9908296d` is a loop-log docs commit — 0 workflow runs for that SHA (paths-ignore working, token API-checked). Last code SHA `44e776b5` (fix 454) concluded **success** (run `53242169474`). Nothing to fix.
+- **A/B:** no IN-PROGRESS rows; `~/.gpn/release-in-flight` absent; 0.3.121 archived + filed in INDEX.md; releases.json serves 0.3.121 (published 2027-01-02T02:25:45Z); live node `system_version` ⇒ `0.3.121`. Nothing in flight.
+- **C:** not triggered — 1 NEW item (#454, Windows self-update hang in firewall helper; fix in tree at `44e776b5`, unreleased), age 5.6 h (`new-item-age.py`: WAIT < 24 h), not critical, no owner start instruction. Next version waits.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 00:33 PT (2027-01-02) RELEASE LOOP — idle: CI green, no version open, row 454 WAIT 5.2 h
 
 - **CI (A0):** origin/main HEAD `912473a8` is a loop-log docs commit — 0 workflow runs for that SHA (paths-ignore working, API-checked with token). Last code SHA `44e776b5` (fix 454) already concluded **success** (run `53242169474`). Nothing to fix.
