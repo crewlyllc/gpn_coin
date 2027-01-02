@@ -1,3 +1,27 @@
+## 00:07 PT (2027-01-02) AUDIT — clean (0 faults; routine cleanup freed 1.7G)
+
+- **Units:** 35 gpn units listed; all 10 enabled services active/running (gpn-fleet, accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, oracle, provider-heartbeat, provider). Disabled gpn-node.service inactive = expected (fleet runs the node). No enabled-but-dead unit; all 13 enabled timers waiting.
+- **Ports:** 9944 chain RPC, 8092 `/v1/models` (5 models), 8093 heartbeat, 8099 dashboard (HTTP 200), 11434 ollama all answering.
+- **Chain:** `system_chain` = "GPN Public Testnet", `system_version` = 0.3.121, `system_peers` = 4 authorities (best 572,128–572,941), local header at block 572,030 (`0x8be7e`).
+- **journalctl --user -u gpn-fleet -n 300:** 0 lines matching panic/Reason:/restart/Incompatible pruning/update fail/taskkill/error/fatal/banned.
+- **Updater:** `~/.gpn/update/update-attempts.json` last entry 0.3.121 → outcome `confirmed`, attempts 1, reason "", release_id f755012b….
+- **Release loop** (`cron runs --id feff1358…`): last run status `ok` (27.6 s, "NO_REPLY — idle run logged (CI green on 44e776b5, no version open, row 454 WAIT at 4.5 h)"). No timeouts/errors.
+- **Box 1 (SSH):** gpn-node.exe = `C:\gpn\data\update\versions\0.3.121\gpn-node.exe`; its :9944 `system_version` = 0.3.121.
+- **Release record:** 0.3.121 in `docs/releases/INDEX.md` (line 8), `docs/releases/archive/0.3.121.md` (62 KB), GPN-LIST row 453 documented closed-out → BLOCKED (version shipped with no COMPLETE fix rows; only bundled row was the blocked venue row). `website/releases.json` = 0.3.121 == local node == box 1 node.
+- **Disk:** `/` 439G, 301G → 300G used, **116G → 118G avail (73% → 72%)** — above the 25% threshold. Deleted three duplicated release-verification copies >12 h old, none held by any process (`lsof` clean): `/tmp/rel120` 560M, `/tmp/w119` 362M, `/tmp/winverify` 792M = **1.7G freed**. Left: `/tmp/gpn-testnet-snapshot-20270101-120016.tar.gz` 4.0G (20 h old, weekly snapshot upload still current) and `/tmp/gpn121` 1.7G (6 h old, current release's verification copy). No /tmp dirs >3 d; no `/tmp/*.log` >7 d.
+- **Resources:** `free -h` 26 GiB available (limit 4 GiB). Load 1.91. GPU RTX 4060 1423/8188 MiB, 100% util. cargo/rustc not running.
+- **Hidden space (measured, kept — owner rule):**
+  - `~/.cache` 54G (huggingface 53G — models, never delete; `gpn-release-cut` 597M re-downloadable, left — disk healthy)
+  - `~/.ci-cache` **48G — grew 25G → 48G since the 18:08 audit (6 h);** owner decision: keep, report growth. 54,366 files, 32,385 >3 d; prune timer not forced (disk healthy >20%).
+  - `~/.openclaw/workspace/shared` 15G (never delete)
+  - `~/ollama` 8.1G (weights — keep)
+  - `/tmp` 7.4G → 5.7G after cleanup
+  - `~/.openclaw/plugin-runtime-deps` 1.5G; `agents/main/sessions` 553M; `cron/runs` 36M.
+  - No `target/debug` or `*/target/*/incremental` under any worktree; no bin-snapshots dir.
+- Nothing to fix. No [TRIAGE].
+
+---
+
 ## 23:49 PT (2027-01-01) RELEASE LOOP — idle: CI green on 44e776b5, no version open, row 454 WAIT 4.5 h
 
 - **CI (A0):** origin/main HEAD `438586f3` is a loop-log docs commit (no workflow run expected; paths-ignore). Last code SHA `44e776b5` — CI run `53242169474` concluded **success**. Nothing to fix.
