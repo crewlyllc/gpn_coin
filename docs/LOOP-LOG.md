@@ -1,3 +1,15 @@
+## 19:28 PT (2027-01-01) RELEASE LOOP — 0.3.121 CLOSED: canary proof published (09eb0ee2), §7c/§8/§9/§10/§10b ticked 62/62, filed to archive; new row 454 (Windows update hangs in firewall helper)
+- A0 CI: no workflow run for origin/main HEAD 3e09b100 (docs-only SHA) — nothing to act on.
+- 0.3.121 §7c: canary node self-updated 19:03:23→19:04:42 (`gpn-update: confirm: process=up rpc=yes 6s version=0.3.121`, `confirmed 0.3.121 is running`); submitted channel job 1798859134953 on `tuned-6542:latest` routed to the canary provider `5ENqSp…`; `canary-auto.sh --version 0.3.121` ⇒ `committed 09eb0ee2`, live `canary.json` = 0.3.121 ×2 (+10 s). box 3 (non-canary) went from `HELD here` (19:04:40) to installing 0.3.121 at 19:08:44 and running 0.3.121 at 19:16:17.
+- §8: `release-cut.sh --verify-published --version 0.3.121` ⇒ PASS (linux 358647573 B f755012b…, windows 267303389 B d3d80200…); `check-site-version.sh 0.3.121` ⇒ OK every surface.
+- §9/§10: canary 0.3.121 since 19:04:42, box 3 0.3.121 since 19:16:17; `curl :8092/network` 19:21 ⇒ AP entry 0.3.121, peers_live 4, healthy_now 3, offline 0; no bans since restart; rollback trees 0.3.120 retained on both.
+- §10b: `release-timing.py 0.3.121` ⇒ total 1h37m, slowest step 52m05s (§5 per-item SSH evidence); the other ~40 min was the hourly updater wait before the canary could prove the release.
+- Filed: `docs/releases/archive/0.3.121.md` (62/62), INDEX row added. Row 453 stays IN-PROGRESS (blocked — venue; NEEDS-TRIAGE row 256), not marked COMPLETE — its two live clauses are still unobserved.
+- DEFECT row 454 (NEW): box 3's `gpn_update --apply` hung 10+ min in `powershell -File C:\gpn\fix-firewall.ps1` (best-effort firewall re-derivation), so the wrapper never restarted the node — box 3 was DOWN 19:12:38–19:16:17 until `schtasks /Run /TN GPN-Node`. Fix needed: bounded timeout on the firewall helper so it can never block the swap/restart.
+- No [TRIAGE] item raised this run.
+
+---
+
 ## 18:47 PT (2027-01-01) RELEASE LOOP — 0.3.121 at §7c canary: waiting on canary node update timer (19:03:11 PST), nothing ticked
 - A0: no CI runs for HEAD f690362d (docs-only commit, paths-ignore — expected).
 - 0.3.121 §7c box 1 already carries the 18:35 handle; live `canary.json` still 0.3.120, local canary node `system_version` ⇒ 0.3.120. `gpn-canary-auto` (every 10 min) reports "waiting: canary runs 0.3.120, the site publishes 0.3.121 — nothing to prove yet". `gpn-update.timer` next run 19:03:11 PST (the 17:51 run predates the 0.3.121 publish at 02:25:45Z = 18:25:45 PT).

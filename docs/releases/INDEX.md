@@ -5,6 +5,7 @@ the checklist's last box is ticked and the version is published.
 
 | version | published | items | checklist |
 |---|---|---|---|
+| 0.3.121 | 2027-01-01 | 453 (blocked — venue: clean-guest install proof + a second advertised AP; the release shipped nothing else and is not held hostage; residual stays on row 453) | archive/0.3.121.md |
 | 0.3.120 | 2026-12-31 | 451 (an unregistered node retries onboarding in the background with 120→600→1800 s backoff and stops on a terminal reason; the AP's heartbeat 403 names reason + action — `unregistered_heartbeat_body` unit-tested), 452 (node maps/opens :8092 beside :30333; `/api/network` advertises an AP only after a dial-back `/health` verify; local-first covers image/audio/fine-tune via loopback `/local/job`) | archive/0.3.120.md |
 | 0.3.119 | 2026-12-30 | 450 (every node runs and supervises its own access point on `127.0.0.1:8092`, `0.0.0.0` when dialable; local-first chat from the node's own AP; `/api/network` publishes `access_points`; providers poll every AP; worker failover + `/access-points`; per-AP token; dashboard Chat page 1 / Node page 2 — COMPLETE for the shipped scope; live failover proof blocked on `:8092` reachability, residual row 452) | archive/0.3.119.md |
 | 0.3.118 | 2026-12-29 | 449 (update publish rename retry + in-place extract on AV denial — canary host and box 3 both `CONFIRMED: 0.3.118 is running` unattended; unit tests 1024/0) | archive/0.3.118.md |
