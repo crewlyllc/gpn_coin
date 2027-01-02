@@ -1,3 +1,12 @@
+## 00:10 PT (2027-01-02) RELEASE LOOP — idle: CI green on 44e776b5, no version open, row 454 WAIT 4.8 h
+
+- **CI (A0):** origin/main HEAD `43442793` is an audit docs commit — 0 workflow runs (paths-ignore working, API-checked). Last code SHA `44e776b5` (fix 454): CI run `53242169474` concluded **success** (2027-01-02T03:29:01Z).
+- **A/B:** no IN-PROGRESS rows; `~/.gpn/release-in-flight` absent; 0.3.121 archived + filed, releases.json serves 0.3.121, live node `system_version` ⇒ `0.3.121`. Nothing in flight.
+- **C:** not triggered — 1 NEW item (#454, Windows self-update hang in firewall helper; fix in tree at `44e776b5`, unreleased), age 4.8 h (`new-item-age.py`: WAIT < 24 h), not critical, no owner start instruction. Next version waits.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 00:07 PT (2027-01-02) AUDIT — clean (0 faults; routine cleanup freed 1.7G)
 
 - **Units:** 35 gpn units listed; all 10 enabled services active/running (gpn-fleet, accesspoint, diffusion, explorer, faucet, finetune, fleet-directive, oracle, provider-heartbeat, provider). Disabled gpn-node.service inactive = expected (fleet runs the node). No enabled-but-dead unit; all 13 enabled timers waiting.
