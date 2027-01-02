@@ -1,3 +1,12 @@
+## 20:49 PT (2027-01-01) RELEASE LOOP — idle: no CI run for docs HEAD, no version open (1 NEW, 1.5 h)
+
+- A0 CI: origin/main HEAD `031b66fc` (loop-log docs commit) has 0 workflow runs (docs-only, paths-ignore — expected). Last code SHA `44e776b5` run `53242169474` concluded success. Nothing to fix; not waited on.
+- No release in flight (`~/.gpn/release-in-flight` absent; no unticked checklist — 0.3.121 archived/filed). No IN-PROGRESS rows.
+- Queue: 1 NEW = row 454 (Windows update hangs in firewall helper — fixed in tree at 44e776b5, unreleased), `new-item-age.py` ⇒ 1.5 h, WAIT (< 24 h, not critical). No version opened; no code change this run.
+- No [TRIAGE] item; no decision needed.
+
+---
+
 ## 20:33 PT (2027-01-01) RELEASE LOOP — idle: CI green on 44e776b5, no version open (1 NEW, ~1.2 h)
 
 - A0 CI: latest code HEAD `44e776b5` CI run `53242169474` completed **success**; origin/main HEAD `c04a7644` is docs-only (loop log, paths-ignore, no run expected). Nothing to fix.
