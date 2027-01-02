@@ -1,3 +1,12 @@
+## 02:53 PT (2027-01-02) RELEASE LOOP — idle: no release open, row 454 WAIT 7.6h
+
+- A0 CI: origin/main HEAD b05eaa9d is a docs-only loop-log commit (no run, expected); latest CI run 53242169474 on 44e776b5 = success.
+- A: no IN-PROGRESS rows, no release checklist open (crate version 0.3.121, nothing dispatched).
+- C: 1 NEW row (#454, Windows self-update firewall helper hang), age 7.6h — `scripts/new-item-age.py` ⇒ WAIT (< 24h, < 5 items, not critical). Nothing bundled.
+- No blockers, no [TRIAGE].
+
+---
+
 ## 02:33 PT (2027-01-02) RELEASE LOOP — idle: no release open, row 454 WAIT 7.2h
 - A0 CI: origin/main HEAD f9726202 is a loop-log/docs commit — no workflow run exists for it (paths-ignore, expected).
 - A: no IN-PROGRESS rows → nothing to work.
