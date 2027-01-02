@@ -1,3 +1,12 @@
+## 01:55 PT (2027-01-02) RELEASE LOOP — idle: CI green, no version open, row 454 WAIT 6.6h
+- A0 CI: no runs for HEAD 83045db9 (docs-only). Latest code run 44e776b5 (CI) success; website canary 09eb0ee2 success.
+- No `IN-PROGRESS` rows; 0.3.121 archived + INDEX row present; no `~/.gpn/release-in-flight` lock.
+- `new-item-age.py`: #454 NEW 6.6 h — WAIT (<24 h); 1 NEW, no critical trigger ⇒ no version opened.
+- Row 453 BLOCKED (venue, NEEDS-TRIAGE row 256) unchanged; 0.3.121 shipped nothing else and is not held hostage.
+- No [TRIAGE] item this run. Nothing needs Jeremy.
+
+---
+
 ## 01:35 PT (2027-01-02) RELEASE LOOP — idle: no version open, row 454 WAIT (6.2h)
 - A0: latest CI run on main (44e776b5) conclusion success; no runs for current docs-only HEAD 72bbb06d (expected, docs paths-ignore).
 - No IN-PROGRESS items. 1 NEW item (#454, fixed in tree, unreleased) age 6.2h → WAIT (needs 5 NEW, critical, owner, or 24h).
