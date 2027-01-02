@@ -1,3 +1,13 @@
+## 00:33 PT (2027-01-02) RELEASE LOOP — idle: CI green, no version open, row 454 WAIT 5.2 h
+
+- **CI (A0):** origin/main HEAD `912473a8` is a loop-log docs commit — 0 workflow runs for that SHA (paths-ignore working, API-checked with token). Last code SHA `44e776b5` (fix 454) already concluded **success** (run `53242169474`). Nothing to fix.
+- **A/B:** no IN-PROGRESS rows; `~/.gpn/release-in-flight` absent; releases.json serves 0.3.121, live node `system_version` ⇒ `0.3.121`. Nothing in flight.
+- **C:** not triggered — 1 NEW item (#454, Windows self-update hang in firewall helper; fix in tree at `44e776b5`, unreleased), age 5.2 h (`new-item-age.py`: WAIT < 24 h), not critical, no owner start instruction. Next version waits.
+- **pools.json:** refresh from the 00:18 PT verify run committed with this entry — 4/4 required pools dns+subscribe ok (herominers, woolypooly, 2miners, k1pool).
+- No blockers, no [TRIAGE].
+
+---
+
 ## 00:10 PT (2027-01-02) RELEASE LOOP — idle: CI green on 44e776b5, no version open, row 454 WAIT 4.8 h
 
 - **CI (A0):** origin/main HEAD `43442793` is an audit docs commit — 0 workflow runs (paths-ignore working, API-checked). Last code SHA `44e776b5` (fix 454): CI run `53242169474` concluded **success** (2027-01-02T03:29:01Z).
