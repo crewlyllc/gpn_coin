@@ -3191,19 +3191,20 @@ pub fn reassert_defender_exclusions(base_path: &Path) -> Option<String> {
                 .to_string(),
         );
     }
-    match std::process::Command::new("powershell")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+    let mut cmd = std::process::Command::new("powershell");
+    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&helper)
-        .args(["-Consent", "yes"])
-        .output()
-    {
-        Ok(o) => Some(format!(
+        .args(["-Consent", "yes"]);
+    match output_bounded(&mut cmd, Duration::from_secs(HELPER_TIMEOUT_SECS)) {
+        BoundedOutput::Finished { stdout, .. } => Some(format!(
             "defender: refreshed exclusions for the staged version tree: {}",
-            String::from_utf8_lossy(&o.stdout)
-                .trim()
-                .replace('\n', " | ")
+            stdout.trim().replace('\n', " | ")
         )),
-        Err(e) => Some(format!(
+        BoundedOutput::TimedOut { secs } => Some(format!(
+            "defender: fix-defender.ps1 did not finish within {secs} s — killed, exclusions NOT \
+             refreshed for the staged version tree (best effort)"
+        )),
+        BoundedOutput::Failed(e) => Some(format!(
             "defender: could not refresh exclusions for the staged version tree: {e}"
         )),
     }
@@ -3492,6 +3493,71 @@ impl FirewallCoverage {
     }
 }
 
+/// Row 454: box 3's `gpn_update --apply` hung 10+ minutes inside
+/// `powershell -File C:\gpn\fix-firewall.ps1` (pid 17648, CPU 5.7 s, no
+/// progress), and the wrapper waits on the apply child — so the node stayed
+/// DOWN from 19:12 until it was started by hand at 19:16. A helper the install
+/// already agreed to is best-effort: it may fail, it may say nothing useful,
+/// but it must never be able to hold a restart hostage.
+///
+/// Seconds any out-of-band PowerShell helper (`fix-firewall.ps1`,
+/// `fix-defender.ps1`, the installer's `-UpdateTaskOnly`) gets before it is
+/// killed and the timeout reported. Normal runs finish in ~1-3 s.
+pub const HELPER_TIMEOUT_SECS: u64 = 60;
+
+/// What a bounded helper run produced.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BoundedOutput {
+    /// The helper exited on its own inside the budget.
+    Finished { stdout: String, code: Option<i32> },
+    /// The helper was still alive when the budget expired; it has been killed.
+    TimedOut { secs: u64 },
+    /// The helper could not be started at all (e.g. no `powershell` on this box).
+    Failed(String),
+}
+
+/// Run a command with a hard deadline (row 454). `Output::output()` has no
+/// timeout, so a wedged child blocks the updater — and the restart that sits
+/// behind it — forever. Poll `try_wait` and kill on expiry.
+pub fn output_bounded(cmd: &mut std::process::Command, timeout: Duration) -> BoundedOutput {
+    use std::io::Read;
+    let mut child = match cmd
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    {
+        Ok(c) => c,
+        Err(e) => return BoundedOutput::Failed(e.to_string()),
+    };
+    let started = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let mut buf = Vec::new();
+                if let Some(mut out) = child.stdout.take() {
+                    let _ = out.read_to_end(&mut buf);
+                }
+                return BoundedOutput::Finished {
+                    stdout: String::from_utf8_lossy(&buf).into_owned(),
+                    code: status.code(),
+                };
+            }
+            Ok(None) => {
+                if started.elapsed() >= timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return BoundedOutput::TimedOut {
+                        secs: timeout.as_secs(),
+                    };
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            Err(e) => return BoundedOutput::Failed(e.to_string()),
+        }
+    }
+}
+
 /// Windows-only: re-derive the inbound program rules after a swap, so they
 /// follow `data\update\versions\<v>\` (row 352).
 ///
@@ -3508,13 +3574,12 @@ pub fn reassert_firewall_rules(install: &Path) -> Option<String> {
     if !helper.is_file() {
         return None;
     }
-    match std::process::Command::new("powershell")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
-        .arg(&helper)
-        .output()
-    {
-        Ok(o) => {
-            let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
+    let mut cmd = std::process::Command::new("powershell");
+    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&helper);
+    match output_bounded(&mut cmd, Duration::from_secs(HELPER_TIMEOUT_SECS)) {
+        BoundedOutput::Finished { stdout, code } => {
+            let out = stdout.trim().to_string();
             let mut last = String::new();
             for line in out.lines().filter(|l| l.contains("firewall:")) {
                 last = line.trim().to_string();
@@ -3522,13 +3587,19 @@ pub fn reassert_firewall_rules(install: &Path) -> Option<String> {
             Some(if last.is_empty() {
                 format!(
                     "firewall: helper ran after the swap (exit {})",
-                    o.status.code().unwrap_or(-1)
+                    code.unwrap_or(-1)
                 )
             } else {
                 format!("firewall: rules re-derived after the swap — {last}")
             })
         }
-        Err(e) => Some(format!(
+        // Row 454: a wedged helper is reported and skipped — the update (and
+        // the restart behind it) continues.
+        BoundedOutput::TimedOut { secs } => Some(format!(
+            "firewall: fix-firewall.ps1 did not finish within {secs} s — killed, rules NOT \
+             re-derived after the swap (best effort: the update continues)"
+        )),
+        BoundedOutput::Failed(e) => Some(format!(
             "firewall: could not re-derive rules after the swap: {e}"
         )),
     }
@@ -3560,21 +3631,20 @@ pub fn refresh_update_wrapper(install: &Path, bundle: &Path) -> Option<String> {
     let installer = [bundle.join("install.ps1"), install.join("install.ps1")]
         .into_iter()
         .find(|p| p.is_file())?;
-    match std::process::Command::new("powershell")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+    let mut cmd = std::process::Command::new("powershell");
+    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&installer)
         .args(["-UpdateTaskOnly", "-InstallDir"])
-        .arg(install)
-        .output()
-    {
-        Ok(o) => {
-            let out = String::from_utf8_lossy(&o.stdout);
+        .arg(install);
+    match output_bounded(&mut cmd, Duration::from_secs(HELPER_TIMEOUT_SECS)) {
+        BoundedOutput::Finished { stdout, code } => {
+            let out = stdout;
             let wrote = out
                 .lines()
                 .any(|l| l.contains("update-and-restart.ps1") || l.contains("update task"));
             Some(format!(
                 "wrapper: re-derived from the bundle (exit {}, {})",
-                o.status.code().unwrap_or(-1),
+                code.unwrap_or(-1),
                 if wrote {
                     "installer reported the wrapper"
                 } else {
@@ -3582,7 +3652,13 @@ pub fn refresh_update_wrapper(install: &Path, bundle: &Path) -> Option<String> {
                 }
             ))
         }
-        Err(e) => Some(format!(
+        // Row 454: same bounded rule as the firewall helper — this runs on the
+        // same post-swap path, so a hang here would hold the restart too.
+        BoundedOutput::TimedOut { secs } => Some(format!(
+            "wrapper: install.ps1 -UpdateTaskOnly did not finish within {secs} s — killed, \
+             update-and-restart.ps1 NOT re-derived (best effort: the update continues)"
+        )),
+        BoundedOutput::Failed(e) => Some(format!(
             "wrapper: could not re-derive update-and-restart.ps1 from the bundle: {e}"
         )),
     }
@@ -9253,6 +9329,51 @@ mod row352_tests {
         assert!(cov.expected.is_empty());
         assert!(!cov.complete());
         assert!(cov.sentence().contains("no GPN binary"));
+    }
+
+    #[test]
+    fn a_wedged_helper_is_killed_at_the_deadline_not_waited_on_forever() {
+        // Row 454: `Output::output()` has no timeout, so box 3's hung
+        // `fix-firewall.ps1` held the apply child — and the node, which waits
+        // behind it — down for as long as it cared to. The bounded runner
+        // returns TimedOut and reaps the child.
+        #[cfg(unix)]
+        {
+            let start = std::time::Instant::now();
+            let mut cmd = std::process::Command::new("sh");
+            cmd.args(["-c", "sleep 30"]);
+            let got = output_bounded(&mut cmd, Duration::from_millis(300));
+            assert_eq!(got, BoundedOutput::TimedOut { secs: 0 }, "{got:?}");
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "the deadline must end the wait promptly: {:?}",
+                start.elapsed()
+            );
+        }
+    }
+
+    #[test]
+    fn a_helper_that_finishes_inside_the_budget_reports_its_output() {
+        #[cfg(unix)]
+        {
+            let mut cmd = std::process::Command::new("sh");
+            cmd.args(["-c", "echo firewall: covered 2/2"]);
+            let got = output_bounded(&mut cmd, Duration::from_secs(10));
+            match got {
+                BoundedOutput::Finished { stdout, code } => {
+                    assert_eq!(code, Some(0));
+                    assert!(stdout.contains("firewall: covered 2/2"), "{stdout}");
+                }
+                other => panic!("expected Finished, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn a_missing_helper_program_is_reported_not_a_panic() {
+        let mut cmd = std::process::Command::new("/nonexistent/definitely-not-a-helper");
+        let got = output_bounded(&mut cmd, Duration::from_secs(1));
+        assert!(matches!(got, BoundedOutput::Failed(_)), "{got:?}");
     }
 }
 

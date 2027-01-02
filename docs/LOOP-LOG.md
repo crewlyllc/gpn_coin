@@ -1,3 +1,12 @@
+## 19:25 PT (2027-01-01) RELEASE LOOP — row 454 fixed in tree (bounded helper timeout); row 453 closed out of 0.3.121 → BLOCKED (venue)
+- A0 CI: no workflow run for origin/main HEAD 1cd36ca6 (docs-only SHA, paths-ignore — expected). Nothing to act on.
+- 0.3.121 state checked: `archive/0.3.121.md` 62/62 ticked, releases.json 0.3.121 (2027-01-02T02:25:45Z), node `system_version` 0.3.121, INDEX row present — B is satisfied; the only bundled row (453) kept IN-PROGRESS last run and that word is now wrong (IN-PROGRESS = "in a version being built"). Corrected to BLOCKED with the owner question named (NEEDS-TRIAGE 256 + AUDIT-2026-12-30a).
+- Row 453 venue re-measured (no drift): `GET /api/network` ⇒ `access_points` 1 entry (142.129.54.88:8092 0.3.121), `access_points_now: 1`; `box4.sh 'echo alive'` ⇒ `box4: unreachable over the tailnet (ssh rc=255) after 2 attempt(s)`. Both clauses still have no venue. No new [TRIAGE] — both questions already filed and unanswered.
+- Row 454 (NEW, 0.1h, 24h-rule WAIT): FIXED IN TREE, unreleased — `gpn-agent/src/update.rs` `HELPER_TIMEOUT_SECS = 60` + `output_bounded()` (spawn/try_wait/kill-on-deadline) now wraps `reassert_firewall_rules` (the box-3 hang), `refresh_update_wrapper`, `reassert_defender_exclusions`; timeout is a logged `… within N s — killed, NOT re-derived (best effort: the update continues)` line, never a block. `cargo test --lib row352_tests` ⇒ 12 passed / 0 failed incl. 3 new tests. Row stays NEW (1 NEW, <24 h ⇒ no version opened).
+- One commit: update.rs + GPN-LIST.md (rows 453/454) + this log. docs/pools.json left unstaged (another session's refresh).
+
+---
+
 ## 19:28 PT (2027-01-01) RELEASE LOOP — 0.3.121 CLOSED: canary proof published (09eb0ee2), §7c/§8/§9/§10/§10b ticked 62/62, filed to archive; new row 454 (Windows update hangs in firewall helper)
 - A0 CI: no workflow run for origin/main HEAD 3e09b100 (docs-only SHA) — nothing to act on.
 - 0.3.121 §7c: canary node self-updated 19:03:23→19:04:42 (`gpn-update: confirm: process=up rpc=yes 6s version=0.3.121`, `confirmed 0.3.121 is running`); submitted channel job 1798859134953 on `tuned-6542:latest` routed to the canary provider `5ENqSp…`; `canary-auto.sh --version 0.3.121` ⇒ `committed 09eb0ee2`, live `canary.json` = 0.3.121 ×2 (+10 s). box 3 (non-canary) went from `HELD here` (19:04:40) to installing 0.3.121 at 19:08:44 and running 0.3.121 at 19:16:17.
